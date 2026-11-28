@@ -49,6 +49,8 @@ class ExtraCheckTests(SyncTestCase):
             "SELECT table_name, global_id, column_name FROM core__sync_held"))
 
     def test_a_held_people_detail_is_listed_and_cleared_only_by_typing_it_again(self):  # S1-11
+        from dashboard.core import sync_sharing  # decision 0145: the household answered "Share them" first
+        sync_sharing.apply(self.conn, self.registry, {"people__important_info": "shared"})
         person = self.records.create("people__people", {"name": "Invented Person"})
         access = self.records.create("people__important_info", {"person": person, "kind": "access",
                                                                 "detail": "SENTINEL-ASK-THE-NEIGHBOUR"})

@@ -210,6 +210,10 @@ class PrivacyTests(DoseTestCase):
                       everything)
 
     def test_every_column_travels_by_decision_and_the_log_holds_ids_not_medicine_words(self):
+        from dashboard.core import sync_sharing
+        self.dose(amount=1, unit="tablet", at="2026-11-19T08:00:00")
+        self.assertEqual([c for c in sync.changes(self.conn) if c["table_name"] == TABLE], [])  # not answered (0145)
+        sync_sharing.apply(self.conn, self.registry, {TABLE: "shared"})  # the household said "Share them"
         start = self.conn.execute("SELECT COALESCE(MAX(seq), 0) FROM core__sync_changes").fetchone()[0]
         entry = self.dose(amount=1, unit="tablet")
         self.records.update(TABLE, entry, {"amount": 2})
