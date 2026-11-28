@@ -919,6 +919,12 @@ owed = ["credit_card", "loan"] # kinds whose minus balance reads "250.00 AUD owe
   each, a month's money in and out by group and category (a server-drawn bar chart and an equal table), and the
   categories. Amounts, payees and last 4 digits appear only after a pressed Show (a POST, `no-store`).
 - `starts_on = false` in module.toml leaves a module switched off where it is first seen (Money says so).
+- Optional `layouts = "bank_layouts"` (decision 0150): a table with `account` (link), `date_column`,
+  `description_column`, `amount_column`, `in_column`, `out_column` (column headings, text), `date_order`
+  (dmy/mdy/ymd) and `signs` (minus_out/minus_in), Only on this computer, one per account. It remembers how an
+  account's bank CSV is laid out for **Bring in from a bank file** (`/ledger/<module>/account/<id>/bring-in`),
+  which reads the file in memory, masks every cell through the fraud guard before anything is shown, previews
+  every row and adds the ticked ones in one transaction with one Undo.
 
 ## 6. Modules
 

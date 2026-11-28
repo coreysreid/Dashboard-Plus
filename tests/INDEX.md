@@ -5,6 +5,8 @@
 | test_db.py | Tests for opening the database safely, transactions, statement splitting and backups. | changing the database layer |
 | test_migrations.py | Tests for numbered migrations: tracks, checksums, newer databases, rollback and backups. | changing migrations |
 | test_csv_import.py | Tests for Import from a spreadsheet: reading a CSV, matching columns, the dry run, staging for Review and Accept. | changing spreadsheet import |
+| test_money_bank_file.py | Tests for Money's Bring in from a bank file (decision 0150): reading in memory, screening every cell, the column layout, dates both ways, signs, likely repeats across overlapping files, limits, one Undo, nothing of the file kept and the layout remembered per account. | changing Bring in from a bank file |
+| bank_files/ | Invented bank CSV files in three layouts (AU, US, UK) for the bank file tests; never a real statement | adding a bank layout to test |
 | test_bring_in_history.py | Tests for Bring in earlier entries (decision 0137): a person's own CSV of doses, weigh-ins or feedings, previewed, added at once and undone at once. | changing Bring in earlier entries |
 | test_lane_b_batch23_fixes.py | Tests for decision 0144: Lane B's batch 23 findings 112, 113, 124 and 126 (Bring in dates, skip links, read-me words). | changing those words or Bring in dates |
 | test_modules.py | Tests for loading module folders and the plain-language problems they report. | changing module rules |

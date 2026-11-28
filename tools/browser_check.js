@@ -1004,6 +1004,29 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`bring in earlier entries: Show first, "${b.typed}" matched by the person's choice, 1 dose added and undone (0137)`);
   }
 
+  async function checkBankFile() {  // Money's Bring in from a bank file (decision 0150): Show, upload, preview, bring in, Undo
+    const b = plan.bankFile;
+    await goto(`/ledger/money/account/${b.account}`);
+    await Promise.all([page.waitForNavigation(), page.click('a[data-bank-file-link]')]);
+    expect(await page.locator('input[type=file]').count() === 0, 'Bring in from a bank file should ask for Show before the file.');
+    await submit('button[data-show-bank-file]');
+    await page.setInputFiles('#bank-file', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(b.text, 'utf8') });
+    await submit('button[type=submit]:has-text("Read the file")');
+    const preview = await text('#preview');
+    expect(preview.includes(`${b.rows} transactions ticked to bring in`), `The bank file preview should say "${b.rows} transactions ticked to bring in"; it says "${preview}".`);
+    expect((await text('[data-masked]')).includes('only the last 4 digits are kept'), 'The preview should say plainly that a card number was masked.');
+    expect((await text('[data-left-out]')).includes('BSB'), 'The preview should say the BSB column is not brought in.');
+    const shown = await html();
+    expect(!shown.includes(b.card) && !shown.includes(b.bsb), 'The preview showed a full card number or a BSB.');
+    expect(shown.includes(b.payee), 'The preview should show each description as it will be saved.');
+    await Promise.all([page.waitForNavigation(), page.click('button[data-bring-in-bank]')]);
+    expect((await text('[data-bank-done]')).includes(`${b.rows} transactions brought in`), `The page after Bring in should say "${b.rows} transactions brought in".`);
+    expect(!(await html()).includes(b.payee), 'The page after Bring in showed a description before Show.');
+    await submit('button[data-undo-bank]');
+    expect((await text('main')).includes(`Undone: ${b.rows} transactions taken off again`), 'Undo should take the brought-in transactions off again.');
+    ok(`bring in from a bank file: Show first, a card number masked, a BSB column left out, ${b.rows} rows added and undone (0150)`);
+  }
+
   async function checkClose() {
     await goto('/close');
     await Promise.all([page.waitForNavigation(), page.click('form button[type=submit]')]);
@@ -1031,6 +1054,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.calendar) await checkCalendar();
       if (plan.doses) await checkDoses();
       if (plan.bringIn) await checkBringIn();
+      if (plan.bankFile) await checkBankFile();
       if (plan.running) await checkRunning();
       if (plan.drills) await checkDrills();
       if (plan.bills) await checkBills();
