@@ -122,6 +122,42 @@ def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: da
     return sorted(items, key=lambda i: (i.sort_key, i.name))
 
 
+def coming_up(conn: sqlite3.Connection, registry: dict[str, TableInfo], info: TableInfo, record_id: int,
+              today: date | None = None, limit: int = 3) -> list[WatchItem]:
+    """What is next or due for one record, soonest first, for the top of its page (decision 0148): its own watched
+    date, such as a pet's vaccinations, and those of the records that link straight to it, such as the pet's flea
+    treatment. Any distance ahead counts, not only the Needs attention window. A private list or a private date is
+    never read here: it stays behind its own Show."""
+    today = today or date.today()
+    style = dates.household_style(conn)
+    items = []
+    for other in registry.values():
+        rule = other.table.watch.get("expiring")
+        if not rule or other.table.private or other.table.columns[rule["date"]].sensitive:
+            continue
+        links = [c.name for c in other.table.columns.values() if c.type == "link"
+                 and schema.target_table(other.module.name, c) == info.name] if other.name != info.name else ["id"]
+        col = rule["date"]
+        positive = f" AND {rule['only_positive']} > 0" if rule.get("only_positive") else ""
+        clause, values = _where_sql(other, rule.get("where", {}))
+        clause += reminder_moves.silent_clause(other.name)
+        for link in links:
+            rows = conn.execute(f"SELECT * FROM {other.name} WHERE deleted_at IS NULL AND {link} = ? "
+                                f"AND {col} IS NOT NULL AND {col} != ''{positive}{clause}", [record_id, *values])
+            for row in rows:
+                try:
+                    when = date.fromisoformat(row[col])
+                except ValueError:
+                    continue
+                days = (when - today).days
+                own = other.name == info.name  # the record's own date sits beside its label, so no "what" is needed
+                what = "" if own else what_for(rule, row)
+                detail = _due_words(rule.get("wording", "expires"), what, when, days, style)
+                name = "" if own else _name(other, row, conn, registry, (col, link))
+                items.append(WatchItem(other.name, row["id"], name, detail, days))
+    return sorted(items, key=lambda i: (i.sort_key, i.name))[:limit]
+
+
 def what_for(rule: dict, row) -> str:
     """What a due date is about for this row: the first `what_when` whose filter it matches, else `what` (0117)."""
     for option in rule.get("what_when", ()):
@@ -347,13 +383,13 @@ def gaps(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[Gap]:
                 if target is None:
                     if _blank(row[field_name]):
                         found.append(Gap(info.name, row["id"], _message(info, registry, conn, rule, row),
-                                         f"/t/{info.name}/{row['id']}"))
+                                         f"/t/{info.name}/{row['id']}?mode=edit#f-{field_name}"))
                     continue
                 if row[link] is None:
                     continue
                 linked = conn.execute(f"SELECT * FROM {target.name} WHERE id = ? AND deleted_at IS NULL",
                                       (row[link],)).fetchone()
-                fix = f"/t/{target.name}/{row[link]}"
+                fix = f"/t/{target.name}/{row[link]}?mode=edit#f-{field_name}"  # straight to the form (0148)
                 if linked is not None and _blank(linked[field_name]) and fix not in seen:
                     seen.add(fix)  # one question per person, even if they have several roles
                     found.append(Gap(info.name, row["id"], _message(info, registry, conn, rule, row),

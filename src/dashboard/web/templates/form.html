@@ -1,9 +1,18 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% block body_class %}{% if reading %} class="wide"{% endif %}{% endblock %}
 {% block body %}{% from "_reveal.html" import show as reveal_button %}
-<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a></p>
+{% macro history_list() %}<ul class="history">
+  {% for h in history %}
+  <li><span class="muted">{{ h.at }}</span> · {{ h.who }} {{ h.action }}{% if h.changes %}:
+    {% for c in h.changes %}{{ c.label }} {% if c.sensitive %}(private){% elif h.added %}{{ c.after }}{% else %}from "{{ c.before }}" to "{{ c.after }}"{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}{% endif %}{% if h.put_back %}{# Undo of "Not a done day" (decision 0132) #}
+    <form method="post" action="{{ h.put_back.href }}" style="display:inline;margin-left:.5rem"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="op" value="{{ h.put_back.op }}"><input type="hidden" name="back" value="record"><button type="submit" class="quiet">Put back on the calendar</button></form>{% endif %}</li>
+  {% endfor %}
+</ul>{% endmacro %}
+{% set read_href = "/t/" ~ info.name ~ "/" ~ (record.id if record else "") %}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a>{% if record and not reading %} · <a href="{{ read_href }}">{{ record_name }}</a>{% endif %}</p>
 {% if record %}
-<h1>{{ record_name }}{% if record.deleted_at %} <span class="muted">(deleted)</span>{% endif %}</h1>
+<h1>{% if not reading and not record.deleted_at %}<span class="muted card-name">Edit<span class="vh">: </span></span>{% endif %}{{ record_name }}{% if record.deleted_at %} <span class="muted">(deleted)</span>{% endif %}</h1>
 {% else %}
 <h1>Add to {{ title | lower }}</h1>
 {% endif %}
@@ -40,32 +49,168 @@
   <p>This record was deleted. It is kept so it can be brought back.</p>
   <button type="submit">Restore it</button>
 </form>
-{% else %}
-{% if record and (batches or charts or feeding or month_calendars or period_bars or what_happened or under) %}{# decision 0144: a record page is mostly to look at, so its parts can be jumped to #}
-<nav class="muted" aria-label="Skip to" id="skip-to"><strong>Skip to:</strong>
-  {% for b in batches %}<a href="#sec-batch-{{ loop.index }}">{{ b.title }}</a>{% if not loop.last or charts or feeding or month_calendars or period_bars or what_happened or under %} · {% endif %}{% endfor %}
-  {% for c in charts %}<a href="#sec-chart-{{ loop.index }}">{{ c.title }}</a>{% if not loop.last or feeding or month_calendars or period_bars or what_happened or under %} · {% endif %}{% endfor %}
-  {% for view in feeding %}<a href="#sec-feeding-{{ loop.index }}">{{ view.rule.what }} today</a>{% if not loop.last or month_calendars or period_bars or what_happened or under %} · {% endif %}{% endfor %}
-  {% for cal in month_calendars %}<a href="#sec-calendar-{{ loop.index }}">{{ cal.title }}</a>{% if not loop.last or period_bars or what_happened or under %} · {% endif %}{% endfor %}
-  {% for bv in period_bars %}<a href="#sec-bars-{{ loop.index }}">{{ bv.title }}</a>{% if not loop.last or what_happened or under %} · {% endif %}{% endfor %}
-  {% if what_happened %}<a href="#sec-what-happened">{{ what_happened.title }}</a>{% if under %} · {% endif %}{% endif %}
-  {% for u in under %}<a href="#under-{{ u.table }}">{{ u.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
-</nav>
-{% endif %}
-{% if actions %}
-<div class="actions">{# one-step buttons declared in tables.toml, such as Mark returned (decision 0075) #}
-  {% for a in actions %}
+{% if history %}<h2>History</h2>
+{{ history_list() }}{% endif %}
+{% elif reading %}
+{# Read first (decision 0148): the summary, then the panels as cards on a grid; Edit opens the form. Each panel
+   keeps its own Add button; the other Add buttons sit beside Edit. Reading order is the page order. #}
+{% set placed = (charts | map(attribute="table") | list) + (feeding | map(attribute="table") | list) + (under | map(attribute="table") | list) %}
+{% set loose = related | rejectattr("table", "in", placed) | list %}
+{% macro add_button(r) %}<a class="button quiet" href="{{ r.href }}">{% if r.words %}{{ r.words }}{% else %}Add to {{ r.label | lower }}{% endif %}</a>{% endmacro %}
+<div class="actions record-tools">
+  <a class="button" href="{{ read_href }}?mode=edit" id="edit-record" aria-label="Edit {{ record_name }}">Edit</a>
+  {% for a in actions %}{# one-step buttons declared in tables.toml, such as Mark returned (decision 0075) #}
   {% if a.form %}{# opens a small form; nothing is saved until it is sent (decision 0091) #}
   <a class="button" href="/t/{{ info.name }}/{{ record.id }}/do/{{ a.key }}" data-action="{{ a.key }}">{{ a.label }}</a>
   {% else %}
-  <form method="post" action="/t/{{ info.name }}/{{ record.id }}/do/{{ a.key }}" style="display:inline">
+  <form method="post" action="/t/{{ info.name }}/{{ record.id }}/do/{{ a.key }}" class="inline-form">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <button type="submit" data-action="{{ a.key }}">{{ a.label }}</button>
   </form>
   {% endif %}
   {% endfor %}
+  {% if loose | length > 4 %}
+  <details class="add-fold"><summary>Add something linked to {{ record_name }}…</summary>
+  <ul class="add-list">{% for r in loose %}<li>{{ add_button(r) }}</li>{% endfor %}</ul></details>
+  {% else %}
+  {% for r in loose %}{{ add_button(r) }}{% endfor %}
+  {% endif %}
 </div>
+{% if batches or charts or feeding or month_calendars or period_bars or what_happened or under %}{# decision 0144: a record page is mostly to look at, so its parts can be jumped to #}
+<nav class="muted" aria-label="Skip to" id="skip-to"><strong>Skip to:</strong>
+  {% for b in batches %}<a href="#sec-batch-{{ loop.index }}">{{ b.title }}</a> · {% endfor %}
+  {% for c in charts %}<a href="#sec-chart-{{ loop.index }}">{{ c.title }}</a> · {% endfor %}
+  {% for view in feeding %}<a href="#sec-feeding-{{ loop.index }}">{{ view.rule.what }} today</a> · {% endfor %}
+  {% for cal in month_calendars %}<a href="#sec-calendar-{{ loop.index }}">{{ cal.title }}</a> · {% endfor %}
+  {% for bv in period_bars %}<a href="#sec-bars-{{ loop.index }}">{{ bv.title }}</a> · {% endfor %}
+  {% if what_happened %}<a href="#sec-what-happened">{{ what_happened.title }}</a> · {% endif %}
+  {% for u in under %}<a href="#under-{{ u.table }}">{{ u.title }}</a> · {% endfor %}
+  <a href="#sec-details">Details</a>{% if history %} · <a href="#sec-history">History</a>{% endif %}
+</nav>
 {% endif %}
+<div class="cards" id="record-cards">
+<section class="card span-2" id="sec-summary" aria-labelledby="sec-summary-heading" data-card="summary">
+  <h2 id="sec-summary-heading">Summary</h2>
+  {% if summary.facts or summary.measures or line_total %}
+  <dl class="facts">
+    {% for f in summary.facts %}
+    <div><dt>{{ f.label }}</dt><dd>{% if f.sensitive %}{{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.column, "Show "~(f.label|lower)) }}{% else %}{{ f.text }}{% endif %}</dd></div>
+    {% endfor %}
+    {% for m in summary.measures %}
+    <div data-measure><dt>{{ m.label }}</dt><dd>{{ m.text }}</dd></div>
+    {% endfor %}
+    {% if line_total %}{# the price worked out, read only: a total, or the price for each times the amount (decision 0133) #}
+    <div data-line-total><dt>Line total (worked out from the price, not typed)</dt><dd>{{ reveal_button(line_total.url, line_total.column, "Show the line total", "cell", None, "Show") }}</dd></div>
+    {% endif %}
+  </dl>
+  {% else %}
+  <p class="muted">Only the name is filled in so far. Press Edit to add more.</p>
+  {% endif %}
+  {% if summary.coming %}
+  <h3>Coming up</h3>
+  <ul class="coming">{% for c in summary.coming %}<li><a href="{{ c.href }}">{{ c.name }}</a>: {{ c.detail }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% for b in batches %}
+<section class="card" id="sec-batch-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-batch-{{ loop.index }}-heading" data-card="batch">
+<h2 id="sec-batch-{{ loop.index }}-heading">{{ b.title }}</h2>
+<p><strong>{{ b.summary }}</strong></p>
+{% if b.rows %}<ul>{% for r in b.rows %}<li><a href="{{ r.href }}">{{ r.name }}</a>{% if r.count %} · <a href="{{ r.count }}" aria-label="Count {{ r.name }}">Count</a>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="muted">None recorded yet.</p>{% endif %}
+</section>
+{% endfor %}
+{% if count_href %}
+<section class="card" aria-labelledby="sec-stocktake-heading" data-card="stocktake">
+<h2 id="sec-stocktake-heading">Stocktake</h2>
+<p>Counted this batch? Record what you found; the difference is saved as a stocktake correction in Stock in and out.</p>
+<div class="actions"><a class="button" href="{{ count_href }}">Count this batch</a></div>
+</section>
+{% endif %}
+{% for c in charts %}
+<section class="card span-2" id="sec-chart-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-chart-{{ loop.index }}-heading" data-card="chart">
+<h2 id="sec-chart-{{ loop.index }}-heading">{{ c.title }}</h2>
+{% with view = c.view %}{% include "_dot_chart.html" %}{% endwith %}
+<div class="actions">{% for r in related if r.table == c.table %}{{ add_button(r) }}{% endfor %}<a href="{{ c.href }}">Choose dates for this chart</a></div>
+</section>
+{% endfor %}
+{% for view in feeding %}
+<section class="card" id="sec-feeding-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-feeding-{{ loop.index }}-heading" data-card="feeding">
+<h2 id="sec-feeding-{{ loop.index }}-heading">{{ view.rule.what }} today</h2>
+{% if view.private %}{# private history (decision 0120): no amounts or medicine until Show, and no sheet #}
+{% include "_daily_private_panel.html" %}
+<p><a href="{{ view.href }}">{{ view.rule.sheet }}</a></p>
+{% else %}
+{% include "_daily_panel.html" %}
+<p><a href="{{ view.href }}">See {{ view.rule.sheet | lower }}</a> · <a href="{{ view.sheet }}">Print the last 14 days</a></p>
+{% endif %}
+</section>
+{% endfor %}
+{% for cal in month_calendars %}
+<section class="card span-2" id="sec-calendar-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-calendar-{{ loop.index }}-heading" data-card="calendar">
+<h2 id="sec-calendar-{{ loop.index }}-heading">{{ cal.title }}</h2>
+{% with open_list = false %}{% include "_calendar.html" %}{% endwith %}
+</section>
+{% endfor %}
+{% for bv in period_bars %}
+<section class="card" id="sec-bars-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-bars-{{ loop.index }}-heading" data-card="bars">
+<h2 id="sec-bars-{{ loop.index }}-heading">{{ bv.title }}</h2>
+{% if month_calendars %}{# a page with a calendar already says when; the bars fold under their own summary so the page stays short (decision 0131) #}
+<details class="panel-fold" data-print-open><summary>Show the bars: {{ bv.summary or bv.empty }}</summary>
+{% with level = 3 %}{% include "_bars.html" %}{% endwith %}
+</details>
+{% else %}
+{% with level = 3 %}{% include "_bars.html" %}{% endwith %}
+{% endif %}
+</section>
+{% endfor %}
+{% if what_happened %}{# one timeline of every dated entry that links here (decision 0126) #}
+<section class="card" id="sec-what-happened" tabindex="-1" aria-labelledby="sec-what-happened-heading" data-card="timeline">
+<h2 id="sec-what-happened-heading">{{ what_happened.title }}</h2>
+{% with tl = what_happened, level = 3 %}{% include "_timeline.html" %}{% endwith %}
+</section>
+{% endif %}
+{% for u in under %}{# another list's records that point here, like a service's quotes (labels.toml `under`, 0111) #}
+<section class="card span-2 under" id="under-{{ u.table }}" tabindex="-1" aria-labelledby="under-{{ u.table }}-heading" data-card="under">
+<h2 id="under-{{ u.table }}-heading">{{ u.title }}</h2>
+{% if u.intro %}<p><strong>{{ u.intro }}</strong></p>{% endif %}
+{% if u.rows %}
+{% if u.reveal and u.rows | selectattr("private") | list %}<p><button type="button" class="quiet" data-reveal-all="under-{{ u.table }}">{{ u.reveal }}</button></p>{% endif %}
+<table class="grid chart-table">
+  <thead><tr><th scope="col">Record</th>{% for l in u.labels %}<th scope="col">{{ l }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in u.rows %}
+  <tr>
+    <td data-label="Record"><a href="{{ r.href }}">{{ r.name }}</a></td>
+    {% for cell in r.cells %}<td data-label="{{ cell.label }}">{% if cell.sensitive %}{% if cell.saved %}{{ reveal_button("/t/"~u.table~"/"~r.id~"/reveal", cell.column, "Show "~(cell.label|lower)~" for "~r.name) }}{% endif %}{% else %}{{ cell.text }}{% endif %}</td>{% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if u.more %}<p class="muted">The latest {{ u.rows | length }} of {{ u.total }} are shown. <a href="{{ u.list }}">Open {{ u.list_title | lower }}</a> for the rest.</p>{% endif %}
+{% else %}<p class="muted">None recorded yet.</p>{% endif %}
+{% for r in related if r.table == u.table %}<div class="actions">{{ add_button(r) }}</div>{% endfor %}
+</section>
+{% endfor %}
+<section class="card" id="sec-details" tabindex="-1" aria-labelledby="sec-details-heading" data-card="details">{# the rarely changed details, notes last #}
+  <h2 id="sec-details-heading">Details</h2>
+  {% if summary.details %}
+  <dl class="facts">
+    {% for f in summary.details %}
+    <div{% if f.long %} class="long"{% endif %}><dt>{{ f.label }}</dt><dd>{% if f.sensitive %}{{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.column, "Show "~(f.label|lower)) }}{% else %}{{ f.text }}{% endif %}</dd></div>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {% if summary.missing %}<p class="muted">Not filled in yet: {{ summary.missing | join(", ") }}. <a href="{{ read_href }}?mode=edit" aria-label="Edit {{ record_name }} to fill these in">Edit to fill these in</a></p>{% endif %}
+</section>
+{% if history %}
+<section class="card" id="sec-history" tabindex="-1" aria-labelledby="sec-history-heading" data-card="history">
+<h2 id="sec-history-heading">History</h2>
+{{ history_list() }}
+</section>
+{% endif %}
+</div>
+{% else %}
+{% if record %}<p class="lead">Change what you need, then press Save changes. Nothing is saved until then.</p>{% endif %}
 {% if confirm %}{# a gentle check before saving, never a block (tables.toml `confirm`, decision 0111) #}
 <div class="problem" role="alert" id="confirm-box" tabindex="-1">
   <p style="margin:0">Nothing is saved yet.</p>
@@ -85,6 +230,7 @@
   <div class="actions">
     {% if record %}
       <button type="submit">Save changes</button>
+      <a href="{{ read_href }}">Cancel</a>
     {% else %}
       {% if back %}<input type="hidden" name="back" value="{{ back }}">
       <button type="submit" name="then" value="back">Save</button>
@@ -93,103 +239,20 @@
       <button type="submit" name="then" value="another">Save and add another</button>
       <button type="submit" class="quiet" name="then" value="done">Save</button>
       {% endif %}
+      <a href="/t/{{ info.name }}">Cancel</a>
     {% endif %}
-    <a href="/t/{{ info.name }}">Cancel</a>
   </div>
 </form>
-{% if line_total %}{# the price worked out, read only: a total, or the price for each times the amount (decision 0133) #}
-<p data-line-total>Line total (worked out from the price, not typed): {{ reveal_button(line_total.url, line_total.column, "Show the line total", "cell", None, "Show") }}</p>
-{% endif %}
-{% for b in batches %}
-<span id="sec-batch-{{ loop.index }}" tabindex="-1"></span><h2>{{ b.title }}</h2>
-<p><strong>{{ b.summary }}</strong></p>
-{% if b.rows %}<ul>{% for r in b.rows %}<li><a href="{{ r.href }}">{{ r.name }}</a>{% if r.count %} · <a href="{{ r.count }}" aria-label="Count {{ r.name }}">Count</a>{% endif %}</li>{% endfor %}</ul>
-{% else %}<p class="muted">None recorded yet.</p>{% endif %}
-{% endfor %}
-{% if count_href %}
-<h2>Stocktake</h2>
-<p>Counted this batch? Record what you found; the difference is saved as a stocktake correction in Stock in and out.</p>
-<div class="actions"><a class="button" href="{{ count_href }}">Count this batch</a></div>
-{% endif %}
-{% for c in charts %}
-<span id="sec-chart-{{ loop.index }}" tabindex="-1"></span><h2>{{ c.title }}</h2>
-{% with view = c.view %}{% include "_dot_chart.html" %}{% endwith %}
-<p><a href="{{ c.href }}">Choose dates for this chart</a></p>
-{% endfor %}
-{% for view in feeding %}
-<span id="sec-feeding-{{ loop.index }}" tabindex="-1"></span><h2>{{ view.rule.what }} today</h2>
-{% if view.private %}{# private history (decision 0120): no amounts or medicine until Show, and no sheet #}
-{% include "_daily_private_panel.html" %}
-<p><a href="{{ view.href }}">{{ view.rule.sheet }}</a></p>
-{% else %}
-{% include "_daily_panel.html" %}
-<p><a href="{{ view.href }}">See {{ view.rule.sheet | lower }}</a> · <a href="{{ view.sheet }}">Print the last 14 days</a></p>
-{% endif %}
-{% endfor %}
-{% for cal in month_calendars %}
-<span id="sec-calendar-{{ loop.index }}" tabindex="-1"></span><h2>{{ cal.title }}</h2>
-{% with open_list = false %}{% include "_calendar.html" %}{% endwith %}
-{% endfor %}
-{% for bv in period_bars %}
-<span id="sec-bars-{{ loop.index }}" tabindex="-1"></span><h2>{{ bv.title }}</h2>
-{% if month_calendars %}{# a page with a calendar already says when; the bars fold under their own summary so the page stays short (decision 0131) #}
-<details class="panel-fold" data-print-open><summary>Show the bars: {{ bv.summary or bv.empty }}</summary>
-{% with level = 3 %}{% include "_bars.html" %}{% endwith %}
-</details>
-{% else %}
-{% with level = 3 %}{% include "_bars.html" %}{% endwith %}
-{% endif %}
-{% endfor %}
-{% if what_happened %}{# one timeline of every dated entry that links here (decision 0126) #}
-<span id="sec-what-happened" tabindex="-1"></span><h2>{{ what_happened.title }}</h2>
-{% with tl = what_happened, level = 3 %}{% include "_timeline.html" %}{% endwith %}
-{% endif %}
-{% for u in under %}{# another list's records that point here, like a service's quotes (labels.toml `under`, 0111) #}
-<section class="under" id="under-{{ u.table }}" aria-labelledby="under-{{ u.table }}-heading">
-<h2 id="under-{{ u.table }}-heading">{{ u.title }}</h2>
-{% if u.intro %}<p><strong>{{ u.intro }}</strong></p>{% endif %}
-{% if u.rows %}
-{% if u.reveal and u.rows | selectattr("private") | list %}<p><button type="button" class="quiet" data-reveal-all="under-{{ u.table }}">{{ u.reveal }}</button></p>{% endif %}
-<table class="grid chart-table">
-  <thead><tr><th scope="col">Record</th>{% for l in u.labels %}<th scope="col">{{ l }}</th>{% endfor %}</tr></thead>
-  <tbody>
-  {% for r in u.rows %}
-  <tr>
-    <td data-label="Record"><a href="{{ r.href }}">{{ r.name }}</a></td>
-    {% for cell in r.cells %}<td data-label="{{ cell.label }}">{% if cell.sensitive %}{% if cell.saved %}{{ reveal_button("/t/"~u.table~"/"~r.id~"/reveal", cell.column, "Show "~(cell.label|lower)~" for "~r.name) }}{% endif %}{% else %}{{ cell.text }}{% endif %}</td>{% endfor %}
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% if u.more %}<p class="muted">The latest {{ u.rows | length }} of {{ u.total }} are shown. <a href="{{ u.list }}">Open {{ u.list_title | lower }}</a> for the rest.</p>{% endif %}
-{% else %}<p class="muted">None recorded yet.</p>{% endif %}
-</section>
-{% endfor %}
-{% if related %}
-{% if related | length > 4 %}
-<details class="add-fold"><summary>Add something linked to {{ record_name }}…</summary>
-<ul class="add-list">{% for r in related %}<li><a class="button quiet" href="{{ r.href }}">{% if r.words %}{{ r.words }}{% else %}Add to {{ r.label | lower }}{% endif %}</a></li>{% endfor %}</ul></details>
-{% else %}
-<div class="actions">{% for r in related %}<a class="button quiet" href="{{ r.href }}">{% if r.words %}{{ r.words }}{% else %}Add to {{ r.label | lower }}{% endif %}</a>{% endfor %}</div>
-{% endif %}
-{% endif %}
 {% if record %}
 <form method="post" action="/t/{{ info.name }}/{{ record.id }}/delete" data-confirm="Delete this record? It can be restored later.">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <button type="submit" class="danger">Delete</button>
 </form>
 {% endif %}
-{% endif %}
-
-{% if history %}
+{% if history and info.table.private %}{# a private record after Show: its form and its history, this time only (0121) #}
 <h2>History</h2>
-<ul class="history">
-  {% for h in history %}
-  <li><span class="muted">{{ h.at }}</span> · {{ h.who }} {{ h.action }}{% if h.changes %}:
-    {% for c in h.changes %}{{ c.label }} {% if c.sensitive %}(private){% elif h.added %}{{ c.after }}{% else %}from "{{ c.before }}" to "{{ c.after }}"{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}{% endif %}{% if h.put_back %}{# Undo of "Not a done day" (decision 0132) #}
-    <form method="post" action="{{ h.put_back.href }}" style="display:inline;margin-left:.5rem"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="op" value="{{ h.put_back.op }}"><input type="hidden" name="back" value="record"><button type="submit" class="quiet">Put back on the calendar</button></form>{% endif %}</li>
-  {% endfor %}
-</ul>
+{{ history_list() }}
+{% endif %}
 {% endif %}
 {% include "_form_script.html" %}
 {% endblock %}

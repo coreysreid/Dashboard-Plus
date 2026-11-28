@@ -51,6 +51,16 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(!refused.length, `The form at ${page.url()} was not saved: ${refused.join(' ').trim()}`);
   };
   const html = () => page.content();
+  // A record's page reads first (decision 0148): Edit opens its form, and a form value is read from the edit view.
+  const editRecord = async () => {
+    await Promise.all([page.waitForNavigation(), page.click('#edit-record')]);
+    expect(await page.locator('#record-form').count() === 1, `Edit on ${page.url()} should open the form; it did not.`);
+  };
+  const formValue = (selector) => page.evaluate(async ([address, wanted]) => {  // fetched, so this page stays as it is
+    const reply = await fetch(address, { credentials: 'same-origin' });
+    const field = new DOMParser().parseFromString(await reply.text(), 'text/html').querySelector(wanted);
+    return field ? field.value : null;
+  }, [new URL(page.url()).pathname + '?mode=edit', selector]);
   const text = (selector) => page.locator(selector).innerText();
 
   async function steps(list) {  // the wizard's steps, written by make_screenshots.wizard_steps
@@ -228,17 +238,17 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await submit(button);
     const said = await text('[role=status]');
     expect(said.includes('Marked returned today'), `After Mark returned the page should say "Marked returned today"; it says "${said}".`);
-    expect(await page.inputValue('#f-status') === 'returned', 'After Mark returned, "Is it back?" should read Yes, returned.');
-    expect(await page.inputValue('#f-returned_on') !== '', 'After Mark returned, Returned on should be filled in with today.');
+    expect(await formValue('#f-status') === 'returned', 'After Mark returned, "Is it back?" should read Yes, returned.');
+    expect(await formValue('#f-returned_on') !== '', 'After Mark returned, Returned on should be filled in with today.');
     expect(!(await page.locator(button).count()), 'Mark returned should go away once the loan is back.');
     // The press is named in history, so it can be undone straight away (decision 0112).
     expect((await text('button[data-undo]')).includes('Undo Mark returned'), 'After Mark returned the notice should offer "Undo Mark returned".');
     await submit('button[data-undo]');
     expect((await text('[role=status]')).includes('Undone. Mark returned was taken back'), `Undo should say the press was taken back; it says "${await text('[role=status]')}".`);
-    expect(await page.inputValue('#f-status') === 'out', 'After Undo, "Is it back?" should read No, still out again.');
+    expect(await formValue('#f-status') === 'out', 'After Undo, "Is it back?" should read No, still out again.');
     expect(await page.locator(button).count() === 1, 'After Undo, Mark returned should be offered again.');
     await submit(button);
-    expect(await page.inputValue('#f-status') === 'returned', 'Mark returned should work again after an Undo.');
+    expect(await formValue('#f-status') === 'returned', 'Mark returned should work again after an Undo.');
     ok(`Mark returned: one press on "${name}" saves it as back today, says so, the button goes, and Undo puts it back`);
   }
 
@@ -247,7 +257,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await goto('/t/home_care__jobs');
     await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${job.name}"]`)]);
     const jobUrl = page.url();
-    const before = await page.inputValue('#f-next_due');
+    const before = await formValue('#f-next_due');
     await Promise.all([page.waitForNavigation(), page.click('a[data-action="done"]')]);
     expect((await text('h1')).includes(job.name), `Mark done should open a form named after "${job.name}"; it shows "${await text('h1')}".`);
     expect(!(await page.locator('input[name=next_choice]:checked').count()), 'No next-date choice should be chosen before the person chooses one.');
@@ -258,12 +268,12 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(response && response.ok(), `Saving Mark done answered ${response ? response.status() : 'nothing'}.`);
     const said = await text('[role=status]');
     expect(said.includes('Marked done on') && said.includes(`Do again by ${job.next}`), `After Mark done the page should name both dates; it says "${said}".`);
-    expect(await page.inputValue('#f-next_due') === job.next, `After Mark done, Do again by should read ${job.next}.`);
+    expect(await formValue('#f-next_due') === job.next, `After Mark done, Do again by should read ${job.next}.`);
     const added = (await html()).split('used Mark done').length - 1;
     expect(added === 1, `A double click should save one completion; history shows ${added}.`);
     await Promise.all([page.waitForNavigation(), page.click('button[data-undo]')]);
     expect((await text('[role=status]')).startsWith('Undone.'), `Undo should say "Undone."; it says "${await text('[role=status]')}".`);
-    expect(await page.inputValue('#f-next_due') === before, `After Undo, Do again by should be back to ${before}.`);
+    expect(await formValue('#f-next_due') === before, `After Undo, Do again by should be back to ${before}.`);
     expect(page.url().startsWith(jobUrl.split('?')[0]), 'Undo should come back to the job.');
     ok(`Mark done: "${job.name}" saved once with Do again by ${job.next} (double click), then undone back to ${before}`);
   }
@@ -346,7 +356,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await submit(`button:has-text("Yes, accept all ${c.ready}")`);
     await goto('/t/stock__items');
     await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.item}"]`)]);
-    const note = await page.inputValue('#f-notes');
+    const note = await formValue('#f-notes');
     expect(note.replace(/\r\n/g, '\n') === c.note, `The imported note should read "${c.note}"; it reads "${note}".`);
     ok(`spreadsheet import: ${c.ready} rows ready and ${c.fixing} to fix, sent to Review, accepted; a quoted two-line note kept`);
   }
@@ -798,6 +808,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     try {
       await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${o.service}"]`)]);
       const recordUrl = new URL(page.url()).pathname;
+      await editRecord();
       expect(!(await page.locator('select[name=meter]').count()), 'With Our home off, the service still offers a meter picker.');
       expect((await text('#f-meter-note')) === o.keptHelp, `The service should say "${o.keptHelp}" where the picker was.`);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -813,7 +824,9 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect(reached, 'The keyboard should reach the saved-link words before Save changes.');
       await page.fill('#f-name', `${o.service} (checked)`);
       await submit('button[type=submit]:has-text("Save changes")');
-      await goto(recordUrl);
+      expect(new URL(page.url()).pathname === recordUrl && !(await page.locator('#record-form').count()),
+             'After Save changes the service should be back on its read view.');
+      await goto(recordUrl + '?mode=edit');
       expect((await text('#f-meter-note')) === o.keptHelp, 'Saving another field should keep the saved meter link.');
       await goto('/t/utilities__services/new');
       expect((await text('#f-meter-note')) === o.offHelp, `A new service should say "${o.offHelp}" before Save.`);
@@ -839,7 +852,17 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect((await row.innerText()).includes(p.secret), `Pressing Show beside ${p.person} did not show the private detail.`);
     await Promise.all([page.waitForNavigation(), row.locator('a', { hasText: 'Open' }).click()]);
     const recordUrl = new URL(page.url()).pathname;
-    expect(!(await html()).includes(p.secret), 'Opening the record sent the private detail before "Show private detail" was pressed.');
+    expect(!(await html()).includes(p.secret), 'Opening the record sent the private detail before Show was pressed.');
+    expect(!(await page.locator('#record-form').count()), 'A record should open on its summary, without its form (decision 0148).');
+    const summaryShow = page.locator('#sec-summary button[data-reveal]');
+    expect(await summaryShow.count() === 1, 'The summary should offer Show for the private detail.');
+    await summaryShow.click();
+    await page.locator('#sec-summary', { hasText: p.secret }).waitFor({ timeout: 5000 }).catch(() => {});
+    expect((await text('#sec-summary')).includes(p.secret), 'Show in the summary did not show the private detail.');
+    await goto(recordUrl);
+    expect(!(await html()).includes(p.secret), 'After Show the private detail stayed in the page when it was opened again.');
+    await editRecord();
+    expect(!(await html()).includes(p.secret), 'Edit sent the private detail before "Show private detail" was pressed.');
     expect(await page.isVisible('text=Show private detail'), 'The record does not offer "Show private detail".');
     // A save refused for another answer must keep the private detail closed, so the next save keeps it too.
     await page.selectOption('#f-kind', '');
@@ -851,13 +874,58 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(await page.isVisible('text=Show private detail'), 'After a refused save the private detail came back open and empty.');
     await page.selectOption('#f-kind', 'other');
     await submit('button[type=submit]:has-text("Save changes")');
-    await goto(recordUrl);
+    await goto(recordUrl + '?mode=edit');
     expect(await page.inputValue('#f-kind') === 'other', 'Changing the kind of detail was not saved.');
     await page.click('text=Show private detail');
     await page.locator('#f-detail').waitFor({ state: 'visible' });
     const value = await page.inputValue('#f-detail');
     expect(value.includes(p.secret), `Saving another field lost the private detail: it now reads "${value}".`);
     ok('private detail: hidden in the list and the record, shown on Show, kept when another field is saved');
+  }
+
+  async function checkRecordGrid() {  // a record reads first, its cards on a grid that uses the screen (decision 0148)
+    const g = plan.grid;
+    const columns = () => page.evaluate(() => {
+      const grid = document.querySelector('#record-cards');
+      return grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+    });
+    const tops = () => page.evaluate(() => [...document.querySelectorAll('#record-cards > section')].map((s) => s.getBoundingClientRect().top));
+    await goto('/t/pets__pets');
+    await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${g.pet}"]`)]);
+    const petUrl = new URL(page.url()).pathname;
+    expect(!(await page.locator('#record-form').count()), `${g.pet}'s page should open on its summary, without the form.`);
+    const summary = await text('#sec-summary');
+    expect(summary.includes(g.weight), `${g.pet}'s summary should say the latest weight "${g.weight}"; it says "${summary}".`);
+    expect(summary.includes(g.change), `${g.pet}'s summary should say the change since the weigh-in before, "${g.change}".`);
+    expect((await text('#sec-details')).includes('Microchip number'), 'The microchip number should be under Details, at the end.');
+    try {
+      await page.setViewportSize({ width: 1600, height: 900 });
+      const wide = await columns();
+      expect(wide > 1, `At 1600px ${g.pet}'s cards should sit in more than one column; they sit in ${wide}.`);
+      const atTop = await tops();
+      expect(atTop.length > 2 && atTop[1] === atTop[0], 'At 1600px the second card should sit beside the summary.');
+      await page.setViewportSize({ width: 320, height: 800 });
+      const narrow = await columns();
+      expect(narrow === 1, `At 320px ${g.pet}'s cards should be in one column; they are in ${narrow}.`);
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(sideways <= 320, `At 320px ${g.pet}'s page is ${sideways}px wide; it should not scroll sideways.`);
+      const order = await tops();
+      expect(order.every((top, i) => i === 0 || top > order[i - 1]), 'At 320px the cards should read top to bottom in page order.');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+    // Quick add from the chart's own card, then Edit and Save changes come back to the summary.
+    await Promise.all([page.waitForNavigation(), page.click('#sec-chart-1 a.button')]);
+    expect(await page.locator('#record-form').count() === 1, 'The weigh-in card\'s Add button should open the weigh-in form.');
+    await goto(petUrl);
+    await editRecord();
+    await page.fill('#f-breed', g.breed);
+    await submit('button[type=submit]:has-text("Save changes")');
+    expect(new URL(page.url()).pathname === petUrl && !(await page.locator('#record-form').count()),
+           'After Save changes the page should be back on the summary.');
+    expect((await text('[role=status]')).includes('Saved.'), 'After Save changes the page should say "Saved.".');
+    expect((await text('#sec-summary')).includes(g.breed), 'The summary should show the breed just saved.');
+    ok(`record page (0148): ${g.pet} opens on a summary with "${g.weight}", cards in several columns at 1600px and one at 320px, quick add in its card, Edit and Save return to the summary`);
   }
 
   async function checkPrivateSheet() {
@@ -966,6 +1034,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.bills) await checkBills();
       if (plan.optional) await checkOptionalLink();
       if (plan.private) { await checkPrivateDetail(); await checkPrivateSheet(); }
+      if (plan.grid) await checkRecordGrid();
       if (plan.widths) await checkWidths();
       await checkClose();
     }

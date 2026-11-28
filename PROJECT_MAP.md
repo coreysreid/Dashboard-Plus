@@ -196,6 +196,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0142](0142-batch-22-checks-acted-on.md) | Batch 22 checks acted on: calendar day lists and the shown dose timeline print properly, private calendars say "Person 1" not a record number, loan and bar wording fixed, bars open on the subject with the latest entry, waiting suggestions are said not counted, and the Stock name hint and example no longer carry a medicine | changing print rules, private subject names, due words or bar defaults |
 | [0143](0143-batch-23-privacy-checks-acted-on.md) | Batch 23 privacy checks acted on: a card number is found however it is spaced or typed (non-breaking or thin spaces, dots, slashes, line breaks, full-width digits) but never in a date, permanent ID or IMEI; a code after its word, a full bank account and a tax, social security or health card number are refused in every text and helper send, naming the entry and field (`never_kept`); the guide says the household's date order; Review checks a future Stock in; sharing says "(private)" once, with a jump list | Accepted |
 | [0144](0144-batch-23-checks-acted-on.md) | Batch 23 checks acted on: Bring in refuses a blank or future date and reads "120g", record pages start at the top with Skip to links, read-me files stop overpromising, one agreed word per idea | Accepted |
+| [0148](0148-record-pages-read-first-on-a-wide-grid.md) | Record pages read first (User 1, 28 Nov): a summary of the list's own facts, latest measure with its change and what is coming up, then charts, calendars, timeline and linked lists as cards on a wide auto-fill grid (one column on a phone), Details and History last; the form opens with Edit (`?mode=edit`), each card keeps its own Add; no global Read/Write toggle | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -686,6 +687,7 @@ Add a new file with the next number instead of changing an old one.
 | __init__.py | Web layer: pages, forms, the Review screen and the helper API. | adding a screen or route |
 | app.py | Build the Flask web application and its local-only protections. | changing sign-in, protections or reports |
 | pages.py | Pages built from module declarations: the record grid, add and edit forms, and history. | changing the grid or forms, or what a private list or record shows before Show (0121) |
+| record_page.py | The read view at the top of a record's page: key facts, latest measures, what is next or due, and the rest of its details (decision 0148). | changing what a record's summary or Details card shows |
 | setup.py | The first-run wizard and the settings page: who lives here, the home, modules and backups. | changing setup questions or settings |
 | home_setup.py | Set up my home: rooms and areas, the storage spots inside them, and which rooms connect, on one page. | changing the Set up my home page |
 | action_form.py | An action's small form, such as Mark done: open it, save it once as one operation, and Undo it (decision 0091). | changing Mark done or Undo screens |
@@ -695,8 +697,7 @@ Add a new file with the next number instead of changing an old one.
 | home.py | Group the home page by area: each module's main lists shown large, its other lists as one line of links. | changing how the home page is grouped or ordered |
 | questions.py | The "Have you thought about…?" screens: the questions by group, one question with its four answers, and Not now. | changing the question screens |
 | drills.py | The "Think it through" screens: the drills that fit, one drill's sources and steps, each step with its records, and saving a practice. | changing the drill screens |
-| exit_sketch.py | Our way-out sketch: the drawing with its text version, the few facts it asks for, and the printable sheet and text. | changing the way-out sketch pages or their forms |
-| exit_drawing.py | Draw the way-out sketch as SVG on the server: room boxes by floor, labelled lines, doors out and the meeting place, split into pages. | changing how the sketch is laid out, drawn or split into pages |
+| exit_*.py | Our way-out sketch: its pages, with the drawing's text version, the few facts it asks for and the printable sheet (exit_sketch), and the SVG drawing on the server, room boxes by floor, labelled lines, doors out and the meeting place, split into pages (exit_drawing) | changing the way-out sketch pages, forms, or how the sketch is drawn or split into pages |
 | sheets.py | One-page printable sheets declared by modules, such as the emergency sheet. | changing printable sheets |
 | display.py | Turn declared tables and stored values into friendly labels, form fields and text. | changing how values look |
 | static/ | The program's own browser scripts (no inline scripts anywhere, decision 0139) | changing what a page does in the browser |
@@ -870,6 +871,7 @@ Add a new file with the next number instead of changing an old one.
 | test_helper_guide_0138.py | Tests for decision 0138: the helper guide, connector words and published description say which lists a helper may fill, which it never may, and how units and the household's day apply. All data is invented. | changing the helper guide, its examples or the connector words |
 | test_no_fraud_grade_data_0141.py | Tests for decision 0141: no fraud-grade details are kept, and what was saved before can be tidied with Undo. | changing the card check, guarded or retired fields, or Tidy sensitive details |
 | test_lane_b_batch23_privacy.py | Tests for decision 0143: Lane B's batch 23 privacy findings: card spacing, codes, bank and ID numbers, helpers, Review and sharing words. | changing the card, code, bank or ID checks, helper refusals, Review date checks or the sharing page |
+| test_record_read_first.py | Tests for record pages that read first on a wide grid: summary, latest measure, coming up, Edit and quick add (decision 0148). | changing a record's summary, Edit, its cards or their order |
 
 ## tools/  (summary: scripts that check, lock and build the project; run by CI)
 | Entry | What it is | Open it when |

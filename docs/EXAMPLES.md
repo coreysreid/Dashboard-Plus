@@ -58,7 +58,7 @@ Everyone in or around the household.
 
 ### One person's page
 
-Their details, what links to them, and the history of changes.
+A summary first, then what links to them as cards; Edit opens the form.
 
 ![One person's page](screenshots/smith/06-person.png)
 
@@ -460,7 +460,7 @@ Everyone in or around the household.
 
 ### One person's page
 
-Their details, what links to them, and the history of changes.
+A summary first, then what links to them as cards; Edit opens the form.
 
 ![One person's page](screenshots/garcia/06-person.png)
 
@@ -862,7 +862,7 @@ Everyone in or around the household.
 
 ### One person's page
 
-Their details, what links to them, and the history of changes.
+A summary first, then what links to them as cards; Edit opens the form.
 
 ![One person's page](screenshots/taylor/06-person.png)
 

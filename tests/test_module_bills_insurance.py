@@ -286,7 +286,7 @@ class BillsModuleTests(BillsCase):
         self.assertEqual(store.get(BILLS, linked)["vehicle"], car)
         with self.assertRaises(records.ValidationError):
             store.update(BILLS, linked, {"vehicle": None})
-        page = self.page(f"/t/{BILLS}/{linked}")
+        page = self.page(f"/t/{BILLS}/{linked}?mode=edit")
         self.assertIn("A vehicle link is saved. Switch on Vehicles to see or change it.", page)
         self.assertNotIn("Family car", page)
         self.switch(stock=False)
