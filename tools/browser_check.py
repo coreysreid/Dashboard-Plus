@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, bars over time and the timeline at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, bars over time and the timeline at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -175,6 +175,16 @@ def suggest_receipt(conn, registry: dict, data_dir: Path) -> None:
          "receipt_date": "2026-11-20", "quantity_hint": r["hint"], "unit_hint": "tin"}]})
 
 
+def bank_file_plan(today: date) -> dict:
+    """A made-up bank CSV for the Smiths' Everyday account (decision 0150): two rows dated this week, a test card
+    number in one description and a BSB column, which must never reach the page."""
+    day = lambda n: (today - timedelta(days=n)).strftime("%d/%m/%Y")  # noqa: E731
+    card, bsb = "4111 1111 1111 1111", "062-000"
+    return {"account": 1, "rows": 2, "card": card, "bsb": bsb, "payee": "BROWSER CHECK BAKERY",
+            "text": f"Date,Description,Amount,BSB\n{day(3)},BROWSER CHECK BAKERY,-13.37,{bsb}\n"
+                    f"{day(2)},BROWSER CHECK SHOP CARD {card},-7.31,{bsb}\n"}
+
+
 def run_au(work: Path, executable: str | None) -> list[str]:
     """Australia: answer the setup wizard in the browser, add the Smiths' records, then check everything."""
     example = load_example.read(AU["household"])
@@ -196,7 +206,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
         done += drive(dict(plan, dates=AU["dates"], stock=AU["stock"], private=AU["private"], loan=AU["loan"],
                            job=AU["job"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           drills=AU["drills"], widths=60,
+                           drills=AU["drills"], widths=60, bankFile=bank_file_plan(date.today()),
                            running=dict(AU["running"], at=date.today().isoformat() + "T10:00")), work,
                            "main")
         closed = True

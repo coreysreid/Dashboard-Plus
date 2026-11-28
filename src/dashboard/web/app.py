@@ -294,6 +294,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(bring_in_pages)
     from dashboard.web.ledger_pages import ledger_pages  # Money: accounts, balances and a month (decision 0147)
     app.register_blueprint(ledger_pages)
+    from dashboard.web.ledger_import import ledger_import_pages  # Money: bring in a bank file (decision 0150)
+    app.register_blueprint(ledger_import_pages)
     from dashboard.web.drills import drill_pages
     app.register_blueprint(drill_pages)
     from dashboard.web.exit_sketch import exit_pages

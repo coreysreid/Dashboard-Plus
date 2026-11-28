@@ -43,6 +43,8 @@ transfers = "transfers"
 categories = "categories"
 tags = "tags"
 owed = ["credit_card", "loan"]
+# Decision 0150: how each account's bank file is laid out, remembered for the next file from the same bank.
+layouts = "bank_layouts"
 
 [tables.transfers]
 title = "Moves between accounts"
@@ -71,3 +73,19 @@ description = "Your own labels across categories, such as a pet's name or a trip
 travels = "never"
 suggestions = false
 columns.name = { type = "text", required = true }
+
+# How one account's bank file is laid out (decision 0150), remembered when its rows are brought in, so the next file
+# from the same bank needs no setup. Only column headings and choices are kept: never the file, a row or an amount.
+[tables.bank_layouts]
+title = "Bank file layouts"
+description = "Which columns of one account's bank file hold the date, the description and the amount, remembered for the next file."
+travels = "never"
+suggestions = false
+columns.account = { type = "link", to = "accounts", required = true, on_delete = "cascade" }
+columns.date_column = { type = "text", required = true }
+columns.description_column = { type = "text" }
+columns.amount_column = { type = "text" }
+columns.in_column = { type = "text" }
+columns.out_column = { type = "text" }
+columns.date_order = { type = "choice", required = true, choices = [{ key = "dmy", label = "DD/MM/YYYY" }, { key = "mdy", label = "MM/DD/YYYY" }, { key = "ymd", label = "YYYY-MM-DD" }] }
+columns.signs = { type = "choice", required = true, default = "minus_out", choices = [{ key = "minus_out", label = "A minus means money out" }, { key = "minus_in", label = "A minus means money in" }] }

@@ -32,13 +32,22 @@ class UploadRequest(Request):
     Werkzeug normally writes uploads over 500 KB to a temporary file. For the import pages the upload is held in
     memory instead, and the request is refused above REQUEST_LIMIT before anything is read."""
 
+    def _bank_file(self) -> bool:
+        # Money's bank file pages (decision 0150): /ledger/<module>/account/<id>/bring-in/...
+        return self.path.startswith("/ledger/") and "/bring-in" in self.path
+
     def _import(self) -> bool:
         # Import from a spreadsheet, and Bring in earlier entries (decision 0137), whose pages live under /bring-in/.
-        return self.path == PREFIX or self.path.startswith((PREFIX + "/", "/bring-in/"))
+        return self.path == PREFIX or self.path.startswith((PREFIX + "/", "/bring-in/")) or self._bank_file()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self._import():  # the limits Flask lets one request set for itself
+        if self._bank_file():  # a bigger file, carried screened, with a tick and a category for each row
+            from dashboard.web.ledger_import import REQUEST_LIMIT as BANK_LIMIT, FORM_PARTS
+            self.max_content_length = BANK_LIMIT
+            self.max_form_memory_size = BANK_LIMIT
+            self.max_form_parts = FORM_PARTS
+        elif self._import():  # the limits Flask lets one request set for itself
             self.max_content_length = REQUEST_LIMIT
             self.max_form_memory_size = REQUEST_LIMIT
 
