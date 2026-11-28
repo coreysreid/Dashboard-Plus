@@ -305,6 +305,10 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
     if reading and not record.get("deleted_at"):
         from dashboard.web.bar_pages import record_panels as bar_panels
         period_bars = bar_panels(store, info, record)
+    comparisons = []  # food put out per week beside recorded weights, for this record (decision 0151)
+    if reading and not record.get("deleted_at"):
+        from dashboard.web.compare_pages import record_panels as compare_panels
+        comparisons = compare_panels(store, info, record)
     what_happened = None  # every dated entry that links here, newest first (decision 0126)
     if reading and not record.get("deleted_at") and not info.table.private:
         from dashboard.web.timeline_pages import record_panel
@@ -321,6 +325,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            line_total=line_total,
                            record_name=record_name, errors=errors, history=history, saved=saved, charts=charts,
                            feeding=feeding, month_calendars=month_calendars, period_bars=period_bars,
+                           comparisons=comparisons,
                            what_happened=what_happened,
                            related=related, back=back, batches=batches, count_href=count_href,
                            under=_under(store, info, record) if reading and not record.get("deleted_at") else [],

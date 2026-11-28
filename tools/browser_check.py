@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, bars over time and the timeline at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, bars over time and the timeline at 320px, food and weight at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -46,6 +46,8 @@ AU = {"household": "smith", "locale": "en-AU", "timezone": "Australia/Sydney",
       "feeding": {"pet": "Rex", "amount": "120", "unit": "g", "after": "Recorded today: 120 g put out"},
       # Calendars and trends (decision 0119): after Add food, today's cell says it in words, at 320px.
       "calendar": {"pet": "Rex", "today": "today: 1 feeding recorded"},
+      # Food and weight (decision 0151): Whiskers has months of feedings, checked weeks and weigh-ins.
+      "compare": {"pet": "Whiskers"},
       # Vehicle running log (decision 0111): the Family car's two readings in km, a lower one asks first.
       "running": {"vehicle": "Family car", "service": "Family car: Routine service", "last": "48,500 km",
                   "lower": "48000", "amount": "410.00"},

@@ -76,13 +76,14 @@
   {% for r in loose %}{{ add_button(r) }}{% endfor %}
   {% endif %}
 </div>
-{% if batches or charts or feeding or month_calendars or period_bars or what_happened or under %}{# decision 0144: a record page is mostly to look at, so its parts can be jumped to #}
+{% if batches or charts or feeding or month_calendars or period_bars or comparisons or what_happened or under %}{# decision 0144: a record page is mostly to look at, so its parts can be jumped to #}
 <nav class="muted" aria-label="Skip to" id="skip-to"><strong>Skip to:</strong>
   {% for b in batches %}<a href="#sec-batch-{{ loop.index }}">{{ b.title }}</a> · {% endfor %}
   {% for c in charts %}<a href="#sec-chart-{{ loop.index }}">{{ c.title }}</a> · {% endfor %}
   {% for view in feeding %}<a href="#sec-feeding-{{ loop.index }}">{{ view.rule.what }} today</a> · {% endfor %}
   {% for cal in month_calendars %}<a href="#sec-calendar-{{ loop.index }}">{{ cal.title }}</a> · {% endfor %}
   {% for bv in period_bars %}<a href="#sec-bars-{{ loop.index }}">{{ bv.title }}</a> · {% endfor %}
+  {% for cv in comparisons %}<a href="#sec-compare-{{ loop.index }}">{{ cv.title }}</a> · {% endfor %}
   {% if what_happened %}<a href="#sec-what-happened">{{ what_happened.title }}</a> · {% endif %}
   {% for u in under %}<a href="#under-{{ u.table }}">{{ u.title }}</a> · {% endfor %}
   <a href="#sec-details">Details</a>{% if history %} · <a href="#sec-history">History</a>{% endif %}
@@ -161,6 +162,12 @@
 {% else %}
 {% with level = 3 %}{% include "_bars.html" %}{% endwith %}
 {% endif %}
+</section>
+{% endfor %}
+{% for cv in comparisons %}{# two things compared on one week axis, never a cause (decision 0151) #}
+<section class="card{% if cv.met %} span-2{% endif %}" id="sec-compare-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-compare-{{ loop.index }}-heading" data-card="compare">
+<h2 id="sec-compare-{{ loop.index }}-heading">{{ cv.title }}</h2>
+{% with level = 3 %}{% include "_compare.html" %}{% endwith %}
 </section>
 {% endfor %}
 {% if what_happened %}{# one timeline of every dated entry that links here (decision 0126) #}

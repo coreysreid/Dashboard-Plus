@@ -69,3 +69,29 @@ look = "recorded"
 [tables.servings.bring_in]
 when = "given_at"
 per = "pet"
+
+# Food and weight (decision 0151): food put out per week beside the pet's recorded weights, two charts on one week
+# axis, each in its own unit, with the same weeks in a table. A week counts only once someone in the household checks
+# it as complete (`confirm`, below); a week with no entries says "No entries", never zero. Nothing is drawn side by
+# side until there are enough complete weeks and dated weights, and no correlation number is ever worked out.
+[tables.servings.compare]
+key = "weight"
+title = "Food and weight"
+bars = "food"
+with = "pets.weigh_ins"
+confirm = { table = "complete_weeks", per = "pet", week = "week_of" }
+explain = "Food put out is what you recorded placing in a bowl or giving as a treat. It does not say what {name} ate."
+caption = "These records happened in the same period. Food put out is not food eaten. This chart cannot tell why {name}'s weight changed."
+closing = "The records moved in the same period; they do not tell us what {name} ate or why {name}'s weight changed."
+advice = "This is a record of what was written down, not feeding or medical advice."
+
+# A week someone in the household checked as complete: every time food was put out that week is written down
+# (decision 0151). Only a person can say so, because seven entries are not the same as a complete week, so no helper
+# or spreadsheet adds these. Taking one back deletes it; it keeps its history and has its own sharing choice.
+[tables.complete_weeks]
+title = "Weeks checked complete"
+description = "Weeks in which every time food was put out is written down, as checked by someone in the household."
+record_name = "{pet}: week of {week_of}"
+suggestions = false
+columns.pet = { type = "link", to = "pets.pets", required = true, on_delete = "cascade" }
+columns.week_of = { type = "date", required = true, default = "today" }

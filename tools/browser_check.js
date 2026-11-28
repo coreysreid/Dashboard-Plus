@@ -629,6 +629,45 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     }
   }
 
+  async function checkCompare() {  // Food and weight (decision 0151): two charts on one week axis, a week checked and taken back, at 320px
+    const c = plan.compare;
+    const fits = async (what) => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px ${what} is ${wide}px wide; it should not scroll sideways.`);
+    };
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/t/pets__pets');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.pet}"]`)]);
+      const card = page.locator('section[data-card="compare"]');
+      expect(await card.count() === 1, `${c.pet}'s page should have one Food and weight card.`);
+      const said = await card.innerText();
+      expect(said.includes('Food put out is not food eaten.') && said.includes(`cannot tell why ${c.pet}'s weight changed`), 'The Food and weight card should say plainly that food put out is not food eaten and the chart cannot tell why the weight changed.');
+      expect(said.includes('not feeding or medical advice'), 'The Food and weight card should say it is not feeding or medical advice.');
+      expect(await card.locator('svg.chart-svg').count() === 2, `With enough checked weeks and weigh-ins, ${c.pet}'s card should draw two charts.`);
+      expect(await card.locator('svg.chart-svg').first().isVisible(), 'The food chart should be visible at 320px.');
+      expect(!/correlat/i.test(said), 'The card should never give a correlation.');
+      await fits(`${c.pet}'s page with Food and weight`);
+      await Promise.all([page.waitForNavigation(), card.locator('a:has-text("See food and weight by week")').click()]);
+      await fits('the Food and weight page');
+      const rows = await page.locator('table.compare-table tbody tr').count();
+      expect(rows === 26, `Food and weight should list 26 weeks in its table; it lists ${rows}.`);
+      const main = await text('main');
+      expect(main.includes('No entries') && main.includes('Partial — not compared'), 'The table should mark weeks with no entries and partial weeks in words.');
+      expect(!/\b0 g put out/.test(main), 'A week with no entries should never read as 0 g.');
+      const check = page.locator('button[data-check-week]').first();
+      const row = await check.evaluate((b) => b.closest('tr').id);
+      await Promise.all([page.waitForNavigation(), check.click()]);
+      expect((await text('main')).includes('Checked as complete'), 'Pressing Check as complete should say so.');
+      await fits('the Food and weight page after checking a week');
+      await Promise.all([page.waitForNavigation(), page.click(`tr[id="${row}"] button[data-uncheck-week]`)]);
+      expect((await text('main')).includes('Taken back'), 'Pressing Take back should say the week is no longer checked.');
+      ok(`food and weight at 320px: ${c.pet}'s card says food put out is not food eaten and draws two charts, the page lists ${rows} weeks with no entries and partial weeks in words, and a week is checked and taken back (0151)`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   async function checkDoses() {  // Medicine doses (decision 0120): Record a dose at 320px, medicine behind Show, repeat asks
     const d = plan.doses;
     await page.setViewportSize({ width: 320, height: 800 });
@@ -1029,6 +1068,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.exit) await checkExitSketch();
       if (plan.feeding) await checkFeeding();
       if (plan.calendar) await checkCalendar();
+      if (plan.compare) await checkCompare();
       if (plan.doses) await checkDoses();
       if (plan.bringIn) await checkBringIn();
       if (plan.running) await checkRunning();
