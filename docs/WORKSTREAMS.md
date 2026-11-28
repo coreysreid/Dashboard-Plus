@@ -923,7 +923,7 @@ or full card or bank numbers, and sharing is by consent (0140).
      the next three months of Lane A work, with what each step gives a
      household and what it needs from User 1 (accounts, money, decisions).
 
-### Batch 25: checking Money stage 1 and the new privacy notices, then Money stage 2 (M3) — after batch 24
+### Batch 25: checking Money stage 1, the new privacy notices and read-first pages, then Money stage 2 (M3) — after batch 24
 
 User 1 (28 November) chose **Finance first** after the installers, chose
 **ask first** before medical and dose details go to a paired computer, and
@@ -978,6 +978,17 @@ branches `lane-b/batch25-itemNNN` from the latest `main`.
      could identify User 1 or User 2: names, home town or region hints,
      emails, personal paths, photos. Report places only (file and line); do
      not copy the text into the report.
+146. **Re-walk the read-first pages (0148).** User 1 found record pages
+     "write oriented not read oriented" and too narrow. Once 0148 is on
+     `main`, walk a pet, a person and a vehicle in three households at
+     1920px, 1280px and 320px: can you find the latest weight, what is due
+     and the chart without scrolling past a form? Is Edit easy to find? Does
+     the grid use the screen? Report with screenshots named by page and width.
+147. **Custom layouts and tables, planned in detail.** Building on
+     `workbench/drafts/my_views/` and 0148's card grid: a household arranges
+     cards, saves its own dashboard pages, and builds a simple table (choose
+     a list, columns, filter, sort). What a layout file holds, limits, phone
+     behaviour, printing, private data behind Show, and sharing choices.
 
 ## Brief for Lane B, batch 3 (done)
 
