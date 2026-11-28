@@ -415,6 +415,13 @@ class ChangeLogTests(SyncTestCase):
 class TravelRuleTests(SyncTestCase):
     """STAGE1.md checks 6, 7, 8 and 12: values that stay on this computer never reach the change log."""
 
+    def setUp(self):
+        super().setUp()
+        # Decision 0145: medical details stay here until the household answers; these checks are about the module
+        # rules once it has said "Share them".
+        from dashboard.core import sync_sharing
+        sync_sharing.apply(self.conn, self.registry, {"people__important_info": "shared"})
+
     def make_private_rows(self):
         sentinels = {}
         person = self.records.create("people__people", {"name": "Invented Person"})

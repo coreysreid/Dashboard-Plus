@@ -1,4 +1,4 @@
-"""Settings, What your other computers get: each list and its details shared or kept here, a confirmation before sharing anything private, and Undo (decision 0140)."""
+"""Settings, What your other computers get: each list and its details shared or kept here, a confirmation before sharing anything private, Undo (decision 0140), and "Share them or keep them here?" for health lists (decision 0145)."""
 from __future__ import annotations
 
 from flask import Blueprint, current_app, redirect, render_template, request
@@ -83,7 +83,7 @@ def _groups(conn, registry) -> list[dict]:
                 "options": [{"value": o, "words": _words(registry, key, o), "checked": now.get(key) == o}
                             for o in options]})
         group["lists"].append({
-            "key": name, "title": table_title(info), "private": info.table.private or any(c.sensitive for c in
+            "key": name, "title": table_title(info), "question": now[name] == sharing.ASK, "health": info.table.health, "private": info.table.private or any(c.sensitive for c in
                                                                                          info.table.columns.values()),
             "choice": now[name], "usual": _words(registry, name, usual), "changed": now[name] != usual,
             "options": [{"value": o, "words": _words(registry, name, o), "checked": now[name] == o}
@@ -116,7 +116,9 @@ def _page(problem: str | None = None, status: int = 200, saved: list[int] = ()):
     history = _history(conn, registry)
     just_saved = [h for h in history if h["id"] in saved]
     groups = _groups(conn, registry)
+    questions = [item for group in groups for item in group["lists"] if item["question"]]
     return render_template("sharing.html", groups=groups, changed=_changed(groups), history=history, problem=problem,
+                           questions=questions,
                            just_saved=just_saved, undone=request.args.get("undone") == "1"), status
 
 
@@ -197,6 +199,34 @@ def sharing_confirm():
         return redirect("/settings/sharing", 303)
     if set(wanted) != set(was) or any(now.get(k) != v for k, v in was.items()):
         return _page(OUT_OF_DATE, 409)
+    try:
+        done = sharing.apply(conn, registry, wanted)
+    except sharing.SharingError as error:
+        return _page(str(error), 400)
+    return redirect("/settings/sharing" + (f"?saved={done}" if done else ""), 303)
+
+
+ANSWERS = ("shared", "local")  # "Share them" and "Keep them here"
+
+
+@sharing_pages.post("/settings/sharing/answer")
+def sharing_answer():
+    """A health list's question answered (decision 0145): saved through the usual choice, so it is one line in
+    history; Share them on a list with private details still asks first."""
+    conn, registry = _conn(), _registry()
+    key, _, choice = request.form.get("answer", "").rpartition(":")
+    if key not in registry or "." in key or choice not in ANSWERS:
+        return _page("That answer was not understood, so nothing was changed.", 400)
+    now = sharing.current(conn, registry)
+    if now[key] != sharing.ASK:
+        return _page(OUT_OF_DATE, 409)
+    wanted = {key: choice}
+    if choice == "shared":
+        found = sharing.starts(conn, registry, wanted)
+        if sharing.needs_confirmation(found):
+            return render_template("sharing_confirm.html", starts=_starts_words(found),
+                                   items=[{"key": key, "want": choice, "was": now[key], "name": _name(registry, key),
+                                           "words": _words(registry, key, choice)}], kept_now=False)
     try:
         done = sharing.apply(conn, registry, wanted)
     except sharing.SharingError as error:

@@ -36,6 +36,7 @@ message = "What is the phone number for {vet}, {name}'s vet?"
 [tables.treatments]
 title = "Treatments and medicine"
 description = "Regular treatments (flea, worming, heartworm) and medicines, with when the next one is due."
+health = true  # decision 0145: a pet's health, kept here until the household answers
 columns.pet = { type = "link", to = "pets", required = true, on_delete = "cascade" }
 columns.name = { type = "text", required = true }
 columns.kind = { type = "choice", required = true, default = "flea", choices = [
@@ -56,6 +57,7 @@ expiring = { date = "next_due", warn_days = 7, wording = "due" }
 [tables.given]
 title = "Treatments given"
 description = "Each time a treatment or medicine is given."
+health = true  # decision 0145: a pet's health, kept here until the household answers
 columns.treatment = { type = "link", to = "treatments", required = true, on_delete = "cascade" }
 columns.given_on = { type = "date", required = true, default = "today" }
 columns.notes = { type = "text" }
@@ -80,6 +82,7 @@ bring_in = { when = "day", per = "pet", entry = ["weigh-in", "weigh-ins"] }
 [tables.vet_visits]
 title = "Vet visits"
 description = "Every visit: why, what happened and what it cost."
+health = true  # decision 0145: a pet's health, kept here until the household answers
 columns.pet = { type = "link", to = "pets", required = true, on_delete = "cascade" }
 columns.day = { type = "date", required = true, default = "today" }
 columns.vet = { type = "link", to = "people.people", on_delete = "clear" }

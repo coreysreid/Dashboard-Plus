@@ -10,6 +10,11 @@ not said whether it travels can never be shared: they show as fixed, with the re
 computer happens at once and also cleans what is already waiting in the change log; starting to share something
 private needs the person's confirmation, and every choice is a line in history, with Undo for one that shared more.
 Nothing here names a module: it works over every declared table and column.
+
+A list its module marks `health = true` (medicine doses, medical details, a pet's treatments and vet visits) starts
+"not answered yet" (decision 0145): kept here exactly like Only on this computer until someone in the household
+answers "Share them or keep them here?". The answer is saved like any other choice, and Undo of sharing puts the
+question back. "Not answered yet" is never offered as a choice: only the answer is.
 """
 from __future__ import annotations
 
@@ -27,10 +32,13 @@ TABLE = "core__sharing_choices"
 HISTORY = TABLE  # history lines are kept in core__audit under this name, record_id 0
 LOG = "core__sync_changes"
 LIST_CHOICES = ("local", "shared_not_private", "shared")  # strictest first
+ASK = "ask"  # decision 0145: a health list nobody has answered for yet; kept here exactly as "local" is
+LIST_RANK = {ASK: 0, "local": 0, "shared_not_private": 1, "shared": 2}
 DETAIL_CHOICES = ("local", "kinds", "shared")  # strictest first
 LIST_WORDS = {"shared": "Shared with your other computers",
               "shared_not_private": "Shared, but not the private details",
-              "local": "Only on this computer"}
+              "local": "Only on this computer",
+              ASK: "Not answered yet, so only on this computer"}
 DETAIL_WORDS = {"shared": "Shared with your other computers", "kinds": "Shared only for some kinds",
                 "local": "Only on this computer"}
 MONEY_TYPES = ("money",)
@@ -62,7 +70,21 @@ def private_columns(info) -> list[Column]:
 
 
 def list_default(info) -> str:
+    if getattr(info.table, "health", False):
+        return ASK
     return "local" if info.table.travels == "never" else "shared"
+
+
+def kept_here(choice: str) -> bool:
+    """Only on this computer, or a health list not answered yet: nothing of it is written to go anywhere."""
+    return choice in ("local", ASK)
+
+
+def unanswered(conn, registry) -> list[str]:
+    """The health lists nobody has answered "Share them or keep them here?" for yet, in registry order. Pairing
+    asks these before any first copy (decision 0145); until then they stay on this computer."""
+    saved = _saved(conn)
+    return [name for name, info in registry.items() if rules(conn, info, saved).list == ASK]
 
 
 def detail_default(column: Column) -> str:
@@ -133,7 +155,7 @@ class Rules:
 
     def allows(self, column: Column, row: dict, held: bool = False) -> bool:
         """May this column's value in this row travel? Never more than the module's rule unless chosen."""
-        if self.list == "local" or fixed_reason(column) is not None:
+        if kept_here(self.list) or fixed_reason(column) is not None:
             return False
         if self.list == "shared_not_private" and column.sensitive:
             return False
@@ -147,7 +169,7 @@ class Rules:
 
     def status(self, column: Column) -> int:
         """0 stays here, 1 travels for some rows (some kinds), 2 travels: for what will start travelling."""
-        if self.list == "local" or fixed_reason(column) is not None:
+        if kept_here(self.list) or fixed_reason(column) is not None:
             return 0
         if self.list == "shared_not_private" and column.sensitive:
             return 0
@@ -159,7 +181,8 @@ def rules(conn, info, saved: dict | None = None) -> Rules:
     """The sharing of one list now: saved choices over the module's rule."""
     found = _saved(conn, info.name) if saved is None else saved
     choice = found.get((info.name, ""), list_default(info))
-    if choice not in list_options(info):  # "but not the private details" on a list that no longer has any
+    # "but not the private details" on a list that no longer has any; a health list's "not answered yet" stays
+    if choice != list_default(info) and choice not in list_options(info):
         choice = "shared"
     details = {}
     for column in info.table.columns.values():
@@ -199,8 +222,7 @@ def options_of(registry, key: str) -> list[str]:
 
 
 def _rank(key: str, choice: str) -> int:
-    order = DETAIL_CHOICES if "." in key else LIST_CHOICES
-    return order.index(choice)
+    return DETAIL_CHOICES.index(choice) if "." in key else LIST_RANK[choice]
 
 
 def loosens(key: str, before: str, after: str) -> bool:
@@ -229,7 +251,7 @@ def starts(conn, registry, wanted: dict) -> list[dict]:
         info = registry[table]
         old, new = before[table], after[table]
         columns = [c for c in info.table.columns.values() if new.status(c) > old.status(c)]
-        list_starts = old.list == "local" and new.list != "local"
+        list_starts = kept_here(old.list) and not kept_here(new.list)
         if columns or list_starts:
             # private history, a private detail, or a list with private details starting to be shared at all
             # (another computer would learn, say, that money came back)
@@ -249,6 +271,8 @@ def check(registry, wanted: dict) -> None:
     """Refuse a choice a list or detail does not offer, such as sharing a code."""
     for key, choice in wanted.items():
         options = options_of(registry, key)
+        if options and choice == ASK and not key.partition(".")[2] and default_of(registry, key) == ASK:
+            continue  # putting a health list's question back (Undo of an answer); never a choice on the page
         if not options:
             raise SharingError("That detail can never be shared, so nothing was changed.")
         if choice not in options:
@@ -311,7 +335,7 @@ def scrub(conn, registry, tables, after_seq: int = 0) -> int:
         if info is None:
             continue
         now = rules(conn, info)
-        if now.list == "local":
+        if kept_here(now.list):
             joins = [join_table_name(info.module.name, info.table.name, c.name)
                      for c in info.table.columns.values() if c.type == "links"]
             for name in [table] + joins:
@@ -356,6 +380,12 @@ def mask_waiting_cards(conn, after_seq: int = 0) -> int:
             conn.execute(f"UPDATE {LOG} SET patch = ? WHERE seq = ?", (json.dumps(cleaned, sort_keys=True), line["seq"]))
             changed += 1
     return changed
+
+
+def hold_unanswered(conn, registry, after_seq: int = 0) -> int:
+    """Decision 0145: a health list not answered yet has nothing waiting to go. Lines written before it was asked
+    about (when such lists started Shared) are removed, as for a list kept here. Returns how many went."""
+    return scrub(conn, registry, unanswered(conn, registry), after_seq)
 
 
 # ----- history and Undo ------------------------------------------------------------------------------------
