@@ -83,8 +83,11 @@ Easy. `editing=True` by default in `pages._render_form` brings back the form-fir
 `base.html`, and `record_page.py` and `watch.coming_up` can be left unused.
 
 ## Later stages
-- **Stage 2, "Arrange this page"** (move cards, hide them, choose their width, saved per kind of page with Reset):
-  see the section below when it is built.
+- **Stage 2, "Arrange this page"** (move cards up or down, hide or show them, choose one to three columns of width,
+  with buttons and the keyboard, saved per kind of page, such as all pet pages, with Reset to default): not built
+  yet. It needs core migration 0012 for a small `page_layouts` table (page kind, card key, position, hidden, width),
+  and other work in flight may also claim 0012, so it is left for its own change. The cards already carry a stable
+  `data-card` key and sit in page order, so an arrangement only has to reorder, hide or widen them.
 - **Stage 3, household-built views**: Lane B's plan for views with the household's own panels and tables
   (`workbench/drafts/my_views/`, batch 24 item 133) builds on this grid: a view is a page of these same cards, chosen
   and arranged by the household instead of declared by a module.
