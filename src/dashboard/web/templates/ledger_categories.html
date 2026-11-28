@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{# The starter categories in the household's words (decision 0147): rename or put away; a key never changes. #}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a></p>
+<h1>{{ title }}</h1>
+<p class="lead">{{ groups | length }} groups of starter categories, in your country's words. Give one your own name or put it away; past transactions keep their category either way. Changing country changes the starter words, never what is saved.</p>
+{% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+{% for g in groups %}
+<h2>{{ g.name }}{% if g.flow == "income" %} <span class="muted">(money coming in)</span>{% endif %}</h2>
+<ul>
+  {% for c in g.leaves %}<li><a href="/ledger/{{ led.module }}/categories/{{ c.key }}">{{ c.name }}</a>{% if c.renamed %} <span class="muted">(starter words: {{ c.starter }})</span>{% endif %}{% if c.archived %} <span class="muted">· put away</span>{% endif %}</li>{% endfor %}
+</ul>
+{% endfor %}
+{% endblock %}

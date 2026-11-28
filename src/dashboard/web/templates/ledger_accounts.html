@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{# Money (decision 0147): every account, its balance only after a pressed Show. #}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · {{ led.title }}</p>
+<h1>{{ title }}: accounts and balances</h1>
+<p class="lead">{{ intro }}</p>
+<div class="actions">
+  <a class="button" href="/t/{{ led.table('transactions') }}/new">Add a transaction</a>
+  <a class="button quiet" href="/t/{{ led.table('transfers') }}/new">Move money between my accounts</a>
+  <a class="button quiet" href="/t/{{ led.table('accounts') }}/new">Add an account</a>
+</div>
+<p class="muted"><a href="/ledger/{{ led.module }}/month">Money in and out this month</a> · <a href="/ledger/{{ led.module }}/categories">Categories</a> · <a href="/t/{{ led.table('tags') }}">Tags</a> · <a href="/t/{{ led.table('transactions') }}">Every transaction</a> · <a href="/t/{{ led.table('transfers') }}">Every move</a></p>
+{% if not open and not closed %}
+<div class="card"><p><strong>Nothing recorded here yet.</strong> This is for tracking your own accounts and transactions; it does not connect to a bank.</p>
+<p><a class="button" href="/t/{{ led.table('accounts') }}/new">Add an account</a></p></div>
+{% else %}
+{% for part, heading in ((open, "Open accounts"), (closed, "Closed accounts")) %}{% if part %}
+<h2>{{ heading }}</h2>
+<div class="scroll">
+<table class="grid">
+  <thead><tr><th scope="col">Account</th><th scope="col">Kind</th><th scope="col">Entries</th><th scope="col">Balance</th></tr></thead>
+  <tbody>
+  {% for a in part %}
+  <tr>
+    <th scope="row"><a href="/ledger/{{ led.module }}/account/{{ a.id }}">{{ a.name }}</a>{% if show and a.last_digits %} <span class="muted">{{ a.last_digits }}</span>{% endif %}</th>
+    <td>{{ a.kind_words }}{% if a.currency %} · {{ a.currency }}{% endif %}</td>
+    <td>{{ a.counted }}{% if a.earlier %} <span class="muted">(and {{ a.earlier }} before the starting date, not counted)</span>{% endif %}</td>
+    <td data-balance>{% if show %}{{ a.words }}{% else %}<span class="muted">{{ hidden }}</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}{% endfor %}
+{% if show %}
+<p class="muted">Worked out from what was recorded here, not from your bank. Check each one against your own statement.</p>
+<p><a class="button quiet" href="/ledger/{{ led.module }}" data-hide-details>Hide balances</a></p>
+{% else %}
+<form method="post" action="/ledger/{{ led.module }}" class="actions">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <button type="submit" class="quiet" data-show-balances>Show balances</button> <span class="muted">Shows the balances and last 4 digits, on this page only.</span>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

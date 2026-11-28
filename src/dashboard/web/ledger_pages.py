@@ -1,0 +1,244 @@
+"""Money (decision 0147): the accounts with their balances, one account's entries newest first with the balance after each, a month's money in and out by category, and the household's own category words; amounts only after a pressed Show."""
+from __future__ import annotations
+
+from datetime import date
+
+from flask import Blueprint, abort, current_app, make_response, redirect, render_template, request, url_for
+
+from dashboard.core import dates, records, records_ledger as ledger
+from dashboard.web import charts
+
+ledger_pages = Blueprint("ledger_pages", __name__)
+
+HIDDEN = "Private"
+INTRO = ("Your own record of your accounts. It does not connect to a bank: each balance is worked out from the "
+         "starting balance you typed and the money in, money out and moves you recorded since.")
+
+
+def _store() -> records.Records:
+    return records.Records(current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]())
+
+
+def _ledger(store: records.Records, module: str) -> ledger.Ledger:
+    led = ledger.of_module(store.registry, module)
+    if led is None:
+        abort(404)
+    return led
+
+
+def _private(response_text: str, show: bool):
+    """A page; once its amounts are shown it is never kept by the browser (decision 0123)."""
+    response = make_response(response_text)
+    if show:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def links(registry: dict, module: str | None = None) -> list[dict]:
+    """The Money pages for a module's card on Home and its lists: accounts and balances, and this month."""
+    found = []
+    for led in ledger.ledgers(registry):
+        if module is None or led.module == module:
+            found += [{"href": f"/ledger/{led.module}", "words": "Accounts and balances",
+                       "note": "Balances after Show", "table": led.table("accounts")},
+                      {"href": f"/ledger/{led.module}/month", "words": "Money in and out this month",
+                       "note": "By category, moves left out", "table": led.table("accounts")}]
+    return found
+
+
+# ----- accounts --------------------------------------------------------------------------------------------------
+
+@ledger_pages.get("/ledger/<module>")
+def accounts_page(module):
+    return _accounts(module, show=False)
+
+
+@ledger_pages.post("/ledger/<module>")
+def show_accounts_page(module):
+    """Show the balances and last 4 digits: a pressed button with the session check, never an address."""
+    return _accounts(module, show=True)
+
+
+def _accounts(module: str, show: bool):
+    store = _store()
+    led = _ledger(store, module)
+    found = ledger.accounts(store.conn, led)
+    info = store.registry[led.table("accounts")]
+    kinds = {c.key: c.label for c in info.table.columns["kind"].choices}
+    for account in found:
+        account["kind_words"] = kinds.get(account["kind"], account["kind"])
+    return _private(render_template(
+        "ledger_accounts.html", title=led.title, led=led, intro=INTRO, show=show,
+        open=[a for a in found if a["status"] != "closed"], closed=[a for a in found if a["status"] == "closed"],
+        style=dates.household_style(store.conn), hidden=HIDDEN), show)
+
+
+# ----- one account -------------------------------------------------------------------------------------------
+
+@ledger_pages.get("/ledger/<module>/account/<int:account_id>")
+def account_page(module, account_id):
+    return _account(module, account_id, show=False)
+
+
+@ledger_pages.post("/ledger/<module>/account/<int:account_id>")
+def show_account_page(module, account_id):
+    return _account(module, account_id, show=True)
+
+
+def _account(module: str, account_id: int, show: bool):
+    store = _store()
+    led = _ledger(store, module)
+    account = next((a for a in ledger.accounts(store.conn, led) if a["id"] == account_id), None)
+    if account is None:
+        abort(404)
+    style = dates.household_style(store.conn)
+    names = ledger.category_names(store.conn, led)
+    account_names = {r["id"]: r["name"] for r in store.conn.execute(f"SELECT id, name FROM {led.table('accounts')}")}
+    rows = []
+    for entry in ledger.entries(store.conn, led, account):
+        if entry["kind"] == "transfer":
+            other = account_names.get(entry["other"], "another account")
+            what = f"Move to {other}" if entry["direction"] == "out" else f"Move from {other}"
+            href = f"/t/{led.table('transfers')}/{entry['id']}"
+        else:
+            what = ledger.category_text(store.conn, led, entry["row"]["category"], names)
+            href = f"/t/{led.table('transactions')}/{entry['id']}"
+        amount = ledger.money_words(entry["amount"], account["currency"])
+        rows.append({"day": dates.show(entry["day"], style), "what": what, "href": href, "tags": entry["tags"],
+                     "move": entry["kind"] == "transfer", "counted": entry["counted"],
+                     "payee": entry["row"].get("payee") if entry["kind"] == "transaction" else None,
+                     "money_in": amount if entry["direction"] == "in" else "",
+                     "money_out": amount if entry["direction"] == "out" else "",
+                     "direction": "Money in" if entry["direction"] == "in" else "Money out",
+                     "after": ledger.balance_words(entry["after"], account["currency"], account["kind"],
+                                                   led.rule["owed"]) if entry["after"] is not None else None})
+    info = store.registry[led.table("accounts")]
+    account["kind_words"] = next((c.label for c in info.table.columns["kind"].choices if c.key == account["kind"]),
+                                 account["kind"])
+    return _private(render_template(
+        "ledger_account.html", title=account["name"], led=led, account=account, rows=rows, show=show,
+        starting=dates.show(account["starting_on"], style) if account["starting_on"] else None, hidden=HIDDEN,
+        add=f"/t/{led.table('transactions')}/new?account={account_id}",
+        move=f"/t/{led.table('transfers')}/new?from_account={account_id}",
+        change=f"/t/{led.table('accounts')}/{account_id}"), show)
+
+
+# ----- a month -------------------------------------------------------------------------------------------------
+
+def _first(text: str | None, fallback: date) -> date:
+    try:
+        year, month = (int(p) for p in str(text).split("-")[:2])
+        return date(max(1900, min(year, 9999)), month, 1)
+    except (TypeError, ValueError):
+        return fallback.replace(day=1)
+
+
+def _shift(first: date, months: int) -> date:
+    index = first.year * 12 + first.month - 1 + months
+    return date(index // 12, index % 12 + 1, 1)
+
+
+@ledger_pages.get("/ledger/<module>/month")
+def month_page(module):
+    return _month(module, show=False)
+
+
+@ledger_pages.post("/ledger/<module>/month")
+def show_month_page(module):
+    """Show the amounts: a pressed button; Earlier, Later and the currencies are pressed buttons after it too."""
+    return _month(module, show=True)
+
+
+def _month(module: str, show: bool):
+    store = _store()
+    led = _ledger(store, module)
+    today = current_app.config["TODAY"]()
+    first = _first(request.values.get("month"), today)
+    known = ledger.currencies(store.conn, led)
+    from dashboard.core import settings
+    usual = settings.household_choice(store.conn, "currency")
+    currency = request.values.get("currency")
+    if currency not in known:
+        currency = usual if usual in known else (known[0] if known else usual)
+    view = ledger.month(store.conn, led, first, currency) if currency else None
+    title = f"{dates.MONTHS[first.month - 1]} {first.year}"
+    pictures = []
+    if view and show:
+        for side, words in (("out", "Money out"), ("in", "Money in")):
+            groups = view[side]["groups"]
+            if groups:
+                bars = [charts.Bar(g["name"], g["total"] / 100, ledger.money_words(g["total"], currency),
+                                   f"#group-{side}-{g['key'] or 'unsorted'}") for g in groups]
+                pictures.append({"side": side, "svg": charts.bar_chart(
+                    f"money-{side}", f"{words}, {title}",
+                    f"{words} by group in {title}, in {currency}. The same amounts are in the table below.",
+                    bars, f"{words} ({currency})", currency)})
+    months = {"earlier": _shift(first, -1).strftime("%Y-%m"), "later": _shift(first, 1).strftime("%Y-%m"),
+              "now": today.strftime("%Y-%m")}
+    return _private(render_template(
+        "ledger_month.html", title=f"Money in and out · {title}", heading=title, led=led, view=view, show=show,
+        currency=currency, currencies=known, months=months, month=first.strftime("%Y-%m"), pictures=pictures,
+        money=ledger.money_words, hidden=HIDDEN, is_now=first == today.replace(day=1)), show)
+
+
+# ----- the household's category words -----------------------------------------------------------------------
+
+@ledger_pages.get("/ledger/<module>/categories")
+def categories_page(module):
+    store = _store()
+    led = _ledger(store, module)
+    names, own, groups = (ledger.category_names(store.conn, led), ledger.changes(store.conn, led),
+                          ledger.group_names(store.conn, led))
+    where = ledger.region(store.conn)
+    listed = []
+    for gkey, group in led.groups.items():
+        items = [{"key": key, "name": names[key], "starter": leaf["names"][where],
+                  "renamed": bool((own.get(key) or {}).get("name")),
+                  "archived": bool((own.get(key) or {}).get("archived"))}
+                 for key, leaf in led.leaves.items() if leaf["group"] == gkey]
+        listed.append({"name": groups[gkey], "flow": group["flow"], "leaves": items})
+    return render_template("ledger_categories.html", title="Money categories", led=led, groups=listed,
+                           saved=request.args.get("saved"))
+
+
+@ledger_pages.get("/ledger/<module>/categories/<key>")
+def category_page(module, key):
+    return _category_form(module, key, {}, None)
+
+
+@ledger_pages.post("/ledger/<module>/categories/<key>")
+def save_category(module, key):
+    store = _store()
+    led = _ledger(store, module)
+    if key not in led.leaves:
+        abort(404)
+    values = {"name": request.form.get("name", ""), "archived": "yes" if request.form.get("archived") else "no"}
+    own = ledger.changes(store.conn, led).get(key)
+    try:
+        if own is None:
+            store.create(led.table("categories"), dict(values, key=key))
+        else:
+            store.update(led.table("categories"), own["id"], values)
+    except records.ValidationError as error:
+        from dashboard.core import fraud_guard
+        typed = fraud_guard.unechoed({"name": values["name"]}, error.problems)
+        return _category_form(module, key, error.problems, typed["name"], archived=values["archived"] == "yes")
+    return redirect(url_for("ledger_pages.categories_page", module=module, saved=key))
+
+
+def _category_form(module: str, key: str, errors: dict, typed: str | None, archived: bool | None = None):
+    store = _store()
+    led = _ledger(store, module)
+    leaf = led.leaves.get(key)
+    if leaf is None:
+        abort(404)
+    own = ledger.changes(store.conn, led).get(key) or {}
+    where = ledger.region(store.conn)
+    used = store.conn.execute(f"SELECT COUNT(*) FROM {led.table('transactions')} WHERE category = ? AND "
+                              f"deleted_at IS NULL", (key,)).fetchone()[0]
+    return render_template(
+        "ledger_category.html", title="Change a category", led=led, key=key,
+        group=ledger.group_names(store.conn, led)[leaf["group"]], starter=leaf["names"][where],
+        also=leaf["also"], name=typed if typed is not None else (own.get("name") or ""),
+        archived=own.get("archived", False) if archived is None else archived, used=used, errors=errors,
+        history=f"/t/{led.table('categories')}/{own['id']}" if own.get("id") else None), 422 if errors else 200

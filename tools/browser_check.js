@@ -878,7 +878,9 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     // Home first, then every page its links reach; This year is named because it was once too wide, and the Garden
     // calendar and Jobs done per month (decision 0129) so they are checked wherever Garden is on (a 404 is skipped),
     // and What your other computers get (decision 0140), the longest Settings page, with every list and detail
+    // and Money's accounts, one account and its month (decision 0147) in the Smith household, the one with Money on
     const queue = ['/', '/to-do/year', '/calendar/garden__jobs', '/bars/garden__jobs/done', '/settings/sharing'];
+    if (plan.locale === 'en-AU') queue.push('/ledger/money', '/ledger/money/account/1', '/ledger/money/month');
     const wide = [];
     const repeated = [];
     while (queue.length && seen.size < plan.widths) {

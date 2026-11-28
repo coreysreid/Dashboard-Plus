@@ -198,6 +198,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0144](0144-batch-23-checks-acted-on.md) | Batch 23 checks acted on: Bring in refuses a blank or future date and reads "120g", record pages start at the top with Skip to links, read-me files stop overpromising, one agreed word per idea | Accepted |
 | [0145](0145-health-lists-ask-first.md) | Health lists ask first (User 1): a `health = true` table (Medicine doses, Important details, a pet's treatments, doses given and vet visits) starts "not answered yet", kept here exactly like Only on this computer in the change log and first copy, until someone answers "Share them or keep them here?" on the sharing page; the answer goes through `apply` with history, Undo and the private confirmation; saved choices stay, households on the usual are asked; pairing must ask `unanswered()` first | Accepted |
 | [0146](0146-no-id-numbers-a-calm-line-and-a-rule-for-helpers.md) | No field asks for an ID number (every column audited, none needed retiring beyond 0141); one calm line, from one partial, on every add form and beside notes boxes and a helper's notes on Review; the same rule (`NEVER_STORE`) in the MCP instructions, tool descriptions, guide and OpenAPI description; no pattern warnings for ID numbers (User 1) | Accepted |
+| [0147](0147-money-stage-1.md) | Money, stage 1 (module `money`, off until chosen with a new `starts_on = false`): accounts with a kind, last 4 digits only, currency from Settings and a dated starting balance; transactions in whole cents with Money in or out, a stable category key from Lane B's 15 groups and 120 categories in AU, US or UK words (renamed or put away by key) and free tags typed with commas; a move between two same-currency accounts as one paired record, never spending or income; a generic checked `ledger` declaration; accounts, one account newest first with the balance after each, and a month by group and category with bars and an equal table, amounts only after a pressed Show; every list Only on this computer, no helper adds; Smith example; bank CSV import next | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -283,6 +284,7 @@ numbered migrations. See docs/DESIGN.md section 6 for the module contract.
 | lent_out/ | Things lent out: what, to whom (one of your People), lent on, due back and returned on; a Things still lent out sheet | changing loans |
 | medical/ | First aid kits and where they are, kit checks, first aid training renewals; a first aid sheet | changing first aid records |
 | medicine_doses/ | Medicine doses: each dose given to a person, chosen from their own medication details, who gave it and an optional private amount; counts and times until Show, never on Home, a sheet, a helper or the export | changing dose records |
+| money/ | Money, stage 1 (decision 0147): your own accounts with starting balances, money in and out with starter categories in your country's words and free tags, moves between accounts that are never spending, a month summary; off until chosen, amounts after Show, every list kept on this computer | changing accounts, transactions, moves or categories |
 | people/ | Who lives here, who to call, important details, emergency sheets | changing people, contacts or the emergency sheet |
 | pet_feeding/ | Pet feeding log: each bowl, refill or treat as food put out (not eaten), honest daily totals by the household's day in matching units, fast Add food, a 14-day sheet | changing feeding records |
 | pets/ | Pets, their vet, treatments and medicine with due dates, weigh-ins, vet visits; a pet details sheet | changing pets |
@@ -427,6 +429,23 @@ Generate the next one with: python tools/make_migration.py medicine_doses --name
 | Entry | What it is | Open it when |
 |---|---|---|
 | 0001_initial.sql | The Medicine doses table with person, medicine, time and giver indexes, generated from tables.toml | checking how doses are stored |
+
+## modules/money/  (summary: the Money module, files only: a household's own accounts, transactions and moves, stage 1 of decision 0147)
+| Entry | What it is | Open it when |
+|---|---|---|
+| module.toml | Name, version, description; needs no other module; `starts_on = false`, so a household switches it on itself | changing the module's details |
+| tables.toml | Accounts, transactions, moves between accounts, the household's category changes and tags; every list Only on this computer, amounts private; the `ledger` declaration | adding a field or changing the ledger |
+| labels.toml | Friendly labels, help, form order and what lists show | changing wording or order |
+| groups.csv | Lane B's 15 starter groups: a stable key, AU, US and UK words, money out or in, order | changing a group's words |
+| categories.csv | Lane B's 120 starter categories: a stable key, its group, AU, US and UK words, other words people type | changing a category's words (never its key) |
+| migrations/ | Numbered database changes | after changing tables.toml |
+
+## modules/money/migrations/  (summary: this module's numbered database changes; never edit a released one)
+Generate the next one with: python tools/make_migration.py money --name <what_changed>
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| 0001_initial.sql | The accounts, transactions (with their tags), moves, category changes and tags tables, generated from tables.toml | checking how money records are stored |
 
 ## modules/people/  (summary: the People module, files only)
 | Entry | What it is | Open it when |
@@ -638,7 +657,7 @@ Generate the next one with: python tools/make_migration.py wine --name <what_cha
 | migrations/ | The core's own numbered database changes | adding a core table |
 | modules.py | Find module folders, check their files, and explain any mistakes in plain words. | changing what module files may say |
 | actions.py | Actions that add a linked record through a small form, like Mark done: one saved operation, a one-use number and Undo. | changing Mark done, its checks or Undo (also Undo of a one-press button, decision 0112) |
-| records*.py | Three parts of saving records: "Create, change, delete and read records, checking every value and keeping a history." (records), "Confirmed purchase prices on a Stock in (decision 0128): what a person typed, whether it is the total or the price for each, the line total worked out from it, and its currency." (records_prices) and "Money back on a priced Stock in (decision 0133): a refund is linked to that Stock in, always in its currency, and never more than was paid unless the person says so." (records_refunds) | changing how records are saved or checked, or how a typed price or money back is checked |
+| records*.py | Four parts of saving records: "Create, change, delete and read records, checking every value and keeping a history." (records), "Confirmed purchase prices on a Stock in (decision 0128): what a person typed, whether it is the total or the price for each, the line total worked out from it, and its currency." (records_prices), "Money back on a priced Stock in (decision 0133): a refund is linked to that Stock in, always in its currency, and never more than was paid unless the person says so." (records_refunds) and "A money ledger (decision 0147): balances from each account's starting balance, moves between two accounts that are never spending or income, a month's money in and out by category, and the starter categories in the household's own words." (records_ledger) | changing how records are saved or checked, how a typed price or money back is checked, or Money's balances, moves, month, categories and tags |
 | prompts.py | Read and check a module's prompts.toml: "Have you thought about…?" questions, their groups, exact record matches and "Think it through" drills. | changing what prompts.toml may say |
 | drills.py | Think it through: which drills fit the household, what each step may find in its records, and the practice runs kept with their dates. | changing how drills fit, cite sources, save runs or keep own words private |
 | exit_sketch.py | The way-out sketch's facts: rooms by floor, recorded connections and doors to outside, and what still needs checking. | changing what the way-out sketch reads, its route words or Check together |
@@ -708,9 +727,8 @@ Add a new file with the next number instead of changing an old one.
 | receipt_line.py | Review, a receipt line the helper could not match: choose its Stock item or make a new one, then confirm amount and date. | changing Choose item for a receipt line |
 | csv_import.py | Settings, Import from a spreadsheet: choose a table, upload a CSV, match its columns, check the rows, send to Review. | changing the import screens |
 | bring_in.py | Bring in earlier entries: a list's own page to read a person's CSV, match it, preview every row, add them and Undo. | changing the Bring in earlier entries pages, their Show step or Undo (decision 0137) |
-| helper_guide.py | The starting message for a helper's assistant: what it may use, how to send, and its limits, from list and field names only. | changing the starting message or GET /api/v1/guide |
-| helper_examples.py | One short invented example and a plain warning for each list a helper may fill in, used by the helper's guide (decision 0138). | adding a list a helper should be shown how to fill |
-| helper_settings.py | Settings, Helpers: give an assistant a key, choose what it may do, give it a new key, and turn its access off. | changing the Helpers settings page |
+| helper_*.py | Three parts of helpers' screens: "The starting message for a helper's assistant: what it may use, how to send, and its limits, from list and field names only." (helper_guide), "One short invented example and a plain warning for each list a helper may fill in, used by the helper's guide (decision 0138)." (helper_examples) and "Settings, Helpers: give an assistant a key, choose what it may do, give it a new key, and turn its access off." (helper_settings) | changing the starting message or GET /api/v1/guide, a list's helper example, or the Helpers settings page |
+| ledger_pages.py | Money (decision 0147): the accounts with their balances, one account's entries newest first with the balance after each, a month's money in and out by category, and the household's own category words; amounts only after a pressed Show. | changing the Money pages |
 | export_page.py | Settings, Export my records: a page and a button that downloads a zip of spreadsheet files. | changing the Export page |
 | sharing_page.py | Settings, What your other computers get: each list and its details shared or kept here, a confirmation before sharing anything private, Undo (decision 0140), and "Share them or keep them here?" for health lists (decision 0145). | changing the sharing page, its confirmation, Undo or the health question |
 | chart*.py | Charts drawn on the server as SVG, labelled bars, dated dots and bars over time (charts, decision 0124), and the pages showing today's drinking water and one pet's recorded weights (chart_pages, decision 0109) | changing a chart or its empty words |
@@ -727,7 +745,7 @@ Add a new file with the next number instead of changing an old one.
 | Entry | What it is | Open it when |
 |---|---|---|
 | common.js | On every page: Show for private details, folded panels opened for printing, Print buttons, delete confirmations, send-once forms | changing Show, printing or a confirmation |
-| form-helpers.js | The forms' typing help: name suggestions, linked lists, typed-date previews, fields that follow a choice | changing how a form helps while typing |
+| form-helpers.js | The forms' typing help: name suggestions, linked lists, typed-date previews, fields that follow a choice, Money tags typed with commas | changing how a form helps while typing |
 | action-form.js | The reminder form: typing a date picks "Choose a date", and the repeat's offered date | changing the reminder form |
 | more-rows.js | "Next 50 rows" and scroll-to-load on a list | changing how a long list loads |
 | review-keys.js | Review's keyboard keys and ticked count | changing Review's keys |
@@ -780,6 +798,7 @@ Add a new file with the next number instead of changing an old one.
 | moves*.html | One reminder per policy (0117): Review and move with each record's ID, and the Nothing was moved page | changing the reminder move screens |
 | restore_*.html | Settings, Backups: the list of backups, the check-and-compare page, the result, and the shared Undo restore box | changing the restore pages |
 | tidy.html | Tidy sensitive details (decision 0141): saved codes and full numbers by list and field, Show, the three choices per detail, Undo and Forget the old values | changing the Tidy sensitive details wording |
+| ledger_*.html | Money (decision 0147): accounts and balances (ledger_accounts), one account newest first with the balance after each (ledger_account), a month by group and category with bars and an equal table (ledger_month), and the categories with one to rename or put away (ledger_categories, ledger_category); amounts only after a pressed Show | changing the Money pages' wording or layout |
 
 ## tests/  (summary: automatic tests; synthetic data only; AGENTS.md says how to run them)
 | Entry | What it is | Open it when |
