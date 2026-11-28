@@ -1,0 +1,73 @@
+# A household's own money ledger, stage 1 (decision 0147). Nothing here connects to a bank or reads a statement:
+# every account, amount and move is typed by a person on this program's own screens (suggestions = false), and every
+# list starts as Only on this computer (travels = "never" on each table, decision 0140). Amounts are whole cents
+# (money columns), in each account's own currency; nothing is converted or added across currencies.
+
+[tables.accounts]
+title = "Accounts"
+description = "An account the household keeps track of by hand: everyday, savings, credit card, cash, loan or other."
+travels = "never"
+suggestions = false
+columns.name = { type = "text", required = true }
+columns.kind = { type = "choice", required = true, choices = [{ key = "everyday", label = "Everyday account" }, "savings", { key = "credit_card", label = "Credit card" }, "cash", "loan", "other"] }
+# Decision 0141: only the last 4 digits, so two accounts can be told apart; never a full card or account number.
+columns.last_digits = { type = "text", guard = "last_digits", sensitive = true, travels = "never" }
+# A three-letter code, filled in from Settings when left blank (decision 0128's household currency); never guessed.
+columns.currency = { type = "text" }
+columns.starting_balance = { type = "money", sensitive = true, travels = "never" }
+columns.starting_on = { type = "date", required = true, default = "today" }
+columns.status = { type = "choice", required = true, default = "open", choices = ["open", "closed"] }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+[tables.transactions]
+title = "Transactions"
+description = "Money in or out of one account on one day, with what it was for and any tags."
+travels = "never"
+suggestions = false
+columns.happened_on = { type = "date", required = true, default = "today" }
+columns.account = { type = "link", to = "accounts", required = true, on_delete = "restrict" }
+columns.direction = { type = "choice", required = true, choices = [{ key = "out", label = "Money out" }, { key = "in", label = "Money in" }] }
+columns.amount = { type = "money", required = true, min = 0.01, sensitive = true, travels = "never" }
+columns.payee = { type = "text", sensitive = true, travels = "never" }
+# A stable key from categories.csv (decision 0147), such as "groceries_produce"; blank means not sorted yet.
+columns.category = { type = "text" }
+columns.tags = { type = "links", to = "tags" }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+# The ledger (decision 0147): balances from each account's starting balance, a move between two accounts as one
+# paired record that is never spending or income, the starter categories in the household's own words, and the
+# tables that keep the household's category changes and its tags. Column names are fixed; the core checks them.
+[tables.transactions.ledger]
+accounts = "accounts"
+transfers = "transfers"
+categories = "categories"
+tags = "tags"
+owed = ["credit_card", "loan"]
+
+[tables.transfers]
+title = "Moves between accounts"
+description = "Money moved from one of your accounts to another, saved once as one move: never spending or income."
+travels = "never"
+suggestions = false
+columns.happened_on = { type = "date", required = true, default = "today" }
+columns.from_account = { type = "link", to = "accounts", required = true, on_delete = "restrict" }
+columns.to_account = { type = "link", to = "accounts", required = true, on_delete = "restrict" }
+columns.amount = { type = "money", required = true, min = 0.01, sensitive = true, travels = "never" }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+# Only the starter categories the household changed: a name of its own, or put away. The key never changes.
+[tables.categories]
+title = "Your category changes"
+description = "Starter categories you renamed or put away. Their keys never change, so past transactions keep them."
+travels = "never"
+suggestions = false
+columns.key = { type = "text", required = true }
+columns.name = { type = "text" }
+columns.archived = { type = "boolean", default = false }
+
+[tables.tags]
+title = "Tags"
+description = "Your own labels across categories, such as a pet's name or a trip. Renaming one keeps it on every transaction."
+travels = "never"
+suggestions = false
+columns.name = { type = "text", required = true }

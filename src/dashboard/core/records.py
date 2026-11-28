@@ -299,6 +299,9 @@ class Records:
                 problems[field] = ("can't be set, changed or cleared while the list it links to is switched off. "
                                    "The saved link is kept as it is.")
                 continue
+            if isinstance(value, dict) and info.table.ledger and field == "tags":
+                cleaned[field] = value  # tags typed by name (0147): checked and made into ids when saved
+                continue
             try:
                 cleaned[field] = self._clean_value(info, columns[field], value)
             except ValueError as error:
@@ -459,6 +462,33 @@ class Records:
         except records_refunds.RefundProblems as error:
             raise ValidationError(error.problems) from None
         cleaned.update(worked_out)
+
+    def _ledger_part(self, info: TableInfo) -> bool:
+        """True for a table that is part of a money ledger (decision 0147)."""
+        return any(other.table.ledger and other.module.name == info.module.name for other in self.registry.values())
+
+    def _ledger_tags(self, info: TableInfo, values: dict, actor: str) -> dict:
+        """Tags typed by name on a ledger's transaction, as tag ids: a new tag is made in this same save."""
+        if not info.table.ledger:
+            return values
+        from dashboard.core import records_ledger as ledger
+        try:
+            return ledger.resolve_tags(self.conn, self.registry, info, values,
+                                       lambda tags, row: self._create(tags, row, actor))
+        except ledger.LedgerProblems as error:
+            raise ValidationError(error.problems) from None
+
+    def _check_ledger(self, info: TableInfo, cleaned: dict, current: dict | None, record_id: int | None) -> None:
+        """A money ledger's own checks (decision 0147): an account's currency from Settings, never changed under
+        recorded money; no new entry on a closed account; a known category; a move between two different accounts
+        in one currency; a category's key that never changes; one tag per name."""
+        if not self._ledger_part(info):
+            return
+        from dashboard.core import records_ledger as ledger
+        try:
+            cleaned.update(ledger.check(self.conn, self.registry, info, cleaned, current, record_id))
+        except ledger.LedgerProblems as error:
+            raise ValidationError(error.problems) from None
 
     @staticmethod
     def _check_guard_when(info: TableInfo, record: dict, changed: dict) -> None:
@@ -676,7 +706,9 @@ class Records:
                 first_batch = (rule_info, start)
         for column in self._derived(info):
             values.pop(column, None)  # worked out from the batches
+        values = self._ledger_tags(info, values, actor)
         cleaned = self.clean(info, values, creating=True)
+        self._check_ledger(info, cleaned, None, None)
         self._check_price(info, cleaned, None)
         self._check_refund(info, cleaned, None, None)
         self._check_required_when(info, cleaned)
@@ -964,7 +996,9 @@ class Records:
         """`update` inside a transaction the caller has already started."""
         current = self._row(info, record_id)
         values = self._keep_off_links(info, values, current)
+        values = self._ledger_tags(info, values, actor)
         cleaned = self.clean(info, values, creating=False)
+        self._check_ledger(info, cleaned, current, record_id)
         self._check_price(info, cleaned, current)
         self._check_refund(info, cleaned, current, record_id)
         self._check_required_when(info, dict(current, **cleaned))

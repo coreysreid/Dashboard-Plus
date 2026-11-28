@@ -191,6 +191,18 @@ anything important somewhere else too. See
   about car insurance, nothing moves until you choose **Keep reminders in
   Vehicles** or **Review and move to Bills**, one policy at a time, with
   **Transfer back** to undo; each policy keeps one reminder.
+- **Money** (switched on only if you choose it in Settings): your own
+  accounts (everyday, savings, credit card, cash, loan or other), each with a
+  starting balance and date, its currency and, if you like, only its last 4
+  digits. Record money in or out with what it was for, chosen from 120 starter
+  categories in your country's words (rename or put any away; past
+  transactions keep theirs), and as many tags as you like, typed freely.
+  **Move money between my accounts** saves one move that changes both
+  balances and is never spending or income. **Accounts and balances**, each
+  account's entries newest first with the balance after each, and **Money in
+  and out this month** by group and category (a chart and the same amounts in
+  a table) show amounts only after **Show**. It never connects to a bank, and
+  every Money list stays on this computer until you choose to share it.
 - **Have you thought about…?** (Readiness) 49 calm questions about fire,
   flood, storms, heat, power cuts, medical needs and leaving home quickly, each
   with the official page it came from and the date that page was checked. Only

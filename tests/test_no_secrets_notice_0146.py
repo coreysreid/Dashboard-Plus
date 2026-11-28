@@ -33,6 +33,9 @@ class Household(TempDirTestCase):
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
         settings.put(self.conn, "setup.done", True)
+        # Money starts switched off (decision 0147); switch it on so its add forms are checked too.
+        with db.transaction(self.conn):
+            self.conn.execute("UPDATE core__modules SET enabled = 1 WHERE name = 'money'")
         self.registry = records.build_registry(self.report.loaded)
         self.store = records.Records(self.conn, self.registry)
         self.app = create_app("t", lambda: None, self.report, data_dir=self.data, session_key="k")
@@ -64,7 +67,7 @@ class AddFormTests(Household):
 
     def test_an_edit_form_shows_it_once_beside_its_notes_and_reads_it_with_that_box(self):
         job = self.store.create("home_care__jobs", dict(JOB))
-        text = self.page(f"/t/home_care__jobs/{job}")
+        text = self.page(f"/t/home_care__jobs/{job}?mode=edit")  # the form opens with Edit (0148)
         self.assertEqual(text.count(LINE), 1)
         notes = text.index('id="f-notes"')
         self.assertGreater(text.index(LINE), notes)

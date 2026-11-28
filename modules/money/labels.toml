@@ -1,0 +1,50 @@
+[tables.accounts]
+home = "main"
+empty = "Add an account you want to keep track of, such as your everyday account or cash in your wallet."
+add_button = "Add an account"
+form = ["name", "kind", "last_digits", "currency", "starting_balance", "starting_on", "status", "notes"]
+list = ["name", "kind", "currency", "starting_on", "status"]
+columns.name = { label = "Account name", help = "Household words you recognise, such as Everyday account, Savings or Cash in wallet. This never connects to a bank." }
+columns.kind = { label = "Kind of account" }
+columns.last_digits = { label = "Last 4 digits (optional)", help = "Only the last 4 digits, such as 1234, so you can tell two accounts apart. Never type the full card or account number, a PIN or an online banking login." }
+columns.currency = { label = "Currency", help = "A three-letter code such as AUD, USD or GBP. Leave blank for your household's usual currency in Settings. It can't change once money is recorded in this account." }
+columns.starting_balance = { label = "Starting balance", help = "What the account held at the start of the starting date, from your own statement or count. For a credit card or loan, type what you owed with a minus sign, such as -250.00. Blank counts as 0.00." }
+columns.starting_on = { label = "Starting date", help = "The balance is worked out from this day on. Transactions dated earlier are listed but not counted." }
+columns.status = { label = "Open or closed", help = "A closed account keeps its history but can't take new transactions or moves." }
+columns.notes = { label = "Private notes", help = "Optional. Never type passwords, PINs, codes or card details." }
+
+[tables.transactions]
+home = "main"
+add_button = "Add a transaction"
+form = ["account", "happened_on", "direction", "amount", "payee", "category", "tags", "notes"]
+list = ["happened_on", "account", "direction", "category", "tags"]
+columns.account = { label = "Account" }
+columns.happened_on = { label = "Day" }
+columns.direction = { label = "Money in or out" }
+columns.amount = { label = "Amount", help = "In the account's own currency, without a minus sign, such as 24.50. Money in or out says which way it went." }
+columns.payee = { label = "Who or what it was", help = "A shop, a person or a few words, such as Example Grocer. Never a card or account number." }
+columns.category = { label = "What was this for?", help = "Leave it as Not sorted yet if you are not sure. Changing country changes the words, never what is saved." }
+columns.tags = { label = "Tags", help = "Your own labels, separated by commas, such as Rex, Summer trip. Start typing to pick one you used before; a new word makes a new tag." }
+columns.notes = { label = "Private notes", help = "Optional. Never type passwords, PINs, codes or card details." }
+
+[tables.transfers]
+add_button = "Move money between my accounts"
+form = ["from_account", "to_account", "happened_on", "amount", "notes"]
+list = ["happened_on", "from_account", "to_account"]
+columns.from_account = { label = "From" }
+columns.to_account = { label = "To" }
+columns.happened_on = { label = "Day" }
+columns.amount = { label = "Amount moved", help = "Both accounts must use the same currency. It leaves one account and arrives in the other: one move, not spending." }
+columns.notes = { label = "Private notes", help = "Optional. Never type passwords, PINs, codes or card details." }
+
+[tables.categories]
+form = ["key", "name", "archived"]
+list = ["key", "name", "archived"]
+columns.key = { label = "Category", help = "Change categories on the Money categories page; a category's key never changes." }
+columns.name = { label = "Your own name for it", help = "Leave blank to use the starter words for your country." }
+columns.archived = { label = "Put away", help = "A put-away category is not offered for new transactions; past ones keep it." }
+
+[tables.tags]
+form = ["name"]
+list = ["name"]
+columns.name = { label = "Tag", help = "Up to 40 letters, such as Rex or Summer trip. Renaming it changes it on every transaction that has it." }

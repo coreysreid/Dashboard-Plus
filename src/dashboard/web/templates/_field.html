@@ -35,7 +35,15 @@
           {{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.name, "Show private detail", "field", fid, "Show private detail") }}
         </div>
       {% endif %}
-      {% if f.kind == "longtext" %}
+      {% if f.groups is not none %}{# a money ledger's categories, by group in the household's words (decision 0147) #}
+        <select id="{{ fid }}" name="{{ f.name }}"{{ aria }}>
+          <option value="">{{ f.blank }}</option>
+          {% for group, items in f.groups %}<optgroup label="{{ group }}">{% for value, label in items %}<option value="{{ value }}"{% if value == f.value %} selected{% endif %}>{{ label }}</option>{% endfor %}</optgroup>{% endfor %}
+        </select>
+      {% elif f.tag_names is not none %}{# tags typed by name, separated by commas, with the ones used before offered (0147) #}
+        <input type="text" id="{{ fid }}" name="{{ f.name }}" value="{{ f.value or '' }}"{{ aria }} list="{{ fid }}-used" autocomplete="off" data-tags>
+        <datalist id="{{ fid }}-used">{% for name in f.tag_names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+      {% elif f.kind == "longtext" %}
         <textarea id="{{ fid }}" name="{{ f.name }}"{{ aria }}{{ closed }}>{{ f.value or "" }}</textarea>
       {% elif f.kind in ("choice", "link") %}
         {% if f.kind == "link" and (f.options | length > 8 or f.search) %}

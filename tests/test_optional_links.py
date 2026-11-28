@@ -134,7 +134,7 @@ class UtilitiesAloneTests(OptionalLinkCase):
             self.assertEqual(reply.status_code, 302, reply.get_data(as_text=True)[:400])
         power = self.conn.execute(f"SELECT id, meter FROM {SERVICES} WHERE name = 'Home electricity'").fetchone()
         self.assertIsNone(power["meter"])
-        shown = self.page(f"/t/{SERVICES}/{power['id']}", client)
+        shown = self.page(f"/t/{SERVICES}/{power['id']}?mode=edit", client)
         self.assertIn(NONE, shown)
         self.assertIn(OFF_HELP, shown)
         listed = self.page(f"/t/{SERVICES}", client)
@@ -167,7 +167,7 @@ class LinkKeptWhileOffTests(OptionalLinkCase):
         self.switch(home_layout=False)
         self.assertEqual(self.saved_meter(service), meter)
         _, key = helpers.issue(self.conn, self.data, "Utilities reader", "read", ["utilities"])
-        record_page = self.page(f"/t/{SERVICES}/{service}", client)
+        record_page = self.page(f"/t/{SERVICES}/{service}?mode=edit", client)
         self.assertIn(KEPT_HELP, record_page)
         self.assertNotIn('name="meter"', record_page)
         for path in (f"/t/{SERVICES}", "/sheet/utilities/utility_contacts"):
@@ -221,7 +221,7 @@ class LinkKeptWhileOffTests(OptionalLinkCase):
         self.assertEqual(self.saved_meter(service), meter)
         self.switch(home_layout=True)
         self.assertIn(PATH, self.page(f"/t/{SERVICES}/{service}"))
-        self.assertIn(f'value="{meter}" selected', self.page(f"/t/{SERVICES}/{service}"))
+        self.assertIn(f'value="{meter}" selected', self.page(f"/t/{SERVICES}/{service}?mode=edit"))
 
     def test_off_and_on_cycles_and_a_restart_never_change_the_saved_link(self):
         service, meter = self.linked_service()
@@ -245,7 +245,7 @@ class LinkKeptWhileOffTests(OptionalLinkCase):
         self.switch(stock=False, home_layout=False)
         service = self.store().create(SERVICES, {"name": "Home electricity", "kind": "electricity"})
         self.switch(stock=True, home_layout=True)
-        form = self.page(f"/t/{SERVICES}/{service}")
+        form = self.page(f"/t/{SERVICES}/{service}?mode=edit")
         self.assertIn('name="meter"', form)
         self.assertNotIn(OFF_HELP, form)
         meter = self.meter_in_cupboard()
@@ -280,7 +280,7 @@ class RepairTests(OptionalLinkCase):
         self.switch(utilities=True)
         self.assertEqual(self.saved_meter(service), meter)
         client = self.client()
-        form = self.page(f"/t/{SERVICES}/{service}", client)
+        form = self.page(f"/t/{SERVICES}/{service}?mode=edit", client)
         self.assertIn(MISSING, form)
         self.assertIn(f'<option value="{twin}" >', form)  # offered, never chosen for the person
         self.assertNotIn(" selected>", form.split('name="meter"')[1].split("</select>")[0])

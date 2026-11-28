@@ -194,6 +194,15 @@ class Formatter:
             return name
         return f"{name} — {self.link_name(self.target(target, place_column), place_id)}"
 
+    def category_text(self, info: TableInfo, key) -> str:
+        """A ledger category's key as "Groceries › Fruit and vegetables", read once per page (decision 0147)."""
+        from dashboard.core import records_ledger as ledger
+        if not hasattr(self, "_categories"):
+            led = ledger.of_module(self.records.registry, info.module.name)
+            self._categories = (led, ledger.category_names(self.records.conn, led) if led else {})
+        led, names = self._categories
+        return ledger.category_text(self.records.conn, led, key, names) if led else str(key)
+
     def text(self, info: TableInfo, column: Column, value) -> str:
         """The value as a person should read it."""
         if value is None or value == "" or value == []:
@@ -208,6 +217,8 @@ class Formatter:
                 return optional_words(info, column, "gone")
         if kind == "choice":
             return next((c.label for c in column.choices if c.key == value), str(value))
+        if info.table.ledger and column.name == "category":  # a stable key in the household's words (0147)
+            return self.category_text(info, value)
         if kind == "boolean":
             return "Yes" if int(value) else "No"
         if kind == "money":
@@ -263,6 +274,10 @@ class Field:
     # value is kept as it is; `note` is the household's sentence beside it, such as the repair words.
     hidden_link: bool = False
     note: str | None = None
+    # A money ledger's form (decision 0147): its category picker as (group words, [(key, name)]) in the household's
+    # own words, and every tag name already used, offered while a person types tags separated by commas.
+    groups: list | None = None
+    tag_names: list | None = None
 
     @property
     def name(self) -> str:
@@ -359,6 +374,27 @@ def _optional_field(records: Records, info: TableInfo, column: Column, saved: di
     else:
         note = optional_words(info, column, "off_help")
     return Field(column, column_label(info, column), None, "", None, [], hidden_link=True, note=note)
+
+
+def _ledger_field(records: Records, info: TableInfo, field: Field, raw, from_form: bool) -> None:
+    """A money ledger's category picker, by group in the household's words, and its tags as one box of names
+    separated by commas, with the tags already used offered while typing (decision 0147)."""
+    from dashboard.core import records_ledger as ledger
+    led = ledger.of_module(records.registry, info.module.name)
+    if led is None:
+        return
+    if field.name == "category":
+        field.groups = ledger.picker(records.conn, led, raw)
+        field.blank = ledger.UNSORTED
+        field.value = "" if raw in (None, "") else str(raw)
+        return
+    field.tag_names = [r[0] for r in records.conn.execute(
+        f"SELECT name FROM {led.table('tags')} WHERE deleted_at IS NULL ORDER BY lower(name)")]
+    if from_form:
+        field.value = ", ".join(raw) if isinstance(raw, (list, tuple)) else str(raw or "")
+    else:
+        names = {r["id"]: r["name"] for r in records.conn.execute(f"SELECT id, name FROM {led.table('tags')}")}
+        field.value = ", ".join(names.get(int(v), "") for v in (raw or []) if int(v) in names)
 
 
 def build_fields(records: Records, info: TableInfo, values: dict, errors: dict, from_form: bool,
@@ -470,6 +506,8 @@ def build_fields(records: Records, info: TableInfo, values: dict, errors: dict, 
         if column.type == "link" and column.link_rule.get("shows"):
             field.reveal_link = f"/t/{formatter.target(info, column).name}/{{id}}/reveal"
             field.reveal_column = column.link_rule["shows"]
+        if info.table.ledger and column.name in ("category", "tags"):
+            _ledger_field(records, info, field, raw, from_form)
         own_blank = _labels(info).get("columns", {}).get(column.name, {}).get("blank")
         if isinstance(own_blank, str):  # "I do not know" for an optional link (decision 0120)
             field.blank = own_blank
@@ -504,6 +542,9 @@ def values_from_form(info: TableInfo, form, date_style: str = dates.DAY_FIRST, h
                 values[column.name] = dates.parse(form.get(column.name), date_style)
             except ValueError as error:
                 problems[column.name] = str(error)
+        elif column.type == "links" and info.table.ledger and column.name == "tags":
+            from dashboard.core import records_ledger as ledger  # typed names, made into tags when saved (decision 0147)
+            values[column.name] = {"names": ledger.tag_names(form.get(column.name, ""))}
         elif column.type == "links":
             values[column.name] = form.getlist(column.name)
         elif column.type == "boolean" and column.required_when:

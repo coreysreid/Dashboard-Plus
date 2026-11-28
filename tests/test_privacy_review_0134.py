@@ -73,7 +73,7 @@ class StockFieldsTests(RefundTestCase):
     def test_a_saved_private_number_or_choice_stays_closed_until_show(self):
         """Finding 3: a saved price showed an empty box beside "Private detail saved"; anything typed in it was
         quietly ignored, because the saved price is kept until Show."""
-        page = self.page(self.client(), f"/t/{MOVES}/{self.nov}")
+        page = self.page(self.client(), f"/t/{MOVES}/{self.nov}?mode=edit")
         self.assertNotIn("3.80", page)
         self.assertRegex(tag(page, "f-price"), r"\shidden")
         self.assertRegex(tag(page, "f-price_basis"), r"\shidden")
@@ -84,7 +84,7 @@ class StockFieldsTests(RefundTestCase):
         page unchanged read it as not ticked and refused (or, under the amount paid, quietly cleared it)."""
         refund = self.back(self.nov, "5.00", over_paid=True)
         client = self.client()
-        page = self.page(client, f"/t/{REFUNDS}/{refund}")
+        page = self.page(client, f"/t/{REFUNDS}/{refund}?mode=edit")
         self.assertNotRegex(tag(page, "f-over_paid"), r"\schecked")
         self.assertIn('id="f-over_paid-box" hidden', page)
         self.assertIn('name="_keep_private" value="over_paid"', page)

@@ -74,7 +74,9 @@ US = {"household": "garcia", "locale": "en-US", "timezone": "America/Los_Angeles
                 "keep": "Keep this as another dose"},
       # Bring in earlier entries (decision 0137): an old tracker says only "Metformin", so Rosa's medicine is chosen.
       "bringIn": {"person": "Rosa Garcia", "secret": "Metformin 500 mg", "typed": "Metformin",
-                  "text": "Date,Time,Given to,Medicine,Amount,Unit\n02/13/26,8:00 am,Rosa Garcia,Metformin,1,tablet\n,8:00 pm,Rosa Garcia,Metformin,1,tablet\n"}}
+                  "text": "Date,Time,Given to,Medicine,Amount,Unit\n02/13/26,8:00 am,Rosa Garcia,Metformin,1,tablet\n,8:00 pm,Rosa Garcia,Metformin,1,tablet\n"},
+      # Record pages read first on a wide grid (decision 0148): Luna's latest weight and its change in the summary.
+      "grid": {"pet": "Luna", "weight": "3.8 kg on", "change": "(down 0.3 kg)", "breed": "Siamese mix (checked)"}}
 UK = {"household": "taylor", "locale": "en-GB", "timezone": "Europe/London",
       "dates": {"item": "Browser check tins", "typed": "20/05/27", "words": "20 May 2027",
                 "wrongOrder": "05/20/27", "hint": "Use DD/MM/YY"}}
@@ -212,7 +214,8 @@ def run_us(work: Path, executable: str | None) -> list[str]:
     try:
         done = drive({"base": base, "launch": launch, "locale": US["locale"], "timezone": US["timezone"],
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
-                      "bills": US["bills"], "doses": US["doses"], "bringIn": US["bringIn"], "widths": 60}, work, "main")
+                      "bills": US["bills"], "doses": US["doses"], "bringIn": US["bringIn"], "grid": US["grid"],
+                      "widths": 60}, work, "main")
         closed = True
     finally:
         stop_server(process, closed)

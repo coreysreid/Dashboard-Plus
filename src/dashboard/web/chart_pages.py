@@ -239,6 +239,36 @@ def change_words(column, before: dict, after: dict, unit: str) -> str:
             f"{_value_text(column, before['value'], unit)} to {_value_text(column, after['value'], unit)}")
 
 
+def latest_fact(store: records.Records, info: records.TableInfo, subject_id: int) -> dict | None:
+    """The latest reading of one subject in a line of plain words, for the summary at the top of its page (decision
+    0148): "3.8 kg on 29/10/26 (down 0.3 kg)". The change is said only where the chart asks for it, and only against
+    the reading before in the same unit; nothing is converted. None when nothing is recorded yet."""
+    rule = info.table.chart
+    columns = info.table.columns
+    x, y, per = columns[rule["x"]], columns[rule["y"]], columns[rule["per"]]
+    unit_column = columns.get(rule.get("unit") or "")
+    rows = [dict(r) for r in store.conn.execute(
+        f"SELECT substr({x.name}, 1, 10) AS day, {y.name} AS value"
+        + (f", {unit_column.name} AS unit" if unit_column is not None else "")
+        + f" FROM {info.name} WHERE deleted_at IS NULL AND {per.name} = ? AND {y.name} IS NOT NULL "
+          f"ORDER BY {x.name} DESC, id DESC LIMIT 2", (subject_id,))]
+    if not rows:
+        return None
+    formatter = display.Formatter(store)
+
+    def unit_of(r) -> str:
+        return formatter.text(info, unit_column, r["unit"]) if unit_column is not None else (y.unit or "")
+
+    last = rows[0]
+    unit = unit_of(last)
+    text = f"{_value_text(y, last['value'], unit)} on {dates.show(last['day'], formatter.date_style)}"
+    if rule.get("change") and len(rows) > 1 and unit_of(rows[1]) == unit:
+        old, new = Decimal(str(rows[1]["value"])), Decimal(str(last["value"]))
+        text += (" (no change)" if old == new else
+                 f" ({'up' if new > old else 'down'} {_value_text(y, abs(new - old), unit)})")
+    return {"label": display.column_label(info, y), "text": text}
+
+
 def _value_text(column, value, unit: str) -> str:
     """"48,500 km" for a whole-number reading, "12.4 kg" for a decimal one."""
     number = f"{int(value):,}" if column.type == "integer" else charts.number_text(float(value))

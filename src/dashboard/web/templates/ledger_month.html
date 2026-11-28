@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{# A month's money in and out by group and category (decision 0147): transactions only, moves between the household's own accounts left out; counts until a pressed Show, then the amounts in a chart and an equal table. #}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% macro month_link(words, to, cur) %}{% if show %}<form method="post" action="/ledger/{{ led.module }}/month" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ to }}"><input type="hidden" name="currency" value="{{ cur }}"><button type="submit" class="quiet">{{ words }}</button></form>{% else %}<a href="/ledger/{{ led.module }}/month?month={{ to }}&amp;currency={{ cur }}">{{ words }}</a>{% endif %}{% endmacro %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a></p>
+<h1>Money in and out · {{ heading }}</h1>
+<nav class="cal-nav" aria-label="Choose the month">{{ month_link("Earlier month", months.earlier, currency) }} {% if not is_now %}{{ month_link("This month", months.now, currency) }}{% endif %} {{ month_link("Later month", months.later, currency) }}</nav>
+{% if currencies | length > 1 %}<p class="muted">In {{ currency }}. Each currency is shown on its own, never added together or converted: {% for c in currencies %}{% if c != currency %}{{ month_link("Show " ~ c, month, c) }} {% endif %}{% endfor %}</p>{% endif %}
+<p class="lead">From the transactions you recorded{% if currency %}, in {{ currency }}{% endif %}. Moves between your own accounts are left out: they are not spending or income.</p>
+{% if not view %}
+<div class="card"><p><strong>No accounts yet.</strong> Add an account first, then record its money in and out.</p>
+<p><a class="button" href="/t/{{ led.table('accounts') }}/new">Add an account</a></p></div>
+{% elif not view["in"].count and not view["out"].count %}
+<div class="card"><p class="chart-empty" role="status"><strong>No transactions recorded for this month.</strong></p>
+{% if view.moves %}<p class="muted">{{ view.moves }} move{{ "" if view.moves == 1 else "s" }} between your accounts, left out.</p>{% endif %}</div>
+{% else %}
+<ul>
+  <li>Money in: {{ view["in"].count }} transaction{{ "" if view["in"].count == 1 else "s" }}{% if show %}, {{ money(view["in"].total, currency) }}{% endif %}</li>
+  <li>Money out: {{ view["out"].count }} transaction{{ "" if view["out"].count == 1 else "s" }}{% if show %}, {{ money(view["out"].total, currency) }}{% endif %}</li>
+  {% if view.moves %}<li>{{ view.moves }} move{{ "" if view.moves == 1 else "s" }} between your accounts, left out</li>{% endif %}
+  {% if view.unsorted %}<li>{{ view.unsorted }} transaction{{ " is" if view.unsorted == 1 else "s are" }} not sorted yet</li>{% endif %}
+</ul>
+<p class="muted">This covers only what was recorded here. A month you have not finished recording is not everything your household spent.</p>
+{% if show %}
+{% for p in pictures %}<figure class="chart">{{ p.svg }}</figure>{% endfor %}
+<p><a class="button quiet" href="/ledger/{{ led.module }}/month?month={{ month }}&amp;currency={{ currency }}" data-hide-details>Hide amounts</a></p>
+{% else %}
+<form method="post" action="/ledger/{{ led.module }}/month" class="actions">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="currency" value="{{ currency }}">
+  <button type="submit" class="quiet" data-show-amounts>Show amounts</button> <span class="muted">Shows the amounts and a chart, on this page only.</span>
+</form>
+{% endif %}
+{% for side, words in (("out", "Money out"), ("in", "Money in")) %}{% if view[side].groups %}
+<h2>{{ words }} by category</h2>
+<div class="scroll">
+<table class="grid chart-table">
+  <thead><tr><th scope="col">Group</th><th scope="col">Category</th><th scope="col">Transactions</th><th scope="col">Amount</th></tr></thead>
+  <tbody>
+  {% for g in view[side].groups %}
+  <tr id="group-{{ side }}-{{ g.key or 'unsorted' }}"><th scope="row">{{ g.name }}</th><td>In all</td><td>{{ g.count }}</td><td>{% if show %}<strong>{{ money(g.total, currency) }}</strong>{% else %}<span class="muted">{{ hidden }}</span>{% endif %}</td></tr>
+  {% for c in g.categories %}<tr><td></td><td>{{ c.name }}</td><td>{{ c.count }}</td><td>{% if show %}{{ money(c.total, currency) }}{% else %}<span class="muted">{{ hidden }}</span>{% endif %}</td></tr>{% endfor %}
+  {% endfor %}
+  <tr><th scope="row">Total</th><td></td><td>{{ view[side].count }}</td><td>{% if show %}<strong>{{ money(view[side].total, currency) }}</strong>{% else %}<span class="muted">{{ hidden }}</span>{% endif %}</td></tr>
+  </tbody>
+</table>
+</div>
+{% endif %}{% endfor %}
+{% endif %}
+{% endblock %}

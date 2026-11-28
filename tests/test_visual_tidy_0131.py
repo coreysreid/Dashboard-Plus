@@ -27,7 +27,7 @@ class FoldedBarsTests(BarsTestCase):
     def test_a_pet_page_with_a_calendar_folds_its_bars_under_a_summary_and_keeps_every_word(self):
         self.feed("2026-11-19T07:00", 100, "g")
         page = self.page(f"/t/pets__pets/{self.rex}")
-        self.assertIn("<h2>Food put out per day in g</h2>", page)
+        self.assertIn(">Food put out per day in g</h2>", page)
         self.assertRegex(page, r'<details class="panel-fold" data-print-open><summary>Show the bars: Rex · 14 days')
         folded = page[page.index('class="panel-fold"'):]
         folded = folded[:folded.index("</details>\n", folded.index("bars-table"))]
@@ -39,7 +39,7 @@ class FoldedBarsTests(BarsTestCase):
     def test_the_calendar_and_the_timeline_stay_open(self):
         page = self.page(f"/t/pets__pets/{self.rex}")
         self.assertEqual(page.count('class="panel-fold"'), 1)
-        self.assertIn("<h2>Feeding calendar</h2>", page)
+        self.assertIn(">Feeding calendar</h2>", page)
         self.assertNotIn("<details open", page)
 
     def test_bars_with_no_calendar_beside_them_are_not_folded(self):

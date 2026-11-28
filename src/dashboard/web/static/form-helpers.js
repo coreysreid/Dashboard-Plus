@@ -229,3 +229,20 @@
     update();
   });
 })();
+// Tags typed by name, separated by commas (decision 0147): the tags used before are offered for the word being
+// typed now, keeping the ones already typed in front of it. Without this script the box still takes typed names.
+(function () {
+  document.querySelectorAll("input[data-tags]").forEach(function (input) {
+    var list = document.getElementById(input.getAttribute("list"));
+    if (!list) return;
+    var names = Array.prototype.map.call(list.options, function (o) { return o.value; });
+    input.addEventListener("input", function () {
+      var cut = input.value.lastIndexOf(","), before = cut < 0 ? "" : input.value.slice(0, cut + 1) + " ";
+      var typed = (cut < 0 ? input.value : input.value.slice(cut + 1)).trim().toLowerCase();
+      var used = input.value.toLowerCase().split(",").map(function (p) { return p.trim(); });
+      while (list.firstChild) list.removeChild(list.firstChild);
+      names.filter(function (n) { return n.toLowerCase().indexOf(typed) === 0 && used.indexOf(n.toLowerCase()) < 0; })
+        .forEach(function (n) { var o = document.createElement("option"); o.value = before + n; list.appendChild(o); });
+    });
+  });
+})();

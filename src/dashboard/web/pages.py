@@ -6,7 +6,7 @@ from flask import Blueprint, abort, current_app, jsonify, make_response, redirec
 from dashboard.core import actions, confirm, dates, calendars_corrections, fraud_guard, records, schema, settings, \
     suggest
 from dashboard.core.units import unit_for
-from dashboard.web import display
+from dashboard.web import display, record_page
 
 pages = Blueprint("pages", __name__)
 PAGE_SIZE = 50
@@ -111,6 +111,12 @@ def _see_also(store, info) -> list[dict]:
     found = []
     if info.table.calendar and not info.table.calendar.get("per"):
         found.append({"href": f"/calendar/{info.name}", "words": info.table.calendar["title"]})
+    from dashboard.core import records_ledger as ledger  # a money ledger's own pages (decision 0147)
+    part = ledger.role_of(store.registry, info)
+    if part is not None:
+        found += [{"href": f"/ledger/{part[0].module}", "words": "Accounts and balances"},
+                  {"href": f"/ledger/{part[0].module}/month", "words": "Money in and out this month"},
+                  {"href": f"/ledger/{part[0].module}/categories", "words": "Categories"}]
     return found + whole_list_links(store.registry, table=info.name)
 
 
@@ -207,7 +213,10 @@ def _history_time(stamp: str, style: str) -> str:
 
 
 def _render_form(info, store, values, errors, from_form, record=None, status=200, saved=None, back=None,
-                 done=None, notice=None, confirm_warnings=None, then=None):
+                 done=None, notice=None, confirm_warnings=None, then=None, editing=False):
+    """A record's page. An existing record reads first (decision 0148): its summary and panels, with Edit opening
+    the form (`editing`); a new record, a refused save and a private record after Show are always the form."""
+    reading = record is not None and not editing
     fields = display.build_fields(store, info, values, errors, from_form, editing=record is not None, saved=record)
     history = []
     if record:
@@ -278,39 +287,43 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
         if not button["words"] and sum(1 for r in related if r["table"] == button["table"]) > 1:
             button["words"] = f"Add to {button['label'].lower()} ({button['column'].lower()})"
     charts = []  # a pet's recorded weights, drawn on its own page (decision 0109)
-    if record and not record.get("deleted_at"):
+    if reading and not record.get("deleted_at"):
         from dashboard.web.chart_pages import chart_tables, dots_view
         for other in chart_tables(store.registry, info):
-            charts.append({"title": f"Recorded {other.table.chart['what'][1]}",
+            charts.append({"title": f"Recorded {other.table.chart['what'][1]}", "info": other, "table": other.name,
                            "view": dots_view(store, other, record["id"], latest_only=UNDER_LIMIT),
                            "href": f"/charts/{other.name}?subject={record['id']}"})
     feeding = []  # a pet's food put out today, with Add food (decision 0110)
-    if record and not record.get("deleted_at"):
+    if reading and not record.get("deleted_at"):
         from dashboard.web.daily_pages import record_panels
         feeding = record_panels(store, info, record)
     month_calendars = []  # this month's calendar of what was recorded for this record (decision 0119)
-    if record and not record.get("deleted_at"):
+    if reading and not record.get("deleted_at"):
         from dashboard.web.calendar_pages import record_panels as calendar_panels
         month_calendars = calendar_panels(store, info, record)
     period_bars = []  # how often or how much per day, week or month for this record (decision 0124)
-    if record and not record.get("deleted_at"):
+    if reading and not record.get("deleted_at"):
         from dashboard.web.bar_pages import record_panels as bar_panels
         period_bars = bar_panels(store, info, record)
     what_happened = None  # every dated entry that links here, newest first (decision 0126)
-    if record and not record.get("deleted_at") and not info.table.private:
+    if reading and not record.get("deleted_at") and not info.table.private:
         from dashboard.web.timeline_pages import record_panel
         what_happened = record_panel(store, info, record)
     line_total = None  # what the price comes to, read only and behind Show like the price itself (decision 0133)
     if record and info.table.price and record.get(info.table.price["total"]) is not None \
             and not record.get("deleted_at"):
         line_total = {"column": info.table.price["total"], "url": f"/t/{info.name}/{record['id']}/reveal"}
+    summary = None
+    if reading and not record.get("deleted_at"):
+        summary = record_page.summary(store, info, record, current_app.config["TODAY"](), charts)
     return render_template("form.html", info=info, title=display.table_title(info), fields=fields, record=record,
+                           reading=reading, summary=summary,
                            line_total=line_total,
                            record_name=record_name, errors=errors, history=history, saved=saved, charts=charts,
                            feeding=feeding, month_calendars=month_calendars, period_bars=period_bars,
                            what_happened=what_happened,
                            related=related, back=back, batches=batches, count_href=count_href,
-                           under=_under(store, info, record) if record and not record.get("deleted_at") else [],
+                           under=_under(store, info, record) if reading and not record.get("deleted_at") else [],
                            confirm=confirm_warnings or [], then=then, moves=_moves(store, info, record),
                            actions=display.actions_for(info, record), done=done, notice=notice), status
 
@@ -382,6 +395,17 @@ def reveal_private(table, record_id):
     return response
 
 
+def _in_ledger(store, info) -> bool:
+    from dashboard.core import records_ledger as ledger
+    return ledger.role_of(store.registry, info) is not None
+
+
+def _back(form) -> str | None:
+    """Where a form's Save goes back to: a list's or record's page, or a money account's entries (0147)."""
+    back = form.get("back", "")
+    return back if back.startswith("/t/") or back.startswith("/ledger/") else None
+
+
 @pages.get("/t/<table>/new")
 def new_record(table):
     """An empty form; values in the address (for example ?item=3) are filled in."""
@@ -398,6 +422,8 @@ def new_record(table):
         column = info.table.columns[name]
         if column.type == "link" and value.isdecimal() and value.isascii():
             back = f"/t/{schema.target_table(info.module.name, column)}/{value}"
+            if (info.table.ledger and name == "account") or (name == "from_account" and _in_ledger(store, info)):
+                back = f"/ledger/{info.module.name}/account/{value}"  # back to that account's entries (0147)
     per = info.table.daily.get("per") if info.table.daily else None
     if per and str(from_address.get(per, "")).isdecimal() and str(from_address[per]).isascii():  # back to the subject
         back = f"/t/{schema.target_table(info.module.name, info.table.columns[per])}/{from_address[per]}"
@@ -446,7 +472,7 @@ def _repeat_warnings(store, info, whole: dict, record_id: int | None) -> list:
 @pages.post("/t/<table>/new")
 def create_record(table):
     info, store = _info(table), _store()
-    back = request.form.get("back") if request.form.get("back", "").startswith("/t/") else None
+    back = _back(request.form)
     then = request.form.get("then") or request.form.get("_then")
     try:
         values = _form_values(info, store, creating=True)
@@ -476,6 +502,7 @@ def edit_record(table, record_id):
         return render_template("private_record.html", info=info, title=display.table_title(info), record=record,
                                words=PRIVATE_WORDS, saved=request.args.get("saved")), 200
     return _render_form(info, store, record, {}, False, record=record, saved=request.args.get("saved"),
+                        editing=request.args.get("mode") == record_page.EDIT,
                         done=display.done_words(info, request.args.get("done")),
                         notice=action_form.done_notice(store, info, record_id, request.args.get("op")))
 
@@ -490,7 +517,7 @@ def show_private_record(table, record_id):
         record = store.get(table, record_id, include_deleted=True)
     except records.RecordNotFound:
         abort(404)
-    return _render_form(info, store, record, {}, False, record=record)
+    return _render_form(info, store, record, {}, False, record=record, editing=True)
 
 
 @pages.post("/t/<table>/<int:record_id>")
@@ -504,11 +531,12 @@ def update_record(table, record_id):
         values = _form_values(info, store, creating=False)
         held = _held(info, store, values, record)
         if held:
-            return _render_form(info, store, _raw_form(info), {}, True, record=record, confirm_warnings=held)
+            return _render_form(info, store, _raw_form(info), {}, True, record=record, confirm_warnings=held,
+                                editing=True)
         store.update(table, record_id, values)
     except records.ValidationError as error:
         return _render_form(info, store, fraud_guard.unechoed(_raw_form(info), error.problems), error.problems, True,
-                            record=record, status=422)
+                            record=record, status=422, editing=True)
     return redirect(url_for("pages.edit_record", table=table, record_id=record_id, saved="1"))
 
 

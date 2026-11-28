@@ -112,7 +112,7 @@ class LentOutModuleTests(TempDirTestCase):
         found = self.gaps()
         self.assertEqual([g.message for g in found],
                          ["How would you reach Person A about Cordless drill? Add a phone number if you have one."])
-        self.assertEqual(found[0].fix, f"/t/people__people/{self.friend}")  # filled in on their People record
+        self.assertEqual(found[0].fix, f"/t/people__people/{self.friend}?mode=edit#f-phone")  # filled in on their People record
         self.returned(first)
         self.returned(second)
         self.assertEqual(self.gaps(), [])

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{# One account (decision 0147): its entries newest first; amounts, who or what, and the balance after each only after a pressed Show. #}
+{% block title %}{{ title }} · {{ led.title }} · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a></p>
+<h1>{{ account.name }}</h1>
+<p class="lead">{{ account.kind_words }}{% if account.currency %} in {{ account.currency }}{% endif %}{% if account.status == "closed" %} · closed{% endif %}{% if starting %} · counted from {{ starting }}{% endif %}{% if show and account.last_digits %} · {{ account.last_digits }}{% endif %}</p>
+<div class="card">
+  {% if show %}
+  <p><strong>Balance: {{ account.words }}</strong></p>
+  <p class="muted">Starting balance {{ account.start_words }}{% if starting %} on {{ starting }}{% endif %}, then {{ account.counted }} entr{{ "y" if account.counted == 1 else "ies" }} recorded since. This is worked out from what was recorded here; check it against your own statement.</p>
+  {% else %}
+  <p><strong>Balance: <span class="muted">{{ hidden }}</span></strong></p>
+  <p class="muted">{{ account.counted }} entr{{ "y" if account.counted == 1 else "ies" }} counted since the starting date.</p>
+  {% endif %}
+  {% if account.earlier %}<p class="muted">{{ account.earlier }} entr{{ "y is" if account.earlier == 1 else "ies are" }} dated before the starting date, so {{ "it is" if account.earlier == 1 else "they are" }} listed but not counted.</p>{% endif %}
+</div>
+<div class="actions">
+  {% if account.status != "closed" %}
+  <a class="button" href="{{ add }}">Add a transaction</a>
+  <a class="button quiet" href="{{ move }}">Move money from this account</a>
+  {% endif %}
+  <a class="button quiet" href="{{ change }}">Change this account</a>
+</div>
+{% if show %}
+<p><a class="button quiet" href="/ledger/{{ led.module }}/account/{{ account.id }}" data-hide-details>Hide amounts</a></p>
+{% elif rows %}
+<form method="post" action="/ledger/{{ led.module }}/account/{{ account.id }}" class="actions">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <button type="submit" class="quiet" data-show-amounts>Show amounts</button> <span class="muted">Shows the balance, each amount and who or what it was, on this page only.</span>
+</form>
+{% endif %}
+<h2>Newest first</h2>
+{% if not rows %}
+<p>No transactions recorded in this account yet.</p>
+{% else %}
+<div class="scroll">
+<table class="grid">
+  <thead><tr><th scope="col">Day</th><th scope="col">What</th><th scope="col">Money in</th><th scope="col">Money out</th><th scope="col">Balance after</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.day }}</td>
+    <td><a href="{{ r.href }}">{{ r.what }}</a>{% if show and r.payee %}<br>{{ r.payee }}{% endif %}{% if r.tags %}<br><span class="muted">Tags: {{ r.tags | join(", ") }}</span>{% endif %}{% if r.move %}<br><span class="muted">A move between your accounts, not spending</span>{% endif %}{% if not r.counted %}<br><span class="muted">Before the starting date, not counted</span>{% endif %}</td>
+    {% if show %}
+    <td>{{ r.money_in }}</td><td>{{ r.money_out }}</td><td>{{ r.after or "" }}</td>
+    {% else %}
+    <td>{% if r.money_in %}<span class="muted">{{ hidden }}</span>{% endif %}</td><td>{% if r.money_out %}<span class="muted">{{ hidden }}</span>{% endif %}</td><td>{% if r.counted %}<span class="muted">{{ hidden }}</span>{% endif %}</td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

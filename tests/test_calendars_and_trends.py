@@ -345,7 +345,7 @@ class StructureTests(CalendarTestCase):
     def test_the_pet_page_and_the_daily_page_link_to_the_calendar(self):
         self.feed("2026-11-20T07:15")
         page = self.page(f"/t/pets__pets/{self.rex}")
-        self.assertIn("<h2>Feeding calendar</h2>", page)
+        self.assertIn(">Feeding calendar</h2>", page)
         self.assertIn('<details class="cal-list" data-print-open>', page, "on the pet's page the words are one tap away")
         self.assertIn(f'href="/calendar/{FEED}?subject={self.rex}">Open the feeding calendar</a>', page)
         self.assertIn(f"/calendar/{FEED}?subject={self.rex}&amp;month=2026-11", self.page(f"/daily/{FEED}"))

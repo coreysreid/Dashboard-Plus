@@ -97,7 +97,7 @@ class GapResultsTests(TempDirTestCase):
         self.records.create("demo__roles", {"person": friend, "role": "doctor", "notes": "Clinic"})
         gaps = watch.gaps(self.conn, self.registry)
         self.assertEqual([g.message for g in gaps], ["What is Friend B's number? (Emergency contact)"])
-        self.assertEqual(gaps[0].fix, f"/t/demo__people/{friend}")
+        self.assertEqual(gaps[0].fix, f"/t/demo__people/{friend}?mode=edit#f-phone")  # straight to the form (0148)
 
     def test_a_filled_in_or_deleted_detail_is_no_longer_asked(self):
         self.records.create("demo__people", {"name": "Person A", "lives_here": True})
