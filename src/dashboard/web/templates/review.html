@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Review · Dashboard Plus{% endblock %}
-{% block body %}
+{% block body %}{% from "_no_secrets.html" import no_secrets %}
 <style>
   /* Every row is the same three columns: a tick box, what it adds, and Accept and Reject in a fixed column at
      the right. A group is shown by a coloured band and a label, never by moving the buttons (decision 0101). */
@@ -173,6 +173,7 @@
       {% else %}
       <p>{% if b.kind == "import" %}Row {{ p.source_row }} would add to{% else %}{{ b.helper }} suggests adding to{% endif %} <strong>{{ p.text.table }}</strong>: <span class="helper-text">{% for label, text in p.text.parts %}{% if label %}{{ label }}: {% endif %}<bdi>{{ text }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</span></p>
       {% endif %}
+      {% if p.text.notes %}{{ no_secrets() }}{% endif %}{# beside a helper's notes (decision 0146) #}
       {% if p.source %}<p class="muted helper-text more">From the receipt or paper, as {{ b.helper }} read it:{% if p.source.line %} <q><bdi>{{ p.source.line }}</bdi></q>{% endif %}{% if p.source.price %} · Price: <bdi>{{ p.source.price }}</bdi>{% endif %}. Shown for checking only; it is not saved in your records.</p>{% endif %}
       {% if p.price_offer %}{# a price only a person can type, saved with the press of Accept (decision 0133) #}
       <details class="price-offer" data-price-offer style="margin:.4rem 0"><summary>Save a price with this Stock in?</summary>

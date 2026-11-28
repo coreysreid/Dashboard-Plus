@@ -1,8 +1,9 @@
-{% from "_reveal.html" import show as reveal_button %}
+{% from "_reveal.html" import show as reveal_button %}{% from "_no_secrets.html" import no_secrets %}
 {# One form field: label, input, error and help. Shared by form.html and action_form.html. #}
   <div class="{% if f.error %}has-error{% endif %}"{% if f.show_when %} data-show-when="{{ f.show_when[0] }}" data-show-value="{{ f.show_when[1] }}"{% endif %}{% if f.only_when_blank %} data-only-when-blank="{{ f.only_when_blank }}"{% endif %}>
     {% set fid = "f-" ~ f.name %}
-    {% set described = ([fid ~ "-error"] if f.error else []) + ([fid ~ "-note"] if f.note else []) + ([fid ~ "-help"] if f.help else []) %}
+    {% set here = f.name == no_secrets_for %}{# the form's one "do not keep passwords or ID numbers" line (decision 0146) #}
+    {% set described = ([fid ~ "-error"] if f.error else []) + ([fid ~ "-note"] if f.note else []) + ([fid ~ "-help"] if f.help else []) + ([fid ~ "-nosecrets"] if here else []) %}
     {% set aria %}{% if f.error %} aria-invalid="true"{% endif %}{% if described %} aria-describedby="{{ described | join(' ') }}"{% endif %}{% endset %}
     {# A private detail is never kept in the browser's own memory of typed words, and a saved one stays closed until Show (decision 0134). #}
     {% set closed %}{% if f.column.sensitive %} autocomplete="off"{% endif %}{% if f.kept_private %} hidden{% endif %}{% endset %}
@@ -69,5 +70,6 @@
     {% if f.note and not f.hidden_link %}<p class="problem" role="status" id="{{ fid }}-note" tabindex="0" data-optional-link="missing">{{ f.note }}</p>{% endif %}
     {% if f.error %}<p class="error" id="{{ fid }}-error">{% if f.error[:1].isupper() %}{{ f.error }}{% else %}{{ f.label }} {{ f.error }}{% endif %}</p>{% endif %}
     {% if f.help %}<p class="help" id="{{ fid }}-help">{{ f.help }}</p>{% endif %}
+    {% if here %}{{ no_secrets(fid ~ "-nosecrets") }}{% endif %}
     {% if f.column.sensitive %}<p class="help">Private: not shown in lists, or when this page opens, until you choose to show it.</p>{% endif %}
   </div>

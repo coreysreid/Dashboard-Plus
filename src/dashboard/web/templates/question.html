@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ q.prompt.question }} · Dashboard Plus{% endblock %}
-{% block body %}
+{% block body %}{% from "_no_secrets.html" import no_secrets %}
 <p class="muted"><a href="/">Home</a> · <a href="/questions/{{ module }}">All questions</a> · {{ group }}</p>
 <h1>{{ q.prompt.question }}</h1>
 <p class="lead">{{ q.prompt.why }}</p>
@@ -33,8 +33,9 @@
   {% if write_in %}<p><a href="{{ write_in.href }}">{{ write_in.label }}</a> <span class="muted">(a place to write your plan; it does not answer this question)</span></p>{% endif %}
 
   <div><label for="note">Note (optional)</label>
-    <textarea id="note" name="note" rows="2">{{ values.note if values.note is defined and values.note else (q.answer.note if q.answer and q.answer.note else "") }}</textarea>
-    <p class="help">For Not relevant, you can say why. Keep medical details in People, not here.</p></div>
+    <textarea id="note" name="note" rows="2" aria-describedby="note-nosecrets">{{ values.note if values.note is defined and values.note else (q.answer.note if q.answer and q.answer.note else "") }}</textarea>
+    <p class="help">For Not relevant, you can say why. Keep medical details in People, not here.</p>
+    {{ no_secrets("note-nosecrets") }}</div>
   <div class="{% if errors.review_on %}has-error{% endif %}"><label for="review_on">Look at this again on</label>
     <input type="text" id="review_on" name="review_on" value="{{ review_value }}" inputmode="numeric">
     <p class="help">{{ date_hint }}. Suggested: in {{ interval }} months. For Not yet, choose when to bring it back. This is a reminder you choose, not an official deadline.</p>

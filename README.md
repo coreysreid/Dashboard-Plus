@@ -32,7 +32,8 @@ anything important somewhere else too. See
   manager"), or only the last 4 digits (••••1234), and refuses a full card
   number typed anywhere. Anything like that saved before is hidden until you
   tidy it on **Tidy sensitive details** (Home tells you), with a backup first
-  and Undo.
+  and Undo. Every add form and notes box shows one calm line saying so, and an
+  AI assistant is told the same rule when it starts.
 - **People:** who lives here, family, neighbours, the doctor and the vet; *Who
   to call*, in order; important details such as allergies, hidden on screen
   until you choose to show them.
