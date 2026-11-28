@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · Dashboard Plus{% endblock %}
-{% block body %}{% from "_reveal.html" import show as reveal_button %}
+{% block body %}{% from "_reveal.html" import show as reveal_button %}{% from "_no_secrets.html" import no_secrets %}
 <p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a></p>
 {% if record %}
 <h1>{{ record_name }}{% if record.deleted_at %} <span class="muted">(deleted)</span>{% endif %}</h1>
@@ -79,6 +79,7 @@
 <form class="record" id="record-form" method="post" action="{% if record %}/t/{{ info.name }}/{{ record.id }}{% else %}/t/{{ info.name }}/new{% endif %}">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   {% if confirm and then %}<input type="hidden" name="_then" value="{{ then }}">{% endif %}
+  {% if record %}{% set no_secrets_for = (fields | selectattr("free_text") | map(attribute="name") | first) %}{% else %}{{ no_secrets() }}{% endif %}{# decision 0146: once per form #}
   {% for f in fields %}
   {% with first = loop.first and not record %}{% include "_field.html" %}{% endwith %}
   {% endfor %}

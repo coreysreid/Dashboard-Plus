@@ -6,6 +6,8 @@
 title = "Medicine doses"
 description = "Each dose of medicine given to a person, chosen from that person's own medication details."
 private = true
+# Decision 0145: health records, so the list stays on this computer until someone answers "Share them or keep them here?".
+health = true
 suggestions = false
 columns.recipient = { type = "link", to = "people.people", required = true, on_delete = "restrict", travels = "always" }
 # Must be a People "Important details" row of kind Medication for the same person; checked on every save.

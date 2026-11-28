@@ -36,7 +36,7 @@ MODULE_KEYS = ("name", "title", "version", "description", "core_api", "kind", "r
 MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind")
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
-              "price", "refund", "bring_in", "travels")
+              "price", "refund", "bring_in", "travels", "health")
 # One reminder per policy (decision 0117): records of an older list in another module (Vehicle insurance) that
 # the household may choose, one by one, to have reminded from this table instead. `where` is what such a record
 # is here (a vehicle policy), `copy` which of this table's columns take which of the other's, the date included.
@@ -236,6 +236,10 @@ class Table:
     # Decision 0140: "never" starts the whole list as Only on this computer (money back): no change-log line at
     # all until the household chooses to share it. "always" (the default) starts it shared.
     travels: str = "always"
+    # Decision 0145: a list of health records (medicine doses, medical details, a pet's treatments and vet visits).
+    # Its sharing starts "not answered yet": kept on this computer until someone answers "Share them or keep them
+    # here?" on Settings, What your other computers get.
+    health: bool = False
     # Decision 0141: columns retired because they invited fraud-grade details. Their saved values stay in the
     # database until a person tidies them, and nothing else in the program ever reads them.
     retired: dict = field(default_factory=dict)
@@ -1640,6 +1644,14 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                 problems.append(f"{where}: travels must be \"always\" or \"never\" (never keeps the whole list on "
                                 f"this computer until the household chooses to share it).")
                 tables[tname].travels = "never"
+        if "health" in raw:  # decision 0145: kept here until the household answers "Share them or keep them here?"
+            if not isinstance(raw["health"], bool):
+                problems.append(f"{where}: 'health' must be true or false.")
+            elif raw["health"]:
+                tables[tname].health = True
+                if "travels" in raw:
+                    problems.append(f"{where}: a health list starts kept on this computer until the household "
+                                    f"answers, so it can't also say travels; leave travels out.")
         if "private" in raw:  # decision 0120: the whole table is private history
             if not isinstance(raw["private"], bool):
                 problems.append(f"{where}: 'private' must be true or false.")

@@ -144,6 +144,14 @@ def backup_report(data_dir) -> dict:
             "second_reason": second.get("reason")}
 
 
+def _sharing_questions(conn) -> list[str]:
+    """The health lists still waiting for "Share them or keep them here?" (decision 0145), by their titles."""
+    from dashboard.core import sync_sharing
+    from dashboard.web.display import table_title
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    return [table_title(registry[name]) for name in sync_sharing.unanswered(conn, registry)]
+
+
 def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: bool = False):
     conn = _conn()
     on = settings.enabled_modules(conn)
@@ -156,6 +164,7 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
     pets_info = _pets_info()
     pet_kinds = [(c.key, c.label) for c in pets_info.table.columns["species"].choices] if pets_info else []
     return render_template("setup.html", mode=mode, values=values, errors=errors, saved=saved,
+                           sharing_questions=_sharing_questions(conn) if mode == "settings" else [],
                            pets_table=bool(pets_info), pet_count=_pet_count(conn) if pets_info else 0,
                            pet_slots=PET_SLOTS, pet_kinds=pet_kinds, home_setup=_home_setup_on(),
                            modules=modules, people_table=_people_table_ready(), people_count=people_count,

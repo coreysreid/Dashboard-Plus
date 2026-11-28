@@ -161,6 +161,7 @@
   <p style="margin-top:0"><a href="/settings/import">Import from a spreadsheet: bring rows from a CSV file into a list</a></p>
   <h2>8. What your other computers get</h2>
   <p><a href="/settings/sharing">What your other computers get: choose, list by list, what is shared and what stays on this computer</a></p>
+  {% if sharing_questions %}<p class="notice" data-sharing-questions>Share them or keep them here? {{ sharing_questions | join(", ") }} {{ "holds" if sharing_questions | length == 1 else "hold" }} health details. Nobody has answered yet, so {{ "it stays" if sharing_questions | length == 1 else "they stay" }} only on this computer. <a href="/settings/sharing">Answer now</a></p>{% endif %}
   {% endif %}
 
   <div class="actions">

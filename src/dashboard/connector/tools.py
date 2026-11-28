@@ -14,6 +14,11 @@ GUIDE_NOTE = (
     "It holds no household records and never the key.")
 REVIEW_NOTE = ("Suggestions never change the records directly: each one waits on the Review page until a person "
                "in the household accepts or rejects it.")
+# The one rule every helper is told when it starts (decision 0146), word for word in the MCP server's instructions,
+# the guide and suggest tools, the starting message and the published API description. Tests hold them together.
+NEVER_STORE = ("Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank "
+               "account numbers, or alarm, door or safe codes, including in notes. Write only where a document or "
+               "code is kept, and at most its last 4 digits (like ••••1234).")
 TABLE = {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-z][a-z0-9_]*$",
          "description": "A table name exactly as dashboard_tables lists it, such as pets__weigh_ins."}
 NOTHING = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -78,7 +83,7 @@ TOOLS = [
          "its own ways of working (pet weigh-ins, feedings, vehicle odometer readings, a routine's done or skipped "
          "times, Garden jobs), what is never for helpers (medicines, prices, money back, codes) and that the "
          "person types those in themselves, how units and the household's own day apply, how to send, and today's "
-         "limits. " + REVIEW_NOTE + " It holds no records and never the key. Call again before each batch; its limits and "
+         "limits. " + REVIEW_NOTE + " " + NEVER_STORE + " It holds no records and never the key. Call again before each batch; its limits and "
          "grants may have changed since a copied guide.",
          NOTHING, "GET", lambda a: "/guide", about=GUIDE_NOTE),
     Tool("dashboard_me", "Who am I",
@@ -109,7 +114,8 @@ TOOLS = [
          "not a safety judgement.",
          NOTHING, "GET", lambda a: "/attention"),
     Tool("dashboard_suggest_new_records", "Suggest new records",
-         "Suggest up to 50 new records for the household to look at. " + REVIEW_NOTE + " Nothing is added now, "
+         "Suggest up to 50 new records for the household to look at. " + REVIEW_NOTE + " " + NEVER_STORE +
+         " Nothing is added now, "
          "so after calling this say that the suggestions are waiting for review, not that they are done. Give a "
          "short `why` the household will read, and a `request_key` that is new for each new suggestion and the "
          "same if you retry it, so it can never be added twice. Values use field names from dashboard_tables; "

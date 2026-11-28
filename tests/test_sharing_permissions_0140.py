@@ -77,7 +77,7 @@ class DefaultTests(SharingTestCase):
                 for kind in [None] + [c.key for c in info.table.columns.get("kind", column).choices]:
                     row = {"kind": kind}
                     for held in (False, True):
-                        if name == REFUNDS:
+                        if name == REFUNDS or info.table.health:  # health lists ask first (0145)
                             self.assertFalse(rules.allows(column, row, held), column.name)
                         else:
                             self.assertEqual(rules.allows(column, row, held), sync.travels(column, row, held),
@@ -103,8 +103,9 @@ class DefaultTests(SharingTestCase):
         finally:
             sharing.Rules.allows, sharing.list_default = legacy, usual
         before = [_shape(e) for e in sync.changes(conn, limit=10_000)]
-        self.assertEqual(ours, [s for s in before if s[0] != REFUNDS])
+        self.assertEqual(ours, [s for s in before if s[0] not in (REFUNDS, INFO)])
         self.assertTrue([s for s in before if s[0] == REFUNDS])  # money back is now only on this computer
+        self.assertTrue([s for s in before if s[0] == INFO])  # medical details now wait for an answer (0145)
 
     def test_money_back_starts_only_on_this_computer_and_writes_nothing(self):
         self.fill()

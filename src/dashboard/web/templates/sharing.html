@@ -33,6 +33,15 @@
   <p>Helpers (assistants you gave a key) have their own permissions: <a href="/settings/helpers">Settings, Helpers</a>.</p>
 </div>
 
+{% if questions %}
+<div class="card" data-sharing-questions>
+  <h2>Share them or keep them here?</h2>
+  <p>{{ "This list holds" if questions | length == 1 else "These lists hold" }} health details: {% for item in questions %}<a href="#list-{{ item.key }}">{{ item.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
+    Nobody has answered yet, so {{ "it stays" if questions | length == 1 else "they stay" }} only on this computer and nothing is kept ready to go to your other computers.
+    Answer below, for each list.</p>
+</div>
+{% endif %}
+
 {% if groups %}
 <nav aria-label="Parts of this page" data-sharing-jump>
   <p>Jump to: {% for group in groups %}<a href="#sharing-{{ loop.index }}">{{ group.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
@@ -46,7 +55,18 @@
   <section aria-labelledby="sharing-{{ loop.index }}">
     <h2 id="sharing-{{ loop.index }}">{{ group.title }}</h2>
     {% for list in group.lists %}
-    <div class="card">
+    <div class="card" id="list-{{ list.key }}">
+      {% if list.question %}
+      <div data-sharing-question="{{ list.key }}">
+        <p><strong>{{ list.title }}</strong>{% if list.private %} <span class="muted">(has private details)</span>{% endif %}</p>
+        <p><strong>Share them or keep them here?</strong></p>
+        <p class="help">This list holds health details. Until someone answers, it stays only on this computer.{% if list.private %} Sharing it asks you to confirm first.{% endif %}</p>
+        <div class="actions">
+          <button type="submit" formaction="/settings/sharing/answer" name="answer" value="{{ list.key }}:shared">Share them</button>
+          <button type="submit" formaction="/settings/sharing/answer" name="answer" value="{{ list.key }}:local" class="quiet">Keep them here</button>
+        </div>
+      </div>
+      {% else %}
       <fieldset>
         <legend><strong>{{ list.title }}</strong>{% if list.private %} <span class="muted">(has private details)</span>{% endif %}</legend>
         <div class="choices">
@@ -54,9 +74,10 @@
           <label><input type="radio" name="c:{{ list.key }}" value="{{ option.value }}" {% if option.checked %}checked{% endif %}> {{ option.words }}</label>
           {% endfor %}
         </div>
-        <p class="help">Usual: {{ list.usual }}.{% if list.changed %} You changed this.{% endif %}
+        <p class="help">{% if list.health %}You answered this. Until someone did, it stayed only on this computer.{% else %}Usual: {{ list.usual }}.{% if list.changed %} You changed this.{% endif %}{% endif %}
           {% if list.kept_back %}"{{ list.options[1].words }}" keeps {{ list.kept_back | join(", ") }} on this computer.{% endif %}</p>
       </fieldset>
+      {% endif %}
       <details>
         <summary>Details of {{ list.title }} ({{ list.details | length }})</summary>
         <p class="help">A detail is only shared while its list is.</p>

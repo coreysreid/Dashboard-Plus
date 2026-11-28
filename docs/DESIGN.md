@@ -95,6 +95,13 @@ Each column may declare: `required`, `default`, `min`, `max`, `unit`,
 `sensitive` (hidden by default, kept from helpers unless granted; see
 section 12) and `help` text.
 
+**One line on adding new information** (decision 0146). `templates/_no_secrets.html` holds the only copy of
+"Do not keep passwords, ID numbers or copies of ID, or full card or bank numbers here. Write where they are
+kept instead." It shows once per form: at the top of an add form, and beside the first notes box
+(`display.free_text`: long text, or a column named `notes` or `note`) of an edit, Mark done or Review form,
+a readiness note and a drill's own words, and beside a helper's notes on Review. It never shows on lists,
+sheets or a record page with no form.
+
 **Never fraud-grade details** (decision 0141). A text column may say `guard =
 "last_digits"` (only up to 4 digits, kept as "••••1234") or `guard =
 "where_kept"` (who to ask or where a code is kept; four digits in a row or a
@@ -138,6 +145,11 @@ waiting; a looser one counts from then on and, for anything private, needs the
 person's confirmation; every choice is in history, with Undo for one that
 shared more. `sync.record` and `sync.snapshot` apply the choices; nothing is
 stored until the household chooses, so the log is otherwise unchanged.
+A table may say `health = true` (decision 0145: Medicine doses, People's
+Important details, Pets' treatments, treatments given and vet visits): it starts
+"not answered yet", treated exactly as Only on this computer, until someone
+answers **Share them or keep them here?** on that page (a health list may not
+also say `travels`).
 
 Dropdown values are stored by stable key (`dry_food`), shown by label
 ("Dry food"). Renaming a label never changes stored data.
@@ -1482,7 +1494,10 @@ them through the real checks. A list that needs a private detail (money back, im
 person answers (readiness) is look only. A private list (medicine doses, 0120) is not visible. Prices, what was
 paid, quotes, bill amounts, money back, codes and account numbers are never for helpers: a send naming one is
 refused with `private_detail`, and the household types it in on its own computer. Calendars, bars and timelines
-are views for a person and have no route. A day is the household's own (0110): a time with no offset is its
+are views for a person and have no route. One rule, `connector/tools.py` `NEVER_STORE` (decision 0146), is
+given word for word in the MCP server's instructions, the guide and suggest tools, the guide itself and the
+published API description: never passwords, ID numbers or copies of ID, full card or bank numbers, or alarm,
+door or safe codes, including in notes; only where a thing is kept, and at most its last 4 digits. A day is the household's own (0110): a time with no offset is its
 local time, one with an offset an exact moment. Numbers are in the field's unit and never converted (0111).
 
 ### Connecting an AI assistant (MCP)

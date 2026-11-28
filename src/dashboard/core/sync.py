@@ -319,7 +319,7 @@ def record(conn, info, record_id: int, action: str, before, after, effect: bool 
     declared = info.table.columns
     now_changed = {k for k in (after or {}) if k in declared} if action in ("create", "update") else set()
     shared = sharing.rules(conn, info)  # the household's choices, or the module's rule (decision 0140)
-    if shared.list == "local":
+    if sharing.kept_here(shared.list):  # also a health list not answered yet (decision 0145)
         # Only on this computer: no line at all, so another computer does not even learn the record exists.
         # A value typed under a kind that stays here is still held, in case the list is shared later.
         if action == "update":
@@ -410,7 +410,7 @@ def snapshot(conn, registry) -> dict:
     records, pairs = [], []
     for name, info in registry.items():
         shared = sharing.rules(conn, info)  # decision 0140: a list kept on this computer is not in the copy
-        if not has_identity(conn, name) or shared.list == "local":
+        if not has_identity(conn, name) or sharing.kept_here(shared.list):
             continue
         held: dict[str, set] = {}
         for r in conn.execute("SELECT global_id, column_name FROM core__sync_held WHERE table_name = ?", (name,)):

@@ -41,6 +41,11 @@ def column_help(info: TableInfo, column: Column) -> str | None:
     return _labels(info).get("columns", {}).get(column.name, {}).get("help") or column.help
 
 
+def free_text(column: Column) -> bool:
+    """A box a person may type anything into: long text, or a short Notes box (decision 0146)."""
+    return column.type == "longtext" or column.name in ("notes", "note")
+
+
 def module_title(name: str) -> str:
     """A module's title by its name, even while it is switched off ("Home layout"), for the words beside an
     optional link (decision 0115). Outside a running app, or for a module not installed, its name in words."""
@@ -266,6 +271,11 @@ class Field:
     @property
     def kind(self) -> str:
         return self.column.type
+
+    @property
+    def free_text(self) -> bool:
+        """A notes box, where the one "do not keep passwords or ID numbers here" line goes (decision 0146)."""
+        return free_text(self.column) and not self.hidden_link
 
 
 def input_value(column: Column, value):

@@ -36,6 +36,8 @@ columns.notes = { type = "text" }
 [tables.important_info]
 title = "Important details"
 description = "Allergies, conditions, medications, care needs and access instructions."
+# Decision 0145: medical details, so the list stays on this computer until someone answers "Share them or keep them here?".
+health = true
 columns.person = { type = "link", to = "people", on_delete = "cascade", required = true }
 columns.kind = { type = "choice", required = true, choices = [
   "allergy",

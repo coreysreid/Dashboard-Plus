@@ -109,6 +109,8 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         stopped = helpers.stop_unfinished_key_changes(conn, data_dir)  # decision 0093
         from dashboard.core import sync_sharing  # decision 0142: no full card number in a waiting change line
         sync_sharing.mask_waiting_cards(conn)
+        from dashboard.core import records  # decision 0145: an unanswered health list has nothing waiting to go
+        sync_sharing.hold_unanswered(conn, records.build_registry(found))
         conn.commit()
         version = conn.execute("PRAGMA user_version").fetchone()[0]
     finally:
