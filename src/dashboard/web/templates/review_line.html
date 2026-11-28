@@ -39,6 +39,7 @@
   <p style="margin:0">A new {{ owner_noun }}, added together with its first Stock in, or neither. <a href="/review/line/{{ ctx.row.id }}">Choose one already in your list instead</a></p>
   {% if ctx.hints.unit_hint %}<p class="help" style="margin:.2rem 0">The helper read the unit as <bdi>{{ ctx.hints.unit_hint }}</bdi>. Type the unit you count this in; it is not filled in for you.</p>{% endif %}
   {% with info = item_info, record = none %}
+  {% set no_secrets_for = (fields | selectattr("free_text") | map(attribute="name") | first) %}{# decision 0146 #}
   {% for f in fields %}
   {% with first = loop.first %}{% include "_field.html" %}{% endwith %}
   {% endfor %}

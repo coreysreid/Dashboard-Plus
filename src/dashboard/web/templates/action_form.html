@@ -23,6 +23,7 @@
   {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
   {% if past_ok %}<input type="hidden" name="past_ok" value="{{ past_ok }}">{% endif %}
   {% with info = other, record = none %}
+  {% set no_secrets_for = (fields | selectattr("free_text") | map(attribute="name") | first) %}{# decision 0146 #}
   {% for f in fields %}
   {% with first = loop.first %}{% include "_field.html" %}{% endwith %}
   {% endfor %}

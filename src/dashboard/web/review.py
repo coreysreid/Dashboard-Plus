@@ -144,8 +144,9 @@ def describe(store: records.Records, proposal: dict, made: dict | None = None, w
         except Exception:  # noqa: BLE001 - a value that cannot be shown nicely is shown as typed
             text = str(shown[column.name])
         parts.append((display.column_label(info, column), visible(text)))
+    notes = any(display.free_text(c) and shown.get(c.name) not in (None, "") for c in info.table.columns.values())
     return {"table": display.table_title(info), "parts": parts, "off": False, "module": info.module.title,
-            "noun": noun(info, proposal["values"])}
+            "noun": noun(info, proposal["values"]), "notes": notes}
 
 
 def _new_above(store: records.Records, info, field: str, row: dict | None) -> str:
