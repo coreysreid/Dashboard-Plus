@@ -127,6 +127,12 @@
         <span class="muted">Bars over time</span></span></li>{% endfor %}
     </ul>
     {% endif %}
+    {% if g.ledger %}{# Money's own pages (decision 0147) #}
+    <ul class="main-lists">
+      {% for c in g.ledger %}<li><span><a class="list-name" href="{{ c.href }}">{{ c.words }}</a>
+        <span class="muted">{{ c.note }}</span></span></li>{% endfor %}
+    </ul>
+    {% endif %}
     {% if g.more %}
     <ul class="more-lists" aria-label="More lists in {{ g.title }}">
       {% for t in g.more %}<li><a href="/t/{{ t.name }}">{{ t.title }}</a> <span class="muted">{{ t.count }}</span></li>

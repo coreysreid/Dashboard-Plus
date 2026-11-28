@@ -32,11 +32,11 @@ SYSTEM_COLUMNS = ("id", "created_at", "updated_at", "review_status", "source", "
 TRAVELS = ("always", "never")
 
 MODULE_KEYS = ("name", "title", "version", "description", "core_api", "kind", "requires", "optional_requires",
-               "outbound_hosts")
+               "outbound_hosts", "starts_on")
 MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind")
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
-              "price", "refund", "bring_in", "travels")
+              "price", "refund", "bring_in", "travels", "ledger")
 # One reminder per policy (decision 0117): records of an older list in another module (Vehicle insurance) that
 # the household may choose, one by one, to have reminded from this table instead. `where` is what such a record
 # is here (a vehicle policy), `copy` which of this table's columns take which of the other's, the date included.
@@ -88,6 +88,23 @@ TIMELINE_KEYS = ("when", "per", "entry", "words", "look", "summarise", "change",
 # `when` is the entry's date or time and `per` what it is about; two rows with the same of both are possible repeats.
 BRING_IN_KEYS = ("when", "per", "entry")
 TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
+# A money ledger (decision 0147), declared on its transactions table: the tables of its accounts, its moves between
+# two accounts, the household's category changes and its tags, and which kinds of account show a minus balance as
+# an amount owed. Column names are fixed (LEDGER_COLUMNS); the starter categories are the module's groups.csv and
+# categories.csv, read when it loads.
+LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed")
+LEDGER_COLUMNS = {
+    "transactions": {"happened_on": ("date", True), "account": ("link", True), "direction": ("choice", True),
+                     "amount": ("money", True), "payee": ("text", False), "category": ("text", False),
+                     "tags": ("links", False)},
+    "accounts": {"name": ("text", True), "kind": ("choice", True), "currency": ("text", False),
+                 "starting_balance": ("money", False), "starting_on": ("date", True), "status": ("choice", True)},
+    "transfers": {"happened_on": ("date", True), "from_account": ("link", True), "to_account": ("link", True),
+                  "amount": ("money", True)},
+    "categories": {"key": ("text", True), "name": ("text", False), "archived": ("boolean", False)},
+    "tags": {"name": ("text", True)},
+}
+LEDGER_REGIONS = ("au", "us", "uk")
 TIMELINE_WORD = re.compile(r"\{([^{}]*)\}")
 # A gentle check before a form saves, such as an odometer reading lower than the last one: Go back, or Save as
 # entered. Never a block, and nothing is worked out from it (decision 0111).
@@ -230,6 +247,7 @@ class Table:
     price: dict = field(default_factory=dict)  # checked `price`: a confirmed purchase price on a Stock in (0128)
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
     bring_in: dict = field(default_factory=dict)  # checked `bring_in`: earlier entries from a spreadsheet (0137)
+    ledger: dict = field(default_factory=dict)  # checked `ledger`: a money ledger's tables and categories (0147)
     # Decision 0120: every record is private history, such as medicine given. Never on Home, a sheet, a helper
     # or the spreadsheet export; made only on this program's own screens (suggestions = false is required).
     private: bool = False
@@ -261,6 +279,8 @@ class Module:
     # Modules this one may link into but does not need: it loads and works while they are off or not
     # installed, and its links into them are optional (decision 0115).
     optional_requires: list[str] = field(default_factory=list)
+    # False: a household switches it on itself; it starts switched off where it is first seen (decision 0147).
+    starts_on: bool = True
 
 
 def _suggest(word: str, options) -> str:
@@ -327,6 +347,8 @@ def _check_module_toml(folder: Path, data: dict, problems: list[str]) -> None:
                                 f"optional_requires.")
             elif not NAME.match(other):
                 problems.append(f"{where}: '{other}' in optional_requires is not a module name.")
+    if "starts_on" in data and not isinstance(data["starts_on"], bool):
+        problems.append(f"{where}: starts_on must be true or false (false: a household switches it on itself).")
     if kind == "declarative" and data.get("outbound_hosts"):
         problems.append(f"{where}: a declarative module cannot contact anything, so outbound_hosts must be empty.")
     if kind == "code" and not (folder / "sources.py").exists():
@@ -1702,6 +1724,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             if "takes_over" in raw:
                 tables[tname].takes_over = _check_takes_over(file, tables[tname], raw["takes_over"], requires,
                                                              list(optional), problems)
+            if "ledger" in raw:
+                tables[tname].ledger = _check_ledger(file, tables[tname], tables, raw["ledger"], problems)
             if "bring_in" in raw:  # after the sections it may not be used with (decision 0137)
                 tables[tname].bring_in = _check_bring_in(file, tables[tname], raw["bring_in"], problems)
     for table in tables.values():  # decision 0122: one record's due date is on one calendar only
@@ -2474,6 +2498,116 @@ def _load_catalogues(folder: Path, labels: dict, tables: dict[str, Table], probl
     return catalogues
 
 
+def _check_ledger(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> dict:
+    """Check `ledger` (decision 0147): the five tables a money ledger is made of, each with its fixed columns, every
+    list starting Only on this computer and made only on this program's own screens."""
+    where = f"In {file}, table '{table.name}', ledger"
+    example = ('[tables.transactions.ledger] with accounts = "accounts", transfers = "transfers", categories = '
+               '"categories", tags = "tags", owed = ["credit_card", "loan"]')
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: describe it like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, LEDGER_KEYS))
+    rule = {"transactions": table.name}
+    for key in ("accounts", "transfers", "categories", "tags"):
+        name = raw.get(key)
+        if not isinstance(name, str) or name not in tables or name == table.name:
+            problems.append(f"{where}: '{key}' must name another table of this module, like {example}.")
+            return {}
+        rule[key] = name
+    if len(set(rule.values())) != 5:
+        problems.append(f"{where}: the five tables must all be different.")
+        return {}
+    ok = True
+    for role, wanted in LEDGER_COLUMNS.items():
+        other = tables[rule[role]]
+        for cname, (kind, required) in wanted.items():
+            column = other.columns.get(cname)
+            if column is None or column.type != kind or (required and not column.required):
+                problems.append(f"In {file}, table '{other.name}': a ledger's {role} need a column '{cname}' of type "
+                                f"{kind}{', required' if required else ''}.")
+                ok = False
+        if other.travels != "never" or other.suggestions:
+            problems.append(f"In {file}, table '{other.name}': a ledger's lists start Only on this computer and are "
+                            f"made only on this program's own screens: say travels = \"never\" and suggestions = "
+                            f"false.")
+            ok = False
+    if not ok:
+        return {}
+    accounts = tables[rule["accounts"]]
+    links = {("transactions", "account"): "accounts", ("transfers", "from_account"): "accounts",
+             ("transfers", "to_account"): "accounts", ("transactions", "tags"): "tags"}
+    for (role, cname), target in links.items():
+        if tables[rule[role]].columns[cname].to != rule[target]:
+            problems.append(f"In {file}, table '{rule[role]}', column '{cname}': it must point at '{rule[target]}'.")
+            ok = False
+    for role, cname, keys in (("transactions", "direction", {"in", "out"}), ("accounts", "status", {"open", "closed"})):
+        if {c.key for c in tables[rule[role]].columns[cname].choices} != keys:
+            problems.append(f"In {file}, table '{rule[role]}', column '{cname}': its choices must be exactly "
+                            f"{' and '.join(sorted(keys))}.")
+            ok = False
+    for role, cname in (("transactions", "amount"), ("transfers", "amount"), ("accounts", "starting_balance")):
+        if not tables[rule[role]].columns[cname].sensitive:
+            problems.append(f"In {file}, table '{rule[role]}', column '{cname}': an amount is private: say "
+                            f"sensitive = true.")
+            ok = False
+    owed = raw.get("owed", [])
+    kinds = {c.key for c in accounts.columns["kind"].choices}
+    if not isinstance(owed, list) or any(k not in kinds for k in owed):
+        problems.append(f"{where}: 'owed' lists kinds of account, from {', '.join(sorted(kinds))}, whose minus "
+                        f"balance is an amount owed.")
+        ok = False
+    rule["owed"] = list(owed) if isinstance(owed, list) else []
+    return rule if ok else {}
+
+
+def _ledger_rows(path: Path, needed: list[str], problems: list[str]) -> list[dict]:
+    """The rows of one of a ledger's starter lists, or [] with a problem when the file or its columns are missing."""
+    if not path.is_file():
+        problems.append(f"A money ledger needs its starter list {path.name} in the module folder.")
+        return []
+    with open(path, encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        missing = [h for h in needed if h not in (reader.fieldnames or [])]
+        if missing:
+            problems.append(f"In {path.name}: the first line needs the columns {', '.join(missing)}.")
+            return []
+        return [{k: (v or "").strip() for k, v in row.items() if k} for row in reader]
+
+
+def _load_ledger_lists(folder: Path, tables: dict[str, Table], problems: list[str]) -> None:
+    """Read a ledger's starter groups and categories (decision 0147): a stable key each, words for each region and
+    other words a person might type. Keys are checked to be unique, and each category's group to exist."""
+    for table in tables.values():
+        rule = table.ledger
+        if not rule:
+            continue
+        names = [f"name_{r}" for r in LEDGER_REGIONS]
+        groups, leaves, bad = {}, {}, []
+        for row in _ledger_rows(folder / "groups.csv", ["key", *names, "flow", "sort_order"], problems):
+            key = row["key"]
+            if not CHOICE_KEY.match(key) or key in groups or row["flow"] not in ("expense", "income") \
+                    or any(not row[n] for n in names):
+                bad.append(f"groups.csv '{key}'")
+                continue
+            groups[key] = {"key": key, "flow": row["flow"], "names": {r: row[f"name_{r}"] for r in LEDGER_REGIONS}}
+        for row in _ledger_rows(folder / "categories.csv", ["key", "group_key", *names, "also_called"], problems):
+            key = row["key"]
+            if not CHOICE_KEY.match(key) or key in leaves or row["group_key"] not in groups \
+                    or any(not row[n] for n in names):
+                bad.append(f"categories.csv '{key}'")
+                continue
+            leaves[key] = {"key": key, "group": row["group_key"],
+                           "names": {r: row[f"name_{r}"] for r in LEDGER_REGIONS},
+                           "also": [a.strip() for a in row["also_called"].split("|") if a.strip()]}
+        if bad:
+            problems.append(f"In the ledger's starter lists, these rows need a unique lower-case key, a known group, "
+                            f"a flow of expense or income and a name for each region: {', '.join(bad[:5])}.")
+        if not leaves:
+            problems.append("A money ledger needs at least one starter category in categories.csv.")
+        rule["groups"], rule["leaves"] = groups, leaves
+
+
 def _check_optional_uses(tables: dict[str, Table], sheets: dict, problems: list[str]) -> None:
     """A link into an optional module (decision 0115) may be on forms, lists and sheets as itself, where the core
     shows neutral words while that module is off. It may not be a gap question (the household could not answer
@@ -2524,6 +2658,7 @@ def load_module(folder: Path) -> Module:
     labels = _check_labels(_read_toml(folder / "labels.toml", problems, required=False), tables, problems)
     sheets = _check_sheets(_read_toml(folder / "sheets.toml", problems, required=False), tables, problems)
     catalogues = _load_catalogues(folder, labels, tables, problems)
+    _load_ledger_lists(folder, tables, problems)
     prompt_set = prompt_files.load(folder, folder.name, tables, _read_toml, problems)
     try:
         migrations = load_track(folder.name, folder / "migrations")
@@ -2537,7 +2672,7 @@ def load_module(folder: Path) -> Module:
                   optional_requires=list(optional),
                   outbound_hosts=list(meta.get("outbound_hosts", [])), folder=folder,
                   tables=tables, labels=labels, migrations=migrations, sheets=sheets, catalogues=catalogues,
-                  prompts=prompt_set)
+                  prompts=prompt_set, starts_on=meta.get("starts_on", True) is not False)
 
 
 def discover(modules_dir: Path) -> tuple[list[Module], dict[str, list[str]]]:

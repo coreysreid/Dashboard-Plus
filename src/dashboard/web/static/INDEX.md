@@ -2,7 +2,7 @@
 | Entry | What it is | Open it when |
 |---|---|---|
 | common.js | On every page: Show for private details, folded panels opened for printing, Print buttons, delete confirmations, send-once forms | changing Show, printing or a confirmation |
-| form-helpers.js | The forms' typing help: name suggestions, linked lists, typed-date previews, fields that follow a choice | changing how a form helps while typing |
+| form-helpers.js | The forms' typing help: name suggestions, linked lists, typed-date previews, fields that follow a choice, Money tags typed with commas | changing how a form helps while typing |
 | action-form.js | The reminder form: typing a date picks "Choose a date", and the repeat's offered date | changing the reminder form |
 | more-rows.js | "Next 50 rows" and scroll-to-load on a list | changing how a long list loads |
 | review-keys.js | Review's keyboard keys and ticked count | changing Review's keys |

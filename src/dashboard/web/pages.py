@@ -111,6 +111,12 @@ def _see_also(store, info) -> list[dict]:
     found = []
     if info.table.calendar and not info.table.calendar.get("per"):
         found.append({"href": f"/calendar/{info.name}", "words": info.table.calendar["title"]})
+    from dashboard.core import records_ledger as ledger  # a money ledger's own pages (decision 0147)
+    part = ledger.role_of(store.registry, info)
+    if part is not None:
+        found += [{"href": f"/ledger/{part[0].module}", "words": "Accounts and balances"},
+                  {"href": f"/ledger/{part[0].module}/month", "words": "Money in and out this month"},
+                  {"href": f"/ledger/{part[0].module}/categories", "words": "Categories"}]
     return found + whole_list_links(store.registry, table=info.name)
 
 
@@ -382,6 +388,17 @@ def reveal_private(table, record_id):
     return response
 
 
+def _in_ledger(store, info) -> bool:
+    from dashboard.core import records_ledger as ledger
+    return ledger.role_of(store.registry, info) is not None
+
+
+def _back(form) -> str | None:
+    """Where a form's Save goes back to: a list's or record's page, or a money account's entries (0147)."""
+    back = form.get("back", "")
+    return back if back.startswith("/t/") or back.startswith("/ledger/") else None
+
+
 @pages.get("/t/<table>/new")
 def new_record(table):
     """An empty form; values in the address (for example ?item=3) are filled in."""
@@ -398,6 +415,8 @@ def new_record(table):
         column = info.table.columns[name]
         if column.type == "link" and value.isdecimal() and value.isascii():
             back = f"/t/{schema.target_table(info.module.name, column)}/{value}"
+            if (info.table.ledger and name == "account") or (name == "from_account" and _in_ledger(store, info)):
+                back = f"/ledger/{info.module.name}/account/{value}"  # back to that account's entries (0147)
     per = info.table.daily.get("per") if info.table.daily else None
     if per and str(from_address.get(per, "")).isdecimal() and str(from_address[per]).isascii():  # back to the subject
         back = f"/t/{schema.target_table(info.module.name, info.table.columns[per])}/{from_address[per]}"
@@ -446,7 +465,7 @@ def _repeat_warnings(store, info, whole: dict, record_id: int | None) -> list:
 @pages.post("/t/<table>/new")
 def create_record(table):
     info, store = _info(table), _store()
-    back = request.form.get("back") if request.form.get("back", "").startswith("/t/") else None
+    back = _back(request.form)
     then = request.form.get("then") or request.form.get("_then")
     try:
         values = _form_values(info, store, creating=True)

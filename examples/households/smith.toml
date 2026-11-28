@@ -16,7 +16,7 @@ home_type = "house"
 storeys = 2
 mobility_needs = false
 hazards = ["bushfire", "heat", "storm"]
-modules = ["bills_insurance", "documents", "garden", "home_care", "home_layout", "lent_out", "medical", "people", "pet_feeding", "pets", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles", "wine"]
+modules = ["bills_insurance", "documents", "garden", "home_care", "home_layout", "lent_out", "medical", "money", "people", "pet_feeding", "pets", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles", "wine"]
 
 # ---- People -----------------------------------------------------------------
 
@@ -1099,3 +1099,292 @@ started_on = "today-14"
 practised_on = "today-14"
 review_on = "today+351"
 status = "practised"
+
+# ---- Money (decision 0147) ---------------------------------------------------
+# Four accounts kept by hand, about two months of transactions and four moves between the accounts. Every amount,
+# payee and last 4 digits is invented. Currency is left blank, so each account takes the household's usual AUD.
+# A move between two accounts is one [[money.transfers]] row: it changes both balances and is never spending.
+
+[[money.tags]]
+name = "Rex"
+
+[[money.tags]]
+name = "School holidays"
+
+[[money.accounts]]
+name = "Everyday account"
+kind = "everyday"
+last_digits = "2048"
+starting_balance = "1850.00"
+starting_on = "today-62"
+status = "open"
+
+[[money.accounts]]
+name = "Savings"
+kind = "savings"
+last_digits = "7731"
+starting_balance = "5000.00"
+starting_on = "today-62"
+status = "open"
+
+[[money.accounts]]
+name = "Credit card"
+kind = "credit_card"
+last_digits = "0419"
+starting_balance = "-320.00"
+starting_on = "today-62"
+status = "open"
+notes = "Paid off in full each month from the everyday account."
+
+[[money.accounts]]
+name = "Cash in wallet"
+kind = "cash"
+starting_balance = "80.00"
+starting_on = "today-62"
+status = "open"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-60"
+direction = "in"
+amount = "1240.00"
+payee = "Pay from work"
+category = "income_wages"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-58"
+direction = "out"
+amount = "142.30"
+payee = "Example Grocer"
+category = "groceries_other_grocery"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-55"
+direction = "out"
+amount = "68.00"
+payee = "Example Fuel"
+category = "transport_fuel"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-52"
+direction = "out"
+amount = "89.95"
+payee = "Example Pet Store"
+category = "pets_food"
+tags = ["Rex"]
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-50"
+direction = "out"
+amount = "210.00"
+payee = "Example Energy"
+category = "utilities_electricity"
+
+[[money.transactions]]
+account = "Credit card"
+happened_on = "today-49"
+direction = "out"
+amount = "15.99"
+payee = "Example Streaming"
+category = "leisure_streaming"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-46"
+direction = "in"
+amount = "1240.00"
+payee = "Pay from work"
+category = "income_wages"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-45"
+direction = "out"
+amount = "131.80"
+payee = "Example Grocer"
+category = "groceries_other_grocery"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-41"
+direction = "out"
+amount = "46.50"
+payee = "Corner takeaway"
+category = "dining_takeaway"
+
+[[money.transactions]]
+account = "Credit card"
+happened_on = "today-40"
+direction = "out"
+amount = "240.00"
+payee = "Example Holiday Park"
+category = "travel_lodging"
+tags = ["School holidays"]
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-38"
+direction = "out"
+amount = "120.00"
+payee = "Example Vet Clinic"
+category = "pets_vet"
+tags = ["Rex"]
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-33"
+direction = "out"
+amount = "55.00"
+payee = "Example Swim School"
+category = "family_education_child_activities"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-32"
+direction = "in"
+amount = "1240.00"
+payee = "Pay from work"
+category = "income_wages"
+
+[[money.transactions]]
+account = "Savings"
+happened_on = "today-30"
+direction = "in"
+amount = "12.40"
+payee = "Interest"
+category = "income_interest"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-30"
+direction = "out"
+amount = "156.20"
+payee = "Example Grocer"
+category = "groceries_other_grocery"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-27"
+direction = "out"
+amount = "72.40"
+payee = "Example Fuel"
+category = "transport_fuel"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-24"
+direction = "out"
+amount = "38.00"
+payee = "Example Barber"
+category = "personal_haircut"
+
+[[money.transactions]]
+account = "Cash in wallet"
+happened_on = "today-21"
+direction = "out"
+amount = "12.00"
+payee = "Market coffee"
+category = "dining_cafe"
+
+[[money.transactions]]
+account = "Credit card"
+happened_on = "today-19"
+direction = "out"
+amount = "15.99"
+payee = "Example Streaming"
+category = "leisure_streaming"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-18"
+direction = "in"
+amount = "1240.00"
+payee = "Pay from work"
+category = "income_wages"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-16"
+direction = "out"
+amount = "148.60"
+payee = "Example Grocer"
+category = "groceries_other_grocery"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-12"
+direction = "out"
+amount = "64.00"
+payee = "Holiday art class"
+category = "family_education_child_activities"
+tags = ["School holidays"]
+
+[[money.transactions]]
+account = "Cash in wallet"
+happened_on = "today-10"
+direction = "out"
+amount = "25.00"
+payee = "Birthday present"
+category = "giving_other_gifts"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-9"
+direction = "out"
+amount = "70.10"
+payee = "Example Fuel"
+category = "transport_fuel"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-6"
+direction = "out"
+amount = "18.50"
+payee = "Market stall"
+notes = "Not sure yet whether this was food or a gift."
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-4"
+direction = "in"
+amount = "1240.00"
+payee = "Pay from work"
+category = "income_wages"
+
+[[money.transactions]]
+account = "Everyday account"
+happened_on = "today-3"
+direction = "out"
+amount = "139.90"
+payee = "Example Grocer"
+category = "groceries_other_grocery"
+
+[[money.transfers]]
+from_account = "Everyday account"
+to_account = "Savings"
+happened_on = "today-59"
+amount = "500.00"
+
+[[money.transfers]]
+from_account = "Everyday account"
+to_account = "Credit card"
+happened_on = "today-35"
+amount = "320.00"
+notes = "Last month's card balance, paid in full."
+
+[[money.transfers]]
+from_account = "Everyday account"
+to_account = "Savings"
+happened_on = "today-31"
+amount = "500.00"
+
+[[money.transfers]]
+from_account = "Everyday account"
+to_account = "Cash in wallet"
+happened_on = "today-15"
+amount = "100.00"
+notes = "Cash out for the school holidays."

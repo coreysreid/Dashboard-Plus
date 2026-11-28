@@ -43,3 +43,4 @@
 | moves*.html | One reminder per policy (0117): Review and move with each record's ID, and the Nothing was moved page | changing the reminder move screens |
 | restore_*.html | Settings, Backups: the list of backups, the check-and-compare page, the result, and the shared Undo restore box | changing the restore pages |
 | tidy.html | Tidy sensitive details (decision 0141): saved codes and full numbers by list and field, Show, the three choices per detail, Undo and Forget the old values | changing the Tidy sensitive details wording |
+| ledger_*.html | Money (decision 0147): accounts and balances (ledger_accounts), one account newest first with the balance after each (ledger_account), a month by group and category with bars and an equal table (ledger_month), and the categories with one to rename or put away (ledger_categories, ledger_category); amounts only after a pressed Show | changing the Money pages' wording or layout |

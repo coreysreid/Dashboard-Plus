@@ -44,15 +44,16 @@ def _missing_columns(conn, module) -> list[str]:
 
 
 def record_modules(conn, found: list) -> None:
-    """Note each module in use and its version; a module seen for the first time starts switched on."""
+    """Note each module in use and its version; a module seen for the first time starts switched on, unless its
+    module.toml says `starts_on = false` (Money, decision 0147): then the household switches it on itself."""
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with db.transaction(conn):
         for module in found:
             conn.execute(
                 "INSERT INTO core__modules (name, version, enabled, first_seen_at, updated_at) "
-                "VALUES (?, ?, 1, ?, ?) ON CONFLICT(name) DO UPDATE SET version = excluded.version, "
+                "VALUES (?, ?, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET version = excluded.version, "
                 "updated_at = excluded.updated_at",
-                (module.name, module.version, now, now),
+                (module.name, module.version, 1 if getattr(module, "starts_on", True) else 0, now, now),
             )
 
 

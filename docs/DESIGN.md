@@ -880,6 +880,34 @@ entry = ["weigh-in", "weigh-ins"]   # optional; else the daily, timeline or cale
   new ids. **Undo** deletes exactly those ids in one transaction, refused if any changed since.
 - Refused at load: a list with `adjusts`, `total`, `pair`, `takes_over`, `price` or `refund`, or a required file.
 
+### 5.16 A money ledger (decision 0147)
+
+```toml
+[tables.transactions.ledger]   # on the transactions table: happened_on, account, direction (in/out), amount, payee,
+accounts = "accounts"          #   category (a key), tags (links); accounts: name, kind, currency, starting_balance,
+transfers = "transfers"        #   starting_on, status (open/closed); transfers: happened_on, from_account,
+categories = "categories"      #   to_account, amount; categories: key, name, archived; tags: name
+tags = "tags"
+owed = ["credit_card", "loan"] # kinds whose minus balance reads "250.00 AUD owed"
+```
+
+- Column names are fixed and checked at load; all five tables must say `travels = "never"` and `suggestions =
+  false`, and the amounts must be private. The module folder holds `groups.csv` and `categories.csv` (a stable
+  `key`, `name_au`, `name_us`, `name_uk`, a group's `flow`, a category's `also_called`); a bad row stops the load.
+- Balance = starting balance + money in − money out ± moves, from accepted, undeleted entries dated on or after the
+  starting date (an earlier one is listed, never counted), in whole cents in the account's own currency.
+- A move is one record with two accounts: it changes both balances and is never in the month's money in or out.
+  Both accounts must differ and share a currency (other currencies come later). A closed account takes no new entry.
+- An account's currency comes from Settings when blank (0128) and cannot change once money is recorded in it.
+- A category is a stable key, shown as the household's own name (`categories`) or the starter words for its
+  country (Australia, United States, United Kingdom; any other reads the UK words). Put away hides it from the
+  picker; a saved transaction keeps it. Tags are typed by name, separated by commas, reused whatever their case,
+  made in the same save; at most 10 on a transaction and 40 letters each.
+- Pages (`/ledger/<module>`): accounts and balances, one account's entries newest first with the balance after
+  each, a month's money in and out by group and category (a server-drawn bar chart and an equal table), and the
+  categories. Amounts, payees and last 4 digits appear only after a pressed Show (a POST, `no-store`).
+- `starts_on = false` in module.toml leaves a module switched off where it is first seen (Money says so).
+
 ## 6. Modules
 
 A module is a folder:

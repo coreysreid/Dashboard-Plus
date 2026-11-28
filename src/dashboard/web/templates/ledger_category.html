@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{# One starter category (decision 0147): the household's own name for it, or put away; its key never changes. #}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/categories">Categories</a></p>
+<h1>{{ group }} › {{ name or starter }}</h1>
+<p class="lead">Starter words: {{ starter }}{% if also %}. Also known as {{ also | join(", ") }}{% endif %}. Used on {{ used }} transaction{{ "" if used == 1 else "s" }}.</p>
+{% if errors %}<div class="problem" role="alert" id="error-summary" tabindex="-1"><p>Nothing was saved.</p><ul>{% for field, message in errors.items() %}<li>{{ message }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="/ledger/{{ led.module }}/categories/{{ key }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div{% if errors.name %} class="has-error"{% endif %}>
+    <label for="f-name">Your own name for it</label>
+    <input type="text" id="f-name" name="name" value="{{ name }}" maxlength="60" aria-describedby="f-name-help">
+    <p class="help" id="f-name-help">Leave blank to use the starter words. Renaming keeps every transaction in this category.</p>
+  </div>
+  <div>
+    <label><input type="checkbox" name="archived" value="yes"{% if archived %} checked{% endif %} aria-describedby="f-archived-help"> Put away</label>
+    <p class="help" id="f-archived-help">A put-away category is not offered for new transactions; past ones keep it, and you can bring it back here.</p>
+  </div>
+  <div class="actions"><button type="submit">Save</button> <a href="/ledger/{{ led.module }}/categories">Back to categories</a></div>
+</form>
+{% if history %}<p class="muted"><a href="{{ history }}">History of this change</a></p>{% endif %}
+{% endblock %}
