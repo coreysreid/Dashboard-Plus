@@ -4,6 +4,7 @@
 | __init__.py | Web layer: pages, forms, the Review screen and the helper API. | adding a screen or route |
 | app.py | Build the Flask web application and its local-only protections. | changing sign-in, protections or reports |
 | pages.py | Pages built from module declarations: the record grid, add and edit forms, and history. | changing the grid or forms, or what a private list or record shows before Show (0121) |
+| record_page.py | The read view at the top of a record's page: key facts, latest measures, what is next or due, and the rest of its details (decision 0148). | changing what a record's summary or Details card shows |
 | setup.py | The first-run wizard and the settings page: who lives here, the home, modules and backups. | changing setup questions or settings |
 | home_setup.py | Set up my home: rooms and areas, the storage spots inside them, and which rooms connect, on one page. | changing the Set up my home page |
 | action_form.py | An action's small form, such as Mark done: open it, save it once as one operation, and Undo it (decision 0091). | changing Mark done or Undo screens |
@@ -13,8 +14,7 @@
 | home.py | Group the home page by area: each module's main lists shown large, its other lists as one line of links. | changing how the home page is grouped or ordered |
 | questions.py | The "Have you thought about…?" screens: the questions by group, one question with its four answers, and Not now. | changing the question screens |
 | drills.py | The "Think it through" screens: the drills that fit, one drill's sources and steps, each step with its records, and saving a practice. | changing the drill screens |
-| exit_sketch.py | Our way-out sketch: the drawing with its text version, the few facts it asks for, and the printable sheet and text. | changing the way-out sketch pages or their forms |
-| exit_drawing.py | Draw the way-out sketch as SVG on the server: room boxes by floor, labelled lines, doors out and the meeting place, split into pages. | changing how the sketch is laid out, drawn or split into pages |
+| exit_*.py | Our way-out sketch: its pages, with the drawing's text version, the few facts it asks for and the printable sheet (exit_sketch), and the SVG drawing on the server, room boxes by floor, labelled lines, doors out and the meeting place, split into pages (exit_drawing) | changing the way-out sketch pages, forms, or how the sketch is drawn or split into pages |
 | sheets.py | One-page printable sheets declared by modules, such as the emergency sheet. | changing printable sheets |
 | display.py | Turn declared tables and stored values into friendly labels, form fields and text. | changing how values look |
 | static/ | The program's own browser scripts (no inline scripts anywhere, decision 0139) | changing what a page does in the browser |

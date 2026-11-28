@@ -1,0 +1,67 @@
+"""The read view at the top of a record's page: key facts, latest measures, what is next or due, and the rest of its details (decision 0148)."""
+from __future__ import annotations
+
+from datetime import date
+
+from dashboard.core import watch
+from dashboard.core.records import Records, TableInfo
+from dashboard.web import display
+
+EDIT = "edit"  # ?mode=edit opens the form; every other address reads first
+
+
+def _cell(store: Records, info: TableInfo, formatter: display.Formatter, column, record: dict) -> dict:
+    """One saved value as read-only words. A private value is never in the page: only whether one is saved, and a
+    Show button that fetches it (decisions 0123 and 0134)."""
+    value = record.get(column.name)
+    saved = value not in (None, "", [])
+    return {"column": column.name, "label": display.column_label(info, column), "sensitive": column.sensitive,
+            "saved": saved, "long": column.type == "longtext",
+            "text": "" if column.sensitive or not saved else formatter.text(info, column, value)}
+
+
+def summary(store: Records, info: TableInfo, record: dict, today: date, charts: list) -> dict:
+    """Everything the read view shows above the panels, in reading order.
+
+    - `facts`: the list's own columns (labels.toml `list`, the same ones the grid shows), filled in ones only;
+      a watched date, such as Vaccinations due by, says how far off it is.
+    - `measures`: the latest value of each dots chart that links here ("Weight: 3.8 kg on 29/10/26 (down 0.3 kg)").
+    - `coming`: the soonest dates of records that link here, such as a pet's next flea treatment.
+    - `details`: every other filled-in detail, short ones first and notes last; `missing` names the empty ones."""
+    from dashboard.web.chart_pages import latest_fact
+    formatter = display.Formatter(store)
+    named = display.name_column(info)
+    skip = {named.name if named else None} | display.batch_columns(store, info)
+    off = store.off_links(info)
+    shown = [c for c in display.list_columns(info) if c.name not in skip]
+    rest = [c for c in display.form_columns(info) if c.name not in skip and c not in shown]
+    due = watch.coming_up(store.conn, store.registry, info, record["id"], today, limit=10)
+    own = {i.record_id: i for i in due if i.table == info.name}
+    rule = info.table.watch.get("expiring")
+    facts, missing = [], []
+    for column in shown:
+        cell = _cell(store, info, formatter, column, record)
+        if not cell["saved"]:
+            if column.name not in off:
+                missing.append(cell["label"])
+            continue
+        if rule and column.name == rule["date"] and record["id"] in own:
+            words = own[record["id"]].detail
+            cell["text"] = words[:1].upper() + words[1:]  # "Vaccinations overdue since 23/11/26 (5 days ago)"
+        facts.append(cell)
+    details = []
+    for column in rest:
+        cell = _cell(store, info, formatter, column, record)
+        if cell["saved"]:
+            details.append(cell)
+        elif column.name not in off:
+            missing.append(cell["label"])
+    details.sort(key=lambda c: c["long"])  # notes and other long text last
+    measures = []
+    for index, chart in enumerate(charts, start=1):
+        fact = latest_fact(store, chart["info"], record["id"])
+        if fact:
+            measures.append(dict(fact, href=f"#sec-chart-{index}"))
+    coming = [{"name": i.name, "detail": i.detail, "href": f"/t/{i.table}/{i.record_id}"}
+              for i in due if i.table != info.name][:3]
+    return {"facts": facts, "measures": measures, "coming": coming, "details": details, "missing": missing}

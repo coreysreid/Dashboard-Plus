@@ -168,7 +168,7 @@ class PetTimelineTests(TimelineTestCase):
     def test_the_pets_page_lists_every_kind_newest_first_under_month_headings(self):
         self.fill()
         page = self.page(f"/t/{PETS}/{self.rex}")
-        self.assertIn("<h2>What happened, newest first</h2>", page)
+        self.assertIn(">What happened, newest first</h2>", page)
         text = plain(section(page))
         order = [text.index(w) for w in (
             "November 2026", "Weigh-in · Tue 24 Nov · 4.7 kg", "3 feedings recorded on Tue 24 Nov · 240 g put out",

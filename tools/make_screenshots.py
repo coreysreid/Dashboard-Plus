@@ -45,7 +45,7 @@ STAGES = [
     ("04b-home-phone", "Home, on a phone", "The same page at 320 pixels wide: the cards stack in one column.",
      {"goto": "/", "width": PHONE_WIDTH}),
     ("05-people", "People", "Everyone in or around the household.", {"goto": "/t/people__people"}),
-    ("06-person", "One person's page", "Their details, what links to them, and the history of changes.",
+    ("06-person", "One person's page", "A summary first, then what links to them as cards; Edit opens the form.",
      {"goto": "/t/people__people/{id:people__people:person}"}),
     ("07-who-to-call", "Who to call", "In the order to call them.", {"goto": "/t/people__roles"}),
     ("08-important-details", "Important details", "Allergies, conditions, medication and access "

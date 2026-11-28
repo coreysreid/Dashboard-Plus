@@ -302,7 +302,7 @@ class FeedingPageTests(BarsTestCase):
     def test_the_pets_page_shows_the_bars_with_the_table_folded_and_a_link_to_the_full_page(self):
         self.feed("2026-11-19T07:00", 100, "g")
         page = self.page(f"/t/pets__pets/{self.rex}")
-        self.assertIn("<h2>Food put out per day in g</h2>", page)
+        self.assertIn(">Food put out per day in g</h2>", page)
         self.assertIn('<details class="bars-table"><summary>Food put out for Rex · 14 days', page)
         self.assertIn(f'href="/bars/{FEED}/food?subject={self.rex}">Open food put out per day in g</a>', page)
 

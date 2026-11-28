@@ -116,6 +116,9 @@ class WebTests(TempDirTestCase):
         self.assertEqual(self.reveal(record, "name").status_code, 404)  # private only
         page = self.get(f"/t/demo__items/{record}").get_data(as_text=True)
         self.assertNotIn("hidden note", page)  # opening the record doesn't show it either
+        self.assertIn('aria-label="Show secret"', page)  # its summary has the same Show (decision 0148)
+        page = self.get(f"/t/demo__items/{record}?mode=edit").get_data(as_text=True)
+        self.assertNotIn("hidden note", page)  # nor does its form
         self.assertIn("Show private detail", page)
 
     def test_edit_records_history_and_delete_restore(self):

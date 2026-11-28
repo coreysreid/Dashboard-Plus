@@ -199,6 +199,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0145](0145-health-lists-ask-first.md) | Health lists ask first (User 1): a `health = true` table (Medicine doses, Important details, a pet's treatments, doses given and vet visits) starts "not answered yet", kept here exactly like Only on this computer in the change log and first copy, until someone answers "Share them or keep them here?" on the sharing page; the answer goes through `apply` with history, Undo and the private confirmation; saved choices stay, households on the usual are asked; pairing must ask `unanswered()` first | Accepted |
 | [0146](0146-no-id-numbers-a-calm-line-and-a-rule-for-helpers.md) | No field asks for an ID number (every column audited, none needed retiring beyond 0141); one calm line, from one partial, on every add form and beside notes boxes and a helper's notes on Review; the same rule (`NEVER_STORE`) in the MCP instructions, tool descriptions, guide and OpenAPI description; no pattern warnings for ID numbers (User 1) | Accepted |
 | [0147](0147-money-stage-1.md) | Money, stage 1 (module `money`, off until chosen with a new `starts_on = false`): accounts with a kind, last 4 digits only, currency from Settings and a dated starting balance; transactions in whole cents with Money in or out, a stable category key from Lane B's 15 groups and 120 categories in AU, US or UK words (renamed or put away by key) and free tags typed with commas; a move between two same-currency accounts as one paired record, never spending or income; a generic checked `ledger` declaration; accounts, one account newest first with the balance after each, and a month by group and category with bars and an equal table, amounts only after a pressed Show; every list Only on this computer, no helper adds; Smith example; bank CSV import next | Accepted |
+| [0148](0148-record-pages-read-first-on-a-wide-grid.md) | Record pages read first (User 1, 28 Nov): a summary of the list's own facts, latest measure with its change and what is coming up, then charts, calendars, timeline and linked lists as cards on a wide auto-fill grid (one column on a phone), Details and History last; the form opens with Edit (`?mode=edit`), each card keeps its own Add; no global Read/Write toggle | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -707,6 +708,7 @@ Add a new file with the next number instead of changing an old one.
 | __init__.py | Web layer: pages, forms, the Review screen and the helper API. | adding a screen or route |
 | app.py | Build the Flask web application and its local-only protections. | changing sign-in, protections or reports |
 | pages.py | Pages built from module declarations: the record grid, add and edit forms, and history. | changing the grid or forms, or what a private list or record shows before Show (0121) |
+| record_page.py | The read view at the top of a record's page: key facts, latest measures, what is next or due, and the rest of its details (decision 0148). | changing what a record's summary or Details card shows |
 | setup.py | The first-run wizard and the settings page: who lives here, the home, modules and backups. | changing setup questions or settings |
 | home_setup.py | Set up my home: rooms and areas, the storage spots inside them, and which rooms connect, on one page. | changing the Set up my home page |
 | action_form.py | An action's small form, such as Mark done: open it, save it once as one operation, and Undo it (decision 0091). | changing Mark done or Undo screens |
@@ -716,8 +718,7 @@ Add a new file with the next number instead of changing an old one.
 | home.py | Group the home page by area: each module's main lists shown large, its other lists as one line of links. | changing how the home page is grouped or ordered |
 | questions.py | The "Have you thought about…?" screens: the questions by group, one question with its four answers, and Not now. | changing the question screens |
 | drills.py | The "Think it through" screens: the drills that fit, one drill's sources and steps, each step with its records, and saving a practice. | changing the drill screens |
-| exit_sketch.py | Our way-out sketch: the drawing with its text version, the few facts it asks for, and the printable sheet and text. | changing the way-out sketch pages or their forms |
-| exit_drawing.py | Draw the way-out sketch as SVG on the server: room boxes by floor, labelled lines, doors out and the meeting place, split into pages. | changing how the sketch is laid out, drawn or split into pages |
+| exit_*.py | Our way-out sketch: its pages, with the drawing's text version, the few facts it asks for and the printable sheet (exit_sketch), and the SVG drawing on the server, room boxes by floor, labelled lines, doors out and the meeting place, split into pages (exit_drawing) | changing the way-out sketch pages, forms, or how the sketch is drawn or split into pages |
 | sheets.py | One-page printable sheets declared by modules, such as the emergency sheet. | changing printable sheets |
 | display.py | Turn declared tables and stored values into friendly labels, form fields and text. | changing how values look |
 | static/ | The program's own browser scripts (no inline scripts anywhere, decision 0139) | changing what a page does in the browser |
@@ -893,6 +894,7 @@ Add a new file with the next number instead of changing an old one.
 | test_no_secrets_notice_0146.py | Tests for decision 0146: one calm line on adding new information, no field asking for an ID number, and the same rule told to every helper. All data is invented. | changing the "do not keep passwords or ID numbers" line, a notes box, a label that mentions a number, or the helper rule |
 | test_no_fraud_grade_data_0141.py | Tests for decision 0141: no fraud-grade details are kept, and what was saved before can be tidied with Undo. | changing the card check, guarded or retired fields, or Tidy sensitive details |
 | test_lane_b_batch23_privacy.py | Tests for decision 0143: Lane B's batch 23 privacy findings: card spacing, codes, bank and ID numbers, helpers, Review and sharing words. | changing the card, code, bank or ID checks, helper refusals, Review date checks or the sharing page |
+| test_record_read_first.py | Tests for record pages that read first on a wide grid: summary, latest measure, coming up, Edit and quick add (decision 0148). | changing a record's summary, Edit, its cards or their order |
 
 ## tools/  (summary: scripts that check, lock and build the project; run by CI)
 | Entry | What it is | Open it when |

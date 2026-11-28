@@ -176,13 +176,31 @@
     @media (forced-colors: active) { .tl-mark { border-color: CanvasText; } }
     @media print { .tl-nav, .timeline form, .timeline a[data-hide-details], .timeline .tl-text a { display: none; } .tl-mark { color: #000; } .tl-item { break-inside: avoid; }
                    .tl-item { flex-wrap: wrap; } .tl-text { flex: 1 1 100%; } .tl-entries { flex: 1 1 100%; } }
+    /* Pages to look at (decision 0148): a record's page and Home use the screen's width, their parts as cards on a
+       grid that fills as many columns as fit (one on a phone). Reading order is the page order; a chart, calendar
+       or table may take two columns where there is room. */
+    body.wide { --wide: 160rem; }
+    .cards { display: grid; gap: 1rem; margin: 1rem 0; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+    .cards > .card { margin: 0; min-width: 0; }
+    .cards > .card > h2:first-child { margin-top: 0; }
+    @media (max-width: 30rem) { .cards > .card { padding: .9rem; } }
+    .cards > .card:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+    @media (min-width: 50rem) { .cards > .span-2 { grid-column: span 2; } }
+    dl.facts { display: grid; gap: .5rem 1.5rem; margin: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+    dl.facts dt { font-size: .9rem; color: var(--muted); }
+    dl.facts dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+    dl.facts .long { grid-column: 1 / -1; } dl.facts .long dd { white-space: pre-line; font-weight: normal; }
+    .coming { margin: .3rem 0 0; padding-left: 1.2rem; } .coming li { margin: .2rem 0; overflow-wrap: anywhere; }
+    .inline-form { display: inline; margin: 0; }
+    .record-tools .add-fold { margin: 0; }
+    @media print { .record-tools, #skip-to { display: none; } .cards { display: block; } .cards > .card { margin: 0 0 1rem; } }
     .skip-main { position: absolute; left: -999px; top: 0; background: var(--card); padding: .5rem 1rem; z-index: 10; }
     .skip-main:focus { left: 0; }
     #main:focus { outline: none; }
     footer { color: var(--muted); font-size: .85rem; max-width: var(--wide); margin: 0 auto; padding: 0 1rem 2rem; }
   </style>
 </head>
-<body>
+<body{% block body_class %}{% endblock %}>
   <a class="skip-main" href="#main">Skip to main content</a>
   <header><nav>
     <a class="brand" href="/">Dashboard Plus</a>

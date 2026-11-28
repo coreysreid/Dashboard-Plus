@@ -96,7 +96,7 @@ class ShippedModuleTests(TempDirTestCase):
             last = self.records.create("stock__items", {"name": f"Item {i:04d}"})
         last = self.records.create("stock__items", {"name": "zz last item", "quantity": 1})
         move = self.records.create("stock__movements", {"item": last, "reason": "used", "amount": 1})
-        form = self.get(f"/t/stock__movements/{move}").get_data(as_text=True)
+        form = self.get(f"/t/stock__movements/{move}?mode=edit").get_data(as_text=True)
         self.assertRegex(form, rf'<option value="{last}" selected>zz last item</option>')
         self.assertIn('data-search="/t/stock__items/suggest?column=name"', form)
         found = self.get("/t/stock__items/suggest?column=name&q=zz").get_json()
