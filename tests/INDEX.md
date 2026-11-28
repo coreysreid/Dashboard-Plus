@@ -92,3 +92,4 @@
 | test_no_fraud_grade_data_0141.py | Tests for decision 0141: no fraud-grade details are kept, and what was saved before can be tidied with Undo. | changing the card check, guarded or retired fields, or Tidy sensitive details |
 | test_lane_b_batch23_privacy.py | Tests for decision 0143: Lane B's batch 23 privacy findings: card spacing, codes, bank and ID numbers, helpers, Review and sharing words. | changing the card, code, bank or ID checks, helper refusals, Review date checks or the sharing page |
 | test_record_read_first.py | Tests for record pages that read first on a wide grid: summary, latest measure, coming up, Edit and quick add (decision 0148). | changing a record's summary, Edit, its cards or their order |
+| test_arrange_page_0149.py | Tests for Arrange this page (decision 0149): the migration, move, hide, show, width, reset, unknown and new cards, the session check and plain forms. | changing Arrange this page or core__page_layouts |

@@ -926,6 +926,43 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect((await text('[role=status]')).includes('Saved.'), 'After Save changes the page should say "Saved.".');
     expect((await text('#sec-summary')).includes(g.breed), 'The summary should show the breed just saved.');
     ok(`record page (0148): ${g.pet} opens on a summary with "${g.weight}", cards in several columns at 1600px and one at 320px, quick add in its card, Edit and Save return to the summary`);
+    await checkArrange(petUrl);
+  }
+
+  async function checkArrange(petUrl) {  // Arrange this page (decision 0149): keyboard only, saved for every pet, then put back
+    const g = plan.grid;
+    const order = () => page.evaluate(() => [...document.querySelectorAll('#record-cards > section')].map((s) => s.dataset.card));
+    await goto(petUrl);
+    const before = await order();
+    await page.focus('#arrange-page');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    expect(new URL(page.url()).search === '?mode=arrange', 'Arrange this page should open the arrange view.');
+    try {
+      await page.setViewportSize({ width: 320, height: 800 });
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(sideways <= 320, `At 320px the arrange view is ${sideways}px wide; it should not scroll sideways.`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+    await page.focus('button[aria-label="Move Details earlier"]');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    await page.focus('button[aria-label="Hide History"]');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    expect((await text('#arrange-hidden')).includes('History'), 'A hidden card should be listed at the bottom with Show.');
+    await Promise.all([page.waitForNavigation(), page.click('#arrange-done')]);
+    await page.reload();
+    const after = await order();
+    expect(after.indexOf('details') === before.indexOf('details') - 1,
+           `After Move earlier and a reload, Details should sit one card earlier: ${before.join(', ')} became ${after.join(', ')}.`);
+    expect(!after.includes('history'), 'After Hide and a reload, History should not be on the page.');
+    expect(!(await page.locator('.arrange-tools').count()), 'After Done the arrange buttons should be gone.');
+    await goto(petUrl + '?mode=arrange');
+    await page.focus('#arrange-reset');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    await goto(petUrl);
+    const reset = await order();
+    expect(reset.join() === before.join(), `Put back as it was should restore ${before.join(', ')}; the page has ${reset.join(', ')}.`);
+    ok(`arrange this page (0149): ${g.pet}'s Details moved earlier and History hidden with the keyboard, kept after a reload, then put back as it was`);
   }
 
   async function checkPrivateSheet() {

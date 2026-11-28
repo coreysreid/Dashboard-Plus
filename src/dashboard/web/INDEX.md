@@ -37,3 +37,4 @@
 | restore.py | Settings, Backups: the list of backups, a preview of one, putting it back, and Undo restore. | changing the restore pages |
 | openapi-v1.json | The published OpenAPI 3.1 description of the helper API, served at GET /api/v1/openapi.json. | changing a helper route, reply or error code (edit it too) |
 | tidy_pages.py | Tidy sensitive details (decision 0141): the page that lists saved codes and full numbers and tidies each one. | changing the Tidy sensitive details page |
+| arrange_pages.py | Arrange this page (decision 0149): move, hide, show and widen the cards of a list's record pages with plain buttons, and put them back as they were. | changing the Arrange this page buttons, their checks or where a press lands |

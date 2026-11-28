@@ -57,6 +57,20 @@
 {% set placed = (charts | map(attribute="table") | list) + (feeding | map(attribute="table") | list) + (under | map(attribute="table") | list) %}
 {% set loose = related | rejectattr("table", "in", placed) | list %}
 {% macro add_button(r) %}<a class="button quiet" href="{{ r.href }}">{% if r.words %}{{ r.words }}{% else %}Add to {{ r.label | lower }}{% endif %}</a>{% endmacro %}
+{% if arranging %}{# Arrange this page (decision 0149): plain buttons that post with the session check, saved for every page of this list #}
+<div class="notice arrange-bar" role="status" id="arrange-bar" tabindex="-1">
+  <p class="arrange-words"><strong>Arranging the pages of {{ title | lower }}.</strong> Every record in this list shares this layout. Each press is saved straight away; nothing about the records changes.</p>
+  {% if request.args.get("reset") %}<p class="arrange-words">Put back as it was.</p>{% endif %}
+  {% if layout.details_hidden %}<p class="arrange-words" data-warn-details><strong>Details is hidden.</strong> It lists what is not filled in yet. Edit still shows every detail; Show it again below if you want it on the page.</p>{% endif %}
+  <div class="actions">
+    <a class="button" href="{{ read_href }}" id="arrange-done">Done</a>
+    {% if layout.changed %}<form method="post" action="/t/{{ info.name }}/arrange/reset" class="inline-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="record" value="{{ record.id }}">
+      <button type="submit" class="quiet" id="arrange-reset">Put back as it was</button>
+    </form>{% endif %}
+  </div>
+</div>
+{% else %}
 <div class="actions record-tools">
   <a class="button" href="{{ read_href }}?mode=edit" id="edit-record" aria-label="Edit {{ record_name }}">Edit</a>
   {% for a in actions %}{# one-step buttons declared in tables.toml, such as Mark returned (decision 0075) #}
@@ -75,22 +89,28 @@
   {% else %}
   {% for r in loose %}{{ add_button(r) }}{% endfor %}
   {% endif %}
+  <a class="button quiet" href="{{ read_href }}?mode=arrange" id="arrange-page">Arrange this page</a>
 </div>
-{% if batches or charts or feeding or month_calendars or period_bars or what_happened or under %}{# decision 0144: a record page is mostly to look at, so its parts can be jumped to #}
+{% endif %}
+{% if layout.skip | rejectattr("kind", "in", ["details", "history"]) | list %}{# decision 0144: a record page is mostly to look at, so its parts can be jumped to, in the arranged order #}
 <nav class="muted" aria-label="Skip to" id="skip-to"><strong>Skip to:</strong>
-  {% for b in batches %}<a href="#sec-batch-{{ loop.index }}">{{ b.title }}</a> · {% endfor %}
-  {% for c in charts %}<a href="#sec-chart-{{ loop.index }}">{{ c.title }}</a> · {% endfor %}
-  {% for view in feeding %}<a href="#sec-feeding-{{ loop.index }}">{{ view.rule.what }} today</a> · {% endfor %}
-  {% for cal in month_calendars %}<a href="#sec-calendar-{{ loop.index }}">{{ cal.title }}</a> · {% endfor %}
-  {% for bv in period_bars %}<a href="#sec-bars-{{ loop.index }}">{{ bv.title }}</a> · {% endfor %}
-  {% if what_happened %}<a href="#sec-what-happened">{{ what_happened.title }}</a> · {% endif %}
-  {% for u in under %}<a href="#under-{{ u.table }}">{{ u.title }}</a> · {% endfor %}
-  <a href="#sec-details">Details</a>{% if history %} · <a href="#sec-history">History</a>{% endif %}
+  {% for c in layout.skip %}<a href="#{{ c.id }}">{{ c.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
 </nav>
 {% endif %}
-<div class="cards" id="record-cards">
-<section class="card span-2" id="sec-summary" aria-labelledby="sec-summary-heading" data-card="summary">
-  <h2 id="sec-summary-heading">Summary</h2>
+{% macro arrange_tools(card, first, last) %}<form method="post" action="/t/{{ info.name }}/arrange" class="arrange-tools" aria-label="Arrange {{ card.title }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="record" value="{{ record.id }}"><input type="hidden" name="card" value="{{ card.key }}">
+  {% if not first %}<button type="submit" class="quiet" name="do" value="earlier" aria-label="Move {{ card.title }} earlier">Move earlier</button>{% endif %}
+  {% if not last %}<button type="submit" class="quiet" name="do" value="later" aria-label="Move {{ card.title }} later">Move later</button>{% endif %}
+  <button type="submit" class="quiet" name="do" value="hide" aria-label="Hide {{ card.title }}">Hide</button>
+  <span class="arrange-width"><span aria-hidden="true">Width:</span>{% for w in [1, 2, 3] %}
+    <button type="submit" class="quiet" name="width" value="{{ w }}" aria-pressed="{{ 'true' if card.width == w else 'false' }}" aria-label="{{ card.title }} {{ w }} column{{ 's' if w > 1 else '' }} wide">{{ w }}</button>{% endfor %}</span>
+</form>{% endmacro %}
+<div class="cards{% if arranging %} arranging{% endif %}" id="record-cards">
+{% for card in layout.shown %}{% set item = card.item %}
+<section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}{% if card.kind == 'under' %} under{% endif %}" id="{{ card.id }}"{% if card.kind != 'summary' %} tabindex="-1"{% endif %} aria-labelledby="{{ card.id }}-heading" data-card="{{ card.key }}">
+{% if arranging %}{{ arrange_tools(card, loop.first, loop.last) }}{% endif %}
+<h2 id="{{ card.id }}-heading">{{ card.title }}</h2>
+{% if card.kind == "summary" %}
   {% if summary.facts or summary.measures or line_total %}
   <dl class="facts">
     {% for f in summary.facts %}
@@ -110,32 +130,17 @@
   <h3>Coming up</h3>
   <ul class="coming">{% for c in summary.coming %}<li><a href="{{ c.href }}">{{ c.name }}</a>: {{ c.detail }}</li>{% endfor %}</ul>
   {% endif %}
-</section>
-{% for b in batches %}
-<section class="card" id="sec-batch-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-batch-{{ loop.index }}-heading" data-card="batch">
-<h2 id="sec-batch-{{ loop.index }}-heading">{{ b.title }}</h2>
-<p><strong>{{ b.summary }}</strong></p>
-{% if b.rows %}<ul>{% for r in b.rows %}<li><a href="{{ r.href }}">{{ r.name }}</a>{% if r.count %} · <a href="{{ r.count }}" aria-label="Count {{ r.name }}">Count</a>{% endif %}</li>{% endfor %}</ul>
+{% elif card.kind == "batch" %}
+<p><strong>{{ item.summary }}</strong></p>
+{% if item.rows %}<ul>{% for r in item.rows %}<li><a href="{{ r.href }}">{{ r.name }}</a>{% if r.count %} · <a href="{{ r.count }}" aria-label="Count {{ r.name }}">Count</a>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p class="muted">None recorded yet.</p>{% endif %}
-</section>
-{% endfor %}
-{% if count_href %}
-<section class="card" aria-labelledby="sec-stocktake-heading" data-card="stocktake">
-<h2 id="sec-stocktake-heading">Stocktake</h2>
+{% elif card.kind == "stocktake" %}
 <p>Counted this batch? Record what you found; the difference is saved as a stocktake correction in Stock in and out.</p>
 <div class="actions"><a class="button" href="{{ count_href }}">Count this batch</a></div>
-</section>
-{% endif %}
-{% for c in charts %}
-<section class="card span-2" id="sec-chart-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-chart-{{ loop.index }}-heading" data-card="chart">
-<h2 id="sec-chart-{{ loop.index }}-heading">{{ c.title }}</h2>
-{% with view = c.view %}{% include "_dot_chart.html" %}{% endwith %}
-<div class="actions">{% for r in related if r.table == c.table %}{{ add_button(r) }}{% endfor %}<a href="{{ c.href }}">Choose dates for this chart</a></div>
-</section>
-{% endfor %}
-{% for view in feeding %}
-<section class="card" id="sec-feeding-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-feeding-{{ loop.index }}-heading" data-card="feeding">
-<h2 id="sec-feeding-{{ loop.index }}-heading">{{ view.rule.what }} today</h2>
+{% elif card.kind == "chart" %}
+{% with view = item.view %}{% include "_dot_chart.html" %}{% endwith %}
+<div class="actions">{% for r in related if r.table == item.table %}{{ add_button(r) }}{% endfor %}<a href="{{ item.href }}">Choose dates for this chart</a></div>
+{% elif card.kind == "feeding" %}{% set view = item %}
 {% if view.private %}{# private history (decision 0120): no amounts or medicine until Show, and no sheet #}
 {% include "_daily_private_panel.html" %}
 <p><a href="{{ view.href }}">{{ view.rule.sheet }}</a></p>
@@ -143,35 +148,19 @@
 {% include "_daily_panel.html" %}
 <p><a href="{{ view.href }}">See {{ view.rule.sheet | lower }}</a> · <a href="{{ view.sheet }}">Print the last 14 days</a></p>
 {% endif %}
-</section>
-{% endfor %}
-{% for cal in month_calendars %}
-<section class="card span-2" id="sec-calendar-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-calendar-{{ loop.index }}-heading" data-card="calendar">
-<h2 id="sec-calendar-{{ loop.index }}-heading">{{ cal.title }}</h2>
-{% with open_list = false %}{% include "_calendar.html" %}{% endwith %}
-</section>
-{% endfor %}
-{% for bv in period_bars %}
-<section class="card" id="sec-bars-{{ loop.index }}" tabindex="-1" aria-labelledby="sec-bars-{{ loop.index }}-heading" data-card="bars">
-<h2 id="sec-bars-{{ loop.index }}-heading">{{ bv.title }}</h2>
-{% if month_calendars %}{# a page with a calendar already says when; the bars fold under their own summary so the page stays short (decision 0131) #}
+{% elif card.kind == "calendar" %}
+{% with cal = item, open_list = false %}{% include "_calendar.html" %}{% endwith %}
+{% elif card.kind == "bars" %}{% set bv = item %}
+{% if layout.shown | selectattr("kind", "equalto", "calendar") | list %}{# a page with a calendar already says when; the bars fold under their own summary so the page stays short (decision 0131) #}
 <details class="panel-fold" data-print-open><summary>Show the bars: {{ bv.summary or bv.empty }}</summary>
 {% with level = 3 %}{% include "_bars.html" %}{% endwith %}
 </details>
 {% else %}
 {% with level = 3 %}{% include "_bars.html" %}{% endwith %}
 {% endif %}
-</section>
-{% endfor %}
-{% if what_happened %}{# one timeline of every dated entry that links here (decision 0126) #}
-<section class="card" id="sec-what-happened" tabindex="-1" aria-labelledby="sec-what-happened-heading" data-card="timeline">
-<h2 id="sec-what-happened-heading">{{ what_happened.title }}</h2>
-{% with tl = what_happened, level = 3 %}{% include "_timeline.html" %}{% endwith %}
-</section>
-{% endif %}
-{% for u in under %}{# another list's records that point here, like a service's quotes (labels.toml `under`, 0111) #}
-<section class="card span-2 under" id="under-{{ u.table }}" tabindex="-1" aria-labelledby="under-{{ u.table }}-heading" data-card="under">
-<h2 id="under-{{ u.table }}-heading">{{ u.title }}</h2>
+{% elif card.kind == "timeline" %}{# one timeline of every dated entry that links here (decision 0126) #}
+{% with tl = item, level = 3 %}{% include "_timeline.html" %}{% endwith %}
+{% elif card.kind == "under" %}{% set u = item %}{# another list's records that point here, like a service's quotes (labels.toml `under`, 0111) #}
 {% if u.intro %}<p><strong>{{ u.intro }}</strong></p>{% endif %}
 {% if u.rows %}
 {% if u.reveal and u.rows | selectattr("private") | list %}<p><button type="button" class="quiet" data-reveal-all="under-{{ u.table }}">{{ u.reveal }}</button></p>{% endif %}
@@ -189,10 +178,7 @@
 {% if u.more %}<p class="muted">The latest {{ u.rows | length }} of {{ u.total }} are shown. <a href="{{ u.list }}">Open {{ u.list_title | lower }}</a> for the rest.</p>{% endif %}
 {% else %}<p class="muted">None recorded yet.</p>{% endif %}
 {% for r in related if r.table == u.table %}<div class="actions">{{ add_button(r) }}</div>{% endfor %}
-</section>
-{% endfor %}
-<section class="card" id="sec-details" tabindex="-1" aria-labelledby="sec-details-heading" data-card="details">{# the rarely changed details, notes last #}
-  <h2 id="sec-details-heading">Details</h2>
+{% elif card.kind == "details" %}{# the rarely changed details, notes last #}
   {% if summary.details %}
   <dl class="facts">
     {% for f in summary.details %}
@@ -201,14 +187,30 @@
   </dl>
   {% endif %}
   {% if summary.missing %}<p class="muted">Not filled in yet: {{ summary.missing | join(", ") }}. <a href="{{ read_href }}?mode=edit" aria-label="Edit {{ record_name }} to fill these in">Edit to fill these in</a></p>{% endif %}
-</section>
-{% if history %}
-<section class="card" id="sec-history" tabindex="-1" aria-labelledby="sec-history-heading" data-card="history">
-<h2 id="sec-history-heading">History</h2>
+{% elif card.kind == "history" %}
 {{ history_list() }}
+{% endif %}
+</section>
+{% endfor %}
+</div>
+{% if layout.details_hidden and not arranging %}{# a hidden Details card keeps what is not filled in yet within reach (decision 0149) #}
+<p class="muted" id="details-hidden">Details is hidden on these pages.{% if summary.missing %} Not filled in yet: {{ summary.missing | join(", ") }}.{% endif %} <a href="{{ read_href }}?mode=edit" aria-label="Edit {{ record_name }} to see every detail">Edit to see every detail</a> · <a href="{{ read_href }}?mode=arrange">Arrange this page</a> to show it again.</p>
+{% endif %}
+{% if arranging %}
+<section class="card" id="arrange-hidden" tabindex="-1" aria-labelledby="arrange-hidden-heading">
+  <h2 id="arrange-hidden-heading">Hidden on these pages</h2>
+  {% if layout.hidden %}
+  <ul class="arrange-hidden-list">{% for c in layout.hidden %}
+    <li data-hidden-card="{{ c.key }}"><span>{{ c.title }}</span>
+      <form method="post" action="/t/{{ info.name }}/arrange" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="record" value="{{ record.id }}"><input type="hidden" name="card" value="{{ c.key }}">
+        <button type="submit" class="quiet" name="do" value="show" aria-label="Show {{ c.title }}">Show</button>
+      </form></li>{% endfor %}
+  </ul>
+  {% else %}<p class="muted">Nothing is hidden. Hide a card above to take it off these pages; it is listed here to show again.</p>{% endif %}
+  <div class="actions"><a class="button" href="{{ read_href }}">Done</a></div>
 </section>
 {% endif %}
-</div>
 {% else %}
 {% if record %}<p class="lead">Change what you need, then press Save changes. Nothing is saved until then.</p>{% endif %}
 {% if confirm %}{# a gentle check before saving, never a block (tables.toml `confirm`, decision 0111) #}
