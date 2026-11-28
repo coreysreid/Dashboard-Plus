@@ -923,6 +923,62 @@ or full card or bank numbers, and sharing is by consent (0140).
      the next three months of Lane A work, with what each step gives a
      household and what it needs from User 1 (accounts, money, decisions).
 
+### Batch 25: checking Money stage 1 and the new privacy notices, then Money stage 2 (M3) — after batch 24
+
+User 1 (28 November) chose **Finance first** after the installers, chose
+**ask first** before medical and dose details go to a paired computer, and
+said about ID numbers: "If we dont prompt a field to store the information
+then this issue shouldnt really come up, Id like there to be a disclaimer
+shown when adding new information and maybe a prompt structure that is given
+to the helper where they are told not to store ID information on the
+application." Lane A is building these as decisions 0145 (medical waits for
+a yes), 0146 (no ID fields, a notice on add forms, a rule for helpers) and
+0147 (Money, stage 1: accounts, transactions, transfers, categories, tags,
+a month summary). Check each one once it is on `main`; until then, plan
+from the decision records. Workbench only, one pull request per item,
+branches `lane-b/batch25-itemNNN` from the latest `main`.
+
+138. **Re-walk Money stage 1.** In two invented households (AU and UK),
+     add accounts, a month of transactions, a transfer, a refund-like money
+     in, rename and archive a category, add tags. Report confusing words,
+     wrong balances, transfers counted as spending, keyboard and 320px
+     problems, and anything that invites a full card or account number.
+139. **Bank CSV files, in detail.** For Money stage 2: the column layouts
+     of common AU, US and UK bank CSV exports, described from public help
+     pages only (cite and date each; never a real statement). Invented
+     example files for six layouts, the date and sign traps (debit as
+     negative or as its own column, DD/MM against MM/DD), repeats across
+     two downloads, and the exact preview and Review words. Build on
+     `workbench/drafts/finance/`.
+140. **Budgets per month, planned.** How a household sets a monthly amount
+     per group or category, sees spent and left, carries over or not, and
+     handles irregular costs (car registration, insurance) without shame
+     words. Which parts need only stage 1 records.
+141. **Check the new privacy notices (0146).** Walk every add form and
+     notes box: is the notice there once, calm and readable, and not on
+     view pages? Read what a helper is given at start (the Agent API and MCP
+     descriptions): is the rule clear, and does a helper that follows it
+     still manage the batch 20 move? List any field left that still invites
+     an ID number.
+142. **Check "ask first" for medical details (0145).** Fresh household, an
+     existing household with saved choices, and one on the old defaults:
+     does every medical and dose list wait for an answer, do both answers
+     and Undo work, and are the words clear to someone not technical?
+143. **User 1's hands-on Windows round.** User 1 is testing the latest
+     Windows build now. Refresh `workbench/drafts/user1_test/` for this
+     build (sharing choices, /tidy, Bring in, calendars and charts, Money
+     once merged): a one-hour script and a feedback form that maps answers
+     to BACKLOG rows.
+144. **Money and helpers.** How a helper may suggest a category, tag or a
+     whole transaction from a pasted receipt, always waiting on Review, and
+     the misuse cases (a helper inventing a transfer, moving money between
+     accounts, guessing a payee). Exact refusals and Review words.
+145. **A privacy sweep of the whole repository.** Search every file,
+     commit message and pull request text you can read for anything that
+     could identify User 1 or User 2: names, home town or region hints,
+     emails, personal paths, photos. Report places only (file and line); do
+     not copy the text into the report.
+
 ## Brief for Lane B, batch 3 (done)
 
 > You are Lane B, the checker and drafter. You have full internet access for
