@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{# Bring in from a bank file (decision 0150): Show first, a CSV for one account, its columns, every row previewed, the ticked ones brought in, Undo. #}
+{% block title %}Bring in from a bank file · {{ account.name }} · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/account/{{ account.id }}">{{ account.name }}</a></p>
+<h1>Bring in from a bank file</h1>
+<p class="lead">Add transactions to <strong>{{ account.name }}</strong> from a CSV file you downloaded from your bank's website or app. This never logs in to your bank. You see every row before anything is added, and one Undo takes them all off again.</p>
+<p class="notice" role="note" data-file-promise>Your file is read on this computer only, and never saved or sent anywhere. Full card and account numbers, and codes, are masked before anything is shown, so only the last 4 digits remain.</p>
+
+{% if step == "start" %}
+{% if error %}<p class="problem" role="alert">{{ error }}</p>{% endif %}
+{% if not shown %}
+<section class="card" data-private-start>
+  <p><strong>Amounts and descriptions are private.</strong> The next pages show the amounts and who or what each one was, on this page only.</p>
+  <form method="post" action="{{ base }}/show" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" data-show-bank-file>Show</button> <span class="muted">Press Show when nobody else is looking at the screen.</span>
+  </form>
+</section>
+{% elif account.status == "closed" %}
+<p class="notice" role="status">This account is closed, so nothing can be brought into it. Open it again on its page first.</p>
+{% else %}
+<form class="record" method="post" action="{{ base }}/read" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="shown" value="1">
+  <div><label for="bank-file">Your bank's CSV file</label>
+    <input type="file" id="bank-file" name="file" accept=".csv,text/csv">
+    <p class="help">Up to {{ limit }} and {{ "{:,}".format(max_rows) }} rows, in {{ account.currency }}. In your bank's website or app, look for Export or Download transactions and choose CSV.{% if remembered %} The columns you chose last time for this account are used again.{% endif %}</p></div>
+  <div class="actions"><button type="submit">Read the file</button><a href="/ledger/{{ led.module }}/account/{{ account.id }}">Cancel</a></div>
+</form>
+{% endif %}
+{% if recent %}
+<h2>Brought in before</h2>
+<ul style="list-style:none;padding:0">{% for r in recent %}
+  <li style="padding:.3rem 0;border-top:1px solid var(--line)">{{ r.day }}: {{ r.count }} transaction{{ "" if r.count == 1 else "s" }}{% if r.undone %} · undone{% elif r.can_undo %} · <a href="{{ base }}/done/{{ r.id }}">Undo…</a>{% endif %}</li>
+{% endfor %}</ul>
+{% endif %}
+
+{% elif step == "preview" %}
+<p><strong>{{ row_count }} row{{ "" if row_count == 1 else "s" }} read.</strong> Nothing has been added.{% if no_headings %} The file has no heading row, so its columns are called Column 1, Column 2 and so on.{% endif %}</p>
+{% if notice %}<p class="problem" role="alert">{{ notice }}</p>{% endif %}
+{% if left_out %}<p class="notice" role="note" data-left-out>Not brought in: {% for h in left_out %}“<bdi>{{ h }}</bdi>”{% if not loop.last %}, {% endif %}{% endfor %}. This program never keeps full account, card or branch numbers, so {{ "this column is" if left_out | length == 1 else "these columns are" }} left out.</p>{% endif %}
+{% if masked %}<p class="notice" role="note" data-masked>{{ masked | length }} row{{ " holds" if masked | length == 1 else "s hold" }} a full card or account number, or a code. It is masked, so only the last 4 digits are kept, like ••••1234: row{{ "" if masked | length == 1 else "s" }} {{ masked | join(", ") }}.</p>{% endif %}
+
+<form method="post" action="{{ base }}/check">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="shown" value="1">
+  <input type="hidden" name="data" value="{{ data }}">
+  <input type="hidden" name="checked" value="{{ checked }}">
+  <input type="hidden" name="layout_seen" value="{{ layout_seen }}">
+  <input type="hidden" name="operation" value="{{ operation }}">
+
+  <h2>Which column is which</h2>
+  {% if layout.remembered %}<p class="muted" style="margin-top:0">These are the columns you chose last time for this account.</p>{% else %}<p class="muted" style="margin-top:0">Guessed from the headings. Change any that are wrong; they are remembered for this account's next file.</p>{% endif %}
+  <div class="scroll"><table class="grid">
+    <thead><tr><th scope="col">Row</th>{% for h in headers %}<th scope="col"><bdi>{{ h }}</bdi></th>{% endfor %}</tr></thead>
+    <tbody>{% for number, cells in first_rows %}<tr><td>{{ number }}</td>{% for cell in cells %}<td><bdi>{{ cell }}</bdi></td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  {% macro pick(name, label, chosen, help="") %}
+    <div><label for="{{ name }}" style="font-weight:600">{{ label }}</label>
+      <select id="{{ name }}" name="{{ name }}">
+        <option value="">None</option>
+        {% for h in headers %}<option value="{{ loop.index0 }}"{% if chosen == loop.index0 %} selected{% endif %}>{{ h }}</option>{% endfor %}
+      </select>{% if help %}<p class="help" style="margin:.2rem 0 0">{{ help }}</p>{% endif %}</div>
+  {% endmacro %}
+  <div class="record" style="display:grid;gap:.8rem;max-width:36rem">
+    {{ pick("col_date", "Date", layout.date) }}
+    <div><label for="order" style="font-weight:600">Date order</label>
+      <select id="order" name="order">{% for key, words in orders.items() %}<option value="{{ key }}"{% if layout.order == key %} selected{% endif %}>{{ words }}</option>{% endfor %}</select></div>
+    {{ pick("col_description", "Description (becomes Who or what it was)", layout.description) }}
+    <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Amounts</legend>
+      <label><input type="radio" name="amounts" value="one"{% if layout.amounts == "one" %} checked{% endif %}> One amount column, with a minus sign</label><br>
+      <label><input type="radio" name="amounts" value="two"{% if layout.amounts == "two" %} checked{% endif %}> Separate Money in and Money out columns</label></fieldset>
+    {{ pick("col_amount", "Amount column (if one)", layout.amount) }}
+    <div><label for="signs" style="font-weight:600">The minus sign (if one column)</label>
+      <select id="signs" name="signs">{% for key, words in signs.items() %}<option value="{{ key }}"{% if layout.signs == key %} selected{% endif %}>{{ words }}</option>{% endfor %}</select>
+      <p class="help" style="margin:.2rem 0 0">Most banks show money out with a minus. Some credit card files show money in with a minus instead.</p></div>
+    {{ pick("col_in", "Money in column (if two)", layout.money_in) }}
+    {{ pick("col_out", "Money out column (if two)", layout.money_out) }}
+  </div>
+  <p class="muted">A balance column is never brought in: each balance here is worked out from your own entries.</p>
+  {% for p in problems %}<p class="problem" role="alert">{{ p }}</p>{% endfor %}
+  <div class="actions"><button type="submit" class="quiet">Check again</button> <a href="{{ base }}">Choose another file</a></div>
+
+  {% if plan %}
+  <section class="card" aria-labelledby="preview">
+    <h2 id="preview" style="margin-top:0">{{ sending }} transaction{{ "" if sending == 1 else "s" }} ticked to bring in</h2>
+    <p class="muted" style="margin:.2rem 0" data-bank-counts>Nothing has been added yet.{% if counts.repeat %} {{ counts.repeat }} likely already recorded, left unticked.{% endif %}{% if counts.early %} {{ counts.early }} before the starting date, left unticked.{% endif %}{% if counts.problem %} {{ counts.problem }} can't be brought in.{% endif %}</p>
+    {% if plan.either_way %}<p class="notice" role="note">Every date in this file could be read either way, so they are read as {{ orders[layout.order] }}. Check a few against your statement; change the date order above if they are wrong.</p>{% endif %}
+    <datalist id="money-categories">{% for c in categories %}<option value="{{ c }}"></option>{% endfor %}</datalist>
+    <div class="scroll"><table class="grid" data-bank-rows>
+      <thead><tr><th scope="col">Bring in</th><th scope="col">Row</th><th scope="col">Day</th><th scope="col">Who or what it was</th><th scope="col">Money in</th><th scope="col">Money out</th><th scope="col">What was this for? (optional)</th></tr></thead>
+      <tbody>{% for r in rows %}
+      <tr{% if r.problem %} data-row-problem{% elif not r.ticked %} data-row-unticked{% endif %}>
+        <td>{% if r.can_tick %}<input type="checkbox" id="take_{{ r.number }}" name="take_{{ r.number }}" value="1" aria-label="Bring in row {{ r.number }}"{% if r.ticked %} checked{% endif %}>{% else %}<span class="muted">No</span>{% endif %}</td>
+        <td>{{ r.number }}</td>
+        <td>{{ r.day }}</td>
+        <td><bdi>{{ r.payee }}</bdi>{% if r.problem %}<br><span class="problem">Row {{ r.number }} {{ r.problem }}</span>{% endif %}{% for n in r.notes %}<br><span class="muted">{{ n }}</span>{% endfor %}</td>
+        <td>{{ r.money_in }}</td><td>{{ r.money_out }}</td>
+        <td>{% if r.can_tick %}<input type="text" name="cat_{{ r.number }}" list="money-categories" value="{{ r.category }}" aria-label="What was row {{ r.number }} for?" style="min-width:10rem">{% if r.category_problem %}<br><span class="problem">{{ r.category_problem }}</span>{% endif %}{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="muted" style="margin:.4rem 0">Tick or untick any row. A category is optional: leave it blank for Not sorted yet. Ticked rows are brought in as you see them when you press the button.</p>
+    {% if rows %}<div class="actions"><button type="submit" formaction="{{ base }}/add" data-bring-in-bank>Bring in the ticked rows</button></div>{% endif %}
+    <p class="muted" style="margin:0">They are added at once, each with its own history. One Undo on the next page takes them all off again.</p>
+  </section>
+  {% endif %}
+</form>
+
+{% else %}
+{% if error %}<p class="problem" role="alert">{{ error }}</p>{% endif %}
+{% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+<section class="card" data-bank-done>
+  <p><strong>{{ found.count }} transaction{{ "" if found.count == 1 else "s" }} brought in to {{ account.name }} on {{ day }}.</strong></p>
+  {% if found.undone %}<p class="muted">This was undone.</p>
+  {% elif can_undo %}
+  <form method="post" action="{{ base }}/undo" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="bring_in" value="{{ found.id }}">
+    <button type="submit" class="quiet" data-undo-bank>Undo: take all {{ found.count }} off again</button>
+  </form>
+  {% elif why_not %}<p class="muted">{{ why_not }}</p>{% endif %}
+  <p class="actions"><a class="button" href="/ledger/{{ led.module }}/account/{{ account.id }}">Go to {{ account.name }}</a> <a href="{{ base }}">Bring in another file</a></p>
+</section>
+{% endif %}
+{% endblock %}

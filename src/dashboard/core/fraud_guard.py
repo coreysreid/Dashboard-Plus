@@ -314,6 +314,47 @@ def stored_last_digits(value: str) -> str:
     return MASK + re.sub(r"\D", "", _plain(value))[-4:]
 
 
+# A bank file's cell (decision 0150): a long number shortened to its last 4 digits, and a code's digits hidden.
+_LONG_NUMBER = re.compile(r"\d(?:[ ./_-]{0,2}\d){4,}")
+_SHORT_NUMBER = re.compile(r"\d(?:[ .-]?\d){2,}")
+DETAILS_LEFT_OUT = "[details left out]"
+
+
+# Eight or more digits in groups of at least three (06200012345678, 062-000 12345678): an account or card number
+# with no word before it is still a number this program never keeps whole. A date (27/11/2026) is never one.
+_BARE_NUMBER = re.compile(r"(?<![0-9A-Za-z])(?<!\d[.,])\d{3,}(?:[ -]\d{3,})*(?![0-9A-Za-z])(?![.,]\d)")
+
+
+def _replace_runs(text: str, pattern: re.Pattern, keep: int, at_least: int = 0) -> str:
+    plain, parts, last = _plain(text), [], 0
+    for m in pattern.finditer(plain):
+        digits = re.sub(r"\D", "", m.group(0))
+        if len(digits) < at_least:
+            continue
+        parts += [text[last:m.start()], MASK + (digits[-keep:] if keep else "")]
+        last = m.end()
+    return "".join(parts) + text[last:]
+
+
+def mask_for_import(text):
+    """A bank file's cell with what this program never keeps masked, and whether anything was (decision 0150).
+
+    A full card number, and any other number of 8 or more digits, becomes its last 4 digits (••••1234). If the cell
+    still holds a full bank account, an ID number or a code after its word, every long number in it is cut to its
+    last 4 digits, then every code's digits are hidden; if anything is still found, the whole cell is left out. The
+    result always passes `in_any_text`."""
+    if not isinstance(text, str) or not text:
+        return text, False
+    out = _replace_runs(mask_cards(text), _BARE_NUMBER, 4, at_least=8)
+    if in_any_text(out):
+        out = _replace_runs(out, _LONG_NUMBER, 4)
+    if in_any_text(out):
+        out = _replace_runs(out, _SHORT_NUMBER, 0)
+    if in_any_text(out):
+        out = DETAILS_LEFT_OUT
+    return out, out != text
+
+
 # ----- what a module may never declare ------------------------------------------------------------------------
 
 # Each: (pattern over a column's name or label, what it is, in plain words). Underscores count as spaces.

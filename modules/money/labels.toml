@@ -48,3 +48,15 @@ columns.archived = { label = "Put away", help = "A put-away category is not offe
 form = ["name"]
 list = ["name"]
 columns.name = { label = "Tag", help = "Up to 40 letters, such as Rex or Summer trip. Renaming it changes it on every transaction that has it." }
+
+[tables.bank_layouts]
+form = ["account", "date_column", "description_column", "amount_column", "in_column", "out_column", "date_order", "signs"]
+list = ["account", "date_column", "date_order"]
+columns.account = { label = "Account" }
+columns.date_column = { label = "Date column", help = "The heading of the column in your bank's file that holds the date." }
+columns.description_column = { label = "Description column", help = "The heading of the column that says who or what it was." }
+columns.amount_column = { label = "Amount column", help = "One column with money in and money out, one of them with a minus sign. Leave blank if your bank uses two columns." }
+columns.in_column = { label = "Money in column" }
+columns.out_column = { label = "Money out column" }
+columns.date_order = { label = "Date order" }
+columns.signs = { label = "Minus sign", help = "Most banks show money out with a minus. Some card files show money in with a minus instead." }
