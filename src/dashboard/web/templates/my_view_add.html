@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · My views · Dashboard Plus{% endblock %}
+{% block body %}{# Add or change a panel of one of My views (decision 0155): only declared choices, nothing typed #}
+<p class="muted"><a href="/">Home</a> · <a href="/views">My views</a> · <a href="/views/{{ view.id }}/edit">Change {{ view.name }}</a></p>
+<h1 style="overflow-wrap:anywhere">{% if index is not none %}Change panel {{ index + 1 }}{% else %}Add a panel{% endif %}<span class="muted card-name"><span class="vh">:</span> {{ view.name }}</span></h1>
+{% if made %}<p class="notice" role="status">View made. Choose its first panel.</p>{% endif %}
+{% if problem %}<p class="problem" role="alert" tabindex="-1" data-focus-here>{{ problem }}</p>{% endif %}
+{% set panel_arg = "" if index is none else index %}
+
+<form method="get" action="/views/{{ view.id }}/add" class="record card" aria-labelledby="what-heading">
+  <h2 id="what-heading" style="margin-top:0">1. What would you like to see?</h2>
+  {% if index is not none %}<input type="hidden" name="panel" value="{{ index }}">{% endif %}
+  {% if pool %}
+  <div><label for="source">Chart, calendar, bars, timeline or table</label>
+    <select id="source" name="source">
+      {% for group in pool | groupby("group") %}<optgroup label="{{ group.grouper }}">
+        {% for s in group.list %}<option value="{{ s.id }}"{% if source and s.id == source.id %} selected{% endif %}>{{ s.words }}</option>{% endfor %}
+      </optgroup>{% endfor %}
+    </select>
+    <p class="help">Only charts and lists your switched-on parts already have. A table shows one list's own columns: no sums or formulas.</p></div>
+  <div class="actions" style="margin:0"><button type="submit" class="quiet" data-choose-source>{% if source %}Choose this instead{% else %}Next{% endif %}</button></div>
+  {% else %}
+  <p>No views to add yet. Turn on a part of Dashboard Plus and record something, then come back.</p>
+  {% endif %}
+</form>
+
+{% if source %}
+<form method="post" action="/views/{{ view.id }}/panels" class="record card" aria-labelledby="how-heading">
+  <h2 id="how-heading" style="margin-top:0">2. {{ source.words }}</h2>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="source" value="{{ source.id }}">
+  {% if index is not none %}<input type="hidden" name="panel" value="{{ index }}">{% endif %}
+  {% if source.kind == "table" %}
+  {% if source.private %}<p class="help">This is a private list. On the view it shows only how many records it has until you press Show details, and it is never printed.</p>{% endif %}
+  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:.25rem">Columns (up to 6)</legend>
+    <div class="choices">
+    {% for c in columns %}<label style="font-weight:400"><input type="checkbox" name="column" value="{{ c.name }}"{% if c.name in chosen.columns %} checked{% endif %}> {{ c.label }}{% if c.private %} <span class="muted">(private: a Show button for each value)</span>{% endif %}</label>{% endfor %}
+    </div>
+  </fieldset>
+  <div><label for="filter">Show only</label>
+    <select id="filter" name="filter">{% for value, words in filters %}<option value="{{ value }}"{% if value == chosen.filter %} selected{% endif %}>{{ words }}</option>{% endfor %}</select>
+    <p class="help">One filter. Private details are never offered here.</p></div>
+  <div><label for="sort">Order</label>
+    <select id="sort" name="sort">{% for value, words in sorts %}<option value="{{ value }}"{% if value == chosen.sort %} selected{% endif %}>{{ words }}</option>{% endfor %}</select></div>
+  {% else %}
+  {% if source.private %}<p class="help">This is private. The view shows it the way its own page does: counts only, until you press Show there.</p>{% endif %}
+  {% if subjects %}
+  <div><label for="subject">Which one ({{ subject_word | lower }})</label>
+    <select id="subject" name="subject">{% for s in subjects %}<option value="{{ s.id }}"{% if s.id == chosen.subject %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+  {% if source.periods | length > 1 %}
+  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:.25rem">Period</legend>
+    <div class="choices">{% for key, words in source.periods %}<label style="font-weight:400"><input type="radio" name="period" value="{{ key }}"{% if key == chosen.period %} checked{% endif %}> {{ words }}</label>{% endfor %}</div>
+  </fieldset>
+  {% else %}<input type="hidden" name="period" value="{{ source.periods[0][0] }}">{% endif %}
+  {% else %}
+  <p>There is nothing in {{ subject_word | lower }} yet. Add one first, then come back.</p>
+  {% endif %}
+  {% endif %}
+  {% if source.kind == "table" or subjects %}
+  <div class="actions" style="margin:0"><button type="submit" data-save-panel>{% if index is not none %}Save this panel{% else %}Add this panel{% endif %}</button>
+    <a href="/views/{{ view.id }}/edit">Cancel</a></div>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

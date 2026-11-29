@@ -232,7 +232,39 @@ def load_records(conn: sqlite3.Connection, registry: dict, data: dict, today: da
             else:
                 store.create(name, values)
             count += 1
+    load_views(conn, registry, data.get("my_views") or [])
     return count
+
+
+def load_views(conn: sqlite3.Connection, registry: dict, views: list[dict]) -> None:
+    """The example's saved views (decision 0155): each panel's "module.table" source and the record it names are
+    turned into the exact table and record, as the builder saves them. A chart's subject is its `per` record."""
+    from dashboard.core import my_views
+    for view in views:
+        panels = []
+        for spec in view.get("panels", []):
+            module, _, table = spec["source"].partition(".")
+            name = table_name(module, table)
+            if name not in registry:
+                raise ExampleError(f"my_views: '{spec['source']}' is not a list of a module that is switched on.")
+            info = registry[name]
+            panel = {k: v for k, v in spec.items() if k not in ("source", "subject")}
+            panel["table"] = name
+            found = dict(spec.get("filter") or {})
+            if found and info.table.columns[found["column"]].type == "link":
+                target = target_table(module, info.table.columns[found["column"]])
+                ref = my_views.subject_ref(conn, target, _find(conn, registry[target], found["value"]))
+                found.update(value=str(ref["id"]), gid=ref["gid"])
+            if spec["kind"] == "table":
+                panel["filter"] = found or None
+            else:
+                target = target_table(module, info.table.columns[info.table.chart["per"]])
+                record_id = _find(conn, registry[target], spec["subject"])
+                if record_id is None:
+                    raise ExampleError(f"my_views: '{spec['subject']}' must be added before a view uses it.")
+                panel.update(subject=my_views.subject_ref(conn, target, record_id), key=spec.get("key", ""))
+            panels.append(panel)
+        my_views.create(conn, view["name"], on_home=bool(view.get("on_home")), panels=panels, actor="person")
 
 
 def load(name: str, data_dir: Path, modules_dir: Path = ROOT / "modules", today: date | None = None) -> int:

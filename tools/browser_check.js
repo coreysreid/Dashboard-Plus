@@ -1103,6 +1103,48 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`bring in from a bank file: Show first, a card number masked, a BSB column left out, ${b.rows} rows added and undone (0150)`);
   }
 
+  async function checkMyViews() {  // My views (decision 0155): build a view of a chart and a table, open it at 320px, delete it
+    const v = plan.myViews;
+    await goto('/views');
+    await page.fill('#view-name', v.name);
+    await submit('button[data-make-view]');
+    expect(/\/views\/\d+\/add/.test(page.url()), `Make this view should lead to Add a panel; it is at ${page.url()}.`);
+    const viewPath = new URL(page.url()).pathname.replace(/\/add$/, '');
+    await page.selectOption('#source', `chart:${v.chart}:`);
+    await Promise.all([page.waitForNavigation(), page.click('button[data-choose-source]')]);
+    await page.selectOption('#subject', { label: v.pet });
+    await page.check('input[name=period][value=all]');
+    await submit('button[data-save-panel]');
+    await Promise.all([page.waitForNavigation(), page.click('#add-panel')]);
+    await page.selectOption('#source', `table:${v.table}:`);
+    await Promise.all([page.waitForNavigation(), page.click('button[data-choose-source]')]);
+    for (const column of v.columns) await page.check(`input[name=column][value=${column}]`);
+    await submit('button[data-save-panel]');
+    const listed = await page.locator('[data-panel-row]').count();
+    expect(listed === 2, `The view should list 2 panels after adding a chart and a table; it lists ${listed}.`);
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto(viewPath);
+      const kinds = await page.evaluate(() => [...document.querySelectorAll('#view-cards > section')].map((s) => s.dataset.panel));
+      expect(kinds.join() === 'chart,table', `The view should show a chart then a table; it shows ${kinds.join(', ')}.`);
+      const dots = await page.locator('[data-panel=chart] svg.chart-svg a').count();
+      expect(dots > 0, `${v.pet}'s weights should be drawn on the view; there are no dots.`);
+      const rows = await page.locator('[data-view-table] tbody tr').count();
+      expect(rows > 0, 'The table panel should list the treatments; it lists none.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px the view is ${wide}px wide; it should not scroll sideways.`);
+      ok(`my views at 320px: a view of ${v.pet}'s weights (${dots} dots) and a table of ${rows} treatments, built with plain forms`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+    await goto(viewPath + '/edit');
+    await submit('button[data-delete-view]');
+    expect((await text('main')).includes('View deleted. No records were changed.'), 'Deleting a view should say no records were changed.');
+    const gone = await page.locator(`.view-list h2:has-text("${v.name}")`).count();
+    expect(gone === 0, 'The deleted view should no longer be listed.');
+    ok('my views: the view was deleted, with Undo offered, and no records were changed (0155)');
+  }
+
   async function checkClose() {
     await goto('/close');
     await Promise.all([page.waitForNavigation(), page.click('form button[type=submit]')]);
@@ -1129,6 +1171,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.feeding) await checkFeeding();
       if (plan.calendar) await checkCalendar();
       if (plan.compare) await checkCompare();
+      if (plan.myViews) await checkMyViews();
       if (plan.doses) await checkDoses();
       if (plan.bringIn) await checkBringIn();
       if (plan.bankFile) await checkBankFile();

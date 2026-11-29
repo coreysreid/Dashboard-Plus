@@ -204,6 +204,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0150](0150-money-stage-2-bank-file.md) | Money, stage 2: Bring in from a bank file on an account's page, after Show; the CSV read in memory only (never a temporary file) and screened at once: card numbers and other long numbers cut to their last 4 digits, codes hidden, account, BSB, routing and card number columns dropped, only the screened sheet carried between steps; date, description and one signed or two in/out amount columns, date order and minus sign guessed and changed, remembered per account by heading in Money's `bank_layouts` (migration 0002, the ledger's optional `layouts`); every row previewed with likely repeats (same day, direction, amount, similar description or a recorded move) and rows before the starting date unticked, a category per row optional; ticked rows in one transaction with one history line and one Undo; 2 MB and 5,000 rows; OFX/QIF, merchant rules and move matching later | Accepted |
 | [0151](0151-compare-food-and-weight.md) | Compare two things, first pair (User 1: "correlation between food eaten and weight loss?"): a pet's Food and weight card and page, food put out per week and recorded weights as two charts on one week axis, each in its own unit from zero, the same weeks in a table; a week counts only once a person presses Check as complete (`pet_feeding.complete_weeks`, module migration, no helper); "No entries" never zero, partial weeks striped and never compared; nothing side by side below Lane B's minimum (12 complete weeks, 6 weigh-ins over 12 weeks), no correlation number; generic checked `compare` declaration; Smith's Whiskers example | Accepted |
 | [0152](0152-batch-25-checks-acted-on.md) | Batch 25 checks acted on: the 0146 notice once beside a helper suggestion or receipt line with only a source line, and "No sharing choices changed yet..." while health lists wait (0145) | changing those words |
+| [0155](0155-my-views.md) | My views, stage 3 of the flexible grid: a household's own pages of up to 3 panels, each a declared chart, calendar, bars, timeline or food and weight for one subject and period, or a simple table of one list (up to 6 declared columns, one filter, one sort, no formulas); core migration 0013 `core__views` keeps the definition only, with the subject's permanent ID, history and Undo; checked against the declarations when saved and shown, with plain words for a switched-off part, a deleted record or a choice gone; private columns as Show buttons, a private list counted until a POSTed Show details (no-store), print closed; the name fraud-guarded; a card on Home; Smith example | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -268,10 +269,10 @@ Every name, number and address is invented; phones use ranges set aside for fict
 Each file: `title`, `summary`, `[setup]` (the first-run answers), then records as `[[module.table]]` rows (or, for a long log, one inline row per line under `[module]`).
 Links name the record they point at (person = "Mary Smith"). Dates may be "today", "today+12" or "today-3"; a date and time "today-1 09:00" or "today-1T07:15".
 Stock amounts are what is on hand today, after the `[[stock.movements]]` rows, which are oldest first. A `[[stock.refunds]]` row names its Stock in by a few of its values (`movement = { item = "Rice", reason = "bought", happened_on = "today-6" }`).
-Load one with: `python tools/load_example.py smith --data <an empty folder>`.
+A `[[my_views]]` row is a saved view (decision 0155): its name, `on_home` and up to three panels, each naming its `source` list ("pets.weigh_ins") and the record it is about. Load one with: `python tools/load_example.py smith --data <an empty folder>`.
 | Entry | What it is | Open it when |
 |---|---|---|
-| smith.toml | The Smith family: two parents, two children, a dog and a cat (with months of feedings, checked weeks and weigh-ins for Food and weight); Australia | showing a busy family |
+| smith.toml | The Smith family: two parents, two children, a dog and a cat (with months of feedings, checked weeks and weigh-ins for Food and weight, and one saved view on Home); Australia | showing a busy family |
 | garcia.toml | The Garcia household: three generations, care needs, medication with two recorded doses, a cat; United States | showing care needs |
 | taylor.toml | Sam Taylor: one person just starting, with gaps to fill; United Kingdom | showing a first week |
 
@@ -689,6 +690,7 @@ Generate the next one with: python tools/make_migration.py wine --name <what_cha
 | csv_*.py | Two parts of spreadsheets: "Read a spreadsheet saved as CSV, match its columns to a table's fields, and check every row before it goes to Review." (csv_import) and "Bring in earlier entries: a person's own spreadsheet of a dated log, checked row by row, added at once with one Undo." (csv_bring_in, decision 0137) | changing how spreadsheets are read or matched, or Bring in earlier entries: its matching, repeats, adding or Undo |
 | fraud_guard.py | Keep fraud-grade details out (decision 0141): full card numbers, codes and passwords are refused, never stored. | changing the card check, last 4 digits, where-it-is-kept rule or the fields a module may not declare |
 | tidy.py | Tidy sensitive details (decision 0141): find codes, full numbers and card numbers saved before, and tidy each one. | changing what Tidy sensitive details finds, does, undoes or forgets |
+| my_views.py | My views (decision 0155): a household's own pages of declared displays and simple tables, saved as a definition only, checked against the declarations, with history and Undo. | changing how a view is saved, its name check, Undo, or a simple table's columns, filter and sort |
 
 ## src/dashboard/core/migrations/  (summary: the core's numbered database changes; never edit a released one)
 Add a new file with the next number instead of changing an old one.
@@ -707,6 +709,7 @@ Add a new file with the next number instead of changing an old one.
 | 0010_reminder_moves.sql | One reminder per policy: which older records (Vehicle insurance) were moved to a newer list (Bills and insurance), by exact IDs and a state, never names or dates (decision 0117) | checking how a moved reminder is stored |
 | 0011_sharing_choices.sql | What your other computers get: the household's sharing choice for a list or one of its details, only where it differs from the module's rule (decision 0140) | checking how sharing choices are stored |
 | 0012_page_layouts.sql | Arrange this page: the household's order, hidden cards and widths for one kind of page, by card key only (decision 0149) | checking how an arranged page is stored |
+| 0013_my_views.sql | My views: the pages a household builds, each a name, whether it is on Home, and up to three panels as a definition only, never a value (decision 0155) | checking how a saved view is stored |
 
 ## src/dashboard/web/  (summary: the screens: pages, forms and their protections)
 | Entry | What it is | Open it when |
@@ -748,6 +751,7 @@ Add a new file with the next number instead of changing an old one.
 | openapi-v1.json | The published OpenAPI 3.1 description of the helper API, served at GET /api/v1/openapi.json. | changing a helper route, reply or error code (edit it too) |
 | tidy_pages.py | Tidy sensitive details (decision 0141): the page that lists saved codes and full numbers and tidies each one. | changing the Tidy sensitive details page |
 | arrange_pages.py | Arrange this page (decision 0149): move, hide, show and widen the cards of a list's record pages with plain buttons, and put them back as they were. | changing the Arrange this page buttons, their checks or where a press lands |
+| my_view*.py | Two parts of My views: "My views (decision 0155): the household's own pages, made of up to three declared panels; list, build, change, show, print, delete and Undo, all with plain forms." (my_views_pages) and "My views' panels (decision 0155): the declared displays and lists a household may choose, each saved panel checked against them, and drawn by the source's own code." (my_view_panels) | changing the My views pages, what a panel may show, its checks or its words when it cannot be shown |
 
 ## src/dashboard/web/static/  (summary: the program's own browser scripts, served at /static/; no third-party code)
 | Entry | What it is | Open it when |
@@ -808,6 +812,8 @@ Add a new file with the next number instead of changing an old one.
 | restore_*.html | Settings, Backups: the list of backups, the check-and-compare page, the result, and the shared Undo restore box | changing the restore pages |
 | tidy.html | Tidy sensitive details (decision 0141): saved codes and full numbers by list and field, Show, the three choices per detail, Undo and Forget the old values | changing the Tidy sensitive details wording |
 | ledger_*.html | Money (decision 0147): accounts and balances (ledger_accounts), one account newest first with the balance after each (ledger_account), a month by group and category with bars and an equal table (ledger_month), and the categories with one to rename or put away (ledger_categories, ledger_category), and Bring in from a bank file: Show, the columns, every row previewed, Undo (ledger_import, decision 0150); amounts only after a pressed Show | changing the Money pages' wording or layout |
+| my_view*.html | My views (decision 0155): the list of views and Make a new view (my_views), one view's panels on the card grid with Show details and Print (my_view), Change: panels, name, Home and Delete (my_view_edit), and Add a panel in two steps (my_view_add) | changing the My views pages' wording or layout |
+| _my_views_home.html | A card on Home for each view pinned there: its name, its panels' titles and Open view (decision 0155) | changing the My views card on Home |
 
 ## tests/  (summary: automatic tests; synthetic data only; AGENTS.md says how to run them)
 | Entry | What it is | Open it when |
@@ -907,6 +913,7 @@ Add a new file with the next number instead of changing an old one.
 | test_lane_b_batch23_privacy.py | Tests for decision 0143: Lane B's batch 23 privacy findings: card spacing, codes, bank and ID numbers, helpers, Review and sharing words. | changing the card, code, bank or ID checks, helper refusals, Review date checks or the sharing page |
 | test_record_read_first.py | Tests for record pages that read first on a wide grid: summary, latest measure, coming up, Edit and quick add (decision 0148). | changing a record's summary, Edit, its cards or their order |
 | test_arrange_page_0149.py | Tests for Arrange this page (decision 0149): the migration, move, hide, show, width, reset, unknown and new cards, the session check and plain forms. | changing Arrange this page or core__page_layouts |
+| test_my_views_0155.py | Tests for My views (decision 0155): the migration, create, change, delete and Undo, every panel kind, table columns, filter and sort, private lists and columns behind Show, the name's fraud guard, stale definitions and the Home card. | changing My views, a panel, its checks or core__views |
 
 ## tests/bank_files/  (summary: invented bank CSV files for Money's bank file tests, decision 0150; never a real statement)
 | Entry | What it is | Open it when |
@@ -933,7 +940,7 @@ Add a new file with the next number instead of changing an old one.
 | load_example.py | Load a made-up example household into an empty data folder, for demos, screenshots and testing. | demonstrating or testing with realistic data |
 | make_screenshots.py | Make the example screenshots: run each example household through every stage of using the dashboard. | the screens changed and the gallery needs remaking |
 | screenshots.js | Browser steps for make_screenshots.py (Node and Playwright) | changing how screenshots are taken |
-| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, bars over time and the timeline at 320px, food and weight at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
+| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, bars over time and the timeline at 320px, food and weight at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
 | browser_check.js | Browser steps for browser_check.py (Node and Playwright): what is clicked and checked | changing what the browser check clicks |
 | time_pages.py | Time the pages on a synthetic household with years of records, and report each page's speed and SQL query count (decision 0136). Not part of check_all.py: it takes about a minute. | checking the app stays quick, or after changing how a page reads its records |
 | make_project_map.py | Build PROJECT_MAP.md from every INDEX.md in the repository. | changing the map format |

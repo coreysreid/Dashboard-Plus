@@ -1,0 +1,10 @@
+{# My views pinned on Home (decision 0155): one card each, its name, its panels' titles and Open view. A private
+   panel is only "Private view"; nothing of a record is shown here. #}
+{% for v in my_views %}
+<section class="card" id="my-view-{{ v.id }}" aria-labelledby="my-view-{{ v.id }}-title" data-home-view>
+  <div class="muted">My view</div>
+  <h2 style="margin-top:.2rem;overflow-wrap:anywhere" id="my-view-{{ v.id }}-title"><a href="{{ v.href }}">{{ v.name }}</a></h2>
+  {% if v.panels %}<ul style="margin:.2rem 0;padding-left:1.2rem">{% for t in v.panels %}<li style="overflow-wrap:anywhere">{{ t }}</li>{% endfor %}</ul>{% else %}<p class="muted" style="margin:.2rem 0">No panels yet.</p>{% endif %}
+  <p style="margin:.4rem 0 0"><a href="{{ v.href }}" aria-label="Open view: {{ v.name }}">Open view</a> · <a href="{{ v.href }}/edit" aria-label="Change {{ v.name }}">Change</a></p>
+</section>
+{% endfor %}

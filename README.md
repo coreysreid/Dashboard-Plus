@@ -134,6 +134,12 @@ anything important somewhere else too. See
   nothing written down says "No entries", never zero. Until there are 12 checked
   weeks and 6 weigh-ins over 12 weeks it draws nothing side by side and says
   what is missing. It never works out a correlation number.
+- **My views:** make your own page from up to three panels: a chart, calendar,
+  bars, timeline or food and weight for one pet, person or car and a period, or
+  a simple table of one list (up to six of its columns, one filter such as
+  "Pet is Rex", and an order). A view can have a card on Home, only shows
+  records, and every change can be undone. Private details stay behind **Show**
+  and are never printed from a view.
 - **What you paid and Spent per month:** when you save a bought Stock in, or
   later, you can type what you paid and say whether it is the total or the
   price for each one, in your household's currency (chosen in Settings). A

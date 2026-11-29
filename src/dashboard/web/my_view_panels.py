@@ -1,0 +1,325 @@
+"""My views' panels (decision 0155): the declared displays and lists a household may choose, each saved panel checked against them, and drawn by the source's own code."""
+from __future__ import annotations
+
+from datetime import date
+from urllib.parse import urlencode
+
+from dashboard.core import bars_compare as compare, calendars, my_views, records, timeline
+from dashboard.core.schema import table_name, target_table
+from dashboard.web import display
+
+KIND_WORDS = {"chart": "dots", "calendar": "calendar", "bars": "bars", "compare": "two charts", "timeline": "list"}
+WIDTH = {"chart": 2, "calendar": 2, "compare": 2, "table": 2, "bars": 1, "timeline": 1}
+NOT_FOR = "This record has nothing of this kind to show. Choose another record or remove this panel."
+PRIVATE_TITLE = "Private view"
+PRIVATE_WORDS = "Private list — press Show details to see it. It is not printed."
+
+
+def known_tables(loaded) -> set[str]:
+    """Every table of every module found, switched on or not, so a switched-off one is told apart from one gone."""
+    return {table_name(m.name, t) for m in loaded or [] for t in m.tables}
+
+
+def display_sources(registry: dict) -> list[dict]:
+    """Every declared display a panel may use, for one subject's records: dots (0109), calendars (0119), bars
+    (0124), food and weight (0151) and the timeline (0126). Each lists its own allowed periods; nothing is typed."""
+    from dashboard.web.bar_compare_pages import compare_rules
+    from dashboard.web.bar_pages import bar_rules
+    from dashboard.web.chart_pages import RANGE_WORDS, chart_tables
+    found = []
+
+    def add(kind, info, key, subject, words, periods):
+        if subject not in registry or registry[subject].table.private:
+            return
+        found.append({"id": f"{kind}:{info.name}:{key}", "kind": kind, "table": info.name, "key": key,
+                      "subject_table": subject, "words": f"{words} ({KIND_WORDS[kind]})", "periods": periods,
+                      "private": bool(info.table.private), "group": info.module.title})
+
+    for info in chart_tables(registry):
+        rule = info.table.chart
+        keys = list(dict.fromkeys([*(rule.get("ranges") or []), "all"]))
+        add("chart", info, "", target_table(info.module.name, info.table.columns[rule["per"]]),
+            f"Recorded {rule['what'][1]}", [(k, RANGE_WORDS[k]) for k in keys])
+    for info in calendars.calendar_tables(registry):
+        if not calendars.own(info):
+            add("calendar", info, "", target_table(info.module.name, info.table.columns[info.table.calendar["per"]]),
+                info.table.calendar["title"], [("this", "This month"), ("last", "Last month")])
+    for info, rule in bar_rules(registry):
+        if rule.get("per"):
+            add("bars", info, rule["key"], target_table(info.module.name, info.table.columns[rule["per"]]),
+                rule["title"], [(b, f"By {b}") for b in rule["by"]])
+    for info in compare_rules(registry):
+        bars_rule = compare.parts(registry, info)[1]
+        add("compare", info, info.table.compare["key"], compare.subject_table(info, bars_rule),
+            info.table.compare["title"], [(str(s), f"The last {s} weeks") for s in compare.SPANS])
+    for info in registry.values():
+        if not info.table.private and timeline.sources(registry, info):
+            found.append({"id": f"timeline:{info.name}:", "kind": "timeline", "table": info.name, "key": "",
+                          "subject_table": info.name, "words": f"What happened, newest first: {display.table_title(info)} (list)",
+                          "periods": [("latest", "Newest first")], "private": False, "group": info.module.title})
+    found.sort(key=lambda s: (s["group"].lower(), s["words"].lower()))
+    return found
+
+
+def table_sources(registry: dict) -> list[dict]:
+    """Every declared list a simple table may show."""
+    found = [{"id": f"table:{info.name}:", "kind": "table", "table": info.name, "group": info.module.title,
+              "words": display.table_title(info) + (" (private: shown only after Show details)"
+                                                    if info.table.private else ""),
+              "private": bool(info.table.private)}
+             for info in registry.values() if my_views.table_columns(info)]
+    found.sort(key=lambda s: (s["group"].lower(), s["words"].lower()))
+    return found
+
+
+def source_of(registry: dict, panel: dict) -> dict | None:
+    wanted = f"{panel['kind']}:{panel['table']}:{panel.get('key') or ''}"
+    pool = table_sources(registry) if panel["kind"] == "table" else display_sources(registry)
+    return next((s for s in pool if s["id"] == wanted), None)
+
+
+def subjects(store: records.Records, table: str) -> list[dict]:
+    """The records a display may be about, by name: undeleted, never from a private list."""
+    info = store.registry[table]
+    found = [{"id": r["id"], "name": display.display_name(info, dict(r), store)} for r in store.conn.execute(
+        f"SELECT * FROM {table} WHERE deleted_at IS NULL AND review_status = 'confirmed' ORDER BY id LIMIT 500")]
+    return sorted(found, key=lambda s: (s["name"].lower(), s["id"]))
+
+
+def _applies(store, panel: dict, subject_id: int) -> bool:
+    """A private log that does not apply to someone (a neighbour with no medication) has no panel (0120)."""
+    info = store.registry[panel["table"]]
+    if panel["kind"] == "calendar":
+        from dashboard.web.calendar_pages import _applies as applies
+        return applies(store, info, subject_id)
+    if panel["kind"] == "bars":
+        from dashboard.web.bar_pages import _applies as applies
+        return applies(store, info, subject_id)
+    return True
+
+
+def check(store: records.Records, panel: dict, known: set[str]) -> tuple[dict | None, str | None]:
+    """(the declared source, None) if a saved panel can be shown now, or (None, why not) in the household's words.
+    Run when a panel is saved and every time it is shown, so a stale view explains itself instead of guessing."""
+    registry = store.registry
+    if not isinstance(panel, dict) or panel.get("kind") not in my_views.KINDS or not isinstance(panel.get("table"), str) \
+            or (panel["kind"] == "table" and not isinstance(panel.get("columns"), list)) \
+            or (panel["kind"] != "table" and not isinstance(panel.get("subject"), dict)):
+        return None, my_views.GONE_SOURCE  # not a shape this program saves: never guessed at
+    tables = [panel["table"]] + ([panel["subject"]["table"]] if panel.get("subject") else [])
+    for name in tables:
+        if name not in registry:
+            return None, my_views.OFF if name in known else my_views.GONE_SOURCE
+    source = source_of(registry, panel)
+    if source is None:
+        if panel["kind"] == "timeline":
+            return None, my_views.OFF  # its lists are switched off: the record's timeline has nothing to read
+        return None, my_views.GONE_SOURCE
+    if panel["kind"] == "table":
+        problem = my_views.check_table(store.conn, registry, panel, store.off_links(registry[panel["table"]]))
+        return (None, problem) if problem else (source, None)
+    if panel["subject"]["table"] != source["subject_table"]:
+        return None, my_views.GONE_SOURCE
+    subject_id = my_views.find_subject(store.conn, panel["subject"])
+    if subject_id is None:
+        return None, my_views.GONE_RECORD
+    if panel["period"] not in [k for k, _ in source["periods"]]:
+        return None, my_views.GONE_CHOICE
+    if not _applies(store, panel, subject_id):
+        return None, NOT_FOR
+    return source, None
+
+
+def _subject_name(store, panel: dict) -> str:
+    info = store.registry[panel["subject"]["table"]]
+    return display.display_name(info, store.get(info.name, panel["subject"]["id"]), store)
+
+
+def title(store: records.Records, panel: dict, known: set[str]) -> str:
+    """A panel's title from its source, never typed: "Recorded weights · Rex". A private source's title is
+    neutral (decision 0123), and one that cannot be shown says so."""
+    source, problem = check(store, panel, known)
+    if problem:
+        return "A panel that needs a look"
+    if source["private"]:
+        return PRIVATE_TITLE
+    words = source["words"].rpartition(" (")[0] or source["words"]
+    if panel["kind"] == "table":
+        return words
+    if panel["kind"] == "timeline":
+        return f"What happened · {_subject_name(store, panel)}"
+    return f"{words} · {_subject_name(store, panel)}"
+
+
+def period_words(source: dict, panel: dict) -> str:
+    return dict(source.get("periods") or []).get(panel.get("period"), "")
+
+
+def render(store: records.Records, panel: dict, known: set[str], today: date, show: bool = False) -> dict:
+    """One panel ready for the page: its title, its width, and the source's own view of it, or why it cannot be
+    shown. `show` is a person's pressed Show details: only a private list's table opens with it."""
+    source, problem = check(store, panel, known)
+    card = {"kind": panel["kind"], "width": WIDTH[panel["kind"]], "problem": problem,
+            "title": title(store, panel, known), "period": period_words(source, panel) if source else "",
+            "private": bool(source and source["private"])}
+    if problem:
+        card["kind"], card["width"] = "problem", 1
+        return card
+    info = store.registry[panel["table"]]
+    if panel["kind"] == "table":
+        card.update(table_view(store, info, panel, today, show))
+        return card
+    subject_id = panel["subject"]["id"]
+    if panel["kind"] == "chart":
+        from dashboard.web.chart_pages import dots_view, range_start
+        view = dots_view(store, info, subject_id, start=range_start(panel["period"], today),
+                         preset=panel["period"] if panel["period"] in ("3m", "1y") else None)
+        view["presets"] = []  # the full chart page has the date choices
+        card.update(item=view, full=f"/charts/{info.name}?" + urlencode({"subject": subject_id,
+                                                                          "range": panel["period"]}))
+    elif panel["kind"] == "calendar":
+        from dashboard.web.calendar_pages import _href, month_view, today_for
+        day = today_for(store, info)
+        year, month = calendars.shift(day.year, day.month, -1 if panel["period"] == "last" else 0)
+        path = f"/calendar/{info.name}"
+        card["item"] = month_view(store, info, year, month, day, subject_id, link=_href(path, subject=subject_id),
+                                  full_href=f"{path}?" + urlencode({"subject": subject_id}), show_action=path)
+    elif panel["kind"] == "bars":
+        from dashboard.web.bar_pages import bars_view
+        rule = next(r for r in info.table.bars if r["key"] == panel["key"])
+        card["item"] = bars_view(store, info, rule, subject_id, by=panel["period"], panel=True)
+    elif panel["kind"] == "compare":
+        from dashboard.web.bar_compare_pages import compare_view
+        card["item"] = compare_view(store, info, subject_id, span=int(panel["period"]), panel=True)
+    else:
+        from dashboard.web.timeline_pages import timeline_view
+        card["item"] = timeline_view(store, info, subject_id, panel=True)
+    return card
+
+
+# ----- simple tables -----------------------------------------------------------------------------------------
+
+def _record_name(store, info, record_id) -> str:
+    try:
+        return display.display_name(info, store.get(info.name, int(record_id)), store)
+    except (records.RecordNotFound, TypeError, ValueError):
+        return "a record no longer available"
+
+
+def filter_words(store, info, found: dict | None) -> str:
+    """The saved filter in words: "Pet is Rex", "Next due in the next 30 days or earlier"."""
+    if not found:
+        return ""
+    column = info.table.columns[found["column"]]
+    label = display.column_label(info, column)
+    value = found["value"]
+    if column.type == "link":
+        return f"{label} is {_record_name(store, store.registry[target_table(info.module.name, column)], value)}"
+    if column.type == "choice":
+        return f"{label} is " + next((c.label for c in column.choices if c.key == value), str(value))
+    if column.type == "boolean":
+        return f"{label} is {'Yes' if value == '1' else 'No'}"
+    if found["op"] == "before":
+        return f"{label}: today or earlier" if value == "0" else f"{label}: in the next {value} days or earlier"
+    return f"{label}: in the last {value} days"
+
+
+def filter_choices(store, info) -> list[tuple[str, str]]:
+    """Every filter a table may have, as (choice, words): one declared column and one allowed value. A link
+    offers the records it may point at; a date offers fixed day counts. Nothing is typed."""
+    found = [("", "No filter: every record")]
+    for column in my_views.filter_columns(store.registry, info, store.off_links(info)):
+        label = display.column_label(info, column)
+        if column.type == "link":
+            target = target_table(info.module.name, column)
+            found += [(f"{column.name}|is|{s['id']}", f"{label} is {s['name']}") for s in subjects(store, target)[:100]]
+        elif column.type == "choice":
+            found += [(f"{column.name}|is|{c.key}", f"{label} is {c.label}") for c in column.choices]
+        elif column.type == "boolean":
+            found += [(f"{column.name}|is|1", f"{label} is Yes"), (f"{column.name}|is|0", f"{label} is No")]
+        else:
+            for op, days in my_views.DAYS.items():
+                found += [(f"{column.name}|{op}|{n}", filter_words(store, info, {"column": column.name, "op": op,
+                                                                                  "value": str(n)})) for n in days]
+    return found
+
+
+ORDER_WORDS = {"date": ("earliest first", "latest first"), "datetime": ("earliest first", "latest first"),
+               "integer": ("smallest first", "largest first"), "decimal": ("smallest first", "largest first"),
+               "money": ("smallest first", "largest first"), "measure": ("smallest first", "largest first"),
+               "text": ("A to Z", "Z to A")}
+
+
+def sort_choices(info, off: set) -> list[tuple[str, str]]:
+    found = [("id|1", "Newest added first"), ("id|0", "Oldest added first")]
+    for column in my_views.sort_columns(info, off):
+        up, down = ORDER_WORDS.get(column.type, ("first to last", "last to first"))
+        label = display.column_label(info, column)
+        found += [(f"{column.name}|0", f"{label}, {up}"), (f"{column.name}|1", f"{label}, {down}")]
+    return found
+
+
+def sort_words(info, sort: dict | None) -> str:
+    token = f"{(sort or {}).get('column', 'id')}|{1 if (sort or {'desc': True}).get('desc') else 0}"
+    return dict(sort_choices(info, set())).get(token, "")
+
+
+def table_view(store: records.Records, info, panel: dict, today: date, show: bool) -> dict:
+    """A simple table: the chosen columns of the list's accepted records, filtered and sorted as saved. A private
+    column is a Show button for that one value (decision 0123); a private list shows only how many until a
+    pressed Show details (decision 0121)."""
+    rows, total = my_views.table_rows(store.conn, info, panel, today)
+    columns = [info.table.columns[c] for c in panel["columns"]]
+    view = {"table": info.name, "total": total, "list": f"/t/{info.name}", "more": total > len(rows),
+            "filter": filter_words(store, info, panel.get("filter")), "sort": sort_words(info, panel.get("sort")),
+            "labels": [display.column_label(info, c) for c in columns], "rows": [],
+            "closed": bool(info.table.private and not show), "shown": bool(info.table.private and show)}
+    if view["closed"]:
+        view.update(filter="", sort="", labels=[], more=False)  # nothing of a private list until Show (0121)
+        return view
+    formatter = display.Formatter(store)
+    for row in rows:
+        cells = []
+        for c in columns:
+            text = formatter.text(info, c, row.get(c.name))
+            label = display.column_label(info, c)
+            cells.append({"sensitive": True, "saved": bool(text), "column": c.name, "label": label} if c.sensitive
+                         else {"sensitive": False, "text": text, "label": label})
+        view["rows"].append({"id": row["id"], "href": f"/t/{info.name}/{row['id']}", "cells": cells,
+                             "name": display.display_name(info, row, store)})
+    return view
+
+
+def parse_table(store, info, form) -> tuple[dict | None, str | None]:
+    """A table panel from the builder's form: only declared columns, one offered filter and one offered sort."""
+    offered = {c.name for c in my_views.table_columns(info)}
+    columns = [c for c in form.getlist("column") if c in offered]
+    if len(columns) != len(form.getlist("column")) or len(set(columns)) != len(columns):
+        return None, my_views.GONE_CHOICE
+    if not 1 <= len(columns) <= my_views.MAX_COLUMNS:
+        return None, f"Choose from 1 to {my_views.MAX_COLUMNS} columns."
+    chosen_filter = form.get("filter", "")
+    if chosen_filter and chosen_filter not in dict(filter_choices(store, info)):
+        return None, my_views.GONE_CHOICE
+    chosen_sort = form.get("sort", "id|1")
+    if chosen_sort not in dict(sort_choices(info, store.off_links(info))):
+        return None, my_views.GONE_CHOICE
+    found = None
+    if chosen_filter:
+        column, op, value = chosen_filter.split("|", 2)
+        found = {"column": column, "op": op, "value": value}
+        if info.table.columns[column].type == "link":
+            found["gid"] = my_views.subject_ref(store.conn, target_table(info.module.name, info.table.columns[column]),
+                                                int(value))["gid"]
+    sort_column, _, desc = chosen_sort.partition("|")
+    return {"kind": "table", "table": info.name, "columns": columns, "filter": found,
+            "sort": {"column": sort_column, "desc": desc == "1"}}, None
+
+
+def table_tokens(panel: dict) -> dict:
+    """A saved table panel as the builder's choices, to change it."""
+    found = panel.get("filter")
+    sort = panel.get("sort") or {"column": "id", "desc": True}
+    return {"columns": panel["columns"],
+            "filter": f"{found['column']}|{found['op']}|{found['value']}" if found else "",
+            "sort": f"{sort['column']}|{1 if sort.get('desc') else 0}"}

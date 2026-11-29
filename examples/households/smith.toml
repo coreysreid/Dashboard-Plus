@@ -1554,3 +1554,14 @@ to_account = "Cash in wallet"
 happened_on = "today-15"
 amount = "100.00"
 notes = "Cash out for the school holidays."
+
+# ---- My views (decision 0155) ------------------------------------------------
+# One invented saved view, with a card on Home: Rex's recorded weights, and the pets' treatments due in the next
+# 30 days. A view keeps only its choices; `source` is "module.table", `subject` names the record it is about.
+[[my_views]]
+name = "Rex and the pets' treatments"
+on_home = true
+panels = [
+  { kind = "chart", source = "pets.weigh_ins", subject = "Rex", period = "3m" },
+  { kind = "table", source = "pets.treatments", columns = ["pet", "name", "next_due"], filter = { column = "next_due", op = "before", value = "30" }, sort = { column = "next_due", desc = false } },
+]
