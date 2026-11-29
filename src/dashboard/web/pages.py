@@ -117,6 +117,8 @@ def _see_also(store, info) -> list[dict]:
         found += [{"href": f"/ledger/{part[0].module}", "words": "Accounts and balances"},
                   {"href": f"/ledger/{part[0].module}/month", "words": "Money in and out this month"},
                   {"href": f"/ledger/{part[0].module}/categories", "words": "Categories"}]
+        if part[0].rule.get("budgets"):  # decision 0154
+            found.append({"href": f"/ledger/{part[0].module}/plan", "words": "Money plan this month"})
     return found + whole_list_links(store.registry, table=info.name)
 
 

@@ -60,3 +60,16 @@ columns.in_column = { label = "Money in column" }
 columns.out_column = { label = "Money out column" }
 columns.date_order = { label = "Date order" }
 columns.signs = { label = "Minus sign", help = "Most banks show money out with a minus. Some card files show money in with a minus instead." }
+
+[tables.budgets]
+add_button = "Plan an amount for a month"
+empty = "Plan an amount for a group or category each month, such as Groceries, to compare with the Money out you recorded."
+form = ["scope", "amount", "currency", "starts_on", "ends_on", "carry", "notes"]
+list = ["scope", "currency", "starts_on", "ends_on", "carry"]
+columns.scope = { label = "One group or one category", help = "Only Money out groups and categories. A whole group covers every category in it." }
+columns.amount = { label = "Amount planned for each month", help = "Such as 400.00. 0.00 is fine when you plan no spending. This compares your plan with Money out you recorded here. It does not move or reserve money." }
+columns.currency = { label = "Currency", help = "A three-letter code such as AUD. Leave blank for your household's usual currency. Only accounts in this currency are counted." }
+columns.starts_on = { label = "First month", help = "Any day in the first month; the plan starts with that month." }
+columns.ends_on = { label = "Last month (optional)", help = "Any day in the last month. Leave blank to keep the plan going." }
+columns.carry = { label = "Carry unused amount into the next month?" }
+columns.notes = { label = "Private notes", help = "Optional. Never type passwords, PINs, codes or card details." }

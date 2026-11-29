@@ -1,27 +1,42 @@
 {% extends "base.html" %}
 {% block body_class %} class="wide"{% endblock %}
-{% block body %}
+{% block body %}{% import "_arrange.html" as arrange with context %}
 <h1>Look after what your household has</h1>
 <p class="lead">Know what you have, where it is, and when it's running out.</p>
-<div class="cards home-top">{# the screen's width, a card per column (decision 0148) #}
-{% set start = tables | selectattr("empty") | selectattr("count", "equalto", 0) | first %}
-{% if start %}
-<div class="card start-here">
-  <div class="muted">Start here</div>
-  <h2 style="margin-top:.2rem">{{ start.empty }}</h2>
-  <a class="button" href="/t/{{ start.name }}/new">Add to {{ start.title }}</a>
+{% if arranging %}{# Arrange Home (decision 0153): plain buttons that post with the session check, saved straight away #}
+<div class="notice arrange-bar" role="status" id="arrange-bar" tabindex="-1">
+  <p class="arrange-words"><strong>Arranging Home.</strong> Move, hide or widen the cards. Each press is saved straight away; nothing about your records changes.</p>
+  {% if request.args.get("reset") %}<p class="arrange-words">Put back as it was.</p>{% endif %}
+  {% if layout.attention_hidden %}<p class="arrange-words" data-warn-attention><strong>Needs attention is hidden.</strong> It says what is running low, expiring or worth filling in. Show it again below if you want it on Home.</p>{% endif %}
+  <div class="actions">
+    <a class="button" href="/" id="arrange-done">Done</a>
+    {% if layout.changed %}<form method="post" action="/arrange-home/reset" class="inline-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <button type="submit" class="quiet" id="arrange-reset">Put back as it was</button>
+    </form>{% endif %}
+  </div>
 </div>
+{% elif layout %}
+<div class="actions home-tools"><a class="button quiet" href="/?mode=arrange" id="arrange-home">Arrange Home</a></div>
 {% endif %}
-{% if suggestions %}
-<div class="card start-here">
-  <div class="muted">Helpers</div>
+{% if to_tidy %}<p class="notice" role="status">{{ to_tidy }} saved code{{ "" if to_tidy == 1 else "s" }} or full number{{ "" if to_tidy == 1 else "s" }} from before are no longer kept here, and are hidden until you choose what to do. <a href="/tidy">Tidy sensitive details</a></p>{% endif %}
+{% if layout %}
+{# One list of cards on the screen's width (decisions 0148 and 0153), written in the arranged order so a screen
+   reader, the Tab key and print follow it. Each card is a section named by its heading. #}
+<div class="cards home-cards{% if arranging %} arranging{% endif %}" id="home-cards">
+{% for card in layout.shown %}{% set item = card.item %}{% set name_id = ("area-" ~ item.name) if card.kind == "area" else (card.id ~ "-name") %}
+<section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}{% if card.kind == 'start' or card.kind == 'helpers' %} start-here{% elif card.kind == 'questions' %} asked{% elif card.kind == 'area' %} area{% endif %}" id="{{ card.id }}" data-card="{{ card.key }}" {% if card.kind == "supplies" and item.rows and item.days is none %}aria-label="{{ card.title }}"{% else %}aria-labelledby="{{ name_id }}"{% endif %}{% if arranging %} tabindex="-1"{% endif %}>
+{% if arranging %}{{ arrange.arrange_tools(card, loop.first, loop.last, "/arrange-home") }}{% endif %}
+{% if card.kind == "start" %}
+  <div class="muted" id="{{ name_id }}">Start here</div>
+  <h2 style="margin-top:.2rem">{{ item.empty }}</h2>
+  <a class="button" href="/t/{{ item.name }}/new">Add to {{ item.title }}</a>
+{% elif card.kind == "helpers" %}
+  <div class="muted" id="{{ name_id }}">Helpers</div>
   <h2 style="margin-top:.2rem"><a href="/review">{{ suggestions }} suggestion{{ " needs" if suggestions == 1 else "s need" }} a look</a></h2>
   <p class="muted" style="margin:.2rem 0">Nothing is added until you accept it.</p>
-</div>
-{% endif %}
-{% if asked %}
-<section class="card asked" aria-labelledby="asked-title">
-  <div class="muted" id="asked-title">Have you thought about…?</div>
+{% elif card.kind == "questions" %}
+  <div class="muted" id="{{ name_id }}">Have you thought about…?</div>
   {% for q in asked %}
   <div class="asked-one">
     <h2 style="margin:.3rem 0">{{ q.prompt.question }}</h2>
@@ -33,53 +48,33 @@
   </div>
   {% endfor %}
   <p class="muted" style="margin-bottom:0"><a href="/questions/{{ asked[0].module }}">See all the questions</a></p>
-</section>
-<style>
-  .asked-one { margin: .6rem 0 1rem; }
-  .asked-actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
-  .asked-actions form { margin: 0; }
-</style>
-{% endif %}
-{% if to_do %}
-<div class="card" id="to-do">
-  
-  <h2 style="margin-top:.2rem"><span class="muted card-name">Things to do<span class="vh">: </span></span><a href="/to-do">{% if to_do.today %}{{ to_do.today }} due today or before{% else %}Nothing due today or before{% endif %} · {{ to_do.week }} this week</a></h2>
+{% elif card.kind == "to_do" %}{% set to_do = item %}
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Things to do<span class="vh">: </span></span><a href="/to-do">{% if to_do.today %}{{ to_do.today }} due today or before{% else %}Nothing due today or before{% endif %} · {{ to_do.week }} this week</a></h2>
   <p class="muted" style="margin:.2rem 0">From the dates you recorded: today, this week, this month and this year. Each task is finished in its own list.</p>
-</div>
-{% endif %}
-{% for card in daily_cards %}
-<section class="card" id="daily-{{ card.table }}" aria-labelledby="daily-{{ card.table }}-title">
-  <div class="muted" id="daily-{{ card.table }}-title">{{ card.title }}</div>
+{% elif card.kind == "daily" %}
+  <div class="muted" id="{{ name_id }}">{{ item.title }}</div>
   <ul class="daily-home">
-    {% for line in card.lines %}<li><a href="{{ line.href }}">{{ line.name }}</a> · {{ line.words }}</li>{% endfor %}
+    {% for line in item.lines %}<li><a href="{{ line.href }}">{{ line.name }}</a> · {{ line.words }}</li>{% endfor %}
   </ul>
-  {% if card.more %}<p class="muted" style="margin:.2rem 0">And {{ card.more }} more on the log.</p>{% endif %}
-  <p class="muted" style="margin:.2rem 0">Entries you saved, not food eaten. <a href="{{ card.href }}">See {{ card.entry_one }} log</a></p>
-</section>
-{% endfor %}
-{% if daily_cards %}<style>.daily-home { list-style: none; padding: 0; margin: .3rem 0; } .daily-home li { margin: .2rem 0; overflow-wrap: anywhere; }</style>{% endif %}
-{% if my_home %}
-<div class="card" id="my-home">
-  <div class="muted">Your home</div>
+  {% if item.more %}<p class="muted" style="margin:.2rem 0">And {{ item.more }} more on the log.</p>{% endif %}
+  <p class="muted" style="margin:.2rem 0">Entries you saved, not food eaten. <a href="{{ item.href }}">See {{ item.entry_one }} log</a></p>
+{% elif card.kind == "my_home" %}{% set my_home = item %}
+  <div class="muted" id="{{ name_id }}">Your home</div>
   <h2 style="margin-top:.2rem"><a href="/set-up-home">Set up my home</a></h2>
   <p class="muted" style="margin:.2rem 0">Rooms and areas, the storage spots inside them, and which rooms connect.
   {% if my_home.rooms %}So far: {{ my_home.rooms }} room{{ "" if my_home.rooms == 1 else "s" }} or area{{ "" if my_home.rooms == 1 else "s" }}, {{ my_home.spots }} storage spot{{ "" if my_home.spots == 1 else "s" }}, {{ my_home.connections }} connection{{ "" if my_home.connections == 1 else "s" }}.{% else %}Nothing added yet.{% endif %}</p>
   {% if my_home.rooms %}<p style="margin:.2rem 0"><a href="/exit-sketch">Our way-out sketch</a></p>{% endif %}
-</div>
-{% endif %}
-{% include "_my_views_home.html" %}
-</div>
-{% if to_tidy %}<p class="notice" role="status">{{ to_tidy }} saved code{{ "" if to_tidy == 1 else "s" }} or full number{{ "" if to_tidy == 1 else "s" }} from before are no longer kept here, and are hidden until you choose what to do. <a href="/tidy">Tidy sensitive details</a></p>{% endif %}
-{% if attention and (attention.low or attention.expiring or attention.supplies or attention.gaps) %}
-<div class="tables">
-  {% for s in attention.supplies %}
-  <div class="card">
-    
+{% elif card.kind == "my_view" %}{% set v = item %}{# a view pinned on Home (decision 0155): titles only, a private panel as "Private view" #}
+  <div class="muted">My view</div>
+  <h2 style="margin-top:.2rem;overflow-wrap:anywhere" id="{{ name_id }}"><a href="{{ v.href }}">{{ v.name }}</a></h2>
+  {% if v.panels %}<ul style="margin:.2rem 0;padding-left:1.2rem">{% for t in v.panels %}<li style="overflow-wrap:anywhere">{{ t }}</li>{% endfor %}</ul>{% else %}<p class="muted" style="margin:.2rem 0">No panels yet.</p>{% endif %}
+  <p style="margin:.4rem 0 0" data-home-view><a href="{{ v.href }}" aria-label="Open view: {{ v.name }}">Open view</a> · <a href="{{ v.href }}/edit" aria-label="Change {{ v.name }}">Change</a></p>
+{% elif card.kind == "supplies" %}{% set s = item %}
     {% if s.rows == 0 %}
-    <h2 style="margin-top:.2rem"><span class="muted card-name">Days of {{ s.label }}<span class="vh">: </span></span>No {{ s.label }} recorded yet</h2>
+    <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Days of {{ s.label }}<span class="vh">: </span></span>No {{ s.label }} recorded yet</h2>
     <p class="muted">Add it under {{ s.title }} to see how many days it would last.</p>
     {% elif s.days is not none %}
-    <h2 style="margin-top:.2rem"><span class="muted card-name">Days of {{ s.label }}<span class="vh">: </span></span>About {{ "%.1f" | format(s.days) | replace(".0", "") }} day{{ "" if s.days|round(1) == 1 else "s" }} of {{ s.label }}</h2>
+    <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Days of {{ s.label }}<span class="vh">: </span></span>About {{ "%.1f" | format(s.days) | replace(".0", "") }} day{{ "" if s.days|round(1) == 1 else "s" }} of {{ s.label }}</h2>
     <p class="muted">Aim: {{ s.target_days | int if s.target_days == s.target_days|int else s.target_days }} days.{% if s.shortfall > 0 %} About {{ "%.0f" | format(s.shortfall) }} {{ s.unit }} short.{% endif %}</p>
     <p class="muted">Based on {{ s.basis }}. Check your local authority's advice.</p>
     {% if s.wrong_unit %}<p class="muted">Not counted until entered in {{ s.unit }}: {{ s.wrong_unit | join(", ") }}.</p>{% endif %}
@@ -88,24 +83,15 @@
     <p>{{ s.working }}</p>
     {% endif %}
     <a href="/attention">See how this is worked out</a>{% if s.rows %} · <a href="/supplies/{{ s.table }}">What is counted</a>{% endif %}
-  </div>
-  {% endfor %}
-  <div class="card">
-    
-    <h2 style="margin-top:.2rem"><span class="muted card-name">Needs attention<span class="vh">: </span></span><a href="/attention">{{ attention.low | length }} running low · {{ attention.expiring | length }} expiring{% if attention.gaps %} · {{ attention.gaps | length }} to fill in{% endif %}</a></h2>
+{% elif card.kind == "attention" %}{% set attention = item %}
+    <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Needs attention<span class="vh">: </span></span><a href="/attention">{{ attention.low | length }} running low · {{ attention.expiring | length }} expiring{% if attention.gaps %} · {{ attention.gaps | length }} to fill in{% endif %}</a></h2>
     {% set kinds = [attention.low, attention.expiring, attention.gaps] | select | list | length %}
     {% set each = [1, (5 // kinds) if kinds else 0] | max %}
     {% for item in attention.low[:each] %}<p class="muted" style="margin:.2rem 0">Running low: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
     {% for item in attention.expiring[:each] %}<p class="muted" style="margin:.2rem 0">Coming up: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
     {% for gap in attention.gaps[:each] %}<p class="muted" style="margin:.2rem 0">{{ gap.message }}</p>{% endfor %}
-  </div>
-</div>
-{% endif %}
-{% if groups %}
-<div class="areas">
-  {% for g in groups %}
-  <section class="card area" aria-labelledby="area-{{ g.name }}">
-    <h2 id="area-{{ g.name }}">{{ g.title }}</h2>
+{% elif card.kind == "area" %}{% set g = item %}
+    <h2 id="{{ name_id }}">{{ g.title }}</h2>
     {% if g.main %}
     <ul class="main-lists">
       {% for t in g.main %}
@@ -149,10 +135,32 @@
       {% endfor %}
     </ul>
     {% endif %}
-  </section>
-  {% endfor %}
+{% endif %}
+</section>
+{% endfor %}
 </div>
-{% else %}
+<style>
+  .asked-one { margin: .6rem 0 1rem; }
+  .asked-actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+  .asked-actions form { margin: 0; }
+  .daily-home { list-style: none; padding: 0; margin: .3rem 0; } .daily-home li { margin: .2rem 0; overflow-wrap: anywhere; }
+</style>
+{% if layout.attention_hidden and not arranging %}{# a hidden Needs attention card keeps what needs doing one link away (decision 0153) #}
+<p class="muted" id="attention-hidden">Needs attention is hidden on Home. <a href="/attention">See what needs attention</a> · <a href="/?mode=arrange">Arrange Home</a> to show it again.</p>
+{% endif %}
+{% if arranging %}
+<section class="card" id="arrange-hidden" tabindex="-1" aria-labelledby="arrange-hidden-heading">
+  <h2 id="arrange-hidden-heading">Hidden on Home</h2>
+  {% if layout.hidden %}
+  <ul class="arrange-hidden-list">{% for c in layout.hidden %}
+    {{ arrange.show_button(c, "/arrange-home") }}{% endfor %}
+  </ul>
+  {% else %}<p class="muted">Nothing is hidden. Hide a card above to take it off Home; it is listed here to show again.</p>{% endif %}
+  <div class="actions"><a class="button" href="/">Done</a></div>
+</section>
+{% endif %}
+{% endif %}
+{% if not groups %}
 <div class="card">
   <p><strong>Nothing is switched on yet.</strong> Choose what to track in <a href="/settings">Settings</a>.</p>
 </div>

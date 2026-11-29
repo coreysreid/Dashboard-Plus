@@ -51,10 +51,7 @@
     .required { color: var(--bad); }
     details.secret summary { cursor: pointer; color: var(--muted); }
     .history li { margin-bottom: .4rem; }
-    .tables { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
-    .tables .card { margin: 0; }
-    .areas { display: grid; gap: .8rem; margin-top: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
-    .areas .card { margin: 0; padding: 1rem 1.25rem; }
+    .cards > .area { padding: 1rem 1.25rem; }  /* Home's areas sit on the one card grid (decision 0153) */
     .area h2 { margin: 0 0 .5rem; }
     .area ul { list-style: none; margin: 0; padding: 0; }
     .main-lists li { display: flex; gap: .6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: .35rem 0; }
@@ -201,7 +198,7 @@
     .coming { margin: .3rem 0 0; padding-left: 1.2rem; } .coming li { margin: .2rem 0; overflow-wrap: anywhere; }
     .inline-form { display: inline; margin: 0; }
     .record-tools .add-fold { margin: 0; }
-    @media print { .record-tools, #skip-to, .arrange-tools, .arrange-bar, #arrange-hidden { display: none; } .cards { display: block; } .cards > .card { margin: 0 0 1rem; } }
+    @media print { .record-tools, .home-tools, #skip-to, .arrange-tools, .arrange-bar, #arrange-hidden { display: none; } .cards { display: block; } .cards > .card { margin: 0 0 1rem; } }
     .skip-main { position: absolute; left: -999px; top: 0; background: var(--card); padding: .5rem 1rem; z-index: 10; }
     .skip-main:focus { left: 0; }
     #main:focus { outline: none; }

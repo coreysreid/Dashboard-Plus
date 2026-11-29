@@ -376,6 +376,21 @@ class HomeAndPageTests(ViewsTestCase):
         self.post(f"/views/{view}/edit", {"name": "Rex this season"})  # unticked: off Home again
         self.assertNotIn(f'href="/views/{view}"', self.page("/", self.web))
 
+    def test_a_pinned_view_is_an_arrangeable_home_card_keyed_by_its_number(self):
+        view = self.make(on_home=True)
+        self.chart(view)
+        cards = lambda: re.findall(r'data-card="([^"]+)"', self.page("/", self.web))  # noqa: E731
+        self.assertIn(f"view:{view}", cards())
+        self.assertIn('aria-label="Move Rex this season earlier"', self.page("/?mode=arrange", self.web))
+        before = cards().index(f"view:{view}")
+        self.post("/arrange-home", {"card": f"view:{view}", "do": "earlier"})
+        self.assertEqual(cards().index(f"view:{view}"), before - 1)
+        self.post(f"/views/{view}/edit", {"name": "Rex at a glance", "on_home": "1"})  # a rename keeps its place
+        self.assertEqual(cards().index(f"view:{view}"), before - 1)
+        self.post("/arrange-home", {"card": f"view:{view}", "do": "hide"})
+        self.assertNotIn(f"view:{view}", cards())
+        self.assertNotIn(f'id="my-view-{view}"', self.page("/", self.web))
+
     def test_pages_have_no_inline_script_and_the_nav_links_my_views(self):
         view = self.make()
         self.chart(view)

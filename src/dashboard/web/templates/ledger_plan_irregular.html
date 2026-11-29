@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{# A cost that comes once a year (decision 0154): the household's own expected amount and month, spread over months as arithmetic only; saving it makes a plan that carries its unused amount, or one plan for that month. It never moves money, invents a due date or reads Bills or Vehicles. #}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/plan">Money plan</a></p>
+<h1>A cost that comes once a year</h1>
+<p class="lead">For something like vehicle registration or a home insurance premium. Type what you expect and when; this works out a monthly share from your own numbers. It is not advice and not a due date.</p>
+{% if errors %}<div class="problem" role="alert" id="error-summary" tabindex="-1"><p>Nothing was saved.</p><ul>{% for field, message in errors.items() %}<li>{{ message }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="/ledger/{{ led.module }}/plan/irregular">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div{% if errors.scope %} class="has-error"{% endif %}>
+    <label for="i-scope">One group or one category</label>
+    <select id="i-scope" name="scope">
+      <option value="">Choose a group or a category</option>
+      {% for group, items in choices %}<optgroup label="{{ group }}">{% for value, label in items %}<option value="{{ value }}"{% if value == typed.scope %} selected{% endif %}>{{ label }}</option>{% endfor %}</optgroup>{% endfor %}
+    </select>
+  </div>
+  <div{% if errors.amount %} class="has-error"{% endif %}>
+    <label for="i-amount">Amount you expect</label>
+    <input type="text" inputmode="decimal" id="i-amount" name="amount" value="{{ typed.amount or '' }}" autocomplete="off" aria-describedby="i-amount-help">
+    <p class="help" id="i-amount-help">Such as 1200.00, in {{ typed.currency or "your household's usual currency" }}.</p>
+  </div>
+  <div{% if errors.due %} class="has-error"{% endif %}>
+    <label for="i-due">Month you expect to pay it</label>
+    <select id="i-due" name="due">{% for value, words in months %}<option value="{{ value }}"{% if value == typed.due %} selected{% endif %}>{{ words }}</option>{% endfor %}</select>
+  </div>
+  <div{% if errors.months %} class="has-error"{% endif %}>
+    <label for="i-months">Spread over how many months</label>
+    <input type="number" id="i-months" name="months" min="1" max="{{ longest }}" value="{{ typed.months or 12 }}">
+  </div>
+  {% if typed.currency %}<input type="hidden" name="currency" value="{{ typed.currency }}">{% endif %}
+  <div class="actions"><button type="submit" class="quiet">Work it out</button></div>
+{% if worked %}
+  <div class="card" data-worked role="status">
+    <p><strong>If you want to plan across {{ worked.count }} month{{ "" if worked.count == 1 else "s" }}, that is {{ money(worked.each, worked.currency) }} a month.</strong></p>
+    {% if worked.extra %}<p class="muted">{{ worked.count }} × {{ money(worked.each, None) }} = {{ money(worked.each * worked.count, worked.currency) }}, {{ money(worked.extra, None) }} more than {{ money(worked.total, None) }}, because each month is rounded up to the next cent.</p>{% endif %}
+    <p>{{ set_aside }}</p>
+    {% if worked.count > 1 %}<p>To let the monthly amounts add up by {{ month_name(worked.due) }}, this plan carries the unused amount into the next month, from {{ month_name(worked.start) }} to {{ month_name(worked.due) }}. When you record the payment it counts once, in the month you record it.</p>{% endif %}
+    <p class="actions">
+      {% if worked.count > 1 %}<button type="submit" name="plan" value="spread">Plan {{ money(worked.each, worked.currency) }} a month for {{ scope_name }}, {{ month_name(worked.start) }} to {{ month_name(worked.due) }}</button>{% endif %}
+      <button type="submit" name="plan" value="once" class="quiet">Plan {{ money(worked.total, worked.currency) }} for {{ month_name(worked.due) }} only</button>
+    </p>
+    <p class="muted">Or plan your own monthly amounts with <a href="/t/{{ led.table('budgets') }}/new">Plan an amount for a month</a>. A move to Savings is still a move: it is never counted as paying this cost.</p>
+  </div>
+{% endif %}
+</form>
+{% endblock %}

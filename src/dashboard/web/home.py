@@ -1,4 +1,4 @@
-"""Group the home page by area: each module's main lists shown large, its other lists as one line of links."""
+"""Group the home page by area, each module's main lists shown large and its other lists as one line of links, and list Home's cards with stable keys."""
 from __future__ import annotations
 
 from dashboard.core.modules import HOME_PLACES
@@ -56,3 +56,36 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
         return (0, HOUSEHOLD_FIRST.index(group["name"]), "") if known else (1, 0, group["title"].lower())
 
     return sorted(groups.values(), key=position)
+
+
+def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, daily_cards: list, my_home,
+               attention, groups: list[dict], my_views: list = ()) -> list[dict]:
+    """Home's cards in today's order (decision 0153), each with a key that stays the same as the data changes,
+    its id on the page, its title (for the Arrange Home buttons) and its own width in grid columns.
+
+    A card with nothing to say is left out, but its key never depends on what it says: Start here is
+    `start-here` whichever list it offers, an area is `area:<module>`, a log of the day `daily:<list>`."""
+    def card(key, kind, id_, title, item=None):
+        return {"key": key, "kind": kind, "id": id_, "title": title, "width": 1, "item": item}
+
+    found = []
+    start = next((t for t in tables if t["empty"] and t["count"] == 0), None)
+    if start:
+        found.append(card("start-here", "start", "start-here", "Start here", start))
+    if suggestions:
+        found.append(card("helpers", "helpers", "helpers", "Helpers", suggestions))
+    if asked:
+        found.append(card("questions", "questions", "asked", "Have you thought about…?", asked))
+    if to_do:
+        found.append(card("things-to-do", "to_do", "to-do", "Things to do", to_do))
+    found += [card(f"daily:{d['table']}", "daily", f"daily-{d['table']}", d["title"], d) for d in daily_cards]
+    if my_home:
+        found.append(card("my-home", "my_home", "my-home", "Your home", my_home))
+    # Each view pinned on Home (decision 0155), keyed by its number, never its name, so a rename keeps its place.
+    found += [card(f"view:{v['id']}", "my_view", f"my-view-{v['id']}", v["name"], v) for v in my_views]
+    if attention and (attention["low"] or attention["expiring"] or attention["supplies"] or attention["gaps"]):
+        found += [card(f"supplies:{s.table}", "supplies", f"supplies-{s.table}", f"Days of {s.label}", s)
+                  for s in attention["supplies"]]
+        found.append(card("needs-attention", "attention", "needs-attention", "Needs attention", attention))
+    found += [card(f"area:{g['name']}", "area", f"home-area-{g['name']}", g["title"], g) for g in groups]
+    return found

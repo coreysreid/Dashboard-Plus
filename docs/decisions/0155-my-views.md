@@ -60,9 +60,10 @@ on `main` when this was built.
      plan's separate private-print confirmation is left for later.
 6. **The name goes through the fraud guard (0141).** A card number, a code or password after its word, a full bank
    account or an ID number is refused, and the refused name is never put back in the form. There is no other text.
-7. **Home: one hook.** Home includes `_my_views_home.html`: a card for each view pinned there with its name, its
-   panels' titles and **Open view**. Another builder is making Home arrangeable; the card can become an arranged card
-   then. The menu gains **My views**.
+7. **Home: an arrangeable card.** Each view pinned on Home is one of Home's cards (decision 0153), keyed
+   `view:<id>` (its number, never its name, so a rename keeps its place), with its name, its panels' titles and
+   **Open view**. Arrange Home moves, hides and widens it like any other card; unpinning a view takes the card away
+   and its saved place is kept, as 0153 does for every card that comes and goes. The menu gains **My views**.
 8. **Plain forms.** Make, Add a panel (choose what, then which one and the period, or the columns, filter and
    order), Change, Move earlier and later, Remove, Save, Delete, Undo and Show details are ordinary forms with the
    session token; no script is needed and none is inline (0139). Panels sit on 0148's card grid, so nothing scrolls
@@ -103,13 +104,13 @@ on `main` when this was built.
 - The web index's line limit was raised from 40 to 45 to make room for the new row.
 
 ## How hard it is to undo
-Easy. Remove the `my_views_pages` blueprint, the include on Home and the menu link; the table can stay unused or a
+Easy. Remove the `my_views_pages` blueprint, the `view:<id>` cards in `home.home_cards` and the menu link; the table can stay unused or a
 later core migration can drop it. No household record is touched by a view.
 
 ## Later stages
 - The plan's private-print confirmation ("Print these details"), and a short answer per panel on the Home card.
 - Own-record calendars and whole-list bars as panels; a second filter; layouts that travel, with their own consent.
-- Arranging the view's panels with 0149's width buttons once Home is one card list.
+- Arranging the view's own panels with the width buttons of 0149 and 0153.
 
 ## We should revisit this if
 - Households try to type sums or formulas into the name, or ask for totals in a table.

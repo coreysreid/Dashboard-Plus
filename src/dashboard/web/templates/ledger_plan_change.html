@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{# Change a Money plan from one month on, or for one month only (decision 0154): earlier months keep the amount they had, because the plan ends the month before and a new one with the same group or category takes over in one save. #}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/plan">Money plan</a></p>
+<h1>Change a plan from a month</h1>
+<p class="lead">{{ name }}, in {{ plan.currency }}. Months before the one you choose keep the amount they had.</p>
+{% if errors %}<div class="problem" role="alert" id="error-summary" tabindex="-1"><p>Nothing was saved.</p><ul>{% for field, message in errors.items() %}<li>{{ message }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="/ledger/{{ led.module }}/plan/{{ plan.id }}/change">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div{% if errors.from %} class="has-error"{% endif %}>
+    <label for="c-from">From</label>
+    <select id="c-from" name="from">{% for value, words in months %}<option value="{{ value }}"{% if value == typed.from %} selected{% endif %}>{{ words }}</option>{% endfor %}</select>
+  </div>
+  <div{% if errors.amount %} class="has-error"{% endif %}>
+    <label for="c-amount">New amount planned for each month</label>
+    <input type="text" inputmode="decimal" id="c-amount" name="amount" value="{{ typed.amount or '' }}" autocomplete="off" aria-describedby="c-amount-help">
+    <p class="help" id="c-amount-help">Such as 450.00. 0.00 is fine when you plan no spending.</p>
+  </div>
+  <div>
+    <label><input type="checkbox" name="only" value="yes"{% if typed.only %} checked{% endif %}> For that month only, then back to the amount it has now</label>
+  </div>
+  <div class="actions"><button type="submit">Save the change</button> <a href="{{ record }}">Change something else, or end this plan</a></div>
+</form>
+{% endblock %}

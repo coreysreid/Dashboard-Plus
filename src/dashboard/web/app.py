@@ -188,6 +188,14 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
 
     @app.get("/")
     def home():
+        from dashboard.web import arrange_pages
+        context = home_context()
+        arranging = request.args.get("mode") == "arrange" and bool(context["cards"])  # Arrange Home (0153)
+        return render_template("home.html", layout=arrange_pages.lay_out_home(connection(), context["cards"])
+                               if context["cards"] else None, arranging=arranging, **context)
+
+    def home_context() -> dict:
+        """What Home shows, and its cards in today's order (decision 0153); Arrange Home's presses read it too."""
         groups, attention, last_backup, asked, my_home, to_do = [], None, None, [], None, None
         my_views = []
         daily_cards = []  # food put out today, one line per pet (decision 0110)
@@ -214,12 +222,17 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             from dashboard.web.my_views_pages import home_cards  # views pinned on Home (decision 0155)
             my_views = home_cards(conn, registry(), app.config["LOADED"])
         from dashboard.web.setup import backup_report
+        from dashboard.web.home import home_cards as cards_of_home
         tables = [t for group in groups for t in group["main"] + group["more"]]
-        return render_template("home.html", report=report, groups=groups, tables=tables, attention=attention,
-                               last_backup=last_backup, backup=backup_report(app.config["DATA_DIR"]),
-                               suggestions=waiting_suggestions(), asked=asked,
-                               review_words=REVIEW_WORDS, my_home=my_home, to_do=to_do,
-                               daily_cards=daily_cards, to_tidy=to_tidy, my_views=my_views)
+        suggestions = waiting_suggestions()
+        cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
+                              daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
+                              my_views=my_views)
+        return {"report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
+                "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
+                "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy}
+
+    app.config["HOME_CONTEXT"] = home_context
 
     @app.get("/attention")
     def attention_page():
@@ -301,6 +314,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(ledger_pages)
     from dashboard.web.ledger_import import ledger_import_pages  # Money: bring in a bank file (decision 0150)
     app.register_blueprint(ledger_import_pages)
+    from dashboard.web.ledger_plans import ledger_plan_pages  # Money: monthly plans (decision 0154)
+    app.register_blueprint(ledger_plan_pages)
     from dashboard.web.drills import drill_pages
     app.register_blueprint(drill_pages)
     from dashboard.web.exit_sketch import exit_pages

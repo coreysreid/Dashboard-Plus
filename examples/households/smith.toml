@@ -1555,6 +1555,34 @@ happened_on = "today-15"
 amount = "100.00"
 notes = "Cash out for the school holidays."
 
+# Four invented monthly Money plans (decision 0154), from the month the accounts start. Groceries and Eating out are
+# whole groups; Fuel is one category; Vehicle registration shares an invented yearly 900.00 over 12 months, carrying
+# what is unused.
+[[money.budgets]]
+scope = "group:groceries"
+amount = "600.00"
+starts_on = "today-62"
+carry = "no"
+
+[[money.budgets]]
+scope = "transport_fuel"
+amount = "150.00"
+starts_on = "today-62"
+carry = "no"
+
+[[money.budgets]]
+scope = "group:dining"
+amount = "40.00"
+starts_on = "today-62"
+carry = "no"
+
+[[money.budgets]]
+scope = "transport_registration_tax"
+amount = "75.00"
+starts_on = "today-62"
+carry = "yes"
+notes = "Made-up yearly registration of 900.00, shared over 12 months."
+
 # ---- My views (decision 0155) ------------------------------------------------
 # One invented saved view, with a card on Home: Rex's recorded weights, and the pets' treatments due in the next
 # 30 days. A view keeps only its choices; `source` is "module.table", `subject` names the record it is about.

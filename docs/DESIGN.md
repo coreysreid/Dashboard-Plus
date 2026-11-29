@@ -925,6 +925,14 @@ owed = ["credit_card", "loan"] # kinds whose minus balance reads "250.00 AUD owe
   account's bank CSV is laid out for **Bring in from a bank file** (`/ledger/<module>/account/<id>/bring-in`),
   which reads the file in memory, masks every cell through the fraud guard before anything is shown, previews
   every row and adds the ticked ones in one transaction with one Undo.
+- Optional `budgets = "budgets"` (decision 0154): monthly Money plans with `scope` (a category key, or
+  `group:<key>`; Money out groups only), `currency`, `amount` (private money, 0.00 allowed), `starts_on`,
+  `ends_on` (saved as the first of the month) and `carry` (no/yes), Only on this computer, no helper suggestions.
+  A group and one of its categories, or the same scope twice, can't overlap in a currency and month. The Money
+  plan page (`/ledger/<module>/plan`) compares each plan with that month's confirmed Money out in its scope
+  (never moves, never Money in, which is shown on its own); left = planned + carried − out, and a month passes
+  on max(0, left) only when its plan says carry and the next month is planned for the same scope. Nothing is
+  saved but the plans: every figure is worked out from the ledger on each page.
 
 ## 6. Modules
 
