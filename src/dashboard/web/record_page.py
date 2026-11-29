@@ -69,7 +69,7 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
 
 
 def cards(batches: list, count_href, charts: list, feeding: list, calendars: list, bars: list, what_happened,
-          under: list, history: list) -> list[dict]:
+          under: list, history: list, comparisons: list = ()) -> list[dict]:
     """The read view's cards in the program's own order (decision 0148), each with a stable key that a saved
     arrangement refers to (decision 0149), its id on the page, its title and its own width in grid columns."""
     found = [{"key": "summary", "kind": "summary", "id": "sec-summary", "title": "Summary", "width": 2}]
@@ -86,6 +86,10 @@ def cards(batches: list, count_href, charts: list, feeding: list, calendars: lis
                "title": c["title"], "width": 2, "item": c} for i, c in enumerate(calendars, start=1)]
     found += [{"key": f"bars:{b['table']}:{b['key']}", "kind": "bars", "id": f"sec-bars-{i}", "title": b["title"],
                "width": 1, "item": b} for i, b in enumerate(bars, start=1)]
+    # Food and weight (decision 0151): one card per comparison, keyed by its list and measure; two columns once
+    # there is enough to draw the charts.
+    found += [{"key": f"compare:{c['table']}:{c['key']}", "kind": "compare", "id": f"sec-compare-{i}",
+               "title": c["title"], "width": 2 if c["met"] else 1, "item": c} for i, c in enumerate(comparisons, start=1)]
     if what_happened:
         found.append({"key": "timeline", "kind": "timeline", "id": "sec-what-happened",
                       "title": what_happened["title"], "width": 1, "item": what_happened})

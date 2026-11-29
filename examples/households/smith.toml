@@ -238,8 +238,43 @@ notes = "Vet says cut back the treats."
 
 [[pets.weigh_ins]]
 pet = "Whiskers"
+day = "today-126"
+weight = 4.9
+
+[[pets.weigh_ins]]
+pet = "Whiskers"
+day = "today-112"
+weight = 4.9
+
+[[pets.weigh_ins]]
+pet = "Whiskers"
+day = "today-98"
+weight = 4.8
+
+[[pets.weigh_ins]]
+pet = "Whiskers"
+day = "today-84"
+weight = 4.8
+
+[[pets.weigh_ins]]
+pet = "Whiskers"
+day = "today-70"
+weight = 4.7
+
+[[pets.weigh_ins]]
+pet = "Whiskers"
 day = "today-60"
 weight = 4.6
+
+[[pets.weigh_ins]]
+pet = "Whiskers"
+day = "today-28"
+weight = 4.5
+
+[[pets.weigh_ins]]
+pet = "Whiskers"
+day = "today-14"
+weight = 4.5
 
 [[pets.vet_visits]]
 pet = "Rex"
@@ -258,24 +293,155 @@ cost = 98.50
 
 # ---- Pet feeding log ----------------------------------------------------------
 # Food put out, not food eaten. Invented foods and amounts; not feeding advice. "today-1T07:15" is yesterday at 7:15.
+# One line per entry here, since Whiskers has months of them. Whiskers: 60 g of dry food a day, then 50 g from ten
+# weeks ago, a few treats counted in pieces (never added to grams), and a fortnight with a neighbour five to seven
+# weeks ago with nothing written down. The household checked 15 weeks as complete (complete_weeks), never the weeks
+# around that fortnight, so Food and weight on Whiskers' page has enough to show (decision 0151).
 
-[[pet_feeding.servings]]
-pet = "Rex"
-given_at = "today-1T07:15"
-kind = "bowl"
-bowl = "Kitchen bowl"
-food = "Example dry dog food"
-amount = 120
-unit = "g"
-
-[[pet_feeding.servings]]
-pet = "Rex"
-given_at = "today-1T18:10"
-kind = "bowl"
-bowl = "Kitchen bowl"
-food = "Example dry dog food"
-amount = 120
-unit = "g"
+[pet_feeding]
+servings = [
+  { pet = "Rex", given_at = "today-1T07:15", kind = "bowl", bowl = "Kitchen bowl", food = "Example dry dog food", amount = 120, unit = "g" },
+  { pet = "Rex", given_at = "today-1T18:10", kind = "bowl", bowl = "Kitchen bowl", food = "Example dry dog food", amount = 120, unit = "g" },
+  { pet = "Whiskers", given_at = "today-132T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-131T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-130T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-129T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-128T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-127T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-126T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-125T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-124T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-123T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-122T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-121T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-120T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-119T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-118T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-117T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-116T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-115T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-114T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-113T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-112T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-111T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-110T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-109T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-108T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-107T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-106T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-105T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-104T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-103T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-102T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-101T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-100T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-100T19:00", kind = "treat", food = "Example cat treats", amount = 2, unit = "piece" },
+  { pet = "Whiskers", given_at = "today-99T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-98T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-97T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-96T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-95T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-94T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-93T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-92T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-91T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-90T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-89T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-88T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-87T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-86T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-85T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-84T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-83T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-82T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-81T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-80T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-79T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-78T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-77T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-76T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-75T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-74T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-73T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-72T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-71T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-70T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 60, unit = "g" },
+  { pet = "Whiskers", given_at = "today-69T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-68T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-67T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-66T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-65T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-64T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-63T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-62T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-61T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-60T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-59T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-58T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-57T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-56T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-55T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-55T19:00", kind = "treat", food = "Example cat treats", amount = 2, unit = "piece" },
+  { pet = "Whiskers", given_at = "today-54T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-53T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-52T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-51T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-50T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-49T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-48T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-34T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-33T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-32T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-31T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-30T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-29T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-28T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-27T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-26T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-25T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-24T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-23T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-22T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-21T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-20T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-19T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-18T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-17T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-16T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-15T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-14T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-13T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-12T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-11T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-10T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-10T19:00", kind = "treat", food = "Example cat treats", amount = 2, unit = "piece" },
+  { pet = "Whiskers", given_at = "today-9T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-8T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-7T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-6T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-5T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-4T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-3T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-2T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+  { pet = "Whiskers", given_at = "today-1T07:30", kind = "bowl", bowl = "Laundry bowl", food = "Example dry cat food", amount = 50, unit = "g" },
+]
+complete_weeks = [
+  { pet = "Whiskers", week_of = "today-126" },
+  { pet = "Whiskers", week_of = "today-119" },
+  { pet = "Whiskers", week_of = "today-112" },
+  { pet = "Whiskers", week_of = "today-105" },
+  { pet = "Whiskers", week_of = "today-98" },
+  { pet = "Whiskers", week_of = "today-91" },
+  { pet = "Whiskers", week_of = "today-84" },
+  { pet = "Whiskers", week_of = "today-77" },
+  { pet = "Whiskers", week_of = "today-70" },
+  { pet = "Whiskers", week_of = "today-63" },
+  { pet = "Whiskers", week_of = "today-56" },
+  { pet = "Whiskers", week_of = "today-28" },
+  { pet = "Whiskers", week_of = "today-21" },
+  { pet = "Whiskers", week_of = "today-14" },
+  { pet = "Whiskers", week_of = "today-7" },
+]
 
 # ---- Household stock ----------------------------------------------------------
 

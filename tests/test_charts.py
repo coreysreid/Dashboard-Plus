@@ -403,7 +403,9 @@ class OneReadingTests(ChartPagesTestCase):
     household = "smith"
 
     def test_check_5_one_reading_has_its_own_words_and_one_dot(self):
-        whiskers = self.pet("Whiskers")
+        # Whiskers has months of weigh-ins since decision 0151, so a newly added pet has the one reading.
+        whiskers = self.store.create("pets__pets", {"name": "Pepper", "species": "cat"})
+        self.store.create("pets__weigh_ins", {"pet": whiskers, "day": TODAY.isoformat(), "weight": 4.6})
         page = self.get(f"/t/pets__pets/{whiskers}")
         self.assertIn("One weight recorded. Add another dated reading to compare, if you choose to track this.", page)
         self.assertEqual(len(marks(svgs(page)[0])), 1)

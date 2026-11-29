@@ -125,6 +125,15 @@ anything important somewhere else too. See
   jobs keep no date, never a guessed one), and the Garden calendar and list
   link to **Jobs done per month**: every job together, one count for each day
   a job was done.
+- **Food and weight:** a pet's page puts the food put out each week beside its
+  recorded weights: two charts on the same weeks, each in its own unit, and the
+  same weeks in a table. It says plainly that food put out is not food eaten,
+  that records moving together do not say why a weight changed, and that it is
+  not feeding or medical advice. A week counts only after someone presses
+  **Check as complete** for it (and **Take back** undoes that); a week with
+  nothing written down says "No entries", never zero. Until there are 12 checked
+  weeks and 6 weigh-ins over 12 weeks it draws nothing side by side and says
+  what is missing. It never works out a correlation number.
 - **What you paid and Spent per month:** when you save a bought Stock in, or
   later, you can type what you paid and say whether it is the total or the
   price for each one, in your household's currency (chosen in Settings). A

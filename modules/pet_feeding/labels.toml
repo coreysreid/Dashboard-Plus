@@ -10,3 +10,10 @@ columns.food = { label = "Food", help = "Use a name you recognise, such as Dry f
 columns.amount = { label = "Amount put out", help = "Optional. Leave blank if you did not measure it. This does not say how much your pet ate." }
 columns.unit = { label = "Unit", help = "Choose one if you entered an amount. Totals only add matching units; a scoop is not converted to grams." }
 columns.notes = { help = "Optional. Do not use this to replace your vet's feeding or medicine instructions, and leave out anything private: notes go wherever this entry goes." }
+
+[tables.complete_weeks]
+empty = "Check a week as complete from a pet's Food and weight page."
+form = ["pet", "week_of"]
+list = ["week_of", "pet"]
+columns.pet = { label = "Pet" }
+columns.week_of = { label = "Week that includes", help = "Any day of that week. Check a week only when every time food was put out is written down. Delete this to take it back." }

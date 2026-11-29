@@ -158,6 +158,8 @@
 {% else %}
 {% with level = 3 %}{% include "_bars.html" %}{% endwith %}
 {% endif %}
+{% elif card.kind == "compare" %}{# two things compared on one week axis, never a cause (decision 0151) #}
+{% with cv = item, level = 3 %}{% include "_compare.html" %}{% endwith %}
 {% elif card.kind == "timeline" %}{# one timeline of every dated entry that links here (decision 0126) #}
 {% with tl = item, level = 3 %}{% include "_timeline.html" %}{% endwith %}
 {% elif card.kind == "under" %}{% set u = item %}{# another list's records that point here, like a service's quotes (labels.toml `under`, 0111) #}
