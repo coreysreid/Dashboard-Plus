@@ -1,9 +1,9 @@
-"""Draw small charts as SVG on the server: labelled bars, dated dots and bars over time, each with a title and description, no scripts."""
+"""Draw small charts as SVG on the server: labelled bars, dated dots, bars over time and two charts on one shared week axis, each with a title and description, no scripts."""
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from markupsafe import Markup, escape
 
@@ -249,3 +249,121 @@ def period_chart(chart_id: str, title: str, description: str, bars: list[PeriodB
     body.append(f'<text x="{left + span / 2:.1f}" y="{axis + 2 * SMALL + 14}" font-size="{SMALL}" '
                 f'text-anchor="middle" class="chart-axis-title">{escape(axis_label)}</text>')
     return _svg(chart_id, axis + 2 * SMALL + 22, title, description, body)
+
+
+
+@dataclass
+class WeekMark:
+    """One week's column on a shared week axis (decision 0151): its first day, its value (None when there is
+    nothing to draw), whether it is a complete week (a plain column) or partial (striped), its words and its row."""
+    start: date
+    value: float | None
+    complete: bool
+    text: str
+    href: str
+
+
+@dataclass
+class WeekAxis:
+    """The one week axis two charts share (decision 0151): from the first week's first day to the last week's last
+    day, with the same margins, so a week sits at the same place in both."""
+    first: date
+    last: date
+    left: int = 46
+    right: int = 18
+
+    @property
+    def width(self) -> float:
+        return WIDTH - self.left - self.right
+
+    def x_of(self, day: date, part: float = 0.5) -> float:
+        """Where a day sits: its middle by default, its start with part = 0."""
+        days = (self.last - self.first).days + 1
+        return self.left + self.width * ((day - self.first).days + part) / days
+
+
+def _value_axis(body: list[str], axis: WeekAxis, top_pad: float, plot_h: float, top: float, step: float,
+                unit: str) -> None:
+    """A value axis from zero with a labelled line at each round step, and its unit above it, as the dots chart."""
+    for i in range(round(top / step) + 1):
+        value = step * i
+        y = top_pad + plot_h * (1 - value / top)
+        body.append(f'<line class="chart-grid" x1="{axis.left}" x2="{axis.left + axis.width:.1f}" y1="{y:.1f}" '
+                    f'y2="{y:.1f}"/><text x="{axis.left - 6}" y="{y + 4:.1f}" font-size="{SMALL}" '
+                    f'text-anchor="end">{number_text(value)}</text>')
+    body.append(f'<text x="{axis.left - 6}" y="{SMALL + 2}" font-size="{SMALL}" text-anchor="end" '
+                f'class="chart-axis-title">{escape(unit)}</text>')
+
+
+def _week_ticks(body: list[str], axis: WeekAxis, base: float, axis_label: str, show_date) -> None:
+    """The shared date axis: its first and last day, the same in both charts."""
+    body.append(f'<line class="chart-axis" x1="{axis.left}" x2="{axis.left + axis.width:.1f}" y1="{base}" '
+                f'y2="{base}"/>')
+    for day, x, anchor in ((axis.first, axis.left, "start"), (axis.last, axis.left + axis.width, "end")):
+        body.append(f'<line class="chart-axis" x1="{x:.1f}" x2="{x:.1f}" y1="{base}" y2="{base + 5}"/>'
+                    f'<text x="{x:.1f}" y="{base + 5 + SMALL + 2}" font-size="{SMALL}" text-anchor="{anchor}">'
+                    f'{escape(show_date(day))}</text>')
+    body.append(f'<text x="{axis.left + axis.width / 2:.1f}" y="{base + 2 * SMALL + 16}" font-size="{SMALL}" '
+                f'text-anchor="middle" class="chart-axis-title">{escape(axis_label)}</text>')
+
+
+def week_columns_chart(chart_id: str, title: str, description: str, marks: list[WeekMark], axis: WeekAxis,
+                       axis_label: str, unit: str, show_date) -> Markup:
+    """One amount per week as columns from zero on the shared week axis (decision 0151). A complete week is a plain
+    column; a partial one is striped, so it is never read as a whole week; a week with no entries has no column,
+    only a dashed box at the base, so it never looks like a zero that was measured."""
+    top_pad, height, bottom = 26, 190, 52
+    plot_h = height - top_pad - bottom
+    top, step = axis_steps(max((m.value or 0 for m in marks), default=0), most=4)
+    pattern = f"{chart_id}-partial"
+    body = [f'<defs><pattern id="{pattern}" width="6" height="6" patternUnits="userSpaceOnUse" '
+            f'patternTransform="rotate(45)"><rect width="6" height="6" class="chart-bar-so-far-bg"/>'
+            f'<line x1="0" y1="0" x2="0" y2="6" class="chart-bar-so-far-line" stroke-width="3"/></pattern></defs>']
+    _value_axis(body, axis, top_pad, plot_h, top, step, unit)
+    base = top_pad + plot_h
+    for mark in marks:
+        x0, x1 = axis.x_of(mark.start, 0), axis.x_of(mark.start + timedelta(days=7), 0)
+        width = max(2.0, (x1 - x0) * 0.72)
+        x = x0 + ((x1 - x0) - width) / 2
+        body.append(f'<a href="{escape(mark.href)}" class="chart-mark" aria-label="{escape(mark.text)}">'
+                    f'<title>{escape(mark.text)}</title>')
+        if mark.value:
+            h = max(2.0, plot_h * mark.value / top)
+            striped = "" if mark.complete else f' style="fill: url(#{pattern})"'  # stripes beat the plain fill
+            body.append(f'<rect class="chart-bar{"" if mark.complete else " chart-bar-so-far"}"{striped} '
+                        f'x="{x:.1f}" y="{base - h:.1f}" width="{width:.1f}" height="{h:.1f}" rx="1"/>')
+        else:
+            body.append(f'<rect class="chart-none" x="{x:.1f}" y="{base - 6:.1f}" width="{width:.1f}" height="6" '
+                        f'fill="none"/>')
+        body.append("</a>")
+    _week_ticks(body, axis, base, axis_label, show_date)
+    return _svg(chart_id, height, title, description, body)
+
+
+def week_dots_chart(chart_id: str, title: str, description: str, dots: list[Dot], axis: WeekAxis, axis_label: str,
+                    unit: str, show_date, gap_days: int) -> Markup:
+    """Readings as dots on their actual dates on the shared week axis (decision 0151), the scale from zero. A thin
+    line joins readings next to each other in time and breaks where they are more than `gap_days` apart: nothing
+    is guessed for the dates between."""
+    top_pad, height, bottom = 26, 190, 52
+    plot_h = height - top_pad - bottom
+    top, step = axis_steps(max((d.value for d in dots), default=0), most=4)
+    body: list[str] = []
+    _value_axis(body, axis, top_pad, plot_h, top, step, unit)
+    base = top_pad + plot_h
+    _week_ticks(body, axis, base, axis_label, show_date)
+    spots = [(d, axis.x_of(d.day), top_pad + plot_h * (1 - d.value / top)) for d in sorted(dots, key=lambda d: d.day)]
+    runs, run = [], spots[:1]
+    for before, after in zip(spots, spots[1:]):
+        if (after[0].day - before[0].day).days > gap_days:
+            runs.append(run)
+            run = []
+        run.append(after)
+    runs.append(run)
+    body += ['<polyline class="chart-line" aria-hidden="true" fill="none" points="'
+             + " ".join(f"{x:.1f},{y:.1f}" for _, x, y in r) + '"/>' for r in runs if len(r) > 1]
+    for dot, x, y in spots:
+        body.append(f'<a href="{escape(dot.href)}" class="chart-mark" aria-label="{escape(dot.text)}">'
+                    f'<title>{escape(dot.text)}</title><circle class="chart-dot" cx="{x:.1f}" cy="{y:.1f}" '
+                    f'r="4.5"/></a>')
+    return _svg(chart_id, height, title, description, body)

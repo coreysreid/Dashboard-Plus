@@ -94,7 +94,7 @@ class AcceptanceTests(FeedingTestCase):
                 on = settings.enabled_modules(conn)
                 found[name] = ("pet_feeding" in on, [tuple(r) for r in conn.execute(
                     f"SELECT p.name, s.given_at, s.amount, s.unit FROM {TABLE} s JOIN pets__pets p ON p.id = s.pet "
-                    f"ORDER BY s.id")])
+                    f"WHERE p.name != 'Whiskers' ORDER BY s.id")])  # Whiskers' months of entries: decision 0151
             finally:
                 conn.close()
         self.assertEqual(found["smith"], (True, [("Rex", "2026-11-20T07:15:00", 120.0, "g"),

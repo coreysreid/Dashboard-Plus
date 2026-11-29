@@ -36,7 +36,7 @@ MODULE_KEYS = ("name", "title", "version", "description", "core_api", "kind", "r
 MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind")
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
-              "price", "refund", "bring_in", "travels", "health", "ledger")
+              "price", "refund", "bring_in", "travels", "health", "ledger", "compare")
 # One reminder per policy (decision 0117): records of an older list in another module (Vehicle insurance) that
 # the household may choose, one by one, to have reminded from this table instead. `where` is what such a record
 # is here (a vehicle policy), `copy` which of this table's columns take which of the other's, the date included.
@@ -79,6 +79,11 @@ PRICE_KEYS = ("paid", "basis", "total", "currency", "amount", "only", "only_word
 # more than was paid (`confirm`).
 REFUND_KEYS = ("of", "when", "paid", "currency_of", "amount", "currency", "confirm")
 BARS_MEASURES = ("count", "sum")
+# Compare two things (decision 0151): one subject's weekly sum from this table's `bars` beside another list's dots
+# chart of the same subject, a week counted only once a person checks it complete (`confirm`). `explain`, `caption`,
+# `closing` and `advice` are the plain words around it, with {name} for the subject's name.
+COMPARE_KEYS = ("key", "title", "bars", "with", "confirm", "explain", "caption", "closing", "advice")
+COMPARE_WORDS = ("explain", "caption", "closing", "advice")
 BARS_BY = ("day", "week", "month")
 # One timeline on a record's page (decision 0126): "What happened, newest first", every dated entry of every table
 # that links to the record and declares `timeline`. Each kind has a fixed look (a symbol beside its words, never a
@@ -255,6 +260,7 @@ class Table:
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
     bring_in: dict = field(default_factory=dict)  # checked `bring_in`: earlier entries from a spreadsheet (0137)
     ledger: dict = field(default_factory=dict)  # checked `ledger`: a money ledger's tables and categories (0147)
+    compare: dict = field(default_factory=dict)  # checked `compare`: a weekly sum beside another list's dots (0151)
     # Decision 0120: every record is private history, such as medicine given. Never on Home, a sheet, a helper
     # or the spreadsheet export; made only on this program's own screens (suggestions = false is required).
     private: bool = False
@@ -1417,6 +1423,106 @@ def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems
     return found
 
 
+def _full_target(module: str, column) -> str:
+    """Where a link column points, always as "module.table"."""
+    return column.to if "." in (column.to or "") else f"{module}.{column.to}"
+
+
+def _check_compare(file: str, module: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> dict:
+    """Check `compare` (decision 0151): this table's weekly `bars` sum for one subject beside the dots chart of
+    another list (`with`, checked once its module is loaded), and the list of weeks a person checked as complete
+    (`confirm`, in this module: a required link to the same subject and a required date). Nothing private may be
+    compared, since the comparison is on the subject's page before any Show."""
+    where = f"In {file}, table '{table.name}', compare"
+    example = ('[tables.servings.compare] with key = "weight", title = "Food and weight", bars = "food", '
+               'with = "pets.weigh_ins", confirm = { table = "complete_weeks", per = "pet", week = "week_of" }')
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, COMPARE_KEYS))
+    before = len(problems)
+    if table.private:
+        problems.append(f"{where}: a private table can't be compared: the comparison shows on the subject's page "
+                        f"before any Show.")
+    if not isinstance(raw.get("key"), str) or not CHOICE_KEY.match(raw["key"]):
+        problems.append(f"{where}: 'key' must be lower-case letters and underscores, like \"weight\".")
+    if not (isinstance(raw.get("title"), str) and raw["title"].strip()):
+        problems.append(f"{where}: 'title' must be what is compared, like \"Food and weight\".")
+    rule = next((b for b in table.bars if b["key"] == raw.get("bars")), None)
+    if rule is None or rule["measure"] != "sum" or not rule.get("per") or "week" not in rule["by"] \
+            or rule.get("group") or rule.get("hidden") or rule.get("money") or rule.get("history"):
+        problems.append(f"{where}: 'bars' must name this table's bars that add up an amount for one subject by "
+                        f"week (measure = \"sum\", per, by including \"week\"), with no group, money or private "
+                        f"amount.")
+        rule = None
+    other = raw.get("with")
+    if not (isinstance(other, str) and NAME.match(other.partition(".")[0])
+            and (not other.partition(".")[1] or NAME.match(other.partition(".")[2]))):
+        problems.append(f"{where}: 'with' must name the list whose dots chart is compared, like "
+                        f"\"pets.weigh_ins\".")
+    confirm = raw.get("confirm")
+    holder = tables.get(confirm.get("table")) if isinstance(confirm, dict) and isinstance(confirm.get("table"), str) \
+        else None
+    if holder is None or set(confirm) - {"table", "per", "week"}:
+        problems.append(f"{where}: 'confirm' must name this module's list of weeks a person checked as complete, "
+                        f"like confirm = {{ table = \"complete_weeks\", per = \"pet\", week = \"week_of\" }}.")
+    else:
+        per = holder.columns.get(confirm.get("per")) if isinstance(confirm.get("per"), str) else None
+        week = holder.columns.get(confirm.get("week")) if isinstance(confirm.get("week"), str) else None
+        mine = table.columns.get(rule["per"]) if rule else None
+        if per is None or per.type != "link" or not per.required or per.sensitive or (
+                mine is not None and _full_target(module, per) != _full_target(module, mine)):
+            problems.append(f"{where}: confirm 'per' must name a required link column of '{holder.name}' that "
+                            f"points at the same list as the bars' 'per'.")
+        if week is None or week.type != "date" or not week.required or week.sensitive:
+            problems.append(f"{where}: confirm 'week' must name a required date column of '{holder.name}' that is "
+                            f"not private: any day of the week that was checked.")
+        if holder.suggestions or holder.private:
+            problems.append(f"{where}: '{holder.name}' must say suggestions = false and not be private: only a "
+                            f"person can say a week is complete, never a helper or a spreadsheet.")
+    for key in COMPARE_WORDS:
+        words = raw.get(key)
+        fields = []
+        if isinstance(words, str):
+            try:
+                fields = [f for _, f, _, _ in string.Formatter().parse(words) if f is not None]
+            except ValueError:
+                fields = None
+        if not (isinstance(words, str) and words.strip()) or fields is None or any(f != "name" for f in fields):
+            problems.append(f"{where}: '{key}' must be a plain sentence, with {{name}} for the subject's name.")
+    if len(problems) > before:
+        return {}
+    return {"key": raw["key"], "title": raw["title"].strip(), "bars": rule["key"], "with": other,
+            "confirm": dict(confirm), **{k: raw[k].strip() for k in COMPARE_WORDS}}
+
+
+def _cross_module_compare_problems(module: Module, by_name: dict[str, Module]) -> list[str]:
+    """Check `compare`'s `with` (decision 0151) once its module is loaded: that list has a dots chart of the same
+    subject, in one fixed unit (a weight in kg), and is not private."""
+    problems = []
+    for table in module.tables.values():
+        rule = table.compare
+        if not rule:
+            continue
+        where = f"In tables.toml, table '{table.name}', compare"
+        other, dot, other_table = rule["with"].partition(".")
+        owner = module if not dot else by_name.get(other)
+        target = owner.tables.get(other_table if dot else other) if owner is not None else None
+        bars_rule = next(b for b in table.bars if b["key"] == rule["bars"])
+        mine = _full_target(module.name, table.columns[bars_rule["per"]])
+        chart = target.chart if target is not None else {}
+        if target is None:
+            problems.append(f"{where}: 'with' names '{rule['with']}', which is not a list of a module this one "
+                            f"requires.")
+        elif not chart or target.private or chart.get("unit") or not target.columns[chart["y"]].unit \
+                or _full_target(owner.name, target.columns[chart["per"]]) != mine:
+            problems.append(f"{where}: '{rule['with']}' must have a dots chart of the same subject, in one fixed "
+                            f"unit (a number column with its own unit, like kg), and not be private.")
+        elif dot and other != module.name and not _needs(by_name, module.name, other):
+            problems.append(f"{where}: 'with' names the '{other}' module, which this module must require.")
+    return problems
+
+
 def _check_timeline(file: str, module: str, table: Table, tables: dict[str, Table], raw,
                     problems: list[str]) -> dict:
     """Check `timeline`: this table's dated entries on the timeline of the record `per` points at, like a pet's
@@ -1735,6 +1841,9 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                 tables[tname].refund = _check_refund(file, tables[tname], tables, raw["refund"], problems)
             if "bars" in raw:
                 tables[tname].bars = _check_bars(file, tables[tname], tables, raw["bars"], problems)
+            if "compare" in raw:  # after `bars`, which it names
+                tables[tname].compare = _check_compare(file, module, tables[tname], tables, raw["compare"],
+                                                       problems)
             if "timeline" in raw:
                 tables[tname].timeline = _check_timeline(file, module, tables[tname], tables, raw["timeline"],
                                                          problems)
@@ -2959,6 +3068,7 @@ def dependency_order(modules: list[Module], failures: dict[str, list[str]]) -> l
             return False
         problems = _cross_module_gap_problems(module, by_name) + _cross_module_sheet_problems(module, by_name)
         problems += _cross_module_timeline_problems(module, by_name)
+        problems += _cross_module_compare_problems(module, by_name)
         problems += _link_rule_problems(module, by_name)
         problems += _takes_over_problems(module, {n: m for n, m in by_name.items() if state.get(n) == "done"})
         if module.prompts is not None:
