@@ -39,7 +39,8 @@ def saved(conn: sqlite3.Connection, page: str) -> dict[str, dict]:
 def arrange(defaults: list[tuple[str, int]], rows: dict[str, dict]) -> list[dict]:
     """Every card on the page now, in the household's order: [{key, width, hidden, default_width}].
 
-    `defaults` is the program's own order with each card's own width. A saved key that is not on the page (its
+    `defaults` is the program's own order with each card's own width. `chosen` says the household pressed a width
+    for the card; a card without one fits itself to the screen (decision 0156). A saved key that is not on the page (its
     module switched off, its list gone) is ignored. A card that is not in the saved layout (a new chart, a module
     switched on) goes in its default place: straight after the card it follows by default."""
     keys = [k for k, _ in defaults]
@@ -51,7 +52,8 @@ def arrange(defaults: list[tuple[str, int]], rows: dict[str, dict]) -> list[dict
         before = next((keys[j] for j in range(i - 1, -1, -1) if keys[j] in order), None)
         order.insert(order.index(before) + 1 if before else 0, key)
     return [{"key": k, "default_width": own[k], "hidden": bool(rows.get(k, {}).get("hidden")),
-             "width": (rows.get(k, {}).get("width") or own[k])} for k in order]
+             "width": (rows.get(k, {}).get("width") or own[k]), "chosen": rows.get(k, {}).get("width") is not None}
+            for k in order]
 
 
 def _with_absent(placed: list[dict], rows: dict[str, dict]) -> list[dict]:
@@ -81,7 +83,7 @@ def _write(conn, page: str, cards: list[dict], before: list[dict], action: str, 
                 conn.execute(f"UPDATE {TABLE} SET position = ? WHERE page_kind = ? AND card_key = ?",
                              (position, page, card["key"]))
                 continue
-            width = None if card["width"] == card["default_width"] else card["width"]
+            width = card["width"] if card.get("chosen") else None  # a width the household pressed (decision 0156)
             conn.execute(f"INSERT INTO {TABLE} (page_kind, card_key, position, hidden, width, updated_at) "
                          f"VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(page_kind, card_key) DO UPDATE SET "
                          f"position = excluded.position, hidden = excluded.hidden, width = excluded.width, "
@@ -125,8 +127,9 @@ def change(conn: sqlite3.Connection, page: str, defaults: list[tuple[str, int]],
     if hidden is not None and found["hidden"] != hidden:
         found["hidden"] = hidden
         what["hidden" if hidden else "shown"] = key
-    if width is not None and found["width"] != width:
-        found["width"] = width
+    if width is not None and (found["width"] != width or not found["chosen"]):
+        # Pressing a width keeps it, even the card's own width: such a card no longer fits itself to the screen
+        found["width"], found["chosen"] = width, True
         what["width"] = width
     if not what:
         return False
@@ -156,3 +159,47 @@ def history(conn: sqlite3.Connection, page: str, limit: int = 20) -> list[dict]:
                         "json_extract(after, '$.page') = ? ORDER BY id DESC LIMIT ?", (HISTORY, page, limit))
     return [{"id": r["id"], "at": r["at"], "actor": r["actor"], "action": r["action"],
              "before": json.loads(r["before"]), "after": json.loads(r["after"])} for r in rows]
+
+
+MOST_COLUMNS = 8  # the most grid columns fitted for; a wider grid uses these widths
+SHRINK, SHRINK_SUMMARY, GROW, BLANK = 3, 1, 2, 100  # what each change costs; a blank grid cell costs the most
+
+
+def fit(cards: list[dict], columns: int) -> list[int]:
+    """How many columns each card spans when the grid has `columns` columns, in page order (decision 0156).
+
+    A width the household pressed is kept (no wider than the grid). Every other card may shrink to one column
+    or grow by one so that no grid cell is left blank before the last row: Summary shrinks most readily, so it
+    sits beside a chart at three columns. The order never changes; the fewest blank cells win, then the fewest
+    changes. `cards` are dicts with `width`, `chosen` and `kind`."""
+    def options(card):
+        own = min(card["width"], columns)
+        if card.get("chosen"):
+            return [(own, 0)]
+        found = [(own, 0)]
+        found += [(s, (SHRINK_SUMMARY if card.get("kind") == "summary" else SHRINK) * (own - s))
+                  for s in range(own - 1, 0, -1)]
+        if own < columns and own < 2:
+            found.append((own + 1, GROW))
+        return found
+
+    best: dict[int, tuple[int, list[int]]] = {0: (0, [])}  # cells filled in the current row -> (cost, spans)
+    for card in cards:
+        after: dict[int, tuple[int, list[int]]] = {}
+        for fill, (cost, spans) in best.items():
+            for span, change in options(card):
+                if fill + span <= columns:
+                    total, now = cost + change, fill + span
+                else:  # the card starts a new row; the cells left in this one stay blank
+                    total, now = cost + change + BLANK * (columns - fill), span
+                now %= columns
+                if now not in after or total < after[now][0]:
+                    after[now] = (total, spans + [span])
+        best = after
+    return min(best.values(), key=lambda found: found[0])[1] if cards else []
+
+
+def fitted(cards: list[dict]) -> list[str]:
+    """Each card's spans for every grid of 2 to MOST_COLUMNS columns, as "columns:span" words for the page."""
+    by_columns = {n: fit(cards, n) for n in range(2, MOST_COLUMNS + 1)}
+    return [" ".join(f"{n}:{by_columns[n][i]}" for n in by_columns) for i in range(len(cards))]

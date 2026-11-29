@@ -38,7 +38,7 @@ class ReadFirstTests(BarsTestCase):
         self.assertNotIn('name="microchip"', page)
         self.assertIn(f'href="/t/pets__pets/{self.rex}?mode=edit" id="edit-record" aria-label="Edit Rex">Edit</a>', page)
         self.assertIn('<body class="wide">', page)
-        self.assertIn('<div class="cards" id="record-cards">', page)
+        self.assertIn('<div class="cards fitted" id="record-cards">', page)
 
     def test_edit_mode_shows_the_form_and_cancel_goes_back_to_the_summary(self):
         page = self.page(f"/t/pets__pets/{self.rex}?mode=edit")

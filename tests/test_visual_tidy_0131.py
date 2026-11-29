@@ -59,6 +59,7 @@ class SameWordsTests(BarsTestCase):
     def test_two_buttons_to_one_list_say_which_link_each_fills_in(self):
         jane = self.store.create("people__people", {"name": "Jane Example"})
         page = self.page(f"/t/people__people/{jane}")
+        page = page[:page.index('class="tools-more"')]  # the phone's More repeats the same buttons (decision 0156)
         buttons = re.findall(r'class="button quiet" href="/t/pets__pets/new\?[a-z_]+=\d+">([^<]+)</a>', page)
         self.assertEqual(len(buttons), len(set(buttons)), buttons)
         self.assertGreaterEqual(len(buttons), 2)
