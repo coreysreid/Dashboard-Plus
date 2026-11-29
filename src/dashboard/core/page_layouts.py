@@ -17,6 +17,9 @@ class LayoutError(ValueError):
     """A change this page cannot make, such as a card that is not on it."""
 
 
+HOME = "home"  # the page kind of Home (decision 0153)
+
+
 def record_kind(table: str) -> str:
     """The page kind every record of one list shares, such as 'record:pets__pets' for all pets."""
     return f"record:{table}"
@@ -51,14 +54,33 @@ def arrange(defaults: list[tuple[str, int]], rows: dict[str, dict]) -> list[dict
              "width": (rows.get(k, {}).get("width") or own[k])} for k in order]
 
 
+def _with_absent(placed: list[dict], rows: dict[str, dict]) -> list[dict]:
+    """The cards on the page now, in order, with each saved card that is not on the page now (an empty Needs
+    attention, a module switched off) put back where it was saved, marked `absent`. Saving this whole order keeps
+    an absent card's place among the others, so it comes back there (decision 0153)."""
+    order = [dict(c, absent=False) for c in placed]
+    present = {c["key"] for c in placed}
+    for key in sorted((k for k in rows if k not in present), key=lambda k: (rows[k]["position"], k)):
+        after = None
+        for i, card in enumerate(order):
+            if card["key"] in rows and rows[card["key"]]["position"] <= rows[key]["position"]:
+                after = i
+        order.insert(0 if after is None else after + 1, {"key": key, "absent": True, **rows[key]})
+    return order
+
+
 def _snapshot(cards: list[dict]) -> list[list]:
-    return [[c["key"], int(c["hidden"]), c["width"]] for c in cards]
+    return [[c["key"], int(c["hidden"]), c["width"]] for c in cards if not c.get("absent")]
 
 
 def _write(conn, page: str, cards: list[dict], before: list[dict], action: str, actor: str, what: dict) -> int:
     now = _now()
     with db.transaction(conn):
         for position, card in enumerate(cards):
+            if card.get("absent"):  # not on the page now: only its place among the others moves
+                conn.execute(f"UPDATE {TABLE} SET position = ? WHERE page_kind = ? AND card_key = ?",
+                             (position, page, card["key"]))
+                continue
             width = None if card["width"] == card["default_width"] else card["width"]
             conn.execute(f"INSERT INTO {TABLE} (page_kind, card_key, position, hidden, width, updated_at) "
                          f"VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(page_kind, card_key) DO UPDATE SET "
@@ -78,9 +100,10 @@ def change(conn: sqlite3.Connection, page: str, defaults: list[tuple[str, int]],
            actor: str = "person") -> bool:
     """Move one card earlier or later among the cards shown, hide or show it, or set its width (1 to 3 columns).
     Saves the whole page's layout and one history line; returns False when nothing changed."""
-    before = arrange(defaults, saved(conn, page))
-    cards = [dict(c) for c in before]
-    found = next((c for c in cards if c["key"] == key), None)
+    rows = saved(conn, page)
+    before = arrange(defaults, rows)
+    cards = _with_absent(before, rows)
+    found = next((c for c in cards if c["key"] == key and not c["absent"]), None)
     if found is None:
         raise LayoutError(f"There is no card '{key}' on this page.")
     if move is not None and move not in MOVES:
@@ -89,7 +112,7 @@ def change(conn: sqlite3.Connection, page: str, defaults: list[tuple[str, int]],
         raise LayoutError("A card is 1, 2 or 3 columns wide.")
     what = {}
     if move:
-        shown = [c for c in cards if not c["hidden"]]
+        shown = [c for c in cards if not c["hidden"] and not c["absent"]]
         if not found["hidden"] and found in shown:
             at = shown.index(found)
             other = at - 1 if move == "earlier" else at + 1

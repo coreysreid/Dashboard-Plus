@@ -122,7 +122,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await Promise.all([page.waitForNavigation(), page.click('#skip')]);
     expect(new URL(page.url()).pathname === '/', `"Skip for now" should go to Home, but went to ${page.url()}.`);
     expect(await page.locator('#my-home a[href="/set-up-home"]').count() === 1, 'Home should always link to Set up my home.');
-    const areas = await page.locator('.areas section.area h2').allTextContents();
+    const areas = await page.locator('#home-cards > section.area h2').allTextContents();
     expect(areas.length >= 2, `Home should show a card for each area, but showed ${areas.length}.`);
     expect(areas.includes('People'), `Home should have a People card; it has: ${areas.join(', ')}.`);
     ok(`setup wizard saves; Home shows ${areas.length} area cards`);
@@ -1004,6 +1004,74 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`arrange this page (0149): ${g.pet}'s Details moved earlier and History hidden with the keyboard, kept after a reload, then put back as it was`);
   }
 
+  async function checkArrangeHome() {  // Arrange Home (decision 0153): one card grid, arranged with the keyboard, kept after a reload, then put back
+    const order = () => page.evaluate(() => [...document.querySelectorAll('#home-cards > section')].map((s) => s.dataset.card));
+    const fits = async (what) => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px ${what} is ${wide}px wide; it should not scroll sideways.`);
+    };
+    await goto('/');
+    const before = await order();
+    expect(before.includes('needs-attention') && before.indexOf('needs-attention') > 0, `Home should show Needs attention after another card; it shows ${before.join(', ')}.`);
+    await page.focus('#arrange-home');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    expect(new URL(page.url()).search === '?mode=arrange', 'Arrange Home should open the arrange view.');
+    try {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await fits('Arrange Home');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+    const first = await page.$eval('#home-cards > section form.arrange-tools', (f) => f.getAttribute('aria-label').replace(/^Arrange /, ''));
+    await page.focus('button[aria-label="Move Needs attention earlier"]');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    await page.focus('button[aria-label="Needs attention 2 columns wide"]');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    await page.focus(`button[aria-label="Hide ${first}"]`);
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    expect((await text('#arrange-hidden')).includes(first), `${first} should be listed under Hidden on Home with Show.`);
+    await Promise.all([page.waitForNavigation(), page.click('#arrange-done')]);
+    await page.reload();
+    const after = await order();
+    const hiddenKey = before[0];
+    const expected = before.filter((k) => k !== hiddenKey);
+    const at = expected.indexOf('needs-attention');
+    expected.splice(at, 1);
+    expected.splice(at - 1, 0, 'needs-attention');
+    expect(after.join() === expected.join(), `After Move earlier, Hide and a reload Home should read ${expected.join(', ')}; it reads ${after.join(', ')}.`);
+    expect(!(await page.locator('.arrange-tools').count()), 'After Done the arrange buttons should be gone.');
+    try {
+      await page.setViewportSize({ width: 1600, height: 900 });
+      const span = await page.$eval('#needs-attention', (s) => getComputedStyle(s).gridColumnStart);
+      expect(span === 'span 2', `At 1600px Needs attention should be two columns wide; it is "${span}".`);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await fits('Home after arranging');
+      const columns = await page.evaluate(() => getComputedStyle(document.querySelector('#home-cards')).gridTemplateColumns.split(' ').filter(Boolean).length);
+      expect(columns === 1, `At 320px Home's cards should be in one column; they are in ${columns}.`);
+      const tops = await page.evaluate(() => [...document.querySelectorAll('#home-cards > section')].map((s) => s.getBoundingClientRect().top));
+      expect(tops.every((top, i) => i === 0 || top > tops[i - 1]), 'At 320px Home\'s cards should read top to bottom in the arranged order.');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+    // The Tab key meets the cards in the arranged order: from Arrange Home, through the first few cards.
+    await page.focus('#arrange-home');
+    const met = [];
+    for (let i = 0; i < 200 && met.length < 4; i++) {
+      await page.keyboard.press('Tab');
+      const card = await page.evaluate(() => { const s = document.activeElement && document.activeElement.closest('#home-cards > section'); return s ? s.dataset.card : null; });
+      if (card && met[met.length - 1] !== card) met.push(card);
+    }
+    expect(met.join() === after.slice(0, met.length).join(), `The Tab key should meet Home's cards in the arranged order (${after.slice(0, 4).join(', ')}); it met ${met.join(', ')}.`);
+    await goto('/?mode=arrange');
+    await page.focus('#arrange-reset');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    expect((await text('#arrange-bar')).includes('Put back as it was.'), 'Put back as it was should say so.');
+    await goto('/');
+    const reset = await order();
+    expect(reset.join() === before.join(), `Put back as it was should restore Home to ${before.join(', ')}; it has ${reset.join(', ')}.`);
+    ok(`arrange Home (0153): Needs attention moved earlier and two wide, ${first} hidden, with the keyboard; kept after a reload, one column and no sideways scroll at 320px, Tab in the arranged order, then put back as it was`);
+  }
+
   async function checkPrivateSheet() {
     const p = plan.private;
     await goto('/sheet/people/emergency_medical');
@@ -1138,6 +1206,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.optional) await checkOptionalLink();
       if (plan.private) { await checkPrivateDetail(); await checkPrivateSheet(); }
       if (plan.grid) await checkRecordGrid();
+      if (plan.arrangeHome) await checkArrangeHome();
       if (plan.widths) await checkWidths();
       await checkClose();
     }
