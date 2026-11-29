@@ -1,0 +1,4 @@
+date,time,name,type,amount,currency
+20/05/2027,09:15,Example Grocer,Card,-24.00,GBP
+21/05/2027,10:10,Sample Bus,Card,-3.50,GBP
+22/05/2027,11:30,Example Grocer refund,Reversal,5.00,GBP

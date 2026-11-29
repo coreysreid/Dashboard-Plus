@@ -217,6 +217,9 @@ class PageTests(HealthTestCase):
         self.assertIn('formaction="/settings/sharing/answer"', page)
         self.assertNotIn(f'data-sharing-question="{WEIGHTS}"', page)
         self.assertIn("Sharing it asks you to confirm first.", page)  # on Medicine doses and Important details
+        # A fresh page does not say "Everything is as usual" while answers are missing (batch 25 item 142, decision 0152)
+        self.assertNotIn("Everything is as usual.", page)
+        self.assertIn("No sharing choices changed yet. These health lists still need an answer and stay only on this computer.", page)
 
     def test_settings_points_to_the_question_until_every_list_is_answered(self):
         client = self.client()

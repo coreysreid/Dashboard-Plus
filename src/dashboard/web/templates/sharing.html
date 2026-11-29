@@ -47,6 +47,7 @@
   <p>Jump to: {% for group in groups %}<a href="#sharing-{{ loop.index }}">{{ group.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
 </nav>
 {% if changed %}<p data-sharing-changed>You have changed {{ changed | length }} thing{{ "" if changed | length == 1 else "s" }} from the usual: {{ changed | join("; ") }}.</p>
+{% elif questions %}<p class="muted" data-sharing-changed>No sharing choices changed yet. {{ "This health list still needs an answer and stays" if questions | length == 1 else "These health lists still need an answer and stay" }} only on this computer.</p>
 {% else %}<p class="muted" data-sharing-changed>Everything is as usual.</p>{% endif %}
 {% endif %}
 <form method="post" action="/settings/sharing" class="record">

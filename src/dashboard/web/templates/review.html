@@ -139,6 +139,7 @@
       {% else %}
       <p><strong>Receipt line: skipped</strong></p>
       {% endif %}
+      {% if l.source.line %}{{ no_secrets() }}{% endif %}{# beside a receipt line's free text (decision 0152) #}
       <p class="helper-text more">{% if l.source.line %}<q><bdi>{{ l.source.line }}</bdi></q>{% endif %}{% if l.source.price %} · Price shown on paper: <bdi>{{ l.source.price }}</bdi>{% endif %}</p>
       {% if l.hints %}<p class="muted helper-text more">{% for h in l.hints %}<bdi>{{ h }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
       {% if l.status == "waiting" %}
@@ -173,7 +174,7 @@
       {% else %}
       <p>{% if b.kind == "import" %}Row {{ p.source_row }} would add to{% else %}{{ b.helper }} suggests adding to{% endif %} <strong>{{ p.text.table }}</strong>: <span class="helper-text">{% for label, text in p.text.parts %}{% if label %}{{ label }}: {% endif %}<bdi>{{ text }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</span></p>
       {% endif %}
-      {% if p.text.notes %}{{ no_secrets() }}{% endif %}{# beside a helper's notes (decision 0146) #}
+      {% if p.text.notes or (p.source and p.source.line) %}{{ no_secrets() }}{% endif %}{# beside a helper's notes or other free text, once (decisions 0146, 0152) #}
       {% if p.source %}<p class="muted helper-text more">From the receipt or paper, as {{ b.helper }} read it:{% if p.source.line %} <q><bdi>{{ p.source.line }}</bdi></q>{% endif %}{% if p.source.price %} · Price: <bdi>{{ p.source.price }}</bdi>{% endif %}. Shown for checking only; it is not saved in your records.</p>{% endif %}
       {% if p.price_offer %}{# a price only a person can type, saved with the press of Accept (decision 0133) #}
       <details class="price-offer" data-price-offer style="margin:.4rem 0"><summary>Save a price with this Stock in?</summary>

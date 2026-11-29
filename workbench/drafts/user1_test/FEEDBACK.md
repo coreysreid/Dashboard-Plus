@@ -1,27 +1,28 @@
 # What happened in your hour?
 
-Keep this short. **Do not paste real names, phone numbers, addresses, account numbers, medical details, or screenshots containing them.** “Alex Example” and the other demo records are fine.
+Keep this short. **Use only the invented trial records.** Do not paste real names, phone numbers, addresses, medical details, account or card numbers, helper keys, private paths, or screenshots containing them. Do not attach the CSV files you used unless you have checked that every row is invented. For each task, mark **Worked / Problem / Did not reach it** and add the exact screen words that made you hesitate. If you got stuck, say where and move on.
 
-1. Did setup reach grouped Home? **Yes / No**. If no, which screen stopped you?
-2. How many of the twenty demo Stock items did you finish in **12 minutes**? **___ / 20**. Which name, unit or date slowed you down?
-3. Did the Kidney beans purchase make a second batch: **5 + 2 = 7 tins**? **Yes / No / Did not reach it**. What did **Which batch** say?
-4. After counting the new batch as 3, did Kidney beans show **8 tins**, with the first batch still at 5 and one stocktake correction? **Yes / No / Did not reach it**. Quote any confusing review words.
-5. Could you find **Kitchen › Pantry › Shelf 3** where expected? Did **Our home** and **Vehicles** show the invented places without an unexpected private value?
-6. Did the Demo book show **return due** before **Mark returned** and stop reminding after? **Yes / No / Did not reach it**. Did it look as if Dashboard contacted Alex or changed Stock?
-7. For **Clean demo filter**, did Mark done offer a date from your chosen repeat? **Yes / No / Did not reach it**. After a double press, how many new **Work done** entries were there? **0 / 1 / more than 1 / unsure**. Did **Undo this completion** restore the old reminder and remove that entry?
-8. In **Settings → Helpers**, did **Make a new key** leave the same helper and Look-only grant, state that the old key stopped, and show the replacement once? **Yes / No / Did not reach it**. Did **Turn off access** then feel clear? **Do not paste either key here.**
-9. Did **Copies also kept at** offer **Blue USB drive**, and did the saved **Demo warranty** show it when reopened? **Yes / No / Did not reach it**. Did the screen make clear that Dashboard stores a place name, not a document copy?
-10. On the Important details list, record and private sheet, what appeared **before** and **after** each Show? Did the ordinary Emergency sheet omit the invented detail?
-11. Did any date, amount, drinking-water result or Needs attention message differ from what you expected? Give the demo item and both values.
-12. Did **Save and exit** feel complete? **Yes / No / Unsure**. What did the last screen say?
-13. Which step made you hesitate most? Quote the exact screen words. What one change would you make first?
+| Task in [RUN.md](RUN.md) | Result | One thing to record |
+|---|---|---|
+| 1. Download and open | Worked / Problem / Did not reach it | Which download, warning or folder step was unclear? What did Windows say? |
+| 2. Fresh setup | Worked / Problem / Did not reach it | Did Home show the lists you chose, including Money? Which setup choice was hard to understand? |
+| 3. Pet and Money accounts | Worked / Problem / Did not reach it | Could you find the new pet and both accounts again? Did any box invite a full card or bank number? |
+| 4. Sharing choices | Worked / Problem / Did not reach it | Which health lists asked first? Did **Keep them here**, **Share them** and **Undo** say what would happen? Nothing is sent to a second computer yet. |
+| 5. Tidy sensitive details | Worked / Problem / Did not reach it | Did the fresh trial say there was nothing to tidy? Could you understand what this page would do for older saved details? Do not type a code or ID to create a test case. |
+| 6. Bring in earlier entries | Worked / Problem / Did not reach it | Did the invented weight CSV show the right pet, date and amount before Bring in? Did both invented rows appear before save and on Demo pet after Bring in? If you read the file again, were the rows marked as possible repeats rather than added twice? |
+| 7. Read-first pet page, layout and visuals | Worked / Problem / Did not reach it | Could you find the latest weight, weight chart and equal table, feeding calendar and Edit without searching past a long form? Did **Arrange this page** move or hide a card as you expected? |
+| 8. Money by hand | Worked / Problem / Did not reach it | Did the two balances match your typed entries? Did **Show amounts** require a press? Did the move stay out of **Money in and out this month**, and did money back read clearly? |
+| 9. Bring in from a bank file | Worked / Problem / Did not reach it | With the **invented** CSV only, were the account, date order, sign, preview and **Undo** understandable? If a possible-repeat choice appeared, what did it say? Did the two imported transactions disappear after Undo? Do not use a real bank file. |
+| 10. Save and exit | Worked / Problem / Did not reach it | What did the last screen say? Did you know when it was safe to close the window or unplug a USB stick? |
 
-## Paste a finding into `docs/BACKLOG.md`
+Which **one** point slowed you most? Task number: ___. I expected: ___. The screen said or showed: ___. What happened instead: ___. My suggested wording or change: ___.
 
-For each distinct problem, copy **one row** into the top of the **Open** table in `docs/BACKLOG.md`, directly below its header. Replace the bracketed text; omit private details. The **Plan** cell can say “Lane A to reproduce” until the fix is known. Use a screen name and the exact visible words where possible.
+## Turn each distinct problem into a BACKLOG row
+
+Put **one row per distinct problem** at the top of the **Open** table in [`docs/BACKLOG.md`](../../../docs/BACKLOG.md), directly below `| Date | Feedback | Plan |`. Put the issue that stopped the session first. Replace every bracketed part below and remove any private detail before sharing the row. Use the **date you tested** rather than the date this form was written. If a task worked well, keep that note in your feedback instead of making a false bug row.
 
 ```markdown
-| 2026-11-20 | (User 1 one-hour test, task [number]) I [what I did with demo data]. I expected [what I expected]. The screen said/showed “[exact words]” and [what happened]. | Lane A to reproduce; [suggested change, if any]. |
+| [date tested YYYY-MM-DD] | (User 1 Windows hour, task [number]) With invented data, I [action]. I expected [result]. The screen said or showed “[exact visible words]”; instead [observed result]. | Lane A to reproduce; [suggested change, if any]. |
 ```
 
-If a task worked well, add a short note under the row instead of a false bug report. If a problem stopped the session, put its row first and mention the task number. This is a copy-and-paste form; it does not automatically write to the repository.
+This form prepares rows for `docs/BACKLOG.md`; it does **not** write them there automatically. If you did not reach a task, mark it above without guessing an outcome.

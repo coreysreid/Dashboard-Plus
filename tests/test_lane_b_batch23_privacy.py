@@ -175,7 +175,7 @@ class SharingWordsTests(HouseholdTestCase):
         self.assertNotIn("(private) (private)", page)
         self.assertIn("data-sharing-jump", page)
         self.assertIn('<a href="#sharing-1">', page)
-        self.assertIn("Everything is as usual.", page)
+        self.assertIn("No sharing choices changed yet.", page)  # health lists still unanswered (decision 0152)
         reply = client.post("/settings/sharing", base_url=BASE,
                             data={"_csrf": client.csrf, "c:people__people.notes": "local"})
         self.assertIn(reply.status_code, (200, 302, 303))
