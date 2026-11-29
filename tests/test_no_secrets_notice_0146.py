@@ -120,6 +120,19 @@ class ReviewTests(Household):
         self.send(dict(JOB))
         self.assertNotIn(LINE, self.page("/review"))
 
+    def send_with_source(self, values, line):
+        proposals.submit(self.conn, self.registry, self.helper,
+                         {"request_key": "job-source", "why": "Invented jobs", "entries": [
+                             {"table": "home_care__jobs", "values": values, "source": {"line": line}}]})
+
+    def test_a_suggestion_with_only_a_source_line_shows_the_line_once(self):  # batch 25 item 141 (decision 0152)
+        self.send_with_source(dict(JOB), "EXAMPLE GUTTER CLEAN 1 @ 1.50")
+        self.assertEqual(self.page("/review").count(LINE), 1)
+
+    def test_notes_and_a_source_line_still_show_it_once(self):
+        self.send_with_source(dict(JOB, notes="Use the tall ladder"), "EXAMPLE GUTTER CLEAN 1 @ 1.50")
+        self.assertEqual(self.page("/review").count(LINE), 1)
+
 
 class HelperRuleTests(Household):
     RULE = tools.NEVER_STORE
