@@ -67,3 +67,4 @@ expected, actual, severity (blocker, important, minor), suggested change.
 | 2026-11-27-read-me-check.md | Windows and Mac read-me, README and Getting started sentences against today's app, with replacements. | updating the read-me files |
 | 2026-11-27-words-audit.md | One agreed word per idea from every page's headings, buttons and empty states, worst first. | applying consistent words |
 | 2026-11-28-money-stage1-rewalk.md | AU and UK Money stage 1 balances, transfers, refund wording, privacy, and 320px re-walk. | checking the first Money ledger |
+| 2026-11-28-privacy-notice-0146-check.md | Decision 0146 notice on 53 add forms, edit/read/actions, helper start and Review source text. | checking the privacy notice |
