@@ -1,0 +1,5 @@
+date,details,amount,balance,row_id
+05/06/2027,Example Grocer,-24.00,476.00,DEMO-A1
+05/06/2027,Sample Bus,-3.50,472.50,DEMO-A2
+05/06/2027,Sample Bus,-3.50,469.00,DEMO-A3
+06/06/2027,Example Grocer refund,5.00,474.00,DEMO-A4
