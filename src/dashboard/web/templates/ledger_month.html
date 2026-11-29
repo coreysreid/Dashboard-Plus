@@ -22,6 +22,8 @@
   {% if view.unsorted %}<li>{{ view.unsorted }} transaction{{ " is" if view.unsorted == 1 else "s are" }} not sorted yet</li>{% endif %}
 </ul>
 <p class="muted">This covers only what was recorded here. A month you have not finished recording is not everything your household spent.</p>
+{% if view["in"].count %}<p class="muted" data-money-back>Money back from a purchase appears under Money in for now. It is not taken off Money out or linked to the purchase.</p>{% endif %}
+{% if plan_link %}<p class="muted"><a href="{{ plan_link }}">Money plan for {{ heading }}</a>: your plans beside the Money out recorded.</p>{% endif %}
 {% if show %}
 {% for p in pictures %}<figure class="chart">{{ p.svg }}</figure>{% endfor %}
 <p><a class="button quiet" href="/ledger/{{ led.module }}/month?month={{ month }}&amp;currency={{ currency }}" data-hide-details>Hide amounts</a></p>

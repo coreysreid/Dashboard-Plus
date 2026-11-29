@@ -1092,7 +1092,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     // and What your other computers get (decision 0140), the longest Settings page, with every list and detail
     // and Money's accounts, one account and its month (decision 0147) in the Smith household, the one with Money on
     const queue = ['/', '/to-do/year', '/calendar/garden__jobs', '/bars/garden__jobs/done', '/settings/sharing'];
-    if (plan.locale === 'en-AU') queue.push('/ledger/money', '/ledger/money/account/1', '/ledger/money/month');
+    if (plan.locale === 'en-AU') queue.push('/ledger/money', '/ledger/money/account/1', '/ledger/money/month', '/ledger/money/plan', '/ledger/money/plan/irregular');
     const wide = [];
     const repeated = [];
     while (queue.length && seen.size < plan.widths) {
@@ -1171,6 +1171,29 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`bring in from a bank file: Show first, a card number masked, a BSB column left out, ${b.rows} rows added and undone (0150)`);
   }
 
+  async function checkMoneyPlan() {  // Money plans (decision 0154): at 320px, amounts hidden until Show pressed by keyboard
+    const m = plan.moneyPlan;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/ledger/money/plan?show=1');  // an address never opens the amounts
+      const hidden = await html();
+      expect(!hidden.includes(m.planned), `The Money plan page showed "${m.planned}" before Show was pressed.`);
+      expect(hidden.includes(m.name), `The Money plan page should name the ${m.name} plan before Show.`);
+      expect((await text('[data-coverage]')).includes('This shows only transactions recorded in Money.'), 'The Money plan page lost its note that it shows only what was recorded.');
+      await page.focus('button[data-show-amounts]');
+      await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+      const shown = await text('[data-plan-table]');
+      expect(shown.includes(`Planned ${m.planned}`), `After Show the plan table should say "Planned ${m.planned}"; it says "${shown}".`);
+      expect(/left in this plan|more recorded than planned|Nothing recorded against this plan yet/.test(shown), 'After Show each plan should say what is left, or how much more was recorded, in words.');
+      expect(await page.locator('figure.chart svg').count() === 1, 'After Show the Money plan page should draw one bar chart beside its table.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 321, `The Money plan page is ${wide} pixels wide on a 320-pixel screen after Show.`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok(`money plan at 320px: ${m.name} named, amounts hidden until Show pressed with the keyboard, then a bar chart and the same facts in a table (0154)`);
+  }
+
   async function checkClose() {
     await goto('/close');
     await Promise.all([page.waitForNavigation(), page.click('form button[type=submit]')]);
@@ -1200,6 +1223,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.doses) await checkDoses();
       if (plan.bringIn) await checkBringIn();
       if (plan.bankFile) await checkBankFile();
+      if (plan.moneyPlan) await checkMoneyPlan();
       if (plan.running) await checkRunning();
       if (plan.drills) await checkDrills();
       if (plan.bills) await checkBills();

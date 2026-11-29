@@ -5,3 +5,4 @@ Generate the next one with: python tools/make_migration.py money --name <what_ch
 |---|---|---|
 | 0001_initial.sql | The accounts, transactions (with their tags), moves, category changes and tags tables, generated from tables.toml | checking how money records are stored |
 | 0002_bank_file_layouts.sql | The bank file layouts table: which column headings of one account's bank file are the date, description and amounts (decision 0150) | checking how a remembered layout is stored |
+| 0003_monthly_plans.sql | The Money plans table: one group or category, its currency, the amount planned each month, first and last month and whether unused amounts carry (decision 0154) | checking how a Money plan is stored |
