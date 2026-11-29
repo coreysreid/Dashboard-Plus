@@ -4,6 +4,7 @@ expected, actual, severity (blocker, important, minor), suggested change.
 
 | Entry | What it is | Open it when |
 |---|---|---|
+| 2026-11-29-repository-privacy-sweep.md | Current files, images, commit messages and PR text checked for personal references; locations only. | remediating public privacy references |
 | 2026-11-09-m1-check.md | Linux household journey check, with findings and limits. | planning M1 fixes |
 | 2026-11-09-module-wording.md | Exact wording and form suggestions for People and Stock. | refining the shipped modules |
 | 2026-11-13-product-swot.md | Evidence-based product SWOT, priorities and expansion ideas. | deciding what to improve after M1 |
