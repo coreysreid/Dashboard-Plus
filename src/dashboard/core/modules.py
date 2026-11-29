@@ -97,8 +97,9 @@ TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
 # two accounts, the household's category changes and its tags, and which kinds of account show a minus balance as
 # an amount owed. Column names are fixed (LEDGER_COLUMNS); the starter categories are the module's groups.csv and
 # categories.csv, read when it loads. `layouts` (optional, decision 0150) names the table that remembers how one
-# account's bank file is laid out (LEDGER_LAYOUT_COLUMNS).
-LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts")
+# account's bank file is laid out (LEDGER_LAYOUT_COLUMNS). `budgets` (optional, decision 0154) names the table of
+# the household's monthly Money plans (LEDGER_BUDGET_COLUMNS).
+LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts", "budgets")
 LEDGER_COLUMNS = {
     "transactions": {"happened_on": ("date", True), "account": ("link", True), "direction": ("choice", True),
                      "amount": ("money", True), "payee": ("text", False), "category": ("text", False),
@@ -116,6 +117,9 @@ LEDGER_LAYOUT_COLUMNS = {"account": ("link", True), "date_column": ("text", True
                          "date_order": ("choice", True), "signs": ("choice", True)}
 LEDGER_DATE_ORDERS = ("dmy", "mdy", "ymd")
 LEDGER_SIGNS = ("minus_out", "minus_in")
+LEDGER_BUDGET_COLUMNS = {"scope": ("text", True), "currency": ("text", False), "amount": ("money", True),
+                         "starts_on": ("date", True), "ends_on": ("date", False), "carry": ("choice", True)}
+LEDGER_CARRY = ("no", "yes")
 LEDGER_REGIONS = ("au", "us", "uk")
 TIMELINE_WORD = re.compile(r"\{([^{}]*)\}")
 # A gentle check before a form saves, such as an odometer reading lower than the last one: Go back, or Save as
@@ -2688,7 +2692,41 @@ def _check_ledger(file: str, table: Table, tables: dict[str, Table], raw, proble
     rule["owed"] = list(owed) if isinstance(owed, list) else []
     if raw.get("layouts") is not None:
         ok = _check_ledger_layouts(file, tables, rule, raw["layouts"], problems) and ok
+    if raw.get("budgets") is not None:
+        ok = _check_ledger_budgets(file, tables, rule, raw["budgets"], problems) and ok
     return rule if ok else {}
+
+
+def _check_ledger_budgets(file: str, tables: dict[str, Table], rule: dict, name, problems: list[str]) -> bool:
+    """Check a ledger's optional `budgets` table (decision 0154): monthly Money plans with fixed columns, a private
+    amount, Only on this computer and saved only on this program's own screens."""
+    taken = [rule[r] for r in ("transactions", "accounts", "transfers", "categories", "tags", "layouts") if r in rule]
+    if not isinstance(name, str) or name not in tables or name in taken:
+        problems.append(f"In {file}, ledger: 'budgets' must name another table of this module, such as "
+                        f"budgets = \"budgets\".")
+        return False
+    other, ok = tables[name], True
+    for cname, (kind, required) in LEDGER_BUDGET_COLUMNS.items():
+        column = other.columns.get(cname)
+        if column is None or column.type != kind or (required and not column.required):
+            problems.append(f"In {file}, table '{name}': a ledger's Money plans need a column '{cname}' of type "
+                            f"{kind}{', required' if required else ''}.")
+            ok = False
+    if not ok:
+        return False
+    if {c.key for c in other.columns["carry"].choices} != set(LEDGER_CARRY):
+        problems.append(f"In {file}, table '{name}', column 'carry': its choices must be exactly no, yes.")
+        ok = False
+    if not other.columns["amount"].sensitive:
+        problems.append(f"In {file}, table '{name}', column 'amount': an amount is private: say sensitive = true.")
+        ok = False
+    if other.travels != "never" or other.suggestions:
+        problems.append(f"In {file}, table '{name}': a ledger's lists start Only on this computer and are made only "
+                        f"on this program's own screens: say travels = \"never\" and suggestions = false.")
+        ok = False
+    if ok:
+        rule["budgets"] = name
+    return ok
 
 
 def _check_ledger_layouts(file: str, tables: dict[str, Table], rule: dict, name, problems: list[str]) -> bool:

@@ -197,6 +197,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     def home_context() -> dict:
         """What Home shows, and its cards in today's order (decision 0153); Arrange Home's presses read it too."""
         groups, attention, last_backup, asked, my_home, to_do = [], None, None, [], None, None
+        my_views = []
         daily_cards = []  # food put out today, one line per pet (decision 0110)
         to_tidy = 0  # codes and full numbers saved before decision 0141, waiting on Tidy sensitive details
         if app.config["DATA_DIR"] is not None:
@@ -218,12 +219,15 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             daily_cards = home_cards(conn, registry(), app.config["NOW"]() if app.config.get("NOW") else None)
             from dashboard.core import tidy
             to_tidy = tidy.waiting(records.Records(conn, registry()))
+            from dashboard.web.my_views_pages import home_cards  # views pinned on Home (decision 0155)
+            my_views = home_cards(conn, registry(), app.config["LOADED"])
         from dashboard.web.setup import backup_report
         from dashboard.web.home import home_cards as cards_of_home
         tables = [t for group in groups for t in group["main"] + group["more"]]
         suggestions = waiting_suggestions()
         cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
-                              daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups)
+                              daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
+                              my_views=my_views)
         return {"report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
                 "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy}
@@ -310,6 +314,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(ledger_pages)
     from dashboard.web.ledger_import import ledger_import_pages  # Money: bring in a bank file (decision 0150)
     app.register_blueprint(ledger_import_pages)
+    from dashboard.web.ledger_plans import ledger_plan_pages  # Money: monthly plans (decision 0154)
+    app.register_blueprint(ledger_plan_pages)
     from dashboard.web.drills import drill_pages
     app.register_blueprint(drill_pages)
     from dashboard.web.exit_sketch import exit_pages
@@ -318,6 +324,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(tidy_pages)
     from dashboard.web.arrange_pages import arrange_pages  # Arrange this page (decision 0149)
     app.register_blueprint(arrange_pages)
+    from dashboard.web.my_views_pages import my_views_pages  # My views (decision 0155)
+    app.register_blueprint(my_views_pages)
 
     def for_helpers() -> bool:
         return request.path.startswith("/api/v1/")

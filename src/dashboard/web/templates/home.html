@@ -64,6 +64,11 @@
   <p class="muted" style="margin:.2rem 0">Rooms and areas, the storage spots inside them, and which rooms connect.
   {% if my_home.rooms %}So far: {{ my_home.rooms }} room{{ "" if my_home.rooms == 1 else "s" }} or area{{ "" if my_home.rooms == 1 else "s" }}, {{ my_home.spots }} storage spot{{ "" if my_home.spots == 1 else "s" }}, {{ my_home.connections }} connection{{ "" if my_home.connections == 1 else "s" }}.{% else %}Nothing added yet.{% endif %}</p>
   {% if my_home.rooms %}<p style="margin:.2rem 0"><a href="/exit-sketch">Our way-out sketch</a></p>{% endif %}
+{% elif card.kind == "my_view" %}{% set v = item %}{# a view pinned on Home (decision 0155): titles only, a private panel as "Private view" #}
+  <div class="muted">My view</div>
+  <h2 style="margin-top:.2rem;overflow-wrap:anywhere" id="{{ name_id }}"><a href="{{ v.href }}">{{ v.name }}</a></h2>
+  {% if v.panels %}<ul style="margin:.2rem 0;padding-left:1.2rem">{% for t in v.panels %}<li style="overflow-wrap:anywhere">{{ t }}</li>{% endfor %}</ul>{% else %}<p class="muted" style="margin:.2rem 0">No panels yet.</p>{% endif %}
+  <p style="margin:.4rem 0 0" data-home-view><a href="{{ v.href }}" aria-label="Open view: {{ v.name }}">Open view</a> · <a href="{{ v.href }}/edit" aria-label="Change {{ v.name }}">Change</a></p>
 {% elif card.kind == "supplies" %}{% set s = item %}
     {% if s.rows == 0 %}
     <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Days of {{ s.label }}<span class="vh">: </span></span>No {{ s.label }} recorded yet</h2>

@@ -1,0 +1,282 @@
+"""My views (decision 0155): the household's own pages, made of up to three declared panels; list, build, change, show, print, delete and Undo, all with plain forms."""
+from __future__ import annotations
+
+from flask import Blueprint, abort, current_app, make_response, redirect, render_template, request
+
+from dashboard.core import my_views, records
+from dashboard.web import display, my_view_panels as panels
+
+my_views_pages = Blueprint("my_views_pages", __name__)
+
+# What a notice says after a change, by a fixed key in the address: nothing typed is ever echoed from there.
+DONE = {"made": "View made. Add its first panel below.", "saved": "Saved.", "added": "Panel added.",
+        "changed": "Panel changed.", "moved": "Panel moved.", "removed": "Panel removed.",
+        "deleted": "View deleted. No records were changed.", "undone": "Undone.",
+        "stale": "That can no longer be undone: the view was changed again since."}
+
+
+def _store() -> records.Records:
+    return records.Records(current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]())
+
+
+def _known() -> set[str]:
+    return panels.known_tables(current_app.config.get("LOADED"))
+
+
+def _today():
+    return current_app.config["TODAY"]()
+
+
+def _view(store, view_id) -> dict:
+    view = my_views.get(store.conn, view_id)
+    if view is None:
+        abort(404)
+    if view["version"] > my_views.VERSION:
+        abort(make_response(render_template("my_view.html", title=view["name"], view=view, cards=[],
+                                            newer=my_views.NEWER, can_show=False, shown=False), 200))
+    return view
+
+
+def _notice(view_id=None) -> dict | None:
+    words = DONE.get(request.args.get("done", ""))
+    if not words:
+        return None
+    op = request.args.get("op", type=int)
+    undo = {"href": f"/views/{view_id or request.args.get('view', type=int)}/undo", "op": op} if op else None
+    return {"words": words, "undo": undo}
+
+
+def home_cards(conn, registry: dict, loaded) -> list[dict]:
+    """The views pinned on Home (decision 0155): each one's name, its panels' source titles and Open view. A private
+    panel is named only "Private view"; nothing of any record is read here but a subject's name."""
+    store, known = records.Records(conn, registry), panels.known_tables(loaded)
+    return [{"name": v["name"], "href": f"/views/{v['id']}", "id": v["id"],
+             "panels": [panels.title(store, p, known) for p in v["panels"]]}
+            for v in my_views.views(conn, home_only=True)]
+
+
+@my_views_pages.get("/views")
+def views_page():
+    store, known = _store(), _known()
+    found = [dict(v, titles=[panels.title(store, p, known) for p in v["panels"]])
+             for v in my_views.views(store.conn)]
+    return render_template("my_views.html", title="My views", views=found, notice=_notice(),
+                           max_panels=my_views.MAX_PANELS, typed="", problem=None)
+
+
+@my_views_pages.post("/views/new")
+def new_view():
+    store = _store()
+    try:
+        view_id = my_views.create(store.conn, request.form.get("name", ""), on_home=bool(request.form.get("on_home")))
+    except my_views.ViewProblem as problem:
+        name = my_views.check_name(request.form.get("name", ""))[0]  # "" when refused: never echoed (0141)
+        known = _known()
+        found = [dict(v, titles=[panels.title(store, p, known) for p in v["panels"]])
+                 for v in my_views.views(store.conn)]
+        return render_template("my_views.html", title="My views", views=found, notice=None,
+                               max_panels=my_views.MAX_PANELS, typed=name, problem=str(problem)), 400
+    return redirect(f"/views/{view_id}/add?made=1")
+
+
+def _render_view(view_id, show: bool):
+    store, known = _store(), _known()
+    view = _view(store, view_id)
+    cards = [dict(panels.render(store, p, known, _today(), show=show), index=i, id=f"panel-{i + 1}")
+             for i, p in enumerate(view["panels"])]
+    can_show = any(c["kind"] == "table" and (c.get("closed") or c.get("shown")) for c in cards)
+    response = make_response(render_template("my_view.html", title=view["name"], view=view, cards=cards,
+                                             newer=None, can_show=can_show and not show, shown=show))
+    if show:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@my_views_pages.get("/views/<int:view_id>")
+def view_page(view_id):
+    return _render_view(view_id, show=False)
+
+
+@my_views_pages.post("/views/<int:view_id>/show")
+def show_view(view_id):
+    """Show details: a pressed button with the session check, never an address, so no bookmark or shared link
+    opens a private list's table (decisions 0121 and 0123). Never cached; a reload closes it again."""
+    store = _store()
+    view = _view(store, view_id)
+    if not any(p["kind"] == "table" and p["table"] in store.registry and store.registry[p["table"]].table.private
+               for p in view["panels"]):
+        abort(404)
+    return _render_view(view_id, show=True)
+
+
+def _edit(view_id, problem=None, typed=None, status=200):
+    store, known = _store(), _known()
+    view = _view(store, view_id)
+    listed = []
+    for i, p in enumerate(view["panels"]):
+        source, why = panels.check(store, p, known)
+        listed.append({"index": i, "title": panels.title(store, p, known), "problem": why,
+                       "period": panels.period_words(source, p) if source else ""})
+    return render_template("my_view_edit.html", title=f"Change {view['name']}", view=view, panels=listed,
+                           notice=None if problem else _notice(view_id), problem=problem,
+                           typed=view["name"] if typed is None else typed, max_panels=my_views.MAX_PANELS), status
+
+
+@my_views_pages.get("/views/<int:view_id>/edit")
+def edit_page(view_id):
+    return _edit(view_id)
+
+
+@my_views_pages.post("/views/<int:view_id>/edit")
+def save_view(view_id):
+    store = _store()
+    view = _view(store, view_id)
+    try:
+        op = my_views.change(store.conn, view["id"], name=request.form.get("name", ""),
+                             on_home=bool(request.form.get("on_home")))
+    except my_views.ViewProblem as problem:
+        name = my_views.check_name(request.form.get("name", ""))[0]  # "" when refused: never echoed (0141)
+        return _edit(view_id, problem=str(problem), typed=name, status=400)
+    return redirect(f"/views/{view_id}/edit?done=saved" + (f"&op={op}" if op else ""))
+
+
+def _choice(store, view, index):
+    """What the Add a panel page offers: every source, or, once one is chosen, its subject and period (or its
+    columns, filter and sort), with a saved panel's choices filled in when it is being changed."""
+    source_id = request.values.get("source", "")
+    saved = view["panels"][index] if index is not None else None
+    if saved and not source_id:
+        source_id = f"{saved['kind']}:{saved['table']}:{saved.get('key') or ''}"
+    pool = panels.display_sources(store.registry) + panels.table_sources(store.registry)
+    source = next((s for s in pool if s["id"] == source_id), None)
+    step = {"source": source, "pool": pool}
+    if source is None:
+        return step
+    posted = request.method == "POST"  # a refused save keeps what was chosen (only offered choices are shown)
+    if source["kind"] == "table":
+        info = store.registry[source["table"]]
+        step.update(columns=[{"name": c.name, "label": display.column_label(info, c), "private": c.sensitive}
+                             for c in my_views.table_columns(info)],
+                    filters=panels.filter_choices(store, info), sorts=panels.sort_choices(info, store.off_links(info)),
+                    chosen={"columns": request.form.getlist("column"), "filter": request.form.get("filter", ""),
+                            "sort": request.form.get("sort", "id|1")} if posted
+                    else panels.table_tokens(saved) if saved and saved["kind"] == "table"
+                    and saved["table"] == source["table"] else {"columns": [], "filter": "", "sort": "id|1"})
+    else:
+        step.update(subjects=panels.subjects(store, source["subject_table"]),
+                    subject_word=display.table_title(store.registry[source["subject_table"]]),
+                    chosen={"subject": request.form.get("subject", type=int), "period": request.form.get("period")}
+                    if posted else
+                    {"subject": saved["subject"]["id"] if saved and saved.get("subject") else None,
+                     "period": saved["period"] if saved and saved.get("period") else source["periods"][0][0]})
+    return step
+
+
+def _index(view) -> int | None:
+    index = request.values.get("panel", type=int)
+    if index is None:
+        return None
+    if not 0 <= index < len(view["panels"]):
+        abort(404)
+    return index
+
+
+@my_views_pages.get("/views/<int:view_id>/add")
+def add_page(view_id, problem=None, status=200):
+    store = _store()
+    view = _view(store, view_id)
+    index = _index(view)
+    if index is None and len(view["panels"]) >= my_views.MAX_PANELS:
+        return redirect(f"/views/{view_id}/edit")
+    step = _choice(store, view, index)
+    return render_template("my_view_add.html", title=f"Add a panel to {view['name']}", view=view, index=index,
+                           made=bool(request.args.get("made")), problem=problem, **step), status
+
+
+@my_views_pages.post("/views/<int:view_id>/panels")
+def save_panel(view_id):
+    """Add a panel, or change one (`panel`): every choice is checked against the declarations before it is kept."""
+    store = _store()
+    view = _view(store, view_id)
+    index = _index(view)
+    if index is None and len(view["panels"]) >= my_views.MAX_PANELS:
+        abort(400)
+    pool = panels.display_sources(store.registry) + panels.table_sources(store.registry)
+    source = next((s for s in pool if s["id"] == request.form.get("source", "")), None)
+    if source is None:
+        abort(400)
+    if source["kind"] == "table":
+        panel, problem = panels.parse_table(store, store.registry[source["table"]], request.form)
+    else:
+        subject = request.form.get("subject", type=int)
+        if subject is None or subject not in {s["id"] for s in panels.subjects(store, source["subject_table"])}:
+            return add_page(view_id, problem="Choose who or what this panel is about.", status=400)
+        panel = {"kind": source["kind"], "table": source["table"], "key": source["key"],
+                 "subject": my_views.subject_ref(store.conn, source["subject_table"], subject),
+                 "period": request.form.get("period", "")}
+        problem = None
+    if panel is not None:
+        problem = panels.check(store, panel, _known())[1]
+    if problem is None:
+        same = [p for i, p in enumerate(view["panels"]) if i != index and _same(p, panel)]
+        if same:
+            problem = "This view already has that panel. Choose another, or change the one it has."
+    if problem:
+        return add_page(view_id, problem=problem, status=400)
+    kept = list(view["panels"])
+    if index is None:
+        kept.append(panel)
+    else:
+        kept[index] = panel
+    try:
+        op = my_views.change(store.conn, view["id"], panels=kept)
+    except my_views.ViewProblem as refused:
+        return add_page(view_id, problem=str(refused), status=400)
+    done = "added" if index is None else "changed"
+    return redirect(f"/views/{view_id}/edit?done={done}" + (f"&op={op}" if op else "") + "#panels")
+
+
+def _same(a: dict, b: dict) -> bool:
+    """Two displays of one source about one record would repeat each other (and their page ids). Two tables of
+    one list may differ in their filter, so they are allowed."""
+    return a["kind"] != "table" and (a["kind"], a["table"], a.get("key"), (a.get("subject") or {}).get("id")) == \
+        (b["kind"], b["table"], b.get("key"), (b.get("subject") or {}).get("id"))
+
+
+@my_views_pages.post("/views/<int:view_id>/panels/<int:index>/<do>")
+def panel_tools(view_id, index, do):
+    """Move a panel earlier or later, or remove it from the view (no household record changes)."""
+    store = _store()
+    view = _view(store, view_id)
+    kept = list(view["panels"])
+    if not 0 <= index < len(kept) or do not in ("earlier", "later", "remove"):
+        abort(404)
+    if do == "remove":
+        kept.pop(index)
+    else:
+        other = index - 1 if do == "earlier" else index + 1
+        if not 0 <= other < len(kept):
+            abort(400)
+        kept[index], kept[other] = kept[other], kept[index]
+    op = my_views.change(store.conn, view["id"], panels=kept)
+    return redirect(f"/views/{view_id}/edit?done={'removed' if do == 'remove' else 'moved'}" +
+                    (f"&op={op}" if op else "") + "#panels")
+
+
+@my_views_pages.post("/views/<int:view_id>/delete")
+def delete_view(view_id):
+    store = _store()
+    view = _view(store, view_id)
+    op = my_views.delete(store.conn, view["id"])
+    return redirect(f"/views?done=deleted&op={op}&view={view_id}")
+
+
+@my_views_pages.post("/views/<int:view_id>/undo")
+def undo_change(view_id):
+    store = _store()
+    if my_views.get(store.conn, view_id, include_deleted=True) is None:
+        abort(404)
+    done = my_views.undo(store.conn, view_id, request.form.get("op"))
+    if my_views.get(store.conn, view_id) is None:
+        return redirect("/views?done=stale")
+    return redirect(f"/views/{view_id}/edit?done={'undone' if done else 'stale'}")

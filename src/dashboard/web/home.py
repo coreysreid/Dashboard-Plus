@@ -59,7 +59,7 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
 
 
 def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, daily_cards: list, my_home,
-               attention, groups: list[dict]) -> list[dict]:
+               attention, groups: list[dict], my_views: list = ()) -> list[dict]:
     """Home's cards in today's order (decision 0153), each with a key that stays the same as the data changes,
     its id on the page, its title (for the Arrange Home buttons) and its own width in grid columns.
 
@@ -81,6 +81,8 @@ def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, dail
     found += [card(f"daily:{d['table']}", "daily", f"daily-{d['table']}", d["title"], d) for d in daily_cards]
     if my_home:
         found.append(card("my-home", "my_home", "my-home", "Your home", my_home))
+    # Each view pinned on Home (decision 0155), keyed by its number, never its name, so a rename keeps its place.
+    found += [card(f"view:{v['id']}", "my_view", f"my-view-{v['id']}", v["name"], v) for v in my_views]
     if attention and (attention["low"] or attention["expiring"] or attention["supplies"] or attention["gaps"]):
         found += [card(f"supplies:{s.table}", "supplies", f"supplies-{s.table}", f"Days of {s.label}", s)
                   for s in attention["supplies"]]

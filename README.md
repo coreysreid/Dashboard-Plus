@@ -134,6 +134,12 @@ anything important somewhere else too. See
   nothing written down says "No entries", never zero. Until there are 12 checked
   weeks and 6 weigh-ins over 12 weeks it draws nothing side by side and says
   what is missing. It never works out a correlation number.
+- **My views:** make your own page from up to three panels: a chart, calendar,
+  bars, timeline or food and weight for one pet, person or car and a period, or
+  a simple table of one list (up to six of its columns, one filter such as
+  "Pet is Rex", and an order). A view can have a card on Home, only shows
+  records, and every change can be undone. Private details stay behind **Show**
+  and are never printed from a view.
 - **What you paid and Spent per month:** when you save a bought Stock in, or
   later, you can type what you paid and say whether it is the total or the
   price for each one, in your household's currency (chosen in Settings). A
@@ -217,6 +223,15 @@ anything important somewhere else too. See
   (remembered for that account's next file), every row is previewed with likely
   repeats unticked, full card and account numbers are masked to their last 4
   digits, and one Undo takes them all off again. The file itself is never kept.
+  A **Money plan** sets an amount each month for one group or one category,
+  in one currency, and shows it beside the Money out you recorded: planned,
+  recorded, and what is left ("30.00 AUD more recorded than planned" when it
+  goes over), with the days left in the month. Moves between your accounts
+  never count, money back is shown on its own line, and an unused amount
+  carries into the next month only if you choose. **A cost that comes once a
+  year** works out a monthly share of something like vehicle registration.
+  A plan never moves or keeps money aside, and its amounts show only after
+  **Show**.
 - **Have you thought about…?** (Readiness) 49 calm questions about fire,
   flood, storms, heat, power cuts, medical needs and leaving home quickly, each
   with the official page it came from and the date that page was checked. Only

@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, arranging Home, bars over time and the timeline at 320px, food and weight at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -40,6 +40,11 @@ AU = {"household": "smith", "locale": "en-AU", "timezone": "Australia/Sydney",
                       "behind the flour\"\r\nBrowser import oats,1,,\r\nBrowser import salt,1,31/02/27,\r\n"},
       "questions": {"id": "medical-kit-location", "table": "medical__kits"},
       "charts": {"pet": "Rex", "dots": 3},  # the first charts (decision 0109): Rex has three weigh-ins
+      # My views (decision 0155): a view of Rex's weigh-ins and a table of the pets' treatments, then deleted.
+      "myViews": {"name": "Browser check view", "pet": "Rex", "chart": "pets__weigh_ins", "table": "pets__treatments",
+                  "columns": ["name", "next_due"]},
+      # Money plans (decision 0154): the Smiths plan 600.00 a month for Groceries, hidden until Show at 320px.
+      "moneyPlan": {"name": "Groceries", "planned": "600.00 AUD"},
       # The way-out sketch (decision 0118): the Smiths' upstairs bedroom, with the warnings every version carries.
       "exit": {"room": "Main bedroom", "words": ["Practice aid only.", "call 000", "Only one way out recorded"]},
       # Pet feeding log (decision 0110): Rex's last bowl was 120 g yesterday, so Add food shows 120 g to check.
@@ -210,7 +215,8 @@ def run_au(work: Path, executable: str | None) -> list[str]:
         done += drive(dict(plan, dates=AU["dates"], stock=AU["stock"], private=AU["private"], loan=AU["loan"],
                            job=AU["job"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           drills=AU["drills"], widths=60, bankFile=bank_file_plan(date.today()),
+                           drills=AU["drills"], myViews=AU["myViews"], widths=60, bankFile=bank_file_plan(date.today()),
+                           moneyPlan=AU["moneyPlan"],
                            running=dict(AU["running"], at=date.today().isoformat() + "T10:00")), work,
                            "main")
         closed = True

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · My views · Dashboard Plus{% endblock %}
+{% block body_class %} class="wide"{% endblock %}
+{% block body %}{% from "_reveal.html" import show as reveal_button %}
+{# One of My views (decision 0155): its panels on the same card grid as a record's page (decision 0148), each drawn
+   by its source's own code with the same words and table. Nothing private is in the page until a pressed Show. #}
+<p class="muted view-tools"><a href="/">Home</a> · <a href="/views">My views</a></p>
+<h1 style="overflow-wrap:anywhere">{{ view.name }}</h1>
+{% if newer %}<p class="notice" role="status">{{ newer }}</p>{% else %}
+<div class="actions view-tools">
+  <a class="button quiet" href="/views/{{ view.id }}/edit" id="change-view">Change this view</a>
+  {% if can_show %}<form method="post" action="/views/{{ view.id }}/show" style="margin:0">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="quiet" data-show-view>Show details</button></form>{% endif %}
+  {% if shown %}<a class="button quiet" href="/views/{{ view.id }}">Hide details</a>{% endif %}
+  <button type="button" class="quiet" data-print>Print this view</button>
+</div>
+{% if shown %}<p class="notice" role="status" tabindex="-1" data-focus-here>Private details are shown on this screen only. They are not printed, and closing or reloading the page hides them again.</p>{% endif %}
+<p class="print-only">Printed {{ view.name }}. Private details are never printed from a view.</p>
+{% if not cards %}
+<div class="card"><p style="margin-top:0">This view has no panels yet.</p>
+  <a class="button" href="/views/{{ view.id }}/add">Add a panel</a></div>
+{% endif %}
+<div class="cards" id="view-cards">
+{% for card in cards %}{% set item = card.item %}
+<section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}" id="{{ card.id }}" tabindex="-1" aria-labelledby="{{ card.id }}-heading" data-panel="{{ card.kind }}">
+<h2 id="{{ card.id }}-heading" style="overflow-wrap:anywhere">{{ card.title }}</h2>
+{% if card.period %}<p class="muted" style="margin:.2rem 0">{{ card.period }}</p>{% endif %}
+{% if card.kind == "problem" %}
+<p data-panel-problem>{{ card.problem }}</p>
+<p class="view-tools"><a href="/views/{{ view.id }}/edit#panels">Change or remove this panel</a></p>
+{% elif card.kind == "chart" %}
+{% with view = item %}{% include "_dot_chart.html" %}{% endwith %}
+<p class="view-tools"><a href="{{ card.full }}">Open the full chart</a></p>
+{% elif card.kind == "calendar" %}
+{% with cal = item, open_list = false %}{% include "_calendar.html" %}{% endwith %}
+{% elif card.kind == "bars" %}
+{% with bv = item, level = 3 %}{% include "_bars.html" %}{% endwith %}
+{% elif card.kind == "compare" %}
+{% with cv = item, level = 3 %}{% include "_compare.html" %}{% endwith %}
+{% elif card.kind == "timeline" %}
+{% with tl = item, level = 3 %}{% include "_timeline.html" %}{% endwith %}
+{% elif card.kind == "table" %}
+{% if card.closed %}
+<p data-private-table>{{ card.total }} record{{ "" if card.total == 1 else "s" }}. Private list — press Show details above to see it. It is not printed.</p>
+{% else %}
+<div{% if card.shown %} class="view-private"{% endif %}>
+{% if card.filter or card.sort %}<p class="muted" style="margin:.2rem 0">{% if card.filter %}{{ card.filter }}{% endif %}{% if card.filter and card.sort %} · {% endif %}{% if card.sort %}{{ card.sort }}{% endif %}</p>{% endif %}
+{% if card.rows %}
+<table class="grid chart-table" data-view-table>
+  <thead><tr>{% for l in card.labels %}<th scope="col">{{ l }}</th>{% endfor %}<th scope="col">Record</th></tr></thead>
+  <tbody>
+  {% for r in card.rows %}
+  <tr>
+    {% for cell in r.cells %}<td data-label="{{ cell.label }}"{% if cell.sensitive %} class="view-private-cell"{% endif %}>{% if cell.sensitive %}{% if cell.saved %}{{ reveal_button("/t/"~card.table~"/"~r.id~"/reveal", cell.column, "Show "~(cell.label|lower)~" for "~r.name) }}{% endif %}{% else %}{{ cell.text }}{% endif %}</td>{% endfor %}
+    <td data-label="Record"><a href="{{ r.href }}" aria-label="Open {{ r.name }}">Open</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if card.more %}<p class="muted">The first {{ card.rows | length }} of {{ card.total }} are shown. <a href="{{ card.list }}">Open the list</a> for the rest.</p>{% endif %}
+{% else %}<p class="muted">No records match.</p>{% endif %}
+</div>
+{% if card.shown %}<p class="print-only">This private list is not printed.</p>{% endif %}
+{% endif %}
+{% endif %}
+</section>
+{% endfor %}
+</div>
+{% endif %}
+<style>
+  .print-only { display: none; }
+  @media print {
+    .view-tools, [data-show-view], [data-print] { display: none; }
+    .print-only { display: block; }
+    .view-private { display: none; }
+    .view-private-cell > * { display: none; } .view-private-cell::after { content: "Private, not printed"; }
+  }
+</style>
+{% endblock %}

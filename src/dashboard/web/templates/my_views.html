@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My views · Dashboard Plus{% endblock %}
+{% block body %}{# My views (decision 0155): the household's own pages, each made of declared panels #}
+<p class="muted"><a href="/">Home</a></p>
+<h1>My views</h1>
+<p class="lead">Make your own page: up to {{ max_panels }} panels, each a chart, calendar, bars, timeline or a simple
+table from one of your lists. A view only shows records; it never changes them.</p>
+{% if notice %}<div class="notice" role="status" tabindex="-1" data-focus-here>{{ notice.words }}{% if notice.undo %}
+  <form method="post" action="{{ notice.undo.href }}" style="display:inline;margin-left:.5rem" data-once>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="op" value="{{ notice.undo.op }}">
+    <button type="submit" class="quiet" data-undo>Undo</button>
+  </form>{% endif %}</div>{% endif %}
+{% if problem %}<p class="problem" role="alert" id="name-problem">{{ problem }}</p>{% endif %}
+
+{% if views %}
+<ul class="view-list">
+  {% for v in views %}
+  <li class="card" data-view="{{ v.id }}">
+    <h2 style="margin-top:0"><a href="/views/{{ v.id }}">{{ v.name }}</a></h2>
+    <p class="muted" style="margin:.2rem 0">{% if v.titles %}{{ v.titles | join(" · ") }}{% else %}No panels yet.{% endif %}{% if v.on_home %} · On Home{% endif %}</p>
+    <div class="actions" style="margin:.4rem 0 0">
+      <a class="button quiet" href="/views/{{ v.id }}" aria-label="Open {{ v.name }}">Open</a>
+      <a class="button quiet" href="/views/{{ v.id }}/edit" aria-label="Change {{ v.name }}">Change</a>
+      <form method="post" action="/views/{{ v.id }}/delete" style="margin:0" data-once>
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <button type="submit" class="danger" aria-label="Delete {{ v.name }}" data-delete-view>Delete</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No views yet.</p>
+{% endif %}
+
+<section class="card" aria-labelledby="new-view-heading">
+  <h2 id="new-view-heading" style="margin-top:0">Make a new view</h2>
+  <form method="post" action="/views/new" class="record">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div{% if problem %} class="has-error"{% endif %}><label for="view-name">Name</label>
+      <input type="text" id="view-name" name="name" maxlength="60" required autocomplete="off" value="{{ typed }}"{% if problem %} aria-invalid="true" aria-describedby="name-problem view-name-help"{% else %} aria-describedby="view-name-help"{% endif %}>
+      <p class="help" id="view-name-help">For example “Rex this season” or “What is due”. Never a code, password or full card or account number.</p></div>
+    <div><label style="font-weight:400"><input type="checkbox" name="on_home" value="1"> Show a card for it on Home</label></div>
+    <div class="actions" style="margin:0"><button type="submit" data-make-view>Make this view</button></div>
+  </form>
+</section>
+<style>.view-list { list-style: none; padding: 0; display: grid; gap: 1rem; } .view-list .card { margin: 0; } .view-list h2 { overflow-wrap: anywhere; }</style>
+{% endblock %}
