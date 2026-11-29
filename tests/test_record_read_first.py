@@ -57,7 +57,7 @@ class ReadFirstTests(BarsTestCase):
 
     def test_details_come_last_with_notes_at_the_end_and_say_what_is_not_filled_in(self):
         page = self.page(f"/t/pets__pets/{self.rex}")
-        cards = re.findall(r'data-card="(\w+)"', page)
+        cards = re.findall(r'data-card="(\w+)[^"]*"', page)  # the kind; the key adds its list (decision 0149)
         self.assertEqual(cards[0], "summary")
         self.assertLess(cards.index("chart"), cards.index("timeline"))
         self.assertEqual(cards[-2:], ["details", "history"])

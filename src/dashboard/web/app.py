@@ -300,6 +300,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(exit_pages)
     from dashboard.web.tidy_pages import tidy_pages  # Tidy sensitive details (decision 0141)
     app.register_blueprint(tidy_pages)
+    from dashboard.web.arrange_pages import arrange_pages  # Arrange this page (decision 0149)
+    app.register_blueprint(arrange_pages)
 
     def for_helpers() -> bool:
         return request.path.startswith("/api/v1/")
