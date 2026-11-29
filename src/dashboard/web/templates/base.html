@@ -184,6 +184,17 @@
     .cards > .card:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
     @media (min-width: 50rem) { .cards > .span-2, .cards > .span-3 { grid-column: span 2; } }
     @media (min-width: 75rem) { .cards > .span-3 { grid-column: span 3; } }
+    /* Record pages fit their cards to the grid's columns (decision 0156): n columns fit once the grid is 23n-1rem
+       wide (22rem cards, 1rem gaps). The page says each card's span for each count, so no cell is left blank
+       before the last row and a width the household pressed is kept. */
+    .cards.fitted { container-type: inline-size; }
+    @container (45rem <= width < 68rem) { .fitted > [data-fit~="2:1"] { grid-column: span 1; } .fitted > [data-fit~="2:2"] { grid-column: span 2; } }
+    @container (68rem <= width < 91rem) { .fitted > [data-fit~="3:1"] { grid-column: span 1; } .fitted > [data-fit~="3:2"] { grid-column: span 2; } .fitted > [data-fit~="3:3"] { grid-column: span 3; } }
+    @container (91rem <= width < 114rem) { .fitted > [data-fit~="4:1"] { grid-column: span 1; } .fitted > [data-fit~="4:2"] { grid-column: span 2; } .fitted > [data-fit~="4:3"] { grid-column: span 3; } }
+    @container (114rem <= width < 137rem) { .fitted > [data-fit~="5:1"] { grid-column: span 1; } .fitted > [data-fit~="5:2"] { grid-column: span 2; } .fitted > [data-fit~="5:3"] { grid-column: span 3; } }
+    @container (137rem <= width < 160rem) { .fitted > [data-fit~="6:1"] { grid-column: span 1; } .fitted > [data-fit~="6:2"] { grid-column: span 2; } .fitted > [data-fit~="6:3"] { grid-column: span 3; } }
+    @container (160rem <= width < 183rem) { .fitted > [data-fit~="7:1"] { grid-column: span 1; } .fitted > [data-fit~="7:2"] { grid-column: span 2; } .fitted > [data-fit~="7:3"] { grid-column: span 3; } }
+    @container (width >= 183rem) { .fitted > [data-fit~="8:1"] { grid-column: span 1; } .fitted > [data-fit~="8:2"] { grid-column: span 2; } .fitted > [data-fit~="8:3"] { grid-column: span 3; } }
     /* Arrange this page (decision 0149): each card's own buttons above its heading, in the reading order */
     .arrange-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 .6rem; padding: 0 0 .6rem; border-bottom: 1px dashed var(--line); }
     .arrange-width { display: inline-flex; gap: .3rem; align-items: center; }
@@ -198,6 +209,16 @@
     .coming { margin: .3rem 0 0; padding-left: 1.2rem; } .coming li { margin: .2rem 0; overflow-wrap: anywhere; }
     .inline-form { display: inline; margin: 0; }
     .record-tools .add-fold { margin: 0; }
+    /* On a phone, Add and Arrange fold under More and Skip to shows when it has the keyboard, so the summary is on
+       the first screen (decision 0156). Edit and any one-step button stay in view. */
+    .record-tools .tools-wide { display: contents; }
+    .record-tools .tools-more { display: none; margin: 0; }
+    .record-tools .tools-more > summary { cursor: pointer; color: var(--accent); padding: .45rem .2rem; }
+    @media (max-width: 40rem) {
+      .record-tools .tools-wide { display: none; } .record-tools .tools-more { display: block; }
+      .record-tools .tools-more[open] { flex-basis: 100%; }
+      #skip-to:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    }
     @media print { .record-tools, .home-tools, #skip-to, .arrange-tools, .arrange-bar, #arrange-hidden { display: none; } .cards { display: block; } .cards > .card { margin: 0 0 1rem; } }
     .skip-main { position: absolute; left: -999px; top: 0; background: var(--card); padding: .5rem 1rem; z-index: 10; }
     .skip-main:focus { left: 0; }

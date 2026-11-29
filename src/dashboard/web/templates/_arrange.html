@@ -1,12 +1,13 @@
 {# Arrange this page and Arrange Home (decisions 0149 and 0153): plain forms that post with the session check, so
    they work with only the keyboard and with scripts off. `record` is the record a press came from, if any. #}
-{% macro arrange_tools(card, first, last, action, record=none) %}<form method="post" action="{{ action }}" class="arrange-tools" aria-label="Arrange {{ card.title }}">
+{% macro arrange_tools(card, first, last, action, record=none, fits=false) %}{# fits: a card with no pressed width fits the screen (decision 0156) #}{% set fitting = fits and not card.chosen %}<form method="post" action="{{ action }}" class="arrange-tools" aria-label="Arrange {{ card.title }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">{% if record %}<input type="hidden" name="record" value="{{ record }}">{% endif %}<input type="hidden" name="card" value="{{ card.key }}">
   {% if not first %}<button type="submit" class="quiet" name="do" value="earlier" aria-label="Move {{ card.title }} earlier">Move earlier</button>{% endif %}
   {% if not last %}<button type="submit" class="quiet" name="do" value="later" aria-label="Move {{ card.title }} later">Move later</button>{% endif %}
   <button type="submit" class="quiet" name="do" value="hide" aria-label="Hide {{ card.title }}">Hide</button>
   <span class="arrange-width"><span aria-hidden="true">Width:</span>{% for w in [1, 2, 3] %}
-    <button type="submit" class="quiet" name="width" value="{{ w }}" aria-pressed="{{ 'true' if card.width == w else 'false' }}" aria-label="{{ card.title }} {{ w }} column{{ 's' if w > 1 else '' }} wide">{{ w }}</button>{% endfor %}</span>
+    <button type="submit" class="quiet" name="width" value="{{ w }}" aria-pressed="{{ 'true' if card.width == w and not fitting else 'false' }}" aria-label="{{ card.title }} {{ w }} column{{ 's' if w > 1 else '' }} wide">{{ w }}</button>{% endfor %}{% if fitting %}
+    <span class="muted" data-fits>Now: fits the screen</span>{% endif %}</span>
 </form>{% endmacro %}
 {% macro show_button(c, action, record=none) %}<li data-hidden-card="{{ c.key }}"><span>{{ c.title }}</span>
       <form method="post" action="{{ action }}" class="inline-form">

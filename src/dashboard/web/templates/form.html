@@ -83,6 +83,7 @@
   </form>
   {% endif %}
   {% endfor %}
+  <span class="tools-wide">{# on a phone these fold under More, so the summary is on the first screen (decision 0156) #}
   {% if loose | length > 4 %}
   <details class="add-fold"><summary>Add something linked to {{ record_name }}…</summary>
   <ul class="add-list">{% for r in loose %}<li>{{ add_button(r) }}</li>{% endfor %}</ul></details>
@@ -90,6 +91,9 @@
   {% for r in loose %}{{ add_button(r) }}{% endfor %}
   {% endif %}
   <a class="button quiet" href="{{ read_href }}?mode=arrange" id="arrange-page">Arrange this page</a>
+  </span>
+  <details class="tools-more"><summary>More<span class="vh">: add something linked or arrange this page</span></summary>
+  <ul class="add-list">{% for r in loose %}<li>{{ add_button(r) }}</li>{% endfor %}<li><a class="button quiet" href="{{ read_href }}?mode=arrange" id="arrange-page-more">Arrange this page</a></li></ul></details>
 </div>
 {% endif %}
 {% if layout.skip | rejectattr("kind", "in", ["details", "history"]) | list %}{# decision 0144: a record page is mostly to look at, so its parts can be jumped to, in the arranged order #}
@@ -98,10 +102,10 @@
 </nav>
 {% endif %}
 {% import "_arrange.html" as arrange with context %}
-<div class="cards{% if arranging %} arranging{% endif %}" id="record-cards">
+<div class="cards fitted{% if arranging %} arranging{% endif %}" id="record-cards">
 {% for card in layout.shown %}{% set item = card.item %}
-<section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}{% if card.kind == 'under' %} under{% endif %}" id="{{ card.id }}"{% if card.kind != 'summary' %} tabindex="-1"{% endif %} aria-labelledby="{{ card.id }}-heading" data-card="{{ card.key }}">
-{% if arranging %}{{ arrange.arrange_tools(card, loop.first, loop.last, "/t/" ~ info.name ~ "/arrange", record.id) }}{% endif %}
+<section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}{% if card.kind == 'under' %} under{% endif %}" id="{{ card.id }}" data-fit="{{ card.fit }}"{% if card.kind != 'summary' %} tabindex="-1"{% endif %} aria-labelledby="{{ card.id }}-heading" data-card="{{ card.key }}">
+{% if arranging %}{{ arrange.arrange_tools(card, loop.first, loop.last, "/t/" ~ info.name ~ "/arrange", record.id, fits=True) }}{% endif %}
 <h2 id="{{ card.id }}-heading">{{ card.title }}</h2>
 {% if card.kind == "summary" %}
   {% if summary.facts or summary.measures or line_total %}

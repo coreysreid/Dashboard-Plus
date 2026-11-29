@@ -929,6 +929,17 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       return grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
     });
     const tops = () => page.evaluate(() => [...document.querySelectorAll('#record-cards > section')].map((s) => s.getBoundingClientRect().top));
+    // Record pages fit the screen (decision 0156): the grid's columns and the columns the first row fills.
+    const firstRow = () => page.evaluate(() => {
+      const grid = document.querySelector('#record-cards');
+      const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+      const cards = [...grid.children];
+      const top = cards[0].getBoundingClientRect().top;
+      const step = (grid.getBoundingClientRect().width + 16) / columns;
+      const row = cards.filter((c) => Math.abs(c.getBoundingClientRect().top - top) < 2);
+      const used = row.reduce((sum, c) => sum + Math.round((c.getBoundingClientRect().width + 16) / step), 0);
+      return { columns, used, cards: row.map((c) => c.dataset.card), more: cards.length > row.length };
+    });
     await goto('/t/pets__pets');
     await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${g.pet}"]`)]);
     const petUrl = new URL(page.url()).pathname;
@@ -950,6 +961,37 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect(sideways <= 320, `At 320px ${g.pet}'s page is ${sideways}px wide; it should not scroll sideways.`);
       const order = await tops();
       expect(order.every((top, i) => i === 0 || top > order[i - 1]), 'At 320px the cards should read top to bottom in page order.');
+      // On a phone the summary's first facts are on the first screen; Edit and More sit under the name (decision 0156).
+      await page.setViewportSize({ width: 320, height: 640 });
+      await goto(petUrl);
+      const phone = await page.evaluate(() => {
+        const box = (selector) => { const e = document.querySelector(selector); return e ? e.getBoundingClientRect() : null; };
+        const fact = box('#sec-summary dl.facts > div');
+        return { summary: box('#sec-summary').top, fact: fact ? fact.bottom : 9999, edit: box('#edit-record').bottom,
+                 more: box('.tools-more > summary'), skip: box('#skip-to').height };
+      });
+      expect(phone.summary < 640 && phone.fact <= 640,
+             `At 320x640 ${g.pet}'s summary should start, with its first fact, on the first screen; it starts at ${Math.round(phone.summary)}px and the first fact ends at ${Math.round(phone.fact)}px.`);
+      expect(phone.edit < phone.summary && phone.more && phone.more.height > 0 && phone.more.bottom < phone.summary,
+             'At 320px Edit and More should sit above the summary.');
+      expect(phone.skip <= 1, 'At 320px Skip to should stay out of sight until it has the keyboard.');
+      await page.click('.tools-more > summary');
+      expect(await page.locator('#arrange-page-more').isVisible(), 'At 320px More should open to show Arrange this page.');
+      await page.focus('#skip-to a');
+      expect((await page.evaluate(() => document.querySelector('#skip-to').getBoundingClientRect().height)) > 1,
+             'At 320px Skip to should show when it has the keyboard.');
+      ok(`record page at 320x640 (0156): ${g.pet}'s summary starts at ${Math.round(phone.summary)}px with its first fact by ${Math.round(phone.fact)}px; Edit and More above it, Skip to shown on focus`);
+      // No blank grid cell in the first row at common screen widths.
+      const rows = [];
+      for (const width of [1280, 1440, 1600, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        await goto(petUrl);
+        const row = await firstRow();
+        expect(!row.more || row.used === row.columns,
+               `At ${width}px the first row of ${g.pet}'s cards (${row.cards.join(', ')}) fills ${row.used} of ${row.columns} columns; none should be blank.`);
+        rows.push(`${width}px ${row.cards.join('+')} (${row.used}/${row.columns})`);
+      }
+      ok(`record page grid (0156): no blank cell in the first row at ${rows.join(', ')}`);
     } finally {
       await page.setViewportSize({ width: 1280, height: 720 });
     }
@@ -988,8 +1030,18 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await page.focus('button[aria-label="Hide History"]');
     await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
     expect((await text('#arrange-hidden')).includes('History'), 'A hidden card should be listed at the bottom with Show.');
+    // A width the household presses is kept at every screen width, even the card's own (decision 0156).
+    await page.focus('button[aria-label="Summary 2 columns wide"]');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
     await Promise.all([page.waitForNavigation(), page.click('#arrange-done')]);
     await page.reload();
+    const kept = await page.evaluate(() => {
+      const grid = document.querySelector('#record-cards');
+      const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+      const step = (grid.getBoundingClientRect().width + 16) / columns;
+      return { columns, span: Math.round((document.querySelector('#sec-summary').getBoundingClientRect().width + 16) / step) };
+    });
+    expect(kept.columns === 3 && kept.span === 2, `At 1280px a Summary set to 2 columns should stay 2 of 3 columns wide; it is ${kept.span} of ${kept.columns}.`);
     const after = await order();
     expect(after.indexOf('details') === before.indexOf('details') - 1,
            `After Move earlier and a reload, Details should sit one card earlier: ${before.join(', ')} became ${after.join(', ')}.`);
@@ -1001,7 +1053,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await goto(petUrl);
     const reset = await order();
     expect(reset.join() === before.join(), `Put back as it was should restore ${before.join(', ')}; the page has ${reset.join(', ')}.`);
-    ok(`arrange this page (0149): ${g.pet}'s Details moved earlier and History hidden with the keyboard, kept after a reload, then put back as it was`);
+    ok(`arrange this page (0149, 0156): ${g.pet}'s Details moved earlier, History hidden and Summary set to 2 columns with the keyboard, kept after a reload (2 of 3 columns at 1280px), then put back as it was`);
   }
 
   async function checkArrangeHome() {  // Arrange Home (decision 0153): one card grid, arranged with the keyboard, kept after a reload, then put back

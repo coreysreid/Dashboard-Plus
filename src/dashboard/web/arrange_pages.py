@@ -18,7 +18,7 @@ def _place(conn, page: str, cards: list[dict]) -> dict:
     by_key = {c["key"]: c for c in cards}
     shown, hidden = [], []
     for p in placed:
-        card = dict(by_key[p["key"]], width=p["width"], own_width=p["default_width"])
+        card = dict(by_key[p["key"]], width=p["width"], own_width=p["default_width"], chosen=p["chosen"])
         (hidden if p["hidden"] else shown).append(card)
     return {"shown": shown, "hidden": [{"key": c["key"], "title": c["title"]} for c in hidden],
             "changed": bool(rows), "hidden_keys": {c["key"] for c in hidden}}
@@ -29,6 +29,9 @@ def lay_out(conn, info, cards: list[dict]) -> dict:
     layout = _place(conn, page_layouts.record_kind(info.name), cards)
     layout["details_hidden"] = "details" in layout["hidden_keys"]
     layout["skip"] = [c for c in layout["shown"] if c["kind"] not in ("summary", "stocktake")]
+    # Cards fit the grid's columns where the household did not press a width (decision 0156)
+    for card, fit in zip(layout["shown"], page_layouts.fitted(layout["shown"])):
+        card["fit"] = fit
     return layout
 
 

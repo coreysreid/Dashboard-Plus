@@ -71,7 +71,7 @@ class ArrangeTests(unittest.TestCase):
 
     def test_the_first_card_cannot_move_earlier_and_a_repeat_changes_nothing(self):
         self.assertFalse(page_layouts.change(self.conn, PETS, self.DEFAULTS, "summary", move="earlier"))
-        self.assertFalse(page_layouts.change(self.conn, PETS, self.DEFAULTS, "summary", width=2))
+        self.assertFalse(page_layouts.change(self.conn, PETS, self.DEFAULTS, "summary", hidden=False))
         self.assertEqual(page_layouts.saved(self.conn, PETS), {})
 
     def test_every_change_and_the_reset_are_lines_in_history(self):
@@ -137,7 +137,8 @@ class ArrangePagesTests(BarsTestCase):
         self.assertNotIn('value="earlier" aria-label="Move Summary earlier"', forms[0])  # nothing before the first
         self.assertIn('aria-label="Move Summary later"', forms[0])
         self.assertNotIn('value="later"', forms[-1])
-        self.assertIn('aria-pressed="true" aria-label="Summary 2 columns wide"', forms[0])
+        self.assertIn('aria-pressed="false" aria-label="Summary 2 columns wide"', forms[0])
+        self.assertIn("Now: fits the screen", forms[0])  # no width pressed yet (decision 0156)
         self.assertIn(f'<a class="button" href="{self.address}" id="arrange-done">Done</a>', arranging)
         self.assertNotIn('id="arrange-reset"', arranging)  # nothing to put back yet
         self.assertIn("Nothing is hidden.", arranging)
