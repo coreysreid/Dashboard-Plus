@@ -219,6 +219,10 @@ class Formatter:
             return next((c.label for c in column.choices if c.key == value), str(value))
         if info.table.ledger and column.name == "category":  # a stable key in the household's words (0147)
             return self.category_text(info, value)
+        led = _plans_of(self.records, info) if column.name == "scope" else None
+        if led is not None:  # a Money plan's group or category in the household's words (decision 0154)
+            from dashboard.core import records_ledger_plans as plans
+            return plans.scope_text(self.records.conn, led, value)
         if kind == "boolean":
             return "Yes" if int(value) else "No"
         if kind == "money":
@@ -376,6 +380,12 @@ def _optional_field(records: Records, info: TableInfo, column: Column, saved: di
     return Field(column, column_label(info, column), None, "", None, [], hidden_link=True, note=note)
 
 
+def _plans_of(records: Records, info: TableInfo):
+    """The money ledger whose monthly Money plans `info` holds (decision 0154), or None."""
+    from dashboard.core import records_ledger_plans as plans
+    return plans.of_table(records.registry, info)
+
+
 def _ledger_field(records: Records, info: TableInfo, field: Field, raw, from_form: bool) -> None:
     """A money ledger's category picker, by group in the household's words, and its tags as one box of names
     separated by commas, with the tags already used offered while typing (decision 0147)."""
@@ -508,6 +518,11 @@ def build_fields(records: Records, info: TableInfo, values: dict, errors: dict, 
             field.reveal_column = column.link_rule["shows"]
         if info.table.ledger and column.name in ("category", "tags"):
             _ledger_field(records, info, field, raw, from_form)
+        if column.name == "scope" and _plans_of(records, info):  # a Money plan's group or category (0154)
+            from dashboard.core import records_ledger_plans as plans
+            field.groups = plans.picker(records.conn, _plans_of(records, info), raw)
+            field.blank = "Choose a group or a category"
+            field.value = "" if raw in (None, "") else str(raw)
         own_blank = _labels(info).get("columns", {}).get(column.name, {}).get("blank")
         if isinstance(own_blank, str):  # "I do not know" for an optional link (decision 0120)
             field.blank = own_blank

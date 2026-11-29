@@ -43,6 +43,9 @@ def links(registry: dict, module: str | None = None) -> list[dict]:
                        "note": "Balances after Show", "table": led.table("accounts")},
                       {"href": f"/ledger/{led.module}/month", "words": "Money in and out this month",
                        "note": "By category, moves left out", "table": led.table("accounts")}]
+            if led.rule.get("budgets"):  # decision 0154
+                found.append({"href": f"/ledger/{led.module}/plan", "words": "Money plan this month",
+                              "note": "Your plans beside Money out", "table": led.table("accounts")})
     return found
 
 
@@ -178,7 +181,9 @@ def _month(module: str, show: bool):
     return _private(render_template(
         "ledger_month.html", title=f"Money in and out · {title}", heading=title, led=led, view=view, show=show,
         currency=currency, currencies=known, months=months, month=first.strftime("%Y-%m"), pictures=pictures,
-        money=ledger.money_words, hidden=HIDDEN, is_now=first == today.replace(day=1)), show)
+        money=ledger.money_words, hidden=HIDDEN, is_now=first == today.replace(day=1),
+        plan_link=f"/ledger/{led.module}/plan?month={first.strftime('%Y-%m')}&currency={currency}"
+        if led.rule.get("budgets") and currency else None), show)
 
 
 # ----- the household's category words -----------------------------------------------------------------------

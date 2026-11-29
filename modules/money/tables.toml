@@ -45,6 +45,8 @@ tags = "tags"
 owed = ["credit_card", "loan"]
 # Decision 0150: how each account's bank file is laid out, remembered for the next file from the same bank.
 layouts = "bank_layouts"
+# Decision 0154: the household's monthly Money plans, compared with Money out recorded; never money moved or kept.
+budgets = "budgets"
 
 [tables.transfers]
 title = "Moves between accounts"
@@ -89,3 +91,20 @@ columns.in_column = { type = "text" }
 columns.out_column = { type = "text" }
 columns.date_order = { type = "choice", required = true, choices = [{ key = "dmy", label = "DD/MM/YYYY" }, { key = "mdy", label = "MM/DD/YYYY" }, { key = "ymd", label = "YYYY-MM-DD" }] }
 columns.signs = { type = "choice", required = true, default = "minus_out", choices = [{ key = "minus_out", label = "A minus means money out" }, { key = "minus_in", label = "A minus means money in" }] }
+
+# A monthly Money plan (decision 0154): an amount the household chooses for one Money out group or category, in one
+# currency, compared on the Money plan page with the Money out it recorded. It is a planning number only: it never
+# moves, reserves or proves money. `scope` is a category key, or "group:<key>" for a whole group; `starts_on` and
+# `ends_on` are saved as the first day of their month. Amounts are private; the list starts Only on this computer.
+[tables.budgets]
+title = "Money plans"
+description = "An amount you plan for one group or category each month, to compare with the Money out you recorded. It never moves or reserves money."
+travels = "never"
+suggestions = false
+columns.scope = { type = "text", required = true }
+columns.currency = { type = "text" }
+columns.amount = { type = "money", required = true, min = 0, sensitive = true, travels = "never" }
+columns.starts_on = { type = "date", required = true, default = "today" }
+columns.ends_on = { type = "date", not_before = "starts_on" }
+columns.carry = { type = "choice", required = true, default = "no", choices = [{ key = "no", label = "No, start fresh each month" }, { key = "yes", label = "Yes, carry the unused amount into the next month" }] }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }

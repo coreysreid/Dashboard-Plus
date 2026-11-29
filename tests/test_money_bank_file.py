@@ -323,8 +323,9 @@ class LayoutMemoryTests(BankCase):
         folder = self.tmp / "broken" / "money"
         shutil.copytree(ROOT / "modules" / "money", folder)
         text = (folder / "tables.toml").read_text(encoding="utf-8")
-        before, after = text.rsplit('travels = "never"\n', 1)
-        (folder / "tables.toml").write_text(before + after, encoding="utf-8")
+        before, after = text.split("[tables.bank_layouts]", 1)  # only the bank file layouts would start shared
+        (folder / "tables.toml").write_text(before + "[tables.bank_layouts]" +
+                                            after.replace('travels = "never"\n', "", 1), encoding="utf-8")
         with self.assertRaises(modules.ModuleError) as caught:
             modules.load_module(folder)
         self.assertIn("bank_layouts", " ".join(caught.exception.problems))
