@@ -212,6 +212,11 @@ anything important somewhere else too. See
   and out this month** by group and category (a chart and the same amounts in
   a table) show amounts only after **Show**. It never connects to a bank, and
   every Money list stays on this computer until you choose to share it.
+  **Bring in from a bank file** reads a CSV you downloaded from your bank into
+  one account: you check which column is the date, description and amount
+  (remembered for that account's next file), every row is previewed with likely
+  repeats unticked, full card and account numbers are masked to their last 4
+  digits, and one Undo takes them all off again. The file itself is never kept.
 - **Have you thought about…?** (Readiness) 49 calm questions about fire,
   flood, storms, heat, power cuts, medical needs and leaving home quickly, each
   with the official page it came from and the date that page was checked. Only

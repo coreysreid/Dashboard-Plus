@@ -639,7 +639,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     try {
       await goto('/t/pets__pets');
       await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.pet}"]`)]);
-      const card = page.locator('section[data-card="compare"]');
+      const card = page.locator('section[data-card^="compare:"]');
       expect(await card.count() === 1, `${c.pet}'s page should have one Food and weight card.`);
       const said = await card.innerText();
       expect(said.includes('Food put out is not food eaten.') && said.includes(`cannot tell why ${c.pet}'s weight changed`), 'The Food and weight card should say plainly that food put out is not food eaten and the chart cannot tell why the weight changed.');
@@ -965,6 +965,43 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect((await text('[role=status]')).includes('Saved.'), 'After Save changes the page should say "Saved.".');
     expect((await text('#sec-summary')).includes(g.breed), 'The summary should show the breed just saved.');
     ok(`record page (0148): ${g.pet} opens on a summary with "${g.weight}", cards in several columns at 1600px and one at 320px, quick add in its card, Edit and Save return to the summary`);
+    await checkArrange(petUrl);
+  }
+
+  async function checkArrange(petUrl) {  // Arrange this page (decision 0149): keyboard only, saved for every pet, then put back
+    const g = plan.grid;
+    const order = () => page.evaluate(() => [...document.querySelectorAll('#record-cards > section')].map((s) => s.dataset.card));
+    await goto(petUrl);
+    const before = await order();
+    await page.focus('#arrange-page');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    expect(new URL(page.url()).search === '?mode=arrange', 'Arrange this page should open the arrange view.');
+    try {
+      await page.setViewportSize({ width: 320, height: 800 });
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(sideways <= 320, `At 320px the arrange view is ${sideways}px wide; it should not scroll sideways.`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+    await page.focus('button[aria-label="Move Details earlier"]');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    await page.focus('button[aria-label="Hide History"]');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    expect((await text('#arrange-hidden')).includes('History'), 'A hidden card should be listed at the bottom with Show.');
+    await Promise.all([page.waitForNavigation(), page.click('#arrange-done')]);
+    await page.reload();
+    const after = await order();
+    expect(after.indexOf('details') === before.indexOf('details') - 1,
+           `After Move earlier and a reload, Details should sit one card earlier: ${before.join(', ')} became ${after.join(', ')}.`);
+    expect(!after.includes('history'), 'After Hide and a reload, History should not be on the page.');
+    expect(!(await page.locator('.arrange-tools').count()), 'After Done the arrange buttons should be gone.');
+    await goto(petUrl + '?mode=arrange');
+    await page.focus('#arrange-reset');
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    await goto(petUrl);
+    const reset = await order();
+    expect(reset.join() === before.join(), `Put back as it was should restore ${before.join(', ')}; the page has ${reset.join(', ')}.`);
+    ok(`arrange this page (0149): ${g.pet}'s Details moved earlier and History hidden with the keyboard, kept after a reload, then put back as it was`);
   }
 
   async function checkPrivateSheet() {
@@ -1043,6 +1080,29 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`bring in earlier entries: Show first, "${b.typed}" matched by the person's choice, 1 dose added and undone (0137)`);
   }
 
+  async function checkBankFile() {  // Money's Bring in from a bank file (decision 0150): Show, upload, preview, bring in, Undo
+    const b = plan.bankFile;
+    await goto(`/ledger/money/account/${b.account}`);
+    await Promise.all([page.waitForNavigation(), page.click('a[data-bank-file-link]')]);
+    expect(await page.locator('input[type=file]').count() === 0, 'Bring in from a bank file should ask for Show before the file.');
+    await submit('button[data-show-bank-file]');
+    await page.setInputFiles('#bank-file', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(b.text, 'utf8') });
+    await submit('button[type=submit]:has-text("Read the file")');
+    const preview = await text('#preview');
+    expect(preview.includes(`${b.rows} transactions ticked to bring in`), `The bank file preview should say "${b.rows} transactions ticked to bring in"; it says "${preview}".`);
+    expect((await text('[data-masked]')).includes('only the last 4 digits are kept'), 'The preview should say plainly that a card number was masked.');
+    expect((await text('[data-left-out]')).includes('BSB'), 'The preview should say the BSB column is not brought in.');
+    const shown = await html();
+    expect(!shown.includes(b.card) && !shown.includes(b.bsb), 'The preview showed a full card number or a BSB.');
+    expect(shown.includes(b.payee), 'The preview should show each description as it will be saved.');
+    await Promise.all([page.waitForNavigation(), page.click('button[data-bring-in-bank]')]);
+    expect((await text('[data-bank-done]')).includes(`${b.rows} transactions brought in`), `The page after Bring in should say "${b.rows} transactions brought in".`);
+    expect(!(await html()).includes(b.payee), 'The page after Bring in showed a description before Show.');
+    await submit('button[data-undo-bank]');
+    expect((await text('main')).includes(`Undone: ${b.rows} transactions taken off again`), 'Undo should take the brought-in transactions off again.');
+    ok(`bring in from a bank file: Show first, a card number masked, a BSB column left out, ${b.rows} rows added and undone (0150)`);
+  }
+
   async function checkClose() {
     await goto('/close');
     await Promise.all([page.waitForNavigation(), page.click('form button[type=submit]')]);
@@ -1071,6 +1131,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.compare) await checkCompare();
       if (plan.doses) await checkDoses();
       if (plan.bringIn) await checkBringIn();
+      if (plan.bankFile) await checkBankFile();
       if (plan.running) await checkRunning();
       if (plan.drills) await checkDrills();
       if (plan.bills) await checkBills();

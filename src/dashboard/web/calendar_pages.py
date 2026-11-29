@@ -289,9 +289,10 @@ def record_panels(store: records.Records, subject_info, record: dict) -> list[di
             continue  # a neighbour with no medication detail and no doses gets no dose calendar (decision 0121)
         today = today_for(store, info)
         path = f"/calendar/{info.name}"
-        panels.append(month_view(store, info, today.year, today.month, today, record["id"],
-                                 link=_href(path, subject=record["id"]),
-                                 full_href=f"{path}?" + urlencode({"subject": record["id"]}), show_action=path))
+        panels.append(dict(month_view(store, info, today.year, today.month, today, record["id"],
+                                      link=_href(path, subject=record["id"]),
+                                      full_href=f"{path}?" + urlencode({"subject": record["id"]}), show_action=path),
+                           card=f"calendar:{info.name}"))  # its key for Arrange this page (decision 0149)
     return panels
 
 

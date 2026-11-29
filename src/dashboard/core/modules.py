@@ -96,8 +96,9 @@ TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
 # A money ledger (decision 0147), declared on its transactions table: the tables of its accounts, its moves between
 # two accounts, the household's category changes and its tags, and which kinds of account show a minus balance as
 # an amount owed. Column names are fixed (LEDGER_COLUMNS); the starter categories are the module's groups.csv and
-# categories.csv, read when it loads.
-LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed")
+# categories.csv, read when it loads. `layouts` (optional, decision 0150) names the table that remembers how one
+# account's bank file is laid out (LEDGER_LAYOUT_COLUMNS).
+LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts")
 LEDGER_COLUMNS = {
     "transactions": {"happened_on": ("date", True), "account": ("link", True), "direction": ("choice", True),
                      "amount": ("money", True), "payee": ("text", False), "category": ("text", False),
@@ -109,6 +110,12 @@ LEDGER_COLUMNS = {
     "categories": {"key": ("text", True), "name": ("text", False), "archived": ("boolean", False)},
     "tags": {"name": ("text", True)},
 }
+LEDGER_LAYOUT_COLUMNS = {"account": ("link", True), "date_column": ("text", True),
+                         "description_column": ("text", False), "amount_column": ("text", False),
+                         "in_column": ("text", False), "out_column": ("text", False),
+                         "date_order": ("choice", True), "signs": ("choice", True)}
+LEDGER_DATE_ORDERS = ("dmy", "mdy", "ymd")
+LEDGER_SIGNS = ("minus_out", "minus_in")
 LEDGER_REGIONS = ("au", "us", "uk")
 TIMELINE_WORD = re.compile(r"\{([^{}]*)\}")
 # A gentle check before a form saves, such as an odometer reading lower than the last one: Go back, or Save as
@@ -2679,7 +2686,43 @@ def _check_ledger(file: str, table: Table, tables: dict[str, Table], raw, proble
                         f"balance is an amount owed.")
         ok = False
     rule["owed"] = list(owed) if isinstance(owed, list) else []
+    if raw.get("layouts") is not None:
+        ok = _check_ledger_layouts(file, tables, rule, raw["layouts"], problems) and ok
     return rule if ok else {}
+
+
+def _check_ledger_layouts(file: str, tables: dict[str, Table], rule: dict, name, problems: list[str]) -> bool:
+    """Check a ledger's optional `layouts` table (decision 0150): how one account's bank file is laid out, by column
+    heading, Only on this computer and saved only on this program's own screens."""
+    taken = [rule[r] for r in ("transactions", "accounts", "transfers", "categories", "tags")]
+    if not isinstance(name, str) or name not in tables or name in taken:
+        problems.append(f"In {file}, ledger: 'layouts' must name another table of this module, such as "
+                        f"layouts = \"bank_layouts\".")
+        return False
+    other, ok = tables[name], True
+    for cname, (kind, required) in LEDGER_LAYOUT_COLUMNS.items():
+        column = other.columns.get(cname)
+        if column is None or column.type != kind or (required and not column.required):
+            problems.append(f"In {file}, table '{name}': a ledger's bank file layouts need a column '{cname}' of "
+                            f"type {kind}{', required' if required else ''}.")
+            ok = False
+    if not ok:
+        return False
+    if other.columns["account"].to != rule["accounts"]:
+        problems.append(f"In {file}, table '{name}', column 'account': it must point at '{rule['accounts']}'.")
+        ok = False
+    for cname, keys in (("date_order", LEDGER_DATE_ORDERS), ("signs", LEDGER_SIGNS)):
+        if {c.key for c in other.columns[cname].choices} != set(keys):
+            problems.append(f"In {file}, table '{name}', column '{cname}': its choices must be exactly "
+                            f"{', '.join(keys)}.")
+            ok = False
+    if other.travels != "never" or other.suggestions:
+        problems.append(f"In {file}, table '{name}': a ledger's lists start Only on this computer and are made only "
+                        f"on this program's own screens: say travels = \"never\" and suggestions = false.")
+        ok = False
+    if ok:
+        rule["layouts"] = name
+    return ok
 
 
 def _ledger_rows(path: Path, needed: list[str], problems: list[str]) -> list[dict]:

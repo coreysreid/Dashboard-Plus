@@ -5,7 +5,7 @@
 - **Decided by:** Claude (technical decision delegated by User 1)
 - **Builds on:** 0109 (charts drawn on the server), 0110 (food put out, never eaten; the household's own day), 0111 (one
   unit at a time, nothing converted), 0119 (weights from zero, lines broken across gaps), 0124 (bars over time),
-  0126 (timeline), 0140 (sharing choices), 0148 (cards on a record's page); Lane B's plan in
+  0126 (timeline), 0140 (sharing choices), 0148 (cards on a record's page), 0149 (Arrange this page); Lane B's plan in
   `workbench/drafts/correlations/` (PLAN.md, NOTES.md and the invented Rex year)
 
 ## In plain words
@@ -64,7 +64,9 @@ draws nothing side by side and says what is still missing. It never gives a corr
    headed Week starting, Feedings, Food put out (g), Food log complete?, Weigh-in date and weight (kg), Used in
    comparison?; half a year or a year, Earlier, Later, Up to today. On a phone each row becomes a card, as 0124's.
 9. **Where it shows.** A "Food and weight" card on each pet's page after the bars (two columns wide once there is
-   enough to draw), with its Skip to link; the table is on the full page. Switched off, there is no card and no page
+   enough to draw), with its Skip to link; the table is on the full page. It is an ordinary card of 0149's arranged
+   read view, with the stable key `compare:<list>:<measure>` (`compare:pet_feeding__servings:weight`), so a household
+   can move it, hide it or change its width like any other card. Switched off, there is no card and no page
    (404); the records are kept.
 10. **Privacy.** Neither compared list is private and the checker refuses a private one, so nothing here needs a Show;
     notes are never read. The card is worked out on this computer from its own records and nothing derived is
@@ -103,7 +105,7 @@ draws nothing side by side and says what is still missing. It never gives a corr
 
 ## How hard it is to undo
 Easy. Remove `[tables.servings.compare]` and `[tables.complete_weeks]` from Pet feeding's `tables.toml` and
-`labels.toml` (the table can stay; a later migration may drop it), `core/bars_compare.py`, `web/compare_pages.py`,
+`labels.toml` (the table can stay; a later migration may drop it), `core/bars_compare.py`, `web/bar_compare_pages.py`,
 `_compare.html` and `compare.html`, the three chart functions in `charts.py`, the card in `pages.py` and `form.html`,
 the blueprint line in `app.py`, the checker in `modules.py`, and Whiskers' rows in `examples/households/smith.toml`.
 

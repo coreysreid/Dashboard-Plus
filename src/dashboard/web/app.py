@@ -288,7 +288,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(calendar_pages)
     from dashboard.web.bar_pages import bar_pages  # bars over time (decision 0124)
     app.register_blueprint(bar_pages)
-    from dashboard.web.compare_pages import compare_pages  # compare two things: food and weight (decision 0151)
+    from dashboard.web.bar_compare_pages import compare_pages  # compare two things: food and weight (decision 0151)
     app.register_blueprint(compare_pages)
     from dashboard.web.timeline_pages import timeline_pages  # one record's timeline (decision 0126)
     app.register_blueprint(timeline_pages)
@@ -296,12 +296,16 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(bring_in_pages)
     from dashboard.web.ledger_pages import ledger_pages  # Money: accounts, balances and a month (decision 0147)
     app.register_blueprint(ledger_pages)
+    from dashboard.web.ledger_import import ledger_import_pages  # Money: bring in a bank file (decision 0150)
+    app.register_blueprint(ledger_import_pages)
     from dashboard.web.drills import drill_pages
     app.register_blueprint(drill_pages)
     from dashboard.web.exit_sketch import exit_pages
     app.register_blueprint(exit_pages)
     from dashboard.web.tidy_pages import tidy_pages  # Tidy sensitive details (decision 0141)
     app.register_blueprint(tidy_pages)
+    from dashboard.web.arrange_pages import arrange_pages  # Arrange this page (decision 0149)
+    app.register_blueprint(arrange_pages)
 
     def for_helpers() -> bool:
         return request.path.startswith("/api/v1/")

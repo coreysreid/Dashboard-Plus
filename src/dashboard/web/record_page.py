@@ -8,6 +8,7 @@ from dashboard.core.records import Records, TableInfo
 from dashboard.web import display
 
 EDIT = "edit"  # ?mode=edit opens the form; every other address reads first
+ARRANGE = "arrange"  # ?mode=arrange adds Arrange this page's buttons to every card (decision 0149)
 
 
 def _cell(store: Records, info: TableInfo, formatter: display.Formatter, column, record: dict) -> dict:
@@ -65,3 +66,36 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
     coming = [{"name": i.name, "detail": i.detail, "href": f"/t/{i.table}/{i.record_id}"}
               for i in due if i.table != info.name][:3]
     return {"facts": facts, "measures": measures, "coming": coming, "details": details, "missing": missing}
+
+
+def cards(batches: list, count_href, charts: list, feeding: list, calendars: list, bars: list, what_happened,
+          under: list, history: list, comparisons: list = ()) -> list[dict]:
+    """The read view's cards in the program's own order (decision 0148), each with a stable key that a saved
+    arrangement refers to (decision 0149), its id on the page, its title and its own width in grid columns."""
+    found = [{"key": "summary", "kind": "summary", "id": "sec-summary", "title": "Summary", "width": 2}]
+    found += [{"key": f"batch:{b['table']}", "kind": "batch", "id": f"sec-batch-{i}", "title": b["title"],
+               "width": 1, "item": b} for i, b in enumerate(batches, start=1)]
+    if count_href:
+        found.append({"key": "stocktake", "kind": "stocktake", "id": "sec-stocktake", "title": "Stocktake",
+                      "width": 1})
+    found += [{"key": f"chart:{c['table']}", "kind": "chart", "id": f"sec-chart-{i}", "title": c["title"],
+               "width": 2, "item": c} for i, c in enumerate(charts, start=1)]
+    found += [{"key": f"daily:{v['table']}", "kind": "feeding", "id": f"sec-feeding-{i}",
+               "title": f"{v['rule']['what']} today", "width": 1, "item": v} for i, v in enumerate(feeding, start=1)]
+    found += [{"key": c.get("card") or f"calendar:{i}", "kind": "calendar", "id": f"sec-calendar-{i}",
+               "title": c["title"], "width": 2, "item": c} for i, c in enumerate(calendars, start=1)]
+    found += [{"key": f"bars:{b['table']}:{b['key']}", "kind": "bars", "id": f"sec-bars-{i}", "title": b["title"],
+               "width": 1, "item": b} for i, b in enumerate(bars, start=1)]
+    # Food and weight (decision 0151): one card per comparison, keyed by its list and measure; two columns once
+    # there is enough to draw the charts.
+    found += [{"key": f"compare:{c['table']}:{c['key']}", "kind": "compare", "id": f"sec-compare-{i}",
+               "title": c["title"], "width": 2 if c["met"] else 1, "item": c} for i, c in enumerate(comparisons, start=1)]
+    if what_happened:
+        found.append({"key": "timeline", "kind": "timeline", "id": "sec-what-happened",
+                      "title": what_happened["title"], "width": 1, "item": what_happened})
+    found += [{"key": f"under:{u['table']}", "kind": "under", "id": f"under-{u['table']}", "title": u["title"],
+               "width": 2, "item": u} for u in under]
+    found.append({"key": "details", "kind": "details", "id": "sec-details", "title": "Details", "width": 1})
+    if history:
+        found.append({"key": "history", "kind": "history", "id": "sec-history", "title": "History", "width": 1})
+    return found

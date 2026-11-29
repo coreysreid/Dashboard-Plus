@@ -18,7 +18,7 @@ MAX_TAGS = 10  # on one transaction, so a pasted statement line cannot make a pi
 MAX_TAG_LENGTH = 40
 MAX_NAME_LENGTH = 60  # a household's own name for a category
 CURRENCY = re.compile(r"^[A-Z]{3}$")
-ROLES = ("transactions", "accounts", "transfers", "categories", "tags")
+ROLES = ("transactions", "accounts", "transfers", "categories", "tags", "layouts")  # layouts: optional (0150)
 
 
 class LedgerProblems(Exception):
@@ -64,7 +64,7 @@ def role_of(registry: dict, info) -> tuple[Ledger, str] | None:
         if led.module != info.module.name:
             continue
         for role in ROLES:
-            if led.rule[role] == info.table.name:
+            if led.rule.get(role) == info.table.name:
                 return led, role
     return None
 
@@ -224,6 +224,15 @@ def check(conn: sqlite3.Connection, registry: dict, info, cleaned: dict, current
         elif conn.execute(f"SELECT 1 FROM {led.table('tags')} WHERE lower(name) = lower(?) AND deleted_at IS NULL "
                           f"AND id IS NOT ?", (name, record_id)).fetchone():
             problems["name"] = "is already a tag. Use that one, or choose another name."
+    elif role == "layouts":
+        if not (whole.get("amount_column") or whole.get("in_column") or whole.get("out_column")):
+            problems["amount_column"] = "needs the heading of the amount column, or of the money in and money out columns."
+        elif whole.get("amount_column") and (whole.get("in_column") or whole.get("out_column")):
+            problems["amount_column"] = "is for one column with a minus sign. Leave it blank when the bank uses separate money in and money out columns."
+        if whole.get("account") is not None and conn.execute(
+                f"SELECT 1 FROM {led.table('layouts')} WHERE account = ? AND deleted_at IS NULL AND id IS NOT ?",
+                (whole["account"], record_id)).fetchone():
+            problems["account"] = "already has a bank file layout. Change that one instead."
     if problems:
         raise LedgerProblems(problems)
     return extra

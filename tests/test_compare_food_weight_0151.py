@@ -61,7 +61,7 @@ class CompareTestCase(FeedingTestCase):
             self.weigh(first + timedelta(days=round(step * i)), 21.0 + i * 0.1)
 
     def section(self, page: str) -> str:
-        begin = page.index('data-card="compare"') if 'data-card="compare"' in page else page.index('class="chart-page compare"')
+        begin = page.index('data-card="compare:pet_feeding__servings:weight"') if 'data-card="compare:pet_feeding__servings:weight"' in page else page.index('class="chart-page compare"')
         return page[begin:page.index("</section>", page.index("data-compare-advice", begin))]
 
 
@@ -354,7 +354,7 @@ class PageTests(CompareTestCase):
         client = self.client(NOW)
         pet = self.page(f"/t/pets__pets/{self.rex}", client)
         card = self.section(pet)
-        self.assertIn("<h2", pet[pet.index('data-card="compare"') - 10:pet.index('data-card="compare"') + 300])
+        self.assertIn("<h2", pet[pet.index('data-card="compare:pet_feeding__servings:weight"') - 10:pet.index('data-card="compare:pet_feeding__servings:weight"') + 300])
         self.assertIn(CAPTION, words(card))
         self.assertIn("Food put out is what you recorded placing in a bowl or giving as a treat. It does not say "
                       "what Rex ate.", words(card))
@@ -371,13 +371,39 @@ class PageTests(CompareTestCase):
         earlier = self.page(f"/compare/{FEED}/weight?subject={self.rex}&end=2026-01-31", client)
         self.assertIn("26 weeks, 04/08/25 to 01/02/26", words(earlier))
 
+    def test_the_card_can_be_moved_hidden_and_widened_like_any_other(self):
+        key = f"compare:{FEED}:weight"
+        client = self.client(NOW)
+        address = f"/t/pets__pets/{self.rex}"
+
+        def keys(page):
+            return re.findall(r'data-card="([^"]+)"', page)
+
+        def press(**form):
+            reply = client.post("/t/pets__pets/arrange", base_url=BASE,
+                                data={"_csrf": client.csrf, "record": str(self.rex), "card": key, **form})
+            self.assertEqual(reply.status_code, 302)
+
+        before = keys(self.page(address, client))
+        self.assertIn(key, before)
+        self.assertIn('href="#sec-compare-1">Food and weight</a>', self.page(address, client))
+        self.assertIn('aria-label="Hide Food and weight"', self.page(address + "?mode=arrange", client))
+        press(do="earlier")
+        self.assertEqual(keys(self.page(address, client)).index(key), before.index(key) - 1)
+        press(width="3")
+        self.assertIn('class="card span-3" id="sec-compare-1"', self.page(address, client))
+        press(do="hide")
+        page = self.page(address, client)
+        self.assertNotIn(f'data-card="{key}"', page)
+        self.assertNotIn('href="#sec-compare-1"', page)
+
     def test_switched_off_there_is_no_page_or_card_and_records_are_kept(self):
         self.feed_week(1)
         self.check(1)
         settings.set_module_enabled(self.conn, "pet_feeding", False)
         client = self.client(NOW)
         self.page(f"/compare/{FEED}/weight?subject={self.rex}", client, status=404)
-        self.assertNotIn('data-card="compare"', self.page(f"/t/pets__pets/{self.rex}", client))
+        self.assertNotIn('data-card="compare:pet_feeding__servings:weight"', self.page(f"/t/pets__pets/{self.rex}", client))
         settings.set_module_enabled(self.conn, "pet_feeding", True)
         self.assertEqual(self.week(1).status, compare.COMPLETE)
 
