@@ -990,6 +990,42 @@ branches `lane-b/batch25-itemNNN` from the latest `main`.
      a list, columns, filter, sort). What a layout file holds, limits, phone
      behaviour, printing, private data behind Show, and sharing choices.
 
+### Batch 26: checking the new layouts and Money, then the next plans (M3) — after batch 25
+
+Lane A is building decisions 0153 (Home as arrangeable cards), 0154 (Money budgets, from
+item 140's plan) and 0155 (My views: household-built pages with chosen panels and simple
+tables, from `workbench/drafts/my_views/`). Check each once it is on `main`; until then,
+plan from the decision records. Workbench only, one pull request per item, branches
+`lane-b/batch26-itemNNN` from the latest `main`.
+
+148. **Re-walk Arrange Home (0153).** Three invented households at 1920px, 1280px and
+     320px: arrange, hide, widen, reload, put back. Do cards that come and go (an empty
+     Needs attention, a switched-off module) return to their place? Keyboard and screen
+     reader order; anything confusing in the words.
+149. **Re-walk Money budgets (0154).** An invented AU and UK month: targets per group and
+     category, a transfer, a refund-like money in, an irregular yearly cost. Is the
+     arithmetic right, are the words calm, does anything shame or alarm? 320px and print.
+150. **Re-walk My views (0155).** Build three views (a pet's weight and feeding, a car's
+     running costs, a table of things due this month). Stale views after deleting a pet
+     or switching a module off; private columns before Show; printing.
+151. **Refunds in Money, planned.** Batch 25 item 138 found refund-like money in has no
+     explanation. Plan how a person links a refund to the original Money out (and to a
+     Stock refund from 0133), how budgets and month totals then treat it, Undo, and
+     exact words.
+152. **Pictograms, drawn.** From `workbench/drafts/graphics/`: draw the original outline
+     SVG set for each shipped module (Money included), tested in light, dark, print and
+     high contrast, with a contact sheet and plain-words notes. Original work only.
+153. **A year in Money, planned.** A yearly summary by group and category, a "tax time"
+     list of chosen categories, and an export the household can take to an accountant:
+     what it contains, what stays private, the exact consent words, and formats.
+154. **Phone first steps, sized.** From `workbench/drafts/phone/`: the smallest
+     installable web app that could show Needs attention read-only on a phone on the
+     same home network, with what it would need from the core and what it must never do
+     (no data at rest on the phone without consent). Honest effort and risks.
+155. **Privacy sweep of the new code.** Decisions 0145 to 0155: search code, examples,
+     screenshots and words for anything that could identify User 1 or User 2, and for any
+     place a full card, account or ID number could still be stored. Report places only.
+
 ## Brief for Lane B, batch 3 (done)
 
 > You are Lane B, the checker and drafter. You have full internet access for

@@ -8,7 +8,7 @@
 | *bars.html | Bars over time (decision 0124): one chart with its subject picker (bars) and the sentence, period links, bars, equal table and private Show shared with record pages (_bars) | changing a bars chart's wording or layout |
 | *compare.html | Compare two things (decision 0151): the Food and weight page with its pet picker (compare) and the words, the two charts on one week axis and the table with Check as complete shared with the pet's page (_compare) | changing the Food and weight wording or layout |
 | *timeline.html | One record's timeline (decision 0126): its own page with Earlier (timeline) and the month headings, lines with a symbol, change words and private Show shared with record pages (_timeline) | changing the timeline's wording or layout |
-| home.html | Home page: days of cover, needs attention, tables with counts, backup and data file status | changing the home screen |
+| home.html | Home page: one grid of cards (days of cover, needs attention, areas with their lists and counts, and the rest) in the arranged order with Arrange Home (0153), then backup and data file status | changing the home screen |
 | attention.html | Running low, expiring soon, days of cover with the working shown, and gaps worth filling in | changing the attention page |
 | count.html | Count this batch: the count, its review and what was saved | changing the stocktake wording |
 | import.html | Import from a spreadsheet: choose a list and file, match columns, see which rows are ready, send to Review | changing the import wording |
@@ -21,7 +21,7 @@
 | form.html | Add and edit forms, delete and restore, and history | changing the form |
 | action_form.html | An action's small form, such as Mark done: what it asks, the next-date choice, Save once | changing the Mark done wording |
 | checklist.html | Things to do: the tabs, rows with their own button, Done with Undo, and the year by month | changing the Things to do wording |
-| _*.html | Pieces shared by both forms: one field (_field), the forms' styles and browser code (_form_script), and the one "do not keep passwords or ID numbers here" line (_no_secrets, decision 0146) | changing every form at once |
+| _*.html | Pieces shared by both forms: one field (_field), the forms' styles and browser code (_form_script), the one "do not keep passwords or ID numbers here" line (_no_secrets, decision 0146), and the Move, Hide, Width and Show forms of Arrange this page and Arrange Home (_arrange, 0153) | changing every form at once |
 | question*.html | "Have you thought about…?": the questions by group with what was looked at (questions), and one question with Yes, Not relevant, Not yet and Tell me more (question) | changing the question wording |
 | drill*.html | "Think it through": the drills that fit (drills), one drill with its sources and earlier practice (drill), one step with its records or missing words (drill_step), a practice and Save this practice (drill_run), and the emergency-number box on each (drill_first) | changing the drill wording |
 | home_setup.html | Set up my home: add rooms and storage spots, rename, move or delete them, and connect rooms; no scripts needed | changing the Set up my home wording |

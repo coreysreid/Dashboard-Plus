@@ -97,18 +97,11 @@
   {% for c in layout.skip %}<a href="#{{ c.id }}">{{ c.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
 </nav>
 {% endif %}
-{% macro arrange_tools(card, first, last) %}<form method="post" action="/t/{{ info.name }}/arrange" class="arrange-tools" aria-label="Arrange {{ card.title }}">
-  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="record" value="{{ record.id }}"><input type="hidden" name="card" value="{{ card.key }}">
-  {% if not first %}<button type="submit" class="quiet" name="do" value="earlier" aria-label="Move {{ card.title }} earlier">Move earlier</button>{% endif %}
-  {% if not last %}<button type="submit" class="quiet" name="do" value="later" aria-label="Move {{ card.title }} later">Move later</button>{% endif %}
-  <button type="submit" class="quiet" name="do" value="hide" aria-label="Hide {{ card.title }}">Hide</button>
-  <span class="arrange-width"><span aria-hidden="true">Width:</span>{% for w in [1, 2, 3] %}
-    <button type="submit" class="quiet" name="width" value="{{ w }}" aria-pressed="{{ 'true' if card.width == w else 'false' }}" aria-label="{{ card.title }} {{ w }} column{{ 's' if w > 1 else '' }} wide">{{ w }}</button>{% endfor %}</span>
-</form>{% endmacro %}
+{% import "_arrange.html" as arrange with context %}
 <div class="cards{% if arranging %} arranging{% endif %}" id="record-cards">
 {% for card in layout.shown %}{% set item = card.item %}
 <section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}{% if card.kind == 'under' %} under{% endif %}" id="{{ card.id }}"{% if card.kind != 'summary' %} tabindex="-1"{% endif %} aria-labelledby="{{ card.id }}-heading" data-card="{{ card.key }}">
-{% if arranging %}{{ arrange_tools(card, loop.first, loop.last) }}{% endif %}
+{% if arranging %}{{ arrange.arrange_tools(card, loop.first, loop.last, "/t/" ~ info.name ~ "/arrange", record.id) }}{% endif %}
 <h2 id="{{ card.id }}-heading">{{ card.title }}</h2>
 {% if card.kind == "summary" %}
   {% if summary.facts or summary.measures or line_total %}
@@ -203,11 +196,7 @@
   <h2 id="arrange-hidden-heading">Hidden on these pages</h2>
   {% if layout.hidden %}
   <ul class="arrange-hidden-list">{% for c in layout.hidden %}
-    <li data-hidden-card="{{ c.key }}"><span>{{ c.title }}</span>
-      <form method="post" action="/t/{{ info.name }}/arrange" class="inline-form">
-        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="record" value="{{ record.id }}"><input type="hidden" name="card" value="{{ c.key }}">
-        <button type="submit" class="quiet" name="do" value="show" aria-label="Show {{ c.title }}">Show</button>
-      </form></li>{% endfor %}
+    {{ arrange.show_button(c, "/t/" ~ info.name ~ "/arrange", record.id) }}{% endfor %}
   </ul>
   {% else %}<p class="muted">Nothing is hidden. Hide a card above to take it off these pages; it is listed here to show again.</p>{% endif %}
   <div class="actions"><a class="button" href="{{ read_href }}">Done</a></div>

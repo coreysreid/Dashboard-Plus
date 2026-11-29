@@ -11,7 +11,7 @@
 | checklist.py | Things to do: the Today, This week, This month, This year and No date yet pages, each row with its record's own action. | changing the Things to do pages or the Home card |
 | moves_pages.py | One reminder per policy (decision 0117): the household's choice screen, Review and move row by row, Transfer back, and the notices on each record's page. | changing the Vehicle insurance choice or move screens |
 | count.py | Count this batch: a stocktake of one batch, reviewed and then saved as one stocktake correction. | changing the stocktake screens |
-| home.py | Group the home page by area: each module's main lists shown large, its other lists as one line of links. | changing how the home page is grouped or ordered |
+| home.py | Group the home page by area, each module's main lists shown large and its other lists as one line of links, and list Home's cards with stable keys. | changing how the home page is grouped or ordered, or a Home card's key (decision 0153) |
 | questions.py | The "Have you thought about…?" screens: the questions by group, one question with its four answers, and Not now. | changing the question screens |
 | drills.py | The "Think it through" screens: the drills that fit, one drill's sources and steps, each step with its records, and saving a practice. | changing the drill screens |
 | exit_*.py | Our way-out sketch: its pages, with the drawing's text version, the few facts it asks for and the printable sheet (exit_sketch), and the SVG drawing on the server, room boxes by floor, labelled lines, doors out and the meeting place, split into pages (exit_drawing) | changing the way-out sketch pages, forms, or how the sketch is drawn or split into pages |
@@ -37,4 +37,4 @@
 | restore.py | Settings, Backups: the list of backups, a preview of one, putting it back, and Undo restore. | changing the restore pages |
 | openapi-v1.json | The published OpenAPI 3.1 description of the helper API, served at GET /api/v1/openapi.json. | changing a helper route, reply or error code (edit it too) |
 | tidy_pages.py | Tidy sensitive details (decision 0141): the page that lists saved codes and full numbers and tidies each one. | changing the Tidy sensitive details page |
-| arrange_pages.py | Arrange this page (decision 0149): move, hide, show and widen the cards of a list's record pages with plain buttons, and put them back as they were. | changing the Arrange this page buttons, their checks or where a press lands |
+| arrange_pages.py | Arrange this page and Arrange Home (decisions 0149 and 0153): move, hide, show and widen cards with plain buttons, and put them back as they were. | changing the Arrange this page or Arrange Home buttons, their checks or where a press lands |
