@@ -66,3 +66,4 @@ expected, actual, severity (blocker, important, minor), suggested change.
 | 2026-11-27-store-what-must-not-be-stored.md | Card, bank, password and ID values tried against 0141's checks, with gaps and false alarms, worst first. | hardening the fraud-grade guard |
 | 2026-11-27-read-me-check.md | Windows and Mac read-me, README and Getting started sentences against today's app, with replacements. | updating the read-me files |
 | 2026-11-27-words-audit.md | One agreed word per idea from every page's headings, buttons and empty states, worst first. | applying consistent words |
+| 2026-11-29-health-sharing-ask-first.md | Fresh and existing household health-list sharing choices, Undo, privacy and wording. | checking decision 0145 |
