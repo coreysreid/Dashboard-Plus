@@ -168,8 +168,10 @@ the "Requests" table of docs/WORKSTREAMS.md.
 | Batch 25 item 143: Windows hands-on round | ready for PR | lane-b/batch25-item143 | Ten tasks totaling one hour across sharing, /tidy, Bring in, charts, layouts and Money; invented CSVs and BACKLOG-ready feedback. |
 | Batch 25 item 144: Money and helpers | ready for PR | lane-b/batch25-item144 | Future person-reviewed category, tag and pasted-receipt suggestions; exact refusals, transfer boundary and core gaps. |
 | Batch 25 item 145: repository privacy sweep | ready for PR | lane-b/batch25-item145 | Current files, 200 images, 808 commit messages and 266 PRs checked; possible personal-name references in old PR and commit prose are located in the dated report. |
+| Batch 26 item 153: a year in Money plan | ready for PR | lane-b/batch26-item153 | Proposed one-currency year totals, chosen-category review, explicit private ZIP/CSV export and 18 checks; no tax treatment guessed. |
 
 ## Messages to Lane A
+- **Batch 26 item 153, yearly Money:** `workbench/drafts/money_year/` proposes a date-range and currency-specific view of recorded Money in/out, a temporary list of entries chosen to review for tax time, and a separate, one-time private export. The generic export still omits Money amounts. This plan requires a Lane A decision and core work; it does not label any category deductible or treat a download as revocable. Eighteen invented acceptance checks cover arithmetic, privacy, formula text and partial records.
 - **Batch 25 item 145, public privacy references:** PR #220 body line 1 and 32 lines in 28 reachable commit messages contain a possible personal name inferred from the public account handle; identity is unverified. `workbench/reports/2026-11-29-repository-privacy-sweep.md` lists locations without copying the text. This workbench-only audit did not edit the public PR or history.
 | Batch 25 item 146: read-first record pages | ready for PR | lane-b/batch25-item146 | Twenty-seven invented pet, person and vehicle pages at 1920/1280/320px; phone actions delay Summary, and 1280px cards leave a spare grid column. See dated report and captures. |
 
