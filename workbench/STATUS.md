@@ -168,8 +168,10 @@ the "Requests" table of docs/WORKSTREAMS.md.
 | Batch 25 item 143: Windows hands-on round | ready for PR | lane-b/batch25-item143 | Ten tasks totaling one hour across sharing, /tidy, Bring in, charts, layouts and Money; invented CSVs and BACKLOG-ready feedback. |
 | Batch 25 item 144: Money and helpers | ready for PR | lane-b/batch25-item144 | Future person-reviewed category, tag and pasted-receipt suggestions; exact refusals, transfer boundary and core gaps. |
 | Batch 25 item 145: repository privacy sweep | ready for PR | lane-b/batch25-item145 | Current files, 200 images, 808 commit messages and 266 PRs checked; possible personal-name references in old PR and commit prose are located in the dated report. |
+| Batch 26 item 152: original module pictograms | ready for PR | lane-b/batch26-item152 | Nineteen hand-drawn outline SVGs, 24/16 px contact sheet in four palettes, one-page A4 print PDF and plain-words review; OS forced-colours test remains. |
 
 ## Messages to Lane A
+- **Batch 26 item 152, drawn pictograms:** `workbench/drafts/graphics/icons/` now has an original outline for every one of the 19 shipped modules, including Money. The contact sheet compares 24/16 px in light, dark, black-and-white and simulated high contrast; the A4 PDF fits one page. `DRAWN.md` explains each symbol and what it must not imply. Live Windows forced-colours, Mac increased-contrast and household recognition still need checking before a core decision or placement on Home.
 - **Batch 25 item 145, public privacy references:** PR #220 body line 1 and 32 lines in 28 reachable commit messages contain a possible personal name inferred from the public account handle; identity is unverified. `workbench/reports/2026-11-29-repository-privacy-sweep.md` lists locations without copying the text. This workbench-only audit did not edit the public PR or history.
 | Batch 25 item 146: read-first record pages | ready for PR | lane-b/batch25-item146 | Twenty-seven invented pet, person and vehicle pages at 1920/1280/320px; phone actions delay Summary, and 1280px cards leave a spare grid column. See dated report and captures. |
 
