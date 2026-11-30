@@ -4,6 +4,8 @@ expected, actual, severity (blocker, important, minor), suggested change.
 
 | Entry | What it is | Open it when |
 |---|---|---|
+| 2026-11-30-my-views.md | Three requested My views, stale records, private Show and print, worst first. | reviewing decision 0155 |
+| my_views_2026_11_29/ | Invented pet, vehicle, due-table and private-view captures/PDFs. | seeing the My views findings |
 | 2026-11-29-repository-privacy-sweep.md | Current files, images, commit messages and PR text checked for personal references; locations only. | remediating public privacy references |
 | 2026-11-29-read-first-pages.md | Pet, person and vehicle read-first pages in three households at 1920, 1280 and 320px, worst first. | reviewing decision 0148 |
 | read_first_2026_11_29/ | Twenty-seven full-page synthetic record captures named by household, page and width. | seeing the read-first findings |
