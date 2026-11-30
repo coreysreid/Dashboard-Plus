@@ -72,3 +72,4 @@ expected, actual, severity (blocker, important, minor), suggested change.
 | 2026-11-28-money-stage1-rewalk.md | AU and UK Money stage 1 balances, transfers, refund wording, privacy, and 320px re-walk. | checking the first Money ledger |
 | 2026-11-28-privacy-notice-0146-check.md | Decision 0146 notice on 53 add forms, edit/read/actions, helper start and Review source text. | checking the privacy notice |
 | 2026-11-29-health-sharing-ask-first.md | Fresh and existing household health-list sharing choices, Undo, privacy and wording. | checking decision 0145 |
+| 2026-11-30-privacy-decisions-0145-0155.md | Locations for Money import number leaks and the known My views title gap, with screenshot OCR coverage. | fixing new-code privacy gaps |
