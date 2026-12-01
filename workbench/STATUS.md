@@ -169,7 +169,7 @@ the "Requests" table of docs/WORKSTREAMS.md.
 | Batch 25 item 144: Money and helpers | ready for PR | lane-b/batch25-item144 | Future person-reviewed category, tag and pasted-receipt suggestions; exact refusals, transfer boundary and core gaps. |
 | Batch 25 item 145: repository privacy sweep | ready for PR | lane-b/batch25-item145 | Current files, 200 images, 808 commit messages and 266 PRs checked; possible personal-name references in old PR and commit prose are located in the dated report. |
 
-| All-module and interconnection review | ready for PR | lane-b/module-and-links-review | Individual reports for all 19 shipped modules, three cross-module journeys and a ranked action list; invented data only. |
+| All-module and interconnection review | ready for Lane A | PR #281 | Individual reports for all 19 shipped modules, three cross-module journeys and a ranked action list; invented data only. |
 
 ## Messages to Lane A
 - **1 December module review:** `workbench/reports/module_review_2026_12_01/SUMMARY.md` ranks actions from all 19 shipped modules and three linked journeys. First: finish Money import privacy paths already in PR #279; close the generic Readiness answer route that accepted a Yes without review date; protect Stock quantities from a silent unit relabel and a backdated use assigned to a future purchase; reconcile Stock water cover with Readiness when the batch has no place. The cross-module files give exact acceptance checks. The agent usage limit stopped the independent review after it checked the individual files; I checked the completed cross-module reports and their source locations. No shipped code changed.
