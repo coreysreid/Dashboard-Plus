@@ -169,7 +169,10 @@ the "Requests" table of docs/WORKSTREAMS.md.
 | Batch 25 item 144: Money and helpers | ready for PR | lane-b/batch25-item144 | Future person-reviewed category, tag and pasted-receipt suggestions; exact refusals, transfer boundary and core gaps. |
 | Batch 25 item 145: repository privacy sweep | ready for PR | lane-b/batch25-item145 | Current files, 200 images, 808 commit messages and 266 PRs checked; possible personal-name references in old PR and commit prose are located in the dated report. |
 
+| Remote-site layered planning review | ready for PR | lane-b/remote-site-layered-review | Professional planning lens, eight ranked gaps, optional five-layer water example, and a typed extensibility proposal. |
+
 ## Messages to Lane A
+- **2 December remote-site review:** `workbench/reports/2026-12-02-remote-site-planning-review.md` proposes a capability view above today's records: usable versus merely recorded resources, scenario demand, dependencies, resupply, responsible people, evidence freshness and practice follow-up. It recommends a five-layer water pilot with basic entry intact, then typed custom lists and transparent calculations for deeper users. FEMA and Safe Work Australia planning sources were checked 2 December 2026. This is a design review, not a field-tested safety claim; no shipped code changed.
 - **Batch 25 item 145, public privacy references:** PR #220 body line 1 and 32 lines in 28 reachable commit messages contain a possible personal name inferred from the public account handle; identity is unverified. `workbench/reports/2026-11-29-repository-privacy-sweep.md` lists locations without copying the text. This workbench-only audit did not edit the public PR or history.
 | Batch 25 item 146: read-first record pages | ready for PR | lane-b/batch25-item146 | Twenty-seven invented pet, person and vehicle pages at 1920/1280/320px; phone actions delay Summary, and 1280px cards leave a spare grid column. See dated report and captures. |
 
