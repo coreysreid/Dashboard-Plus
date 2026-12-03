@@ -1,0 +1,165 @@
+# Standalone invented household for this draft. Never load into a real data folder.
+# Quantities, rates, dates and source names demonstrate records, not safety advice.
+title = "Example site"
+summary = "Two invented people record a simple pantry capability and a deeper, unverified water and power plan."
+
+[setup]
+people = ["Person A", "Person B"]
+pets = []
+country = "Australia"
+home_type = "house"
+storeys = 1
+mobility_needs = false
+hazards = []
+modules = ["people", "stock", "site_capabilities"]
+
+[[people.people]]
+name = "Example supplier"
+relationship = "professional"
+
+[[stock.places]]
+name = "Store room"
+floor = "street"
+
+[[stock.places]]
+name = "Water shelf"
+inside = "Store room"
+
+[[stock.places]]
+name = "Equipment shelf"
+inside = "Store room"
+
+[[stock.items]]
+name = "Demo drinking water"
+category = "water"
+quantity = 24
+unit = "litres"
+drinking = true
+minimum = 0
+place = "Water shelf"
+
+[[stock.items]]
+name = "Demo charged battery"
+category = "power"
+quantity = 1
+unit = "packs"
+place = "Equipment shelf"
+
+[[stock.items]]
+name = "Demo spare battery"
+category = "power"
+quantity = 1
+unit = "packs"
+place = "Equipment shelf"
+
+[[stock.items]]
+name = "Demo communications device"
+category = "power"
+quantity = 1
+unit = "devices"
+place = "Equipment shelf"
+
+[[site_capabilities.capabilities]]
+name = "Example pantry supply"
+
+[[site_capabilities.capabilities]]
+name = "Drinking water available"
+purpose = "Know where the recorded water is and when it was last checked."
+importance = "essential"
+place = "Water shelf"
+state = "check_needed"
+assessed_by = "Person A"
+
+[[site_capabilities.capabilities]]
+name = "Backup power"
+importance = "useful"
+state = "unknown"
+
+[[site_capabilities.capabilities]]
+name = "Contact help"
+importance = "essential"
+state = "check_needed"
+
+[[site_capabilities.scenarios]]
+name = "Power out for three days"
+duration_days = 3
+owner = "Person A"
+
+[[site_capabilities.needs]]
+scenario = "Power out for three days"
+capability = "Drinking water available"
+priority = "first"
+
+[[site_capabilities.needs]]
+scenario = "Power out for three days"
+capability = "Backup power"
+priority = "later"
+
+[[site_capabilities.needs]]
+scenario = "Power out for three days"
+capability = "Contact help"
+priority = "first"
+
+[[site_capabilities.supports]]
+name = "Water shelf supply"
+capability = "Drinking water available"
+item = "Demo drinking water"
+role = "main"
+observed = "needs_check"
+checked_on = 2026-12-01
+
+[[site_capabilities.supports]]
+name = "Charged battery supply"
+capability = "Backup power"
+item = "Demo charged battery"
+role = "main"
+
+[[site_capabilities.supports]]
+name = "Spare battery supply"
+capability = "Backup power"
+item = "Demo spare battery"
+role = "fallback"
+
+[[site_capabilities.supports]]
+name = "Communications device supply"
+capability = "Contact help"
+item = "Demo communications device"
+role = "main"
+
+[[site_capabilities.dependencies]]
+capability = "Contact help"
+depends_on = "Backup power"
+notes = "Check the actual device and power source; this link alone proves nothing."
+
+[[site_capabilities.demands]]
+scenario = "Power out for three days"
+capability = "Drinking water available"
+amount_per_day = 6
+unit = "litres"
+reserve = 6
+notes = "Invented scenario input for two people; not a recommended amount."
+
+[[site_capabilities.resupplies]]
+name = "Local supply option"
+item = "Demo drinking water"
+provider = "Example supplier"
+lead_days = 2
+owner = "Person B"
+order_state = "idea"
+notes = "An invented possibility, not an order or delivery promise."
+
+[[site_capabilities.followups]]
+scenario = "Power out for three days"
+capability = "Drinking water available"
+what = "Confirm the recorded water place and count"
+owner = "Person B"
+due_on = 2026-12-10
+status = "open"
+
+[[site_capabilities.followups]]
+scenario = "Power out for three days"
+capability = "Contact help"
+what = "Test the invented contact plan"
+owner = "Person A"
+due_on = 2026-12-12
+status = "open"

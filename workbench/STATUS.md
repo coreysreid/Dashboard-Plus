@@ -169,7 +169,10 @@ the "Requests" table of docs/WORKSTREAMS.md.
 | Batch 25 item 144: Money and helpers | ready for PR | lane-b/batch25-item144 | Future person-reviewed category, tag and pasted-receipt suggestions; exact refusals, transfer boundary and core gaps. |
 | Batch 25 item 145: repository privacy sweep | ready for PR | lane-b/batch25-item145 | Current files, 200 images, 808 commit messages and 266 PRs checked; possible personal-name references in old PR and commit prose are located in the dated report. |
 
+| Layered site capabilities draft | ready for PR | lane-b/site-capabilities-draft | Loadable optional module, migration, invented 25-record example, layered walks, acceptance gates and executable reference logic; core integration gaps named. |
+
 ## Messages to Lane A
+- **Site capabilities implementation handoff:** `workbench/drafts/site_capabilities/` contains the actual declarative module and migration, a disposable invented example, a printable summary, promotion checks and isolated reference code for water-cover/dependency behavior. It starts with a name-only capability and optional deeper records. Its computed view, source-revision binding, collapsed first form and household-built fields still require Lane A core changes stated in NOTES.md; the draft does not claim a site is safe or ready. All plan tables start Only on this computer under decision 0140.
 - **Batch 25 item 145, public privacy references:** PR #220 body line 1 and 32 lines in 28 reachable commit messages contain a possible personal name inferred from the public account handle; identity is unverified. `workbench/reports/2026-11-29-repository-privacy-sweep.md` lists locations without copying the text. This workbench-only audit did not edit the public PR or history.
 | Batch 25 item 146: read-first record pages | ready for PR | lane-b/batch25-item146 | Twenty-seven invented pet, person and vehicle pages at 1920/1280/320px; phone actions delay Summary, and 1280px cards leave a spare grid column. See dated report and captures. |
 
