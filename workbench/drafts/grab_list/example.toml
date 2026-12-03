@@ -12,7 +12,7 @@ take_first = true
 name = "Family passports"
 document = "Family passports"
 carrier = "Jane Smith"
-place = "Study folder"
+place = "Study"
 group = "documents"
 print_place = false
 
@@ -36,7 +36,7 @@ take_first = true
 name = "Apartment insurance policy"
 document = "Apartment insurance policy"
 carrier = "Maria Garcia"
-place = "Entry cupboard"
+place = "Hall closet"
 group = "documents"
 print_place = false
 
@@ -44,7 +44,7 @@ print_place = false
 name = "Tenancy agreement"
 document = "Tenancy agreement"
 carrier = "Sam Taylor"
-place = "Desk folder"
+place = "Hall cupboard"
 group = "documents"
 print_place = false
 
