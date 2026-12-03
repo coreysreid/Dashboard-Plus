@@ -8,3 +8,4 @@ Checked against main `ba43786` on 3 December 2026. Invented data only. These fil
 | MODULE_ACTIONS.md | An action for every shipped module | polishing a module |
 | CROSS_MODULE.md | Linked household journeys and shared contracts | changing cross-module behavior |
 | RECONCILIATION.md | Older UX findings checked against later decisions | avoiding stale or duplicate work |
+| patches/ | Applyable Stock unit-history guard and tests | reviewing source changes |
