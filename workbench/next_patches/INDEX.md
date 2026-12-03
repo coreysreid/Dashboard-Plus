@@ -6,3 +6,4 @@ These patches are workbench proposals. Lane A reviews and applies them to shippe
 |---|---|---|
 | stock_chronology/ | Backdated Stock batch-selection patch and evidence | correcting Stock history |
 | water_consistency/ | Drinking-water place-unknown patch and evidence | aligning Stock and Readiness words |
+| contact_paths/ | Contact callability and print patch with checks | aligning People, Pets and Vehicles |
