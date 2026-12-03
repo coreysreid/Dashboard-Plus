@@ -5,3 +5,4 @@ These patches are workbench proposals. Lane A reviews and applies them to shippe
 | Entry | What it is | Open it when |
 |---|---|---|
 | stock_chronology/ | Backdated Stock batch-selection patch and evidence | correcting Stock history |
+| water_consistency/ | Drinking-water place-unknown patch and evidence | aligning Stock and Readiness words |
