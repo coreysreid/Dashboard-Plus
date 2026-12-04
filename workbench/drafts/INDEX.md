@@ -4,6 +4,7 @@ and made-up example rows. Add a row here for each draft folder you create.
 
 | Entry | What it is | Open it when |
 |---|---|---|
+| money_refunds/ | Person-confirmed Money-back links, totals, Undo and Stock refund boundary. | planning item 151 |
 | catalogue/ | 800 common goods after round three, with water-count rules | reviewing stocktake choices |
 | finance_categories/ | Original AU/US/UK starter money categories, free tags and Review-only merchant rules | planning Finance labels |
 | private_erase/ | Private-field erase scope, warnings and backup checks | designing erase |
@@ -38,6 +39,7 @@ and made-up example rows. Add a row here for each draft folder you create.
 | phone/ | Android and iOS member app options, first screens and acceptance checks | designing mobile sync |
 | finance/ | Private account and transaction ledger, staged file import and reports | planning household money |
 | money_budgets/ | Monthly group/category targets, carryover and irregular-cost checks | planning Money budgets |
+| money_year/ | Yearly Money totals, chosen categories and a private export | planning item 153 |
 | money_helpers/ | Person-reviewed category, tag and receipt suggestions with refusal boundaries | planning Money helpers |
 | windows_release/ | Installer and Store route beyond the USB zip, with recovery and signing checks | planning Windows installation |
 | helper_move_in/ | First-time helper move checklist and remaining traps | guiding household imports |

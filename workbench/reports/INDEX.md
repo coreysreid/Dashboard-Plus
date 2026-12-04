@@ -4,6 +4,12 @@ expected, actual, severity (blocker, important, minor), suggested change.
 
 | Entry | What it is | Open it when |
 |---|---|---|
+| 2026-11-29-arrange-home.md | Three-household Arrange Home walkthrough at three widths, with a hidden-attention finding. | reviewing decision 0153 |
+| arrange_home_2026_11_29/ | Nine arranged-state Home screenshots by household and width. | seeing the Home layout finding |
+| 2026-11-29-money-budgets.md | AU and UK Money plan arithmetic, phone and print re-walk, worst first. | reviewing decision 0154 |
+| money_budgets_2026_11_29/ | Invented Money plan phone and A4/Letter evidence for two regions. | seeing the plan findings |
+| 2026-11-30-my-views.md | Three requested My views, stale records, private Show and print, worst first. | reviewing decision 0155 |
+| my_views_2026_11_29/ | Invented pet, vehicle, due-table and private-view captures/PDFs. | seeing the My views findings |
 | 2026-11-29-repository-privacy-sweep.md | Current files, images, commit messages and PR text checked for personal references; locations only. | remediating public privacy references |
 | 2026-11-29-read-first-pages.md | Pet, person and vehicle read-first pages in three households at 1920, 1280 and 320px, worst first. | reviewing decision 0148 |
 | read_first_2026_11_29/ | Twenty-seven full-page synthetic record captures named by household, page and width. | seeing the read-first findings |
@@ -72,3 +78,4 @@ expected, actual, severity (blocker, important, minor), suggested change.
 | 2026-11-28-money-stage1-rewalk.md | AU and UK Money stage 1 balances, transfers, refund wording, privacy, and 320px re-walk. | checking the first Money ledger |
 | 2026-11-28-privacy-notice-0146-check.md | Decision 0146 notice on 53 add forms, edit/read/actions, helper start and Review source text. | checking the privacy notice |
 | 2026-11-29-health-sharing-ask-first.md | Fresh and existing household health-list sharing choices, Undo, privacy and wording. | checking decision 0145 |
+| 2026-11-30-privacy-decisions-0145-0155.md | Locations for Money import number leaks and the known My views title gap, with screenshot OCR coverage. | fixing new-code privacy gaps |
