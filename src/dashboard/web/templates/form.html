@@ -108,24 +108,33 @@
 {% if arranging %}{{ arrange.arrange_tools(card, loop.first, loop.last, "/t/" ~ info.name ~ "/arrange", record.id, fits=True) }}{% endif %}
 <h2 id="{{ card.id }}-heading">{{ card.title }}</h2>
 {% if card.kind == "summary" %}
-  {% if summary.facts or summary.measures or line_total %}
+  {# decision 0157: the latest measures and what is due come first, then the list's own facts #}
+  {% if summary.measures or summary.watched %}
   <dl class="facts">
-    {% for f in summary.facts %}
-    <div><dt>{{ f.label }}</dt><dd>{% if f.sensitive %}{{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.column, "Show "~(f.label|lower)) }}{% else %}{{ f.text }}{% endif %}</dd></div>
-    {% endfor %}
     {% for m in summary.measures %}
     <div data-measure><dt>{{ m.label }}</dt><dd>{{ m.text }}</dd></div>
+    {% endfor %}
+    {% for f in summary.watched %}
+    <div data-watched><dt>{{ f.label }}</dt><dd>{{ f.text }}</dd></div>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {% if summary.coming %}
+  <h3>Coming up</h3>
+  <ul class="coming">{% for c in summary.coming %}<li><a href="{{ c.href }}">{{ c.name }}</a>: {{ c.detail }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if summary.facts or line_total %}
+  {% if summary.measures or summary.watched or summary.coming %}<h3>About {{ record_name }}</h3>{% endif %}
+  <dl class="facts">
+    {% for f in summary.facts %}
+    <div data-fact><dt>{{ f.label }}</dt><dd>{% if f.sensitive %}{{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.column, "Show "~(f.label|lower)) }}{% else %}{{ f.text }}{% endif %}</dd></div>
     {% endfor %}
     {% if line_total %}{# the price worked out, read only: a total, or the price for each times the amount (decision 0133) #}
     <div data-line-total><dt>Line total (worked out from the price, not typed)</dt><dd>{{ reveal_button(line_total.url, line_total.column, "Show the line total", "cell", None, "Show") }}</dd></div>
     {% endif %}
   </dl>
-  {% else %}
+  {% elif not (summary.measures or summary.watched) %}
   <p class="muted">Only the name is filled in so far. Press Edit to add more.</p>
-  {% endif %}
-  {% if summary.coming %}
-  <h3>Coming up</h3>
-  <ul class="coming">{% for c in summary.coming %}<li><a href="{{ c.href }}">{{ c.name }}</a>: {{ c.detail }}</li>{% endfor %}</ul>
   {% endif %}
 {% elif card.kind == "batch" %}
 <p><strong>{{ item.summary }}</strong></p>

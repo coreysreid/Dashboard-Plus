@@ -968,8 +968,13 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
         const box = (selector) => { const e = document.querySelector(selector); return e ? e.getBoundingClientRect() : null; };
         const fact = box('#sec-summary dl.facts > div');
         return { summary: box('#sec-summary').top, fact: fact ? fact.bottom : 9999, edit: box('#edit-record').bottom,
-                 more: box('.tools-more > summary'), skip: box('#skip-to').height };
+                 more: box('.tools-more > summary'), skip: box('#skip-to').height,
+                 weight: box('#sec-summary [data-measure]'), own: box('#sec-summary [data-fact]'), page: document.documentElement.clientHeight };
       });
+      // The latest weight is the summary's first line, fully on the first screen without scrolling (decision 0157).
+      expect(phone.weight && phone.weight.top >= 0 && phone.weight.bottom <= phone.page,
+             `At 320x640 ${g.pet}'s latest weight should be fully on the first screen; it ends at ${phone.weight ? Math.round(phone.weight.bottom) : 'nowhere'}px of ${phone.page}px.`);
+      expect(!phone.own || phone.own.top >= phone.weight.bottom - 1, `${g.pet}'s latest weight should come before the list's own facts in the summary.`);
       expect(phone.summary < 640 && phone.fact <= 640,
              `At 320x640 ${g.pet}'s summary should start, with its first fact, on the first screen; it starts at ${Math.round(phone.summary)}px and the first fact ends at ${Math.round(phone.fact)}px.`);
       expect(phone.edit < phone.summary && phone.more && phone.more.height > 0 && phone.more.bottom < phone.summary,
@@ -980,7 +985,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await page.focus('#skip-to a');
       expect((await page.evaluate(() => document.querySelector('#skip-to').getBoundingClientRect().height)) > 1,
              'At 320px Skip to should show when it has the keyboard.');
-      ok(`record page at 320x640 (0156): ${g.pet}'s summary starts at ${Math.round(phone.summary)}px with its first fact by ${Math.round(phone.fact)}px; Edit and More above it, Skip to shown on focus`);
+      ok(`record page at 320x640 (0156): ${g.pet}'s summary starts at ${Math.round(phone.summary)}px with its first fact by ${Math.round(phone.fact)}px and its latest weight by ${Math.round(phone.weight.bottom)}px (0157); Edit and More above it, Skip to shown on focus`);
       // No blank grid cell in the first row at common screen widths.
       const rows = [];
       for (const width of [1280, 1440, 1600, 1920]) {
