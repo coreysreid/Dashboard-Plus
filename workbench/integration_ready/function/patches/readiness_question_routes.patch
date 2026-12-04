@@ -1,0 +1,125 @@
+diff --git a/src/dashboard/web/action_form.py b/src/dashboard/web/action_form.py
+index f61b8a1..99e60c4 100644
+--- a/src/dashboard/web/action_form.py
++++ b/src/dashboard/web/action_form.py
+@@ -209,6 +209,8 @@ def _pressed_notice(store, info, record_id: int, op: str, result: dict) -> dict
+ @pages.post("/t/<table>/<int:record_id>/undo/<op>")
+ def undo_action(table, record_id, op):
+     """Undo one saved operation, or say plainly why it can't be undone now (nothing is changed then)."""
++    if table == "readiness__answers":
++        abort(404)  # answers have no generic action; changes belong on their question page
+     info, store = _info(table), _store()
+     try:
+         actions.undo(store, table, record_id, op)
+diff --git a/src/dashboard/web/pages.py b/src/dashboard/web/pages.py
+index fac28f6..75acc66 100644
+--- a/src/dashboard/web/pages.py
++++ b/src/dashboard/web/pages.py
+@@ -88,6 +88,8 @@ def _private_grid(info, store, show: bool):
+ 
+ @pages.get("/t/<table>")
+ def grid(table):
++    if table == "readiness__answers":
++        return redirect(url_for("questions.question_list", module="readiness"))
+     info, store = _info(table), _store()
+     if info.table.private:
+         return _private_grid(info, store, show=False)
+@@ -439,6 +441,8 @@ def _back(form) -> str | None:
+ @pages.get("/t/<table>/new")
+ def new_record(table):
+     """An empty form; values in the address (for example ?item=3) are filled in."""
++    if table == "readiness__answers":
++        return redirect(url_for("questions.question_list", module="readiness"))
+     info, store = _info(table), _store()
+     prefill = {c.name: _default_text(c) for c in info.table.columns.values()
+                if c.default is not None and c.type != "boolean"}
+@@ -501,6 +505,8 @@ def _repeat_warnings(store, info, whole: dict, record_id: int | None) -> list:
+ 
+ @pages.post("/t/<table>/new")
+ def create_record(table):
++    if table == "readiness__answers":
++        abort(404)  # only the question page can set its prompt, answer date and review rule
+     info, store = _info(table), _store()
+     back = _back(request.form)
+     then = request.form.get("then") or request.form.get("_then")
+@@ -523,6 +529,13 @@ def create_record(table):
+ 
+ @pages.get("/t/<table>/<int:record_id>")
+ def edit_record(table, record_id):
++    if table == "readiness__answers":
++        _info(table)
++        try:
++            row = _store().get(table, record_id)
++        except records.RecordNotFound:
++            abort(404)
++        return redirect(url_for("questions.question_page", module="readiness", prompt_id=row["prompt"]))
+     info, store = _info(table), _store()
+     try:
+         record = store.get(table, record_id, include_deleted=True)
+@@ -553,6 +566,8 @@ def show_private_record(table, record_id):
+ 
+ @pages.post("/t/<table>/<int:record_id>")
+ def update_record(table, record_id):
++    if table == "readiness__answers":
++        abort(404)
+     info, store = _info(table), _store()
+     try:
+         record = store.get(table, record_id)
+@@ -573,6 +588,8 @@ def update_record(table, record_id):
+ 
+ @pages.post("/t/<table>/<int:record_id>/delete")
+ def delete_record(table, record_id):
++    if table == "readiness__answers":
++        abort(404)
+     info, store = _info(table), _store()
+     try:
+         store.delete(table, record_id)
+@@ -619,6 +636,8 @@ def run_action(table, record_id, key):
+ 
+ @pages.post("/t/<table>/<int:record_id>/restore")
+ def restore_record(table, record_id):
++    if table == "readiness__answers":
++        abort(404)
+     _info(table)
+     try:
+         _store().restore(table, record_id)
+diff --git a/tests/test_module_readiness.py b/tests/test_module_readiness.py
+index 238a946..3a25da8 100644
+--- a/tests/test_module_readiness.py
++++ b/tests/test_module_readiness.py
+@@ -125,6 +125,35 @@ class PromptFileTests(ReadinessTestCase):
+         self.assertEqual(sum(1 for p in prompts if p.answered_by == "none"), 41)
+         self.assertTrue(all(p.match is None for p in prompts if p.answered_by == "none"))
+ 
++    def test_generic_answer_forms_cannot_bypass_question_rules(self):
++        client = self.client()
++        table = "/t/readiness__answers"
++        for path in (table, table + "/new"):
++            reply = client.get(path, base_url=BASE)
++            self.assertEqual(reply.status_code, 302)
++            self.assertIn("/questions/readiness", reply.headers["Location"])
++        for prompt in ("unknown-prompt", "fire-two-ways"):
++            reply = self.post(client, table + "/new", prompt=prompt, answer="yes",
++                              answered_on=TODAY.isoformat())
++            self.assertEqual(reply.status_code, 404)
++        self.assertEqual(self.answers(), [])
++        saved = self.post(client, "/questions/readiness/fire-two-ways", answer="yes")
++        self.assertEqual(saved.status_code, 302)
++        answer = self.answers()[0]
++        self.assertEqual(answer["review_on"], "2027-11-21")
++        path = table + "/" + str(answer["id"])
++        page = client.get(path, base_url=BASE)
++        self.assertEqual(page.status_code, 302)
++        self.assertIn("/questions/readiness/fire-two-ways", page.headers["Location"])
++        before = dict(answer)
++        history = self.store.history("readiness__answers", answer["id"])
++        for suffix in ("", "/delete", "/restore", "/undo/example-op"):
++            reply = self.post(client, path + suffix, prompt="unknown-prompt", answer="not_yet",
++                              review_on="")
++            self.assertEqual(reply.status_code, 404)
++        self.assertEqual(dict(self.answers()[0]), before)
++        self.assertEqual(self.store.history("readiness__answers", answer["id"]), history)
++
+     def test_question_wording_matches_lane_b_draft_word_for_word(self):
+         draft_ids = ["fire-two-ways", "fire-upper-floor", "medical-prescriptions", "leaving-local-plan"]
+         prompts = {p.id: p for p in modules.load_module(ROOT / "modules" / "readiness").prompts.prompts}

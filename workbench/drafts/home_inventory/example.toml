@@ -2,7 +2,7 @@
 
 [[smith.home_inventory.belongings]]
 name = "Family laptop"
-room = "Garage shelves"
+room = "Study"
 quantity = 1
 make_model = "ExampleBook 14"
 serial = "DEMO-SMITH-LAPTOP-01"
@@ -13,7 +13,7 @@ photos_kept = "Household backup folder"
 
 [[smith.home_inventory.belongings]]
 name = "Blue sofa"
-room = "Pantry"
+room = "Main bedroom"
 quantity = 1
 paid = 650
 receipt_kept = "Household paperwork folder"

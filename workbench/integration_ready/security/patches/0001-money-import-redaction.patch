@@ -1,0 +1,215 @@
+diff --git a/src/dashboard/core/fraud_guard.py b/src/dashboard/core/fraud_guard.py
+--- a/src/dashboard/core/fraud_guard.py
++++ b/src/dashboard/core/fraud_guard.py
+@@ -336,6 +336,23 @@
+     return "".join(parts) + text[last:]
+ 
+ 
++# A labelled short account/policy/ID run is sensitive even when it is below the general eight-digit threshold.
++# Leave the whole cell out: retaining four digits, or an unmatched grouped suffix, could reveal most of it.
++_LABELLED_NUMBER = re.compile(
++    r"\b(?:account|acct|acc|card|policy|member|membership|customer|passport|licen[sc]e|id|bsb|routing|sort\s+code|tfn|ssn|medicare|nhs|pin|cvv|cvc)"
++    r"(?:\s+(?:number|no\.?|num))?\b[\s:#=.-]*"
++    r"(\d(?:[ ./_-]?\d){2,})(?![0-9A-Za-z])", re.IGNORECASE)
++
++
++def _mask_labelled_short(text: str) -> str:
++    # A partial match may precede another grouped fragment ("Account 731,4567"). Leaving the rest of the
++    # cell would reveal it, so a short labelled fragment means the entire cell is left out.
++    for match in _LABELLED_NUMBER.finditer(_plain(text)):
++        if len(re.sub(r"\D", "", match.group(1))) < 8:
++            return DETAILS_LEFT_OUT
++    return text
++
++
+ def mask_for_import(text):
+     """A bank file's cell with what this program never keeps masked, and whether anything was (decision 0150).
+ 
+@@ -345,7 +362,7 @@
+     result always passes `in_any_text`."""
+     if not isinstance(text, str) or not text:
+         return text, False
+-    out = _replace_runs(mask_cards(text), _BARE_NUMBER, 4, at_least=8)
++    out = _replace_runs(mask_cards(_mask_labelled_short(text)), _BARE_NUMBER, 4, at_least=8)
+     if in_any_text(out):
+         out = _replace_runs(out, _LONG_NUMBER, 4)
+     if in_any_text(out):
+diff --git a/src/dashboard/core/records_ledger_import.py b/src/dashboard/core/records_ledger_import.py
+--- a/src/dashboard/core/records_ledger_import.py
++++ b/src/dashboard/core/records_ledger_import.py
+@@ -35,7 +35,7 @@
+ SIGNS = ("minus_out", "minus_in")
+ SIGN_WORDS = {"minus_out": "A minus means money out", "minus_in": "A minus means money in"}
+ MONTH_NAMES = {name[:3].lower(): number for number, name in enumerate(dates.MONTHS, start=1)}
+-LEFT_OUT_HEADING = "A column whose heading held a long number"
++LEFT_OUT_HEADING = "A column of account or other private details was left out"
+ 
+ # Column headings a bank file uses, after `words` (lower case, no brackets, underscores as spaces).
+ DATE_WORDS = ("date", "transaction date", "trans date", "posted date", "posting date", "date posted", "value date",
+@@ -97,14 +97,17 @@
+             raw = json.loads(text)
+             headers = [str(h) for h in raw["h"]]
+             rows = [(int(n), [str(c) for c in cells]) for n, cells in raw["r"]]
+-            left_out = [str(h) for h in raw.get("l", [])]
++            left_out = raw.get("l", [])
++            if not isinstance(left_out, list) or len(left_out) > 32 or any(
++                    h != LEFT_OUT_HEADING for h in left_out):
++                raise ValueError("unsafe excluded heading")
+             masked = [int(n) for n in raw.get("m", [])]
+         except (ValueError, TypeError, KeyError):
+             raise FileProblem("That page had expired. Choose the file again.") from None
+         if len(rows) > MAX_ROWS:
+             raise FileProblem(too_many_rows())
+         sheet = screen(headers, rows, bool(raw.get("n")))
+-        sheet.left_out = list(dict.fromkeys(left_out + sheet.left_out))
++        sheet.left_out = left_out + sheet.left_out
+         sheet.masked = sorted(set(masked) | set(sheet.masked))
+         return sheet
+ 
+@@ -227,10 +230,8 @@
+     for i, heading in enumerate(headers):
+         masked, changed = fraud_guard.mask_for_import(heading)
+         cells = [cells[i] if i < len(cells) else "" for _n, cells in rows]
+-        if changed:
++        if changed or _never_kept(heading, cells):
+             left_out.append(LEFT_OUT_HEADING)
+-        elif _never_kept(heading, cells):
+-            left_out.append(heading)
+         else:
+             keep.append(i)
+     kept_rows, masked_rows = [], []
+diff --git a/src/dashboard/web/ledger_import.py b/src/dashboard/web/ledger_import.py
+--- a/src/dashboard/web/ledger_import.py
++++ b/src/dashboard/web/ledger_import.py
+@@ -170,7 +170,7 @@
+         if row.same_in_file:
+             notes.append(row.same_in_file)
+         if row.masked:
+-            notes.append("A number or code was masked: only the last 4 digits are kept.")
++            notes.append("A number or code was masked. Short account numbers and codes keep no digits; longer numbers may show only the last 4.")
+         found.append({"number": row.number, "day": dates.show(row.day, style) if row.day else "",
+                       "payee": visible(row.payee), "problem": row.problem, "notes": notes,
+                       "money_in": money(row.cents) if row.direction == "in" else "",
+diff --git a/src/dashboard/web/templates/ledger_import.html b/src/dashboard/web/templates/ledger_import.html
+--- a/src/dashboard/web/templates/ledger_import.html
++++ b/src/dashboard/web/templates/ledger_import.html
+@@ -5,7 +5,7 @@
+ <p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/account/{{ account.id }}">{{ account.name }}</a></p>
+ <h1>Bring in from a bank file</h1>
+ <p class="lead">Add transactions to <strong>{{ account.name }}</strong> from a CSV file you downloaded from your bank's website or app. This never logs in to your bank. You see every row before anything is added, and one Undo takes them all off again.</p>
+-<p class="notice" role="note" data-file-promise>Your file is read on this computer only, and never saved or sent anywhere. Full card and account numbers, and codes, are masked before anything is shown, so only the last 4 digits remain.</p>
++<p class="notice" role="note" data-file-promise>Your file is read on this computer only, and never saved or sent anywhere. Card and account numbers, and codes, are masked before anything is shown. Short numbers and codes keep no digits; longer numbers may show only the last 4.</p>
+ 
+ {% if step == "start" %}
+ {% if error %}<p class="problem" role="alert">{{ error }}</p>{% endif %}
+@@ -40,7 +40,7 @@
+ <p><strong>{{ row_count }} row{{ "" if row_count == 1 else "s" }} read.</strong> Nothing has been added.{% if no_headings %} The file has no heading row, so its columns are called Column 1, Column 2 and so on.{% endif %}</p>
+ {% if notice %}<p class="problem" role="alert">{{ notice }}</p>{% endif %}
+ {% if left_out %}<p class="notice" role="note" data-left-out>Not brought in: {% for h in left_out %}“<bdi>{{ h }}</bdi>”{% if not loop.last %}, {% endif %}{% endfor %}. This program never keeps full account, card or branch numbers, so {{ "this column is" if left_out | length == 1 else "these columns are" }} left out.</p>{% endif %}
+-{% if masked %}<p class="notice" role="note" data-masked>{{ masked | length }} row{{ " holds" if masked | length == 1 else "s hold" }} a full card or account number, or a code. It is masked, so only the last 4 digits are kept, like ••••1234: row{{ "" if masked | length == 1 else "s" }} {{ masked | join(", ") }}.</p>{% endif %}
++{% if masked %}<p class="notice" role="note" data-masked>{{ masked | length }} row{{ " holds" if masked | length == 1 else "s hold" }} a card or account number, or a code. Short numbers and codes keep no digits; longer numbers may show only the last 4, like ••••1234: row{{ "" if masked | length == 1 else "s" }} {{ masked | join(", ") }}.</p>{% endif %}
+ 
+ <form method="post" action="{{ base }}/check">
+   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+diff --git a/tests/test_money_bank_file.py b/tests/test_money_bank_file.py
+--- a/tests/test_money_bank_file.py
++++ b/tests/test_money_bank_file.py
+@@ -54,7 +54,7 @@
+     def test_au_signed_amount_day_first_with_the_account_number_column_left_out(self):
+         found = sheet(AU)
+         self.assertEqual(found.headers, ["Date", "Description", "Amount"])
+-        self.assertEqual(found.left_out, ["Account number"])
++        self.assertEqual(found.left_out, [bank.LEFT_OUT_HEADING])
+         layout = bank.guess(found, "Australia")
+         self.assertEqual((layout.date, layout.description, layout.amounts, layout.amount, layout.order),
+                          (0, 1, "one", 2, "dmy"))
+@@ -64,7 +64,7 @@
+ 
+     def test_us_separate_debit_and_credit_month_first(self):
+         found = sheet(US)
+-        self.assertEqual(found.left_out, ["Routing Number"])
++        self.assertEqual(found.left_out, [bank.LEFT_OUT_HEADING])
+         layout = bank.guess(found, "Australia")  # the file's own dates say month first (11/13), whatever the country
+         self.assertEqual((layout.amounts, layout.money_in, layout.money_out, layout.order), ("two", 3, 2, "mdy"))
+         rows = self.plan(US, layout).rows
+@@ -187,6 +187,30 @@
+         for kept in ("SAMPLE BUS FARE", "03/11/2026", "2026-11-03", "-1,250.00", "12345678.00"):
+             self.assertEqual(fraud_guard.mask_for_import(kept), (kept, False))
+ 
++    def test_short_labelled_numbers_hide_every_digit_and_keep_ordinary_cells(self):
++        for value in ("Account number 7314567", "AcCoUnT No 731 4567", "Policy no 731-4567",
++                      "Member no 123", "PIN 1234",
++                      "Account 731,4567", "Account 731:4567", "Account 731 (4567)"):
++            masked, changed = fraud_guard.mask_for_import(value)
++            self.assertTrue(changed)
++            self.assertNotIn("731", masked)
++            self.assertNotIn("4567", masked)
++            self.assertNotIn("123", masked)
++            self.assertEqual(masked, fraud_guard.DETAILS_LEFT_OUT)
++        for value in ("20/05/27", "20 / 05 / 27", "12.50", "3 tins"):
++            self.assertEqual(fraud_guard.mask_for_import(value), (value, False))
++
++    def test_excluded_heading_and_forged_carried_heading_never_reach_preview(self):
++        found = bank.read(b"Date,Description,Amount,Account number (7314567)\n20/05/27,Shop,-12.50,7314567\n")
++        self.assertEqual(found.left_out, [bank.LEFT_OUT_HEADING])
++        self.assertNotIn("7314567", found.carried())
++        carried = bank.Sheet.from_carried(found.carried())
++        self.assertEqual(carried.left_out, [bank.LEFT_OUT_HEADING])
++        forged = found.carried().replace(bank.LEFT_OUT_HEADING, "Account number 7314567")
++        with self.assertRaises(bank.FileProblem) as caught:
++            bank.Sheet.from_carried(forged)
++        self.assertNotIn("7314567", str(caught.exception))
++
+     def test_a_full_card_number_in_a_description_keeps_only_its_last_4_digits(self):
+         found = sheet(AU)
+         self.assertEqual(found.masked, [2, 8])
+@@ -204,7 +228,7 @@
+         found = bank.Sheet.from_carried('{"h":["Date","Description","Amount","BSB"],"r":[[2,["01/11/2026",'
+                                         '"CARD 4111111111111111","-1.00","062-000"]]]}')
+         self.assertEqual(found.headers, ["Date", "Description", "Amount"])
+-        self.assertEqual(found.left_out, ["BSB"])
++        self.assertEqual(found.left_out, [bank.LEFT_OUT_HEADING])
+         self.assertEqual(found.rows[0][1][1], "CARD ••••1111")
+ 
+ 
+@@ -373,6 +397,29 @@
+             fields[name] = chosen.group(1) if chosen else ""
+         return fields
+ 
++    def test_short_account_details_never_reach_preview_or_carried_page(self):
++        client = self.client()
++        url = f"/ledger/money/account/{self.everyday}/bring-in"
++        client.post(url + "/show", base_url=BASE, data={"_csrf": client.csrf})
++        contents = (b"Date,Description,Amount,Account number (7314567)\n"
++                    b"20/11/26,Account number 731 4567 sample shop,-12.50,7314567\n")
++        response = client.post(url + "/read", base_url=BASE, content_type="multipart/form-data", data={
++            "_csrf": client.csrf, "shown": "1", "file": (io.BytesIO(contents), "example.csv")})
++        self.assertEqual(response.status_code, 200)
++        page = response.get_data(as_text=True)
++        for secret in ("7314567", "731 4567"):
++            self.assertNotIn(secret, page)
++        fields = self.form_of(page)
++        carried = base64.b64decode(fields["data"]).decode("utf-8")
++        self.assertNotIn("7314567", carried)
++        self.assertNotIn("731 4567", carried)
++        done = client.post(url + "/add", base_url=BASE, data=fields)
++        self.assertEqual(done.status_code, 302)
++        stored = "\n".join(str(tuple(row)) for table in (MONEY, "core__audit")
++                           for row in self.conn.execute(f"SELECT * FROM {table}"))
++        self.assertNotIn("7314567", stored)
++        self.assertNotIn("731 4567", stored)
++
+     def test_show_first_then_upload_preview_bring_in_and_undo(self):
+         client = self.client()
+         url = f"/ledger/money/account/{self.everyday}/bring-in"
+@@ -385,8 +432,8 @@
+         response = self.upload(client, AU)
+         self.assertEqual(response.headers["Cache-Control"], "no-store")
+         page = response.get_data(as_text=True)
+-        self.assertIn("Not brought in: “<bdi>Account number</bdi>”", page)
+-        self.assertIn("only the last 4 digits are kept, like ••••1234: rows 2, 8", page)
++        self.assertIn("Not brought in: “<bdi>A column of account or other private details was left out</bdi>”", page)
++        self.assertIn("longer numbers may show only the last 4, like ••••1234: rows 2, 8", page)
+         self.assertIn("7 transactions ticked to bring in", page)
+         for secret in (FULL_CARD, "4111 1111 1111 1111", FULL_ACCOUNT, "4321"):
+             self.assertNotIn(secret, page)

@@ -1,0 +1,32 @@
+# Invented private visit fixture. No diagnosis, treatment advice, document number or real person.
+title = "Example visits"
+summary = "Two invented visits for Person A, with one chosen follow-up date."
+
+[setup]
+people = ["Person A"]
+pets = []
+country = "Australia"
+home_type = "house"
+storeys = 1
+mobility_needs = false
+hazards = []
+modules = ["people", "person_visits"]
+
+[[people.people]]
+name = "Example clinician"
+relationship = "professional"
+
+[[person_visits.visits]]
+person = "Person A"
+day = "today-30"
+kind = "dentist"
+seen_by = "Example clinician"
+reason = "Routine appointment"
+follow_up = "today+180"
+notes = "Ask about the next appointment date."
+
+[[person_visits.visits]]
+person = "Person A"
+day = "today-5"
+kind = "gp"
+reason = "Routine appointment"

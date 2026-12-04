@@ -13,9 +13,9 @@ columns.name = { label = "Item or set", help = "Use the name you would look for 
 columns.catalogue_number = { label = "Set or catalogue number", help = "Optional. Use the number printed on the item or its packaging." }
 columns.condition = { label = "Condition now" }
 columns.place = { label = "Where it is", help = "Choose the full place path so it is easy to find." }
-columns.bought_for = { label = "Bought for", help = "Optional. What you paid, in your household currency." }
-columns.value_now = { label = "Your value now", help = "An estimate you enter yourself, not a sale or insurance valuation." }
+columns.bought_for = { label = "Bought for", help = "Optional, private until Show. What you paid, in your household currency. It stays on this computer until you choose otherwise." }
+columns.value_now = { label = "Your value now", help = "Optional, private until Show. Your own estimate, not a sale price, appraisal or insurance replacement value." }
 columns.status = { label = "Still have it?" }
-columns.sold_for = { label = "Sold for", help = "Enter this only after a sale; it stays separate from your current collection value." }
-columns.sold_on = { label = "Sold on" }
-columns.notes = { help = "For example, a missing piece or where the box is kept. Avoid private account details." }
+columns.sold_for = { label = "Sold for", help = "Only for a sold item, if known. Private until Show. If you change an item back to Owned, check and clear old sale details." }
+columns.sold_on = { label = "Sold on", help = "Required once you say this was sold. If you change an item back to Owned, check and clear old sale details. No payment is created." }
+columns.notes = { help = "Private until Show. For example, a missing piece or where the box is kept. Never enter account or access details." }
