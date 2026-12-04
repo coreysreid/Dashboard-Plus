@@ -1,6 +1,7 @@
 """Compare two things (decision 0151): one subject's amount put out per week beside its dated weights, a week counted only once a person checks it complete, and the minimum records before anything is put side by side."""
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -18,9 +19,10 @@ MIN_SPAN_DAYS = 84
 SPANS = (26, 52)  # half a year or a year of weeks on one page
 LINE_GAP_DAYS = 42  # the weight line breaks across a gap of more than six weeks between weigh-ins
 
-# What a week is, in the order a week is judged. Only "complete" weeks can be compared.
-NONE, SO_FAR, WAITING, UNCHECKED, UNMEASURED, OTHER_UNITS, COMPLETE = (
-    "none", "so_far", "waiting", "unchecked", "unmeasured", "other_units", "complete")
+# What a week is, in the order a week is judged. Only "complete" weeks can be compared. "changed" is a week checked
+# complete whose entries were added to, edited or deleted since: it needs checking again (decision 0162).
+NONE, SO_FAR, WAITING, UNCHECKED, CHANGED, UNMEASURED, OTHER_UNITS, COMPLETE = (
+    "none", "so_far", "waiting", "unchecked", "changed", "unmeasured", "other_units", "complete")
 
 
 @dataclass
@@ -36,6 +38,7 @@ class Week:
     so_far: bool = False
     waiting: int = 0
     status: str = NONE
+    changed: bool = False  # an entry of this week changed after its latest check (decision 0162)
     used: bool = False  # counted in the comparison, once the minimum is met
 
     @property
@@ -120,16 +123,53 @@ def readings(conn: sqlite3.Connection, other, subject_id: int, start: date, end:
 def checked(conn: sqlite3.Connection, checks, rule: dict, subject_id: int, start: date, end: date) -> list[dict]:
     """The household's accepted checks that a week of this subject is complete, dated in these weeks."""
     per, week = rule["confirm"]["per"], rule["confirm"]["week"]
-    rows = conn.execute(f"SELECT id, {week} AS day, created_at FROM {checks.name} WHERE deleted_at IS NULL "
-                        f"AND review_status = 'confirmed' AND {per} = ? AND {week} >= ? AND {week} <= ? ORDER BY id",
-                        (subject_id, start.isoformat(), end.isoformat())).fetchall()
+    rows = conn.execute(f"SELECT c.id, c.{week} AS day, c.created_at, (SELECT MAX(a.id) FROM core__audit a WHERE "
+                        f"a.table_name = ? AND a.record_id = c.id) AS audit FROM {checks.name} c WHERE "
+                        f"c.deleted_at IS NULL AND c.review_status = 'confirmed' AND c.{per} = ? AND c.{week} >= ? "
+                        f"AND c.{week} <= ? ORDER BY c.id",
+                        (checks.name, subject_id, start.isoformat(), end.isoformat())).fetchall()
     found = []
     for row in rows:
         try:
             found.append({"id": row["id"], "_day": date.fromisoformat(str(row["day"])[:10]),
-                          "created_at": row["created_at"]})
+                          "created_at": row["created_at"], "audit": row["audit"] or 0})
         except ValueError:
             continue
+    return found
+
+
+def changes_since(conn: sqlite3.Connection, info, bars_rule: dict, subject_id: int, after: int, zone) -> list:
+    """Every change to this subject's entries after history line `after`, as (history line, household day): an entry
+    added (a backdated import or an accepted suggestion too), edited, moved, deleted, restored or undone counts on
+    the day it is on now and on any day it was on before (decision 0162). Read from history, so nothing is stored."""
+    per, when = bars_rule["per"], bars_rule["when"]
+    timed = info.table.columns[when].type == "datetime"
+    found, rows = [], {}
+    for line in conn.execute("SELECT id, record_id, before, after FROM core__audit WHERE table_name = ? AND id > ? "
+                             "ORDER BY id", (info.name, after)):
+        if line["record_id"] not in rows:
+            row = conn.execute(f"SELECT {per}, {when} FROM {info.name} WHERE id = ?", (line["record_id"],)).fetchone()
+            rows[line["record_id"]] = dict(row) if row else {}
+        states = [rows[line["record_id"]]]
+        for side in (line["before"], line["after"]):
+            try:
+                value = json.loads(side) if side else None
+            except ValueError:
+                value = None
+            if isinstance(value, dict):
+                states.append(value)
+        if not any(str(s.get(per)) == str(subject_id) for s in states if s.get(per) is not None):
+            continue
+        for state in states:
+            value = state.get(when)
+            if value in (None, ""):
+                continue
+            try:
+                moment = daily.local(value, zone) if timed else None
+                day = moment.date() if moment is not None else date.fromisoformat(str(value)[:10])
+            except (TypeError, ValueError):
+                continue
+            found.append((line["id"], day))
     return found
 
 
@@ -144,6 +184,8 @@ def judge(week: Week) -> str:
         return WAITING
     if not week.checks:
         return UNCHECKED
+    if week.changed:
+        return CHANGED
     if week.amounts.unmeasured:
         return UNMEASURED
     if not week.amounts.added:
@@ -206,6 +248,13 @@ def build(conn: sqlite3.Connection, registry: dict, info, subject_id: int, count
     for row in checked(conn, checks, rule, subject_id, first, last):
         week = next(w for w in weeks if w.start <= row["_day"] <= w.end)
         week.checks.append(row)
+    checked_weeks = [w for w in weeks if w.checks]
+    if checked_weeks:  # a checked week whose entries changed since its latest check needs checking again (0162)
+        since = changes_since(conn, info, bars_rule, subject_id,
+                              min(max(c["audit"] for c in w.checks) for w in checked_weeks), zone)
+        for week in checked_weeks:
+            latest = max(c["audit"] for c in week.checks)
+            week.changed = any(line > latest and week.start <= day <= week.end for line, day in since)
     found = readings(conn, other, subject_id, first, last)
     for row in found:
         next(w for w in weeks if w.start <= row["_day"] <= w.end).readings.append(row)

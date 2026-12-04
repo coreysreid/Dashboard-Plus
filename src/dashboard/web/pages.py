@@ -24,6 +24,24 @@ def _info(table: str) -> records.TableInfo:
     return registry[table]
 
 
+def guided(store, info, record: dict | None = None) -> dict | None:
+    """Where a guided list's records are made and changed instead of the generic form (decision 0162): a module's
+    answers to its questions on the question's own page, and its practice runs on Think it through. These pages
+    supply the rules the generic form cannot (one answer per known question, a look-again date, a known step), so
+    the generic Add, form and Save lead there and save nothing. Reading a record, its history and Delete stay."""
+    from dashboard.core import questions
+    for module, prompt_set in questions.prompt_sets(store.registry).items():
+        if info.name == questions.answers_table(prompt_set):
+            prompt = (record or {}).get("prompt")
+            known = prompt if isinstance(prompt, str) and prompt_set.get(prompt) is not None else None
+            return {"href": f"/questions/{module}/{known}" if known else f"/questions/{module}",
+                    "words": "Answer on the question's page" if known else "Go to the questions"}
+        runs = [schema.table_name(module, t) for t in (prompt_set.runs, prompt_set.run_steps) if t]
+        if info.name in runs:
+            return {"href": f"/drills/{module}", "words": "Go to Think it through"}
+    return None
+
+
 def _sorting(info: records.TableInfo) -> tuple[str, bool]:
     sort = request.args.get("sort", "id")
     # Never sort by a private column: the order alone could give its values away. Nor by a link into a list
@@ -101,7 +119,8 @@ def grid(table):
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
                            total=total, next_offset=len(rows) if len(rows) < total else None,
                            sort=sort, desc=desc, moves_choice=moves_pages.choice_box(store, info),
-                           moves_review=moves_pages.review_link(store, info), see_also=_see_also(store, info))
+                           moves_review=moves_pages.review_link(store, info), see_also=_see_also(store, info),
+                           guided=guided(store, info))
 
 
 def _see_also(store, info) -> list[dict]:
@@ -447,6 +466,9 @@ def _back(form) -> str | None:
 def new_record(table):
     """An empty form; values in the address (for example ?item=3) are filled in."""
     info, store = _info(table), _store()
+    led = guided(store, info)
+    if led:  # answered on its own page, never on the generic form (decision 0162)
+        return redirect(led["href"])
     prefill = {c.name: _default_text(c) for c in info.table.columns.values()
                if c.default is not None and c.type != "boolean"}
     prefill.update({c.name: "yes" for c in info.table.columns.values() if c.type == "boolean" and c.default})
@@ -484,7 +506,56 @@ def _held(info, store, values: dict, record: dict | None) -> list:
         found += reminder_moves.warnings(store, info, whole, record["id"] if record else None)
     if changed and info.table.daily.get("repeat", {}).get("form"):
         found += _repeat_warnings(store, info, whole, record["id"] if record else None)
+    if record is not None:
+        found += _reworded_warnings(store, info, record, cleaned)
     return confirm.unconfirmed(found, request.form.getlist("_confirm"))
+
+
+def _reworded_words(other, column) -> tuple[str, str]:
+    """A link_rule column's own words (labels.toml `reworded`, `reworded_keep`) for when its shown words change."""
+    own = other.module.labels.get("tables", {}).get(other.table.name, {}).get("columns", {}).get(column.name, {})
+    return (own.get("reworded") or "Records already saved show these words. Change them only to correct this same "
+                                   "thing. If it is now something different, go back and add it as a new record.",
+            own.get("reworded_keep") or "This corrects the same thing")
+
+
+def _reworded_warnings(store, info, record: dict, cleaned: dict) -> list:
+    """Changing the words that older records show through a link (decision 0162), such as a medication detail that
+    doses already point at: a correction of the same medicine is kept with Save as entered and shows beside every
+    dose, while a different medicine is added as a new detail so earlier doses keep the medicine they were."""
+    import hashlib
+    found = []
+    for other, column in store._dependents(info):
+        shows = column.link_rule.get("shows") if column.link_rule else None
+        if not shows or shows not in cleaned or cleaned[shows] == record.get(shows):
+            continue
+        count = store.conn.execute(f"SELECT COUNT(*) FROM {other.name} WHERE {column.name} = ? AND deleted_at IS NULL",
+                                   (record["id"],)).fetchone()[0]
+        if not count:
+            continue
+        message, keep = _reworded_words(other, column)
+        checked = f"{other.name}@{record['id']}@{cleaned[shows]}"
+        token = f"reworded-{hashlib.sha256(checked.encode()).hexdigest()[:16]}"
+        found.append(confirm.Warning("reworded", shows, message, token, keep))
+    return found
+
+
+def _reworded_notice(store, info, record: dict) -> dict | None:
+    """On an older record, after Show: the words it shows through a link were corrected after it was saved, and
+    when (decision 0162). The earlier words stay in that record's own history."""
+    style = dates.household_style(store.conn)
+    for column in info.table.columns.values():
+        shows = column.link_rule.get("shows") if column.link_rule else None
+        if not shows or record.get(column.name) in (None, ""):
+            continue
+        target = schema.target_table(info.module.name, column)
+        later = [e["at"] for e in store.history(target, int(record[column.name]))
+                 if e["action"] == "update" and shows in (e["after"] or {}) and e["at"] > record["created_at"]]
+        if later:
+            return {"words": f"{display.column_label(info, column)} was corrected on "
+                             f"{dates.show(later[-1][:10], style)}, after this was saved. The earlier words are kept "
+                             f"in its own history."}
+    return None
 
 
 def _repeat_warnings(store, info, whole: dict, record_id: int | None) -> list:
@@ -509,6 +580,9 @@ def _repeat_warnings(store, info, whole: dict, record_id: int | None) -> list:
 @pages.post("/t/<table>/new")
 def create_record(table):
     info, store = _info(table), _store()
+    led = guided(store, info)
+    if led:  # nothing is saved from the generic form for a guided list (decision 0162)
+        return redirect(led["href"], 303)
     back = _back(request.form)
     then = request.form.get("then") or request.form.get("_then")
     try:
@@ -535,6 +609,9 @@ def edit_record(table, record_id):
         record = store.get(table, record_id, include_deleted=True)
     except records.RecordNotFound:
         abort(404)
+    led = guided(store, info, record) if request.args.get("mode") == record_page.EDIT else None
+    if led:  # Edit opens the question's own page (decision 0162)
+        return redirect(led["href"])
     if info.table.private:  # decision 0121: nothing of a private record is in the page until a pressed Show
         return render_template("private_record.html", info=info, title=display.table_title(info), record=record,
                                words=PRIVATE_WORDS, saved=request.args.get("saved")), 200
@@ -555,7 +632,8 @@ def show_private_record(table, record_id):
         record = store.get(table, record_id, include_deleted=True)
     except records.RecordNotFound:
         abort(404)
-    return _render_form(info, store, record, {}, False, record=record, editing=True)
+    return _render_form(info, store, record, {}, False, record=record, editing=True,
+                        notice=_reworded_notice(store, info, record))
 
 
 @pages.post("/t/<table>/<int:record_id>")
@@ -565,6 +643,9 @@ def update_record(table, record_id):
         record = store.get(table, record_id)
     except records.RecordNotFound:
         abort(404)
+    led = guided(store, info, record)
+    if led:  # nothing is changed from the generic form for a guided list (decision 0162)
+        return redirect(led["href"], 303)
     try:
         values = _form_values(info, store, creating=False)
         held = _held(info, store, values, record)

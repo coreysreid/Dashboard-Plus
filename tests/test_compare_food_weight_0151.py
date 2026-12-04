@@ -93,8 +93,8 @@ class WeeksTests(CompareTestCase):
     def test_partial_weeks_are_said_and_never_compared(self):
         self.feed_week(4, days=6)  # six days written down, nobody checked it
         self.feed_week(3)
-        self.check(3)
         self.feed(at="2026-10-28T08:00:00", amount=None, unit=None)  # week 3 now has an entry with no amount
+        self.check(3)  # checked after that entry, so the week is not "changed since checked" (decision 0162)
         self.feed_week(2)
         self.check(2)
         helper, _ = self.helper()
@@ -114,9 +114,9 @@ class WeeksTests(CompareTestCase):
         self.assertIn("No: this week is still going on", page)
 
     def test_units_are_kept_apart_and_never_converted(self):
-        self.enough()
-        for n in (2, 5):
+        for n in (2, 5):  # written down before the weeks are checked (decision 0162)
             self.feed(at=f"{week_of(n).isoformat()}T19:00:00", kind="treat", food="Biscuit", amount=3, unit="piece")
+        self.enough()
         week = self.week(2)
         self.assertEqual((week.amounts.total, week.amounts.others), (1750, {"piece": 3}))
         self.assertEqual(week.status, compare.COMPLETE)
