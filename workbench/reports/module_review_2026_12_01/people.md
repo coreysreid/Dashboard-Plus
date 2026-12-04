@@ -1,0 +1,12 @@
+# People — individual module review
+
+Checked 1 December 2026 against `origin/main` `ba43786`. This is a review of invented temporary records and shipped declarations, not household data.
+
+**What works.** People holds residents, contacts, call roles and private important details. Living-here counts feed household size (`modules/people/tables.toml:1-12`; `tests/test_module_people.py:38-41`). The ordinary emergency sheet omits private details; the medical version needs an explicit Show action (`modules/people/sheets.toml:1-41`; `tests/test_module_people.py:55-79`).
+
+## Findings, worst first
+
+1. **Important — a saved alternate number is treated as no number.** Where: `modules/people/tables.toml:7-8,71-73` checks only `person.phone`, although the form offers `other_phone`; the Who to call sheet prints only `person.phone` (`modules/people/sheets.toml:13-17`). How to see it: in a disposable People-only household, add Person A with `other_phone = 202-555-0101` and no first phone, then make them an emergency contact. **Actual:** Needs attention says “no number is saved”; the contact's Who to call sheet cell has no number. **Expected:** Either treat a callable alternate number as satisfying the question and print it with a clear label, or say “No first phone number is saved” and explain why the alternate is not used. **Suggested change:** choose one phone fallback rule for the role question, contact list and sheet; test the alternate-only case. This was exercised through `Records` and `watch.gaps`; the sheet omission was checked from the declaration.
+2. **Important — call order can tie without telling the household.** Where: `modules/people/tables.toml:33` makes `priority` optional and does not require unique order; `modules/people/labels.toml:11` promises 1 is first, 2 next; the sheet orders only by priority (`modules/people/sheets.toml:13-17`). How to see it: add invented Persons A and B as emergency contacts, both order 1. **Actual:** both saves succeed; neither has a defined first call. **Expected:** the printed emergency order is explicit even when entries tie or are blank. **Suggested change:** warn about a tie or blank order when saving/printing, or add a stable secondary order and label ties as simultaneous; include a two-contact acceptance check. Save behavior was exercised in a disposable People-only household; printed ordering is code-inspected.
+
+The findings concern instructions and contact usability. They do not weaken the existing explicit private-detail reveal rule.
