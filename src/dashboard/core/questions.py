@@ -15,7 +15,7 @@ import hashlib
 import json
 import re
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 from dashboard.core import dates, db, settings, watch
@@ -23,6 +23,11 @@ from dashboard.core.prompts import ANSWERS, AskAgain, Prompt, PromptSet
 from dashboard.core.records import Records, TableInfo, ValidationError
 from dashboard.core.schema import table_name, target_table
 from dashboard.core.sync import ID, REVISION
+
+# Drinking water counted in days of water but with no place saved: never an answer to "where", but never hidden (0160).
+WATER_PLACE_PROMPTS = ("heat-heat-water", "water-stored")
+WATER_PLACE_NOTE = ("Some drinking water counts towards your days of water, but no place is saved for it, so it "
+                    "cannot be chosen here yet. Check that water and add where it is kept:")
 
 NOT_NOW_KEY = "questions.not_now"  # {"module:prompt": "until"}: cards set aside from Home, never an answer
 NOT_NOW_DAYS = 7
@@ -292,7 +297,7 @@ def _blank(value) -> bool:
 def _same(column, value, wanted) -> bool:
     options = wanted if isinstance(wanted, list) else [wanted]
     if value is None:
-        return False
+        return column.type == "text" and "" in options
     if column.type == "boolean":
         return any(bool(int(value)) == bool(w) for w in options)
     if column.type == "text":
@@ -344,6 +349,17 @@ def candidates(conn: sqlite3.Connection, registry: dict[str, TableInfo], prompt:
             found.append(Candidate(info.name, row["id"], f"{info.name}:{row.get(ID)}",
                                    field_stamp(reader, info, row, prompt), private, row, legacy))
     return found
+
+
+def water_without_place(conn: sqlite3.Connection, registry: dict[str, TableInfo], prompt: Prompt) -> list[Candidate]:
+    """Counted drinking-water batches that still need a place before they can answer either water question."""
+    match = prompt.match
+    if prompt.id not in WATER_PLACE_PROMPTS or match is None or \
+            match.table != "stock.lots" or "place" not in match.filled:
+        return []
+    near_match = replace(match, filled=[path for path in match.filled if path != "place"])
+    near_prompt = replace(prompt, match=near_match)
+    return [c for c in candidates(conn, registry, near_prompt) if not c.row.get("place")]
 
 
 def record_review(found: list[Candidate], record: str | None, check: str | None) -> str | None:

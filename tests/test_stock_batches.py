@@ -68,6 +68,135 @@ class BatchTests(TempDirTestCase):
         self.assertEqual([b[0] for b in self.batches(item)], [1, 10])
         self.assertEqual(self.amount(item), 11)
 
+    def test_backdated_use_skips_a_future_bought_batch_even_with_earlier_expiry(self):
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 4,
+                                                 "happened_on": "2026-08-01", "expires": "2027-12-01"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 3,
+                                                 "happened_on": "2026-10-01", "expires": "2027-05-01"})
+        used = self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 1,
+                                                       "happened_on": "2026-09-01"})
+        lots = list(self.conn.execute("SELECT id, quantity FROM stock__lots WHERE item = ? ORDER BY id", (item,)))
+        self.assertEqual(self.records.get("stock__movements", used)["lot"], lots[0]["id"])
+        self.assertEqual([r["quantity"] for r in lots], [3, 3])
+
+    def test_future_only_batch_is_refused_automatically_and_when_chosen(self):
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 3,
+                                                 "happened_on": "2026-10-01"})
+        lot = self.conn.execute("SELECT id FROM stock__lots WHERE item = ?", (item,)).fetchone()["id"]
+        before = self.records.get("stock__lots", lot)["quantity"]
+        history = self.conn.execute("SELECT COUNT(*) FROM core__audit").fetchone()[0]
+        for chosen in (None, lot):
+            values = {"item": item, "reason": "used", "amount": 1, "happened_on": "2026-09-01"}
+            if chosen is not None:
+                values["lot"] = chosen
+            with self.assertRaises(records.ValidationError) as caught:
+                self.records.create("stock__movements", values)
+            self.assertIn("came in later", str(caught.exception))
+            self.assertEqual(self.records.get("stock__lots", lot)["quantity"], before)
+            self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__audit").fetchone()[0], history)
+        # A same-day purchase is recorded by that day and remains usable.
+        self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 1,
+                                                 "happened_on": "2026-10-01", "lot": lot})
+
+    def test_zero_stock_in_is_not_evidence_for_a_future_only_batch(self):
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 0,
+                                                 "happened_on": "2026-08-01"})
+        lot = self.conn.execute("SELECT id FROM stock__lots WHERE item = ?", (item,)).fetchone()["id"]
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 3,
+                                                 "happened_on": "2026-10-01", "lot": lot})
+        with self.assertRaises(records.ValidationError) as caught:
+            self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 1,
+                                                     "happened_on": "2026-09-01", "lot": lot})
+        self.assertIn("came in later", str(caught.exception))
+        self.assertEqual(self.amount(item), 3)
+
+    def test_backdated_error_excludes_future_only_quantity(self):
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 1,
+                                                 "happened_on": "2026-08-01"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 100,
+                                                 "happened_on": "2026-10-01"})
+        with self.assertRaises(records.ValidationError) as caught:
+            self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 2,
+                                                     "happened_on": "2026-09-01"})
+        self.assertIn("hold now (1)", caught.exception.problems["amount"])
+        self.assertNotIn("101", caught.exception.problems["amount"])
+
+    def test_migrated_zero_lot_replenished_later_has_no_false_opening_balance(self):
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 0,
+                                                 "happened_on": day(-30)})
+        lot = self.conn.execute("SELECT id FROM stock__lots WHERE item = ?", (item,)).fetchone()["id"]
+        # Emulate the old single-item migration: no batch create audit, only its copied balance.
+        self.conn.execute("UPDATE stock__lots SET source = 'module:stock' WHERE id = ?", (lot,))
+        self.conn.execute("DELETE FROM core__audit WHERE table_name = 'stock__lots' AND record_id = ? "
+                          "AND action = 'create'", (lot,))
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 3,
+                                                 "happened_on": day(30), "lot": lot})
+        with self.assertRaises(records.ValidationError) as caught:
+            self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 1,
+                                                     "happened_on": day(0), "lot": lot})
+        self.assertIn("came in later", str(caught.exception))
+        self.assertEqual(self.amount(item), 3)
+
+    def test_migrated_positive_lot_can_be_used_on_its_recorded_day(self):
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg", "quantity": 2})
+        lot = self.conn.execute("SELECT id FROM stock__lots WHERE item = ?", (item,)).fetchone()["id"]
+        self.conn.execute("UPDATE stock__lots SET source = 'module:stock' WHERE id = ?", (lot,))
+        self.conn.execute("DELETE FROM core__audit WHERE table_name = 'stock__lots' AND record_id = ? "
+                          "AND action = 'create'", (lot,))
+        self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 1,
+                                                 "happened_on": day(0), "lot": lot})
+        self.assertEqual(self.amount(item), 1)
+
+    def test_moving_a_use_day_before_its_batch_source_is_refused(self):
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 3,
+                                                 "happened_on": "2026-10-01"})
+        used = self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 1,
+                                                       "happened_on": "2026-10-02"})
+        before = self.records.get("stock__movements", used)
+        history = self.records.history("stock__movements", used)
+        with self.assertRaises(records.ValidationError) as caught:
+            self.records.update("stock__movements", used, {"happened_on": "2026-09-01"})
+        self.assertIn("came in later", str(caught.exception))
+        self.assertEqual(self.records.get("stock__movements", used), before)
+        self.assertEqual(self.records.history("stock__movements", used), history)
+
+    def test_an_amount_typed_in_has_no_day_so_catching_up_on_earlier_uses_works(self):
+        # Decision 0160 (adapted from Lane B): the amount typed when the item was made has no day of its own,
+        # so a household setting up today can still record what it used last week.
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg", "quantity": 3})
+        self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 1,
+                                                 "happened_on": "2026-09-01"})
+        self.assertEqual(self.amount(item), 2)
+
+    def test_an_older_use_can_still_be_edited_when_its_day_and_batch_stay_the_same(self):
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 3,
+                                                 "happened_on": "2026-10-01"})
+        lot = self.conn.execute("SELECT id FROM stock__lots WHERE item = ?", (item,)).fetchone()["id"]
+        used = self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 1,
+                                                       "happened_on": "2026-10-02", "lot": lot})
+        # Saved before this check existed: the use is dated before the batch's only Stock in. History is not rewritten.
+        self.conn.execute("UPDATE stock__movements SET happened_on = '2026-09-01' WHERE id = ?", (used,))
+        self.records.update("stock__movements", used, {"notes": "Lunches"})
+        self.assertEqual(self.records.get("stock__movements", used)["happened_on"], "2026-09-01")
+        self.assertEqual(self.amount(item), 2)
+
+    def test_a_stock_in_dated_later_never_proves_an_earlier_stock_out(self):
+        item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg"})
+        self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 3,
+                                                 "happened_on": "2026-10-01"})
+        with self.assertRaises(records.ValidationError) as caught:
+            self.records.create("stock__movements", {"item": item, "reason": "thrown_away", "amount": 1,
+                                                     "happened_on": "2026-09-30"})
+        self.assertIn("came in later", str(caught.exception))
+        self.assertEqual(self.amount(item), 3)
+
     def test_an_undated_batch_is_not_used_before_a_dated_one(self):  # check 3
         item = self.records.create("stock__items", {"name": "Rice", "unit": "kg", "quantity": 2})  # no date
         self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 1,
@@ -190,6 +319,17 @@ class BatchTests(TempDirTestCase):
         with self.assertRaises(modules.ModuleError) as caught:
             modules.load_module(folder)
         self.assertIn("is private", " ".join(caught.exception.problems))
+
+    def test_dated_by_must_name_a_date_column(self):
+        """Decision 0160: the day a Stock out happened is declared, never guessed from a column's name."""
+        from dashboard.core import modules
+        folder = self.tmp / "modules" / "stock"
+        text = (folder / "tables.toml").read_text(encoding="utf-8")
+        (folder / "tables.toml").write_text(text.replace('dated_by = "happened_on"', 'dated_by = "notes"'),
+                                            encoding="utf-8")
+        with self.assertRaises(modules.ModuleError) as caught:
+            modules.load_module(folder)
+        self.assertIn("'dated_by' must name a date column", " ".join(caught.exception.problems))
 
     def test_pages_show_batches_and_the_sheet_lists_them(self):
         item = self.beans()

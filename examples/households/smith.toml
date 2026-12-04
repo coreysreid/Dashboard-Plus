@@ -1126,6 +1126,7 @@ title = "Mend the bed edge"
 bed = "Back yard raised bed"
 due_on = "today-20"
 done = true
+done_on = "today-21"
 
 # ---- Wine collection ----------------------------------------------------------
 # Counts are typed by the household: the tasting note does not change the bottle count.

@@ -323,6 +323,30 @@ class DrillCheckTests(DrillTestCase):
             self.assertNotRegex(low, r"safe for (72|three)|keeps for 72|use a generator|run a generator indoors")
         self.assertIn("It does not say how long any food keeps", pages[0])
 
+    def test_place_free_water_keeps_days_count_but_does_not_answer_where(self):
+        client = self.client()
+        settings.put(self.conn, "household.people", 2)
+        good = self.store.create("stock__items", {"name": "Example water", "category": "water",
+                                                  "drinking": True, "unit": "litres"})
+        missing_place = self.store.create("stock__lots", {"item": good, "quantity": 12})
+        _, _, step = self.step_page(client, "water-warning", "water-stored")
+        self.assertIn(questions.WATER_PLACE_NOTE, step)
+        self.assertIn(f'href="/t/stock__lots/{missing_place}"', step)
+        self.assertNotIn("You haven&#39;t recorded drinking water in litres", step)
+        self.assertIn("Only you, following the authority&#39;s advice, can say it is fit to drink.", step)
+        _, _, days = self.step_page(client, "water-warning", "water-days")
+        self.assertIn("12 litres on hand", days)
+        located = self.store.create("stock__lots", {"item": good, "quantity": 10,
+                                                    "place": self.place("Example shelf")})
+        _, _, mixed = self.step_page(client, "water-warning", "water-stored")
+        self.assertIn(questions.WATER_PLACE_NOTE, mixed)
+        self.assertIn(f'/t/stock__lots/{located}', mixed)
+        _, _, days = self.step_page(client, "water-warning", "water-days")
+        self.assertIn("22 litres on hand", days)
+        self.store.update("stock__lots", missing_place, {"place": self.place("Pantry")})
+        _, _, complete = self.step_page(client, "water-warning", "water-stored")
+        self.assertNotIn(questions.WATER_PLACE_NOTE, complete)
+
     def test_7_water_warning_counts_only_positive_drinking_litres_and_gives_no_blanket_boil_advice(self):
         client = self.client()
         settings.put(self.conn, "household.people", 2)

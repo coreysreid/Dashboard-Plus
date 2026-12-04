@@ -65,7 +65,7 @@ class GardenModuleTests(TempDirTestCase):
         self.assertTrue(details["Check bed ties"].startswith("job due"), details)
         self.assertIn("job overdue since", details["Water the pots"])
         self.assertNotIn("Order seeds", details)  # a long way off
-        self.records.update("garden__jobs", job, {"done": True})
+        self.records.update("garden__jobs", job, {"done": True, "done_on": self.day(0)})
         self.assertNotIn("Check bed ties", self.due())
         self.records.update("garden__jobs", job, {"done": False})  # reopened by mistake: it is back
         self.assertIn("Check bed ties", self.due())
@@ -96,6 +96,42 @@ class GardenModuleTests(TempDirTestCase):
         self.job()
         self.assertEqual(self.due(), {})
 
+    def test_a_new_done_job_needs_its_day_on_create_and_on_edit(self):
+        with self.assertRaises(records.ValidationError) as caught:
+            self.job("Mend edge", done=True)
+        self.assertIn("date", caught.exception.problems["done_on"])
+        job = self.job("Mend edge", due_on=self.day(3))
+        with self.assertRaises(records.ValidationError) as caught:
+            self.records.update("garden__jobs", job, {"done": True})
+        self.assertIn("date", caught.exception.problems["done_on"])
+        self.assertEqual(self.records.get("garden__jobs", job)["done"], 0)
+        self.records.update("garden__jobs", job, {"done": True, "done_on": self.day(0)})
+        with self.assertRaises(records.ValidationError):
+            self.records.update("garden__jobs", job, {"done_on": None})
+
+    def test_an_old_undated_done_job_can_be_edited_without_guessing_a_day(self):
+        job = self.job("Old job")
+        # Simulate a row saved before Done on existed (decision 0129).
+        self.conn.execute("UPDATE garden__jobs SET done = 1, done_on = NULL WHERE id = ?", (job,))
+        self.records.update("garden__jobs", job, {"title": "Corrected old job"})
+        self.assertIsNone(self.records.get("garden__jobs", job)["done_on"])
+        self.records.update("garden__jobs", job, {"done": False})
+        with self.assertRaises(records.ValidationError):
+            self.records.update("garden__jobs", job, {"done": True})
+
+    def test_generic_form_refuses_undated_done_job_without_saving(self):
+        settings.put(self.conn, "setup.done", True)
+        app = create_app("t", lambda: None, self.report, data_dir=self.data, session_key="k")
+        app.config["PORT"] = PORT
+        client = app.test_client()
+        client.get("/?key=k", base_url=BASE)
+        before = self.conn.execute("SELECT COUNT(*) FROM garden__jobs").fetchone()[0]
+        reply = client.post("/t/garden__jobs/new", base_url=BASE, data={
+            "_csrf": app.config["CSRF_TOKEN"], "title": "Example job", "done": "on"})
+        self.assertEqual(reply.status_code, 422)
+        self.assertIn("Please enter a date", reply.get_data(as_text=True))
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM garden__jobs").fetchone()[0], before)
+
     def test_a_bed_with_no_place_is_asked_about_and_a_household_with_no_beds_is_asked_nothing(self):
         self.assertEqual(self.gaps(), [])
         self.records.create("garden__beds", {"name": "Balcony pot"})
@@ -118,7 +154,7 @@ class GardenModuleTests(TempDirTestCase):
     def test_the_plan_sheet_lists_beds_and_jobs_not_done_and_no_notes(self):
         self.records.update("garden__beds", self.bed, {"notes": "Soil came from a neighbour"})
         self.job("Check bed ties", due_on=self.day(3), notes="Use the blue cord")
-        self.job("Mend the edge", due_on=self.day(-9), done=True)
+        self.job("Mend the edge", due_on=self.day(-9), done=True, done_on=self.day(-10))
         sheet = self.page("/sheet/garden/plan")
         for shown in ("Garden plan", "Raised bed", "Backyard", "Check bed ties"):
             self.assertIn(shown, sheet)

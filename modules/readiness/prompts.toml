@@ -310,7 +310,7 @@ question = "Have you thought about where your household's drinking water would c
 why = "Water plans should include the conditions your home may face."
 fits = {hazards = ["heat"]}
 answered_by = "stock.lots.place"
-match = { table = "stock.lots", where = { "item.category" = "water", "item.drinking" = true, "item.unit" = ["litres", "litre", "liters", "liter", "l"] }, positive = ["quantity"], filled = ["place"] }
+match = { table = "stock.lots", where = { "item.category" = "water", "item.drinking" = true, "item.unit" = ["", "litres", "litre", "liters", "liter", "l"] }, positive = ["quantity"], filled = ["place"] }
 ask_again = { fields = ["item", "place", "item.category", "item.drinking", "item.name"], states = ["quantity", "item.unit"] }
 review_every = 12
 source = { title = "US CDC, About Heat and Your Health", url = "https://www.cdc.gov/extreme-heat/prevention/", checked = "2026-11-16" }
@@ -753,7 +753,7 @@ missing = "You haven't recorded the current official warning or its update sourc
 id = "water-stored"
 question = "Which water you have already recorded is separate from the tap supply and marked as drinking water?"
 answered_by = "stock.lots.place"
-match = { table = "stock.lots", where = { "item.category" = "water", "item.drinking" = true, "item.unit" = ["litres", "litre", "liters", "liter", "l"] }, positive = ["quantity"], filled = ["place"] }
+match = { table = "stock.lots", where = { "item.category" = "water", "item.drinking" = true, "item.unit" = ["", "litres", "litre", "liters", "liter", "l"] }, positive = ["quantity"], filled = ["place"] }
 ask_again = { fields = ["item", "place", "item.category", "item.drinking", "item.name"], states = ["quantity", "item.unit"] }
 missing = "You haven't recorded drinking water in litres that you marked as drinking water."
 caution = "Stored water is offered from your last count. Only you, following the authority's advice, can say it is fit to drink."

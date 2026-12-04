@@ -45,9 +45,24 @@ class PetsModuleTests(TempDirTestCase):
         self.assertEqual(messages(), ["Who is Rex's vet? Their vet is not filled in yet."])
         vet = self.records.create("people__people", {"name": "Riverside Vet Clinic"})
         self.records.update("pets__pets", pet, {"vet": vet})
-        self.assertEqual(messages(), ["What is the phone number for Riverside Vet Clinic, Rex's vet?"])
+        self.assertEqual(messages(), ["What number would you call for Riverside Vet Clinic, Rex's vet? Neither Phone nor Other phone is saved."])
         self.records.update("people__people", vet, {"phone": "555 0150"})
         self.assertEqual(messages(), [])
+
+    def test_vet_other_phone_closes_gap_and_prints(self):
+        pet = self.records.create("pets__pets", {"name": "Example pet", "species": "dog"})
+        vet = self.records.create("people__people", {"name": "Example clinic", "other_phone": "555 0197"})
+        self.records.update("pets__pets", pet, {"vet": vet})
+        self.assertFalse(any("vet" in gap.message for gap in watch.gaps(self.conn, self.registry)))
+        settings.put(self.conn, "setup.done", True)
+        app = create_app("t", lambda: None, self.report, data_dir=self.data, session_key="k")
+        app.config["PORT"] = PORT
+        client = app.test_client()
+        client.get("/?key=k", base_url=BASE)
+        self.assertIn("555 0197", client.get("/sheet/pets/pets", base_url=BASE).get_data(as_text=True))
+        self.records.update("people__people", vet, {"other_phone": None})
+        self.assertTrue(any("Neither Phone nor Other phone" in gap.message
+                            for gap in watch.gaps(self.conn, self.registry)))
 
     def test_treatments_and_vaccinations_show_as_due(self):
         today = date.today()
@@ -84,11 +99,26 @@ class PetsModuleTests(TempDirTestCase):
 
     def test_a_gap_naming_a_column_people_lacks_is_explained(self):
         folder = self.tmp / "modules" / "pets"
-        text = (folder / "tables.toml").read_text(encoding="utf-8").replace('missing = "vet.phone"',
-                                                                           'missing = "vet.fax"')
+        text = (folder / "tables.toml").read_text(encoding="utf-8").replace('"vet.other_phone"', '"vet.fax"')
         (folder / "tables.toml").write_text(text, encoding="utf-8")
         _, failures = modules.discover(self.tmp / "modules")
-        self.assertIn("'vet.fax' names a column 'fax'", " ".join(failures["pets"]))
+        self.assertIn("'vet.fax' names a missing or private column", " ".join(failures["pets"]))
+
+    def test_missing_all_refuses_mixed_links_and_private_phone(self):
+        folder = self.tmp / "modules" / "pets"
+        source = (folder / "tables.toml").read_text(encoding="utf-8")
+        (folder / "tables.toml").write_text(
+            source.replace('"vet.other_phone"', '"owner.other_phone"'), encoding="utf-8")
+        _, failures = modules.discover(self.tmp / "modules")
+        self.assertIn("two or more different linked columns of one record", " ".join(failures["pets"]))
+        (folder / "tables.toml").write_text(
+            source.replace('"vet.other_phone"', '"vet.address"'), encoding="utf-8")
+        people = self.tmp / "modules" / "people" / "tables.toml"
+        text = people.read_text(encoding="utf-8")
+        people.write_text(text.replace('columns.address = { type = "longtext" }',
+                                       'columns.address = { type = "longtext", sensitive = true }'), encoding="utf-8")
+        _, failures = modules.discover(self.tmp / "modules")
+        self.assertIn("'vet.address' names a missing or private column", " ".join(failures["pets"]))
 
     def test_migration_matches_its_description(self):
         from dashboard.core.schema import next_migration_sql

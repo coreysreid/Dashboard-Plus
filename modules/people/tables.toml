@@ -69,5 +69,5 @@ none = { role = "doctor" }
 message = "Is there a doctor or medical centre you would call? None is listed in Who to call yet."
 
 [[tables.roles.watch.gaps]]
-missing = "person.phone"
-message = "What is {person}'s phone number? They are in Who to call ({role}), but no number is saved."
+missing_all = ["person.phone", "person.other_phone"]
+message = "What number would you call for {person}? They are in Who to call ({role}), but neither Phone nor Other phone is saved."

@@ -50,6 +50,15 @@ def in_filter(q: questions.Question, show: str) -> bool:
     return q.state == show
 
 
+def water_place_links(store: records.Records, prompt) -> list[dict]:
+    """Counted drinking-water batches with no place yet, each named and linked so its place can be added (0160)."""
+    out = []
+    for c in questions.water_without_place(store.conn, store.registry, prompt):
+        name = "A water batch" if c.private else display.display_name(store.registry[c.table], c.row, store)
+        out.append({"href": url_for("pages.edit_record", table=c.table, record_id=c.record_id), "name": name})
+    return out
+
+
 def candidate_view(store: records.Records, q: questions.Question, formatter) -> list[dict]:
     """What a person sees of each record that may answer a question. A private one shows only that it exists."""
     out = []
@@ -137,6 +146,7 @@ def _render_question(module: str, prompt_id: str, errors: dict | None = None, va
     if q is None:
         abort(404)
     store = _store()
+    water_places = water_place_links(store, q.prompt)
     style = dates.household_style(store.conn)
     formatter = display.Formatter(store)
     write_in = None
@@ -152,6 +162,7 @@ def _render_question(module: str, prompt_id: str, errors: dict | None = None, va
     return render_template(
         "question.html", module=module, title=_title(module), q=q, group=prompt_set.group_title(q.prompt.group),
         candidates=candidate_view(store, q, formatter), write_in=write_in, errors=errors or {},
+        water_places=water_places, water_place_note=questions.WATER_PLACE_NOTE,
         values=values or {}, review_value=default_review, date_hint=dates.HINTS[style],
         answer_words=ANSWER_WORDS, review_words=REVIEW_WORDS, show_date=lambda v: dates.show(v, style),
         history=_history(store, prompt_set, q.answer, style), saved=request.args.get("saved") == "1",

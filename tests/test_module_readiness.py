@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from support import ROOT, TempDirTestCase
 from dashboard import __version__
-from dashboard.core import backups, db, export, helpers, modules, questions, records, restore, settings
+from dashboard.core import backups, db, export, helpers, modules, questions, records, restore, settings, watch
 from dashboard.core import startup
 from dashboard.core.csv_import import why_not_table
 from dashboard.core.schema import next_migration_sql
@@ -102,6 +102,43 @@ class ReadinessTestCase(TempDirTestCase):
 
 
 class PromptFileTests(ReadinessTestCase):
+    def test_place_free_drinking_water_is_counted_but_cannot_answer_where(self):
+        item = self.store.create("stock__items", {"name": "Example water", "category": "water",
+                                                    "drinking": True, "unit": "litres"})
+        lot = self.store.create("stock__lots", {"item": item, "quantity": 12})
+        wrong = self.store.create("stock__items", {"name": "Flushing water", "category": "water",
+                                                     "drinking": False, "unit": "litres"})
+        self.store.create("stock__lots", {"item": wrong, "quantity": 20})
+        bottles = self.store.create("stock__items", {"name": "Water bottles", "category": "water",
+                                                       "drinking": True, "unit": "bottles"})
+        self.store.create("stock__lots", {"item": bottles, "quantity": 6})
+        self.store.create("stock__lots", {"item": item, "quantity": 0})
+        deleted = self.store.create("stock__lots", {"item": item, "quantity": 4})
+        self.store.delete("stock__lots", deleted)
+        self.assertEqual(watch.supplies(self.conn, self.registry)[0].total, 12)
+        question = self.state("heat-heat-water")
+        self.assertEqual(question.candidates, [])
+        self.assertEqual([c.record_id for c in questions.water_without_place(
+            self.conn, self.registry, question.prompt)], [lot])
+        page = self.page("/questions/readiness/heat-heat-water")
+        self.assertIn(questions.WATER_PLACE_NOTE, page)
+        self.assertIn(f'href="/t/stock__lots/{lot}">Example water, 12 litres</a>: add its place', page)
+        self.assertEqual(self.answers(), [])
+        located = self.store.create("stock__lots", {"item": item, "quantity": 10,
+                                                    "place": self.place("Example shelf")})
+        self.assertEqual([c.record_id for c in self.state("heat-heat-water").candidates], [located])
+        self.assertIn(questions.WATER_PLACE_NOTE, self.page("/questions/readiness/heat-heat-water"))
+        self.store.update("stock__lots", lot, {"place": self.place("Example shelf")})
+        self.assertEqual({c.record_id for c in self.state("heat-heat-water").candidates}, {lot, located})
+        self.assertNotIn(questions.WATER_PLACE_NOTE, self.page("/questions/readiness/heat-heat-water"))
+
+    def test_blank_water_unit_follows_stock_supply_contract(self):
+        item = self.store.create("stock__items", {"name": "Example water", "category": "water",
+                                                    "drinking": True})
+        lot = self.store.create("stock__lots", {"item": item, "quantity": 5, "place": self.place("Pantry")})
+        self.assertEqual(watch.supplies(self.conn, self.registry)[0].total, 5)
+        self.assertEqual([c.record_id for c in self.state("heat-heat-water").candidates], [lot])
+
     def test_module_loads_alone_with_49_sourced_questions_in_seven_groups(self):
         self.assertEqual(self.report.module_problems, {})
         module = modules.load_module(ROOT / "modules" / "readiness")

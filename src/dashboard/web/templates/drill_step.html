@@ -27,10 +27,13 @@
     <p style="margin-top:0">{{ supply.working }}</p>
     <p class="help">An estimate from your last counts, not a promise. Your local authority's advice comes first.</p>
     {% else %}
-    <p class="missing" style="margin-top:0">{{ step.missing }}</p>
-    {% if add %}<p><a href="{{ add.href }}">Add it now</a> <span class="muted">(opens {{ add.title }}; come back to this step afterwards)</span></p>{% endif %}
+    {% if not water_places %}<p class="missing" style="margin-top:0">{{ step.missing }}</p>{% endif %}
+    {% if add and not water_places %}<p><a href="{{ add.href }}">Add it now</a> <span class="muted">(opens {{ add.title }}; come back to this step afterwards)</span></p>{% endif %}
     {% if sketch %}<p><a href="/exit-sketch">See your way-out sketch</a> <span class="muted">(rooms and the ways between them, as you recorded them)</span></p>{% endif %}
     {% endif %}
+    {% if water_places %}<p class="notice">{{ water_place_note }}</p>
+    <ul>{% for batch in water_places %}<li><a href="{{ batch.href }}">{{ batch.name }}</a>: add its place</li>{% endfor %}</ul>
+    {% if not candidates and step.caution %}<p class="help">{{ step.caution }}</p>{% endif %}{% endif %}
   </fieldset>
 
   <fieldset class="card {% if errors.choice %}has-error{% endif %}">
