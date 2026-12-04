@@ -47,6 +47,7 @@ These are descriptions for a single original outline set, not borrowed assets. P
 | Vehicle running log | An odometer arc with one needle | a distance-based service prediction |
 | Vehicles | A car side outline with two wheels | that every vehicle is a car |
 | Wine collection | A bottle outline without a label or brand | quantity, value or recommendation |
+| Money | Two entry lines and a returning arrow | that money back changed a balance or erased a purchase |
 
 This set uses no branded symbols, emergency-service badge or medical safety certification. Prototype it first on Home, where the area names are already visible. If a symbol is ambiguous in a five-second recognition check, change it or omit it rather than adding a legend for navigation.
 
@@ -54,7 +55,7 @@ This set uses no branded symbols, emergency-service badge or medical safety cert
 
 1. **Capture the current UI.** Regenerate the three invented households' screenshots from current main and add live examples of at least one dot chart, bar chart, month calendar and timeline at 320 px and desktop in light, dark, print and forced-colours modes. The current gallery cannot prove those views.
 2. **Test tokens without icons.** In the current CSS, measure text, link, form-border, focus, chart-mark and calendar-edge contrast against their real backgrounds. Test the five statuses with greyscale and colour removed. Fix a failed state with text, symbol or border first; use hue only as a second cue.
-3. **Prototype the area set.** Draw the eighteen outlines on the same grid, with one stroke system and no external icon font or library. Try them beside Home headings at 320 px, desktop and large text. Keep module names visible and links' accessible names unchanged.
+3. **Prototype the area set.** Draw the nineteen outlines on the same grid, with one stroke system and no external icon font or library. Try them beside Home headings at 320 px, desktop and large text. Keep module names visible and links' accessible names unchanged.
 4. **Check charts and calendars.** Use invented records with one point, a missing period, a partial period, two units and a private dose. Compare every mark with the table and day list. Before Show, no private title, icon tooltip, SVG text, print or accessible name reveals a person or medicine. Print charts and calendars in black and white and compare extracted words with the on-screen table.
 5. **Release only after a household test.** Ask User 1 to find three areas and explain a planned, due and recorded calendar mark without a colour legend. Watch a keyboard and screen-reader pass, large text, 320 px, dark and high-contrast modes. If icons slow navigation or confuse status, keep text alone.
 

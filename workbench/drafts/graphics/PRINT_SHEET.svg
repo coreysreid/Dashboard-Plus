@@ -1,0 +1,104 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 590" width="297mm" height="210mm"><rect x="0" y="0" width="297mm" height="210mm" fill="#ffffff" /><g transform="translate(20 20)" color="#000000"><rect x="0" y="0" width="760" height="550" rx="10" fill="#ffffff" stroke="#000000" stroke-width="2" /><text x="18" y="30" fill="#000000" font-size="20" font-weight="700">Black and white print</text><rect x="18" y="50" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(28 59) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8l4 4V20H6z" />
+  <path d="M14 3.5V8h4M9 11h6M9 14h6M9 17h3" />
+</g><g transform="translate(63 63) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8l4 4V20H6z" />
+  <path d="M14 3.5V8h4M9 11h6M9 14h6M9 17h3" />
+</g><text x="27" y="105" fill="#000000" font-size="13">Bills and insurance</text><rect x="201" y="50" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(211 59) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10.5v15H7zM4.5 17V3h10.5" />
+  <path d="M10 10h4.5M10 13h4.5" />
+</g><g transform="translate(246 63) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10.5v15H7zM4.5 17V3h10.5" />
+  <path d="M10 10h4.5M10 13h4.5" />
+</g><text x="210" y="105" fill="#000000" font-size="13">Important documents</text><rect x="384" y="50" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(394 59) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V11M12 13c-4 0-6-2.5-6-6 3.5 0 6 2 6 6ZM12 11c0-3.5 2.5-5.5 6-5.5 0 3.5-2 5.5-6 5.5ZM3.5 20h17" />
+</g><g transform="translate(429 63) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V11M12 13c-4 0-6-2.5-6-6 3.5 0 6 2 6 6ZM12 11c0-3.5 2.5-5.5 6-5.5 0 3.5-2 5.5-6 5.5ZM3.5 20h17" />
+</g><text x="393" y="105" fill="#000000" font-size="13">Vegetable garden</text><rect x="567" y="50" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(577 59) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 10 8.5-6 8.5 6M6 9v11h12V9" />
+  <path d="M9 13h6M12 13v5M10 18h4" />
+</g><g transform="translate(612 63) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 10 8.5-6 8.5 6M6 9v11h12V9" />
+  <path d="M9 13h6M12 13v5M10 18h4" />
+</g><text x="576" y="105" fill="#000000" font-size="13">Home care</text><rect x="18" y="147" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(28 156) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h8v7h-8zM12.5 12.5h8v7h-8zM11.5 8h4v4.5M15.5 8h5v3.5" />
+  <path d="M3.5 15v4.5h6v-4.5M10.5 12.5v2.5" />
+</g><g transform="translate(63 160) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h8v7h-8zM12.5 12.5h8v7h-8zM11.5 8h4v4.5M15.5 8h5v3.5" />
+  <path d="M3.5 15v4.5h6v-4.5M10.5 12.5v2.5" />
+</g><text x="27" y="202" fill="#000000" font-size="13">Home layout</text><rect x="201" y="147" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(211 156) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h10v11h-10zM3.5 10h10M8.5 6.5V10" />
+  <path d="M15.5 12h5m-2.5-2.5 2.5 2.5-2.5 2.5" />
+</g><g transform="translate(246 160) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h10v11h-10zM3.5 10h10M8.5 6.5V10" />
+  <path d="M15.5 12h5m-2.5-2.5 2.5 2.5-2.5 2.5" />
+</g><text x="210" y="202" fill="#000000" font-size="13">Things lent out</text><rect x="384" y="147" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(394 156) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v12H4zM9 8V5h6v3M4 12h16" />
+  <path d="M12 14v4M10 16h4" />
+</g><g transform="translate(429 160) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v12H4zM9 8V5h6v3M4 12h16" />
+  <path d="M12 14v4M10 16h4" />
+</g><text x="393" y="202" fill="#000000" font-size="13">Medical readiness</text><rect x="567" y="147" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(577 156) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a5 5 0 0 1 0-7l5-5a5 5 0 0 1 7 7l-5 5a5 5 0 0 1-7 0Z" />
+  <path d="m8.5 8.5 7 7" />
+</g><g transform="translate(612 160) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a5 5 0 0 1 0-7l5-5a5 5 0 0 1 7 7l-5 5a5 5 0 0 1-7 0Z" />
+  <path d="m8.5 8.5 7 7" />
+</g><text x="576" y="202" fill="#000000" font-size="13">Medicine doses</text><rect x="18" y="244" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(28 253) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h12v11H5zM8 8h6M8 11h4" />
+  <path d="M19.5 17.5h-9m2.5-2.5-2.5 2.5 2.5 2.5" />
+</g><g transform="translate(63 257) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h12v11H5zM8 8h6M8 11h4" />
+  <path d="M19.5 17.5h-9m2.5-2.5-2.5 2.5 2.5 2.5" />
+</g><text x="27" y="299" fill="#000000" font-size="13">Money</text><rect x="201" y="244" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(211 253) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="2.5" />
+  <path d="M3.5 19v-2c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4v2z" />
+  <path d="M16 10.5a2.5 2.5 0 1 0-1-4.8M17.5 13.2c1.9.5 3 1.8 3 3.8v2h-3" />
+</g><g transform="translate(246 257) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="2.5" />
+  <path d="M3.5 19v-2c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4v2z" />
+  <path d="M16 10.5a2.5 2.5 0 1 0-1-4.8M17.5 13.2c1.9.5 3 1.8 3 3.8v2h-3" />
+</g><text x="210" y="299" fill="#000000" font-size="13">People</text><rect x="384" y="244" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(394 253) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5h17l-1.6 7.1a2 2 0 0 1-2 1.6H7.1a2 2 0 0 1-2-1.6z" />
+  <path d="M6 11.5c1.1-1.6 3.2-2.5 6-2.5s4.9.9 6 2.5" />
+  <path d="M8 16.5h8" />
+</g><g transform="translate(429 257) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5h17l-1.6 7.1a2 2 0 0 1-2 1.6H7.1a2 2 0 0 1-2-1.6z" />
+  <path d="M6 11.5c1.1-1.6 3.2-2.5 6-2.5s4.9.9 6 2.5" />
+  <path d="M8 16.5h8" />
+</g><text x="393" y="299" fill="#000000" font-size="13">Pet feeding log</text><rect x="567" y="244" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(577 253) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 14.1c1.2-.5 1.9-1.8 4.4-1.8s3.2 1.3 4.4 1.8c1.4.6 2.1 1.8 1.7 3.1-.4 1.4-1.8 2.3-3.3 2.1-1.3-.2-1.7-.9-2.8-.9s-1.5.7-2.8.9c-1.5.2-2.9-.7-3.3-2.1-.4-1.3.3-2.5 1.7-3.1z" />
+  <path d="M4.9 10.9c-.8-.4-1.2-1.6-.9-2.5.3-1 1.2-1.4 2-1 .8.4 1.2 1.6.9 2.5-.3 1-1.2 1.4-2 1zM9.4 8.9c-.9-.1-1.6-1.1-1.5-2.1.1-1 .8-1.7 1.7-1.6.9.1 1.6 1.1 1.5 2.1-.1 1-.8 1.7-1.7 1.6zM14.6 8.9c.9-.1 1.6-1.1 1.5-2.1-.1-1-.8-1.7-1.7-1.6-.9.1-1.6 1.1-1.5 2.1.1 1 .8 1.7 1.7 1.6zM19.1 10.9c.8-.4 1.2-1.6.9-2.5-.3-1-1.2-1.4-2-1-.8.4-1.2 1.6-.9 2.5.3 1 1.2 1.4 2 1z" />
+</g><g transform="translate(612 257) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 14.1c1.2-.5 1.9-1.8 4.4-1.8s3.2 1.3 4.4 1.8c1.4.6 2.1 1.8 1.7 3.1-.4 1.4-1.8 2.3-3.3 2.1-1.3-.2-1.7-.9-2.8-.9s-1.5.7-2.8.9c-1.5.2-2.9-.7-3.3-2.1-.4-1.3.3-2.5 1.7-3.1z" />
+  <path d="M4.9 10.9c-.8-.4-1.2-1.6-.9-2.5.3-1 1.2-1.4 2-1 .8.4 1.2 1.6.9 2.5-.3 1-1.2 1.4-2 1zM9.4 8.9c-.9-.1-1.6-1.1-1.5-2.1.1-1 .8-1.7 1.7-1.6.9.1 1.6 1.1 1.5 2.1-.1 1-.8 1.7-1.7 1.6zM14.6 8.9c.9-.1 1.6-1.1 1.5-2.1-.1-1-.8-1.7-1.7-1.6-.9.1-1.6 1.1-1.5 2.1.1 1 .8 1.7 1.7 1.6zM19.1 10.9c.8-.4 1.2-1.6.9-2.5-.3-1-1.2-1.4-2-1-.8.4-1.2 1.6-.9 2.5.3 1 1.2 1.4 2 1z" />
+</g><text x="576" y="299" fill="#000000" font-size="13">Pets</text><rect x="18" y="341" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(28 350) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h10l4 4V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" />
+  <path d="M15 3.5V8h4" />
+  <path d="M9.2 11a2.9 2.9 0 0 1 5.6 1c0 1.5-1.9 1.7-2.8 3" />
+  <path d="M12 18h.01" />
+</g><g transform="translate(63 354) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h10l4 4V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" />
+  <path d="M15 3.5V8h4" />
+  <path d="M9.2 11a2.9 2.9 0 0 1 5.6 1c0 1.5-1.9 1.7-2.8 3" />
+  <path d="M12 18h.01" />
+</g><text x="27" y="396" fill="#000000" font-size="13">Readiness</text><rect x="201" y="341" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(211 350) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9a7.5 7.5 0 0 0-12.4-2.8L4 9" />
+  <path d="M4 5.6V9h3.4" />
+  <path d="M5 15a7.5 7.5 0 0 0 12.4 2.8L20 15" />
+  <path d="M20 18.4V15h-3.4" />
+  <path d="M9 12h6" />
+</g><g transform="translate(246 354) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9a7.5 7.5 0 0 0-12.4-2.8L4 9" />
+  <path d="M4 5.6V9h3.4" />
+  <path d="M5 15a7.5 7.5 0 0 0 12.4 2.8L20 15" />
+  <path d="M20 18.4V15h-3.4" />
+  <path d="M9 12h6" />
+</g><text x="210" y="396" fill="#000000" font-size="13">Routines</text><rect x="384" y="341" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(394 350) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h12v3l1.5 2v9.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V10L6 8z" />
+  <path d="M5 5V3h14v2" />
+  <path d="M8 14.5h8" />
+</g><g transform="translate(429 354) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h12v3l1.5 2v9.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V10L6 8z" />
+  <path d="M5 5V3h14v2" />
+  <path d="M8 14.5h8" />
+</g><text x="393" y="396" fill="#000000" font-size="13">Household stock</text><rect x="567" y="341" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(577 350) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v5M16 4v5" />
+  <path d="M5.5 9h13v3.3a6.5 6.5 0 0 1-5.5 6.4V21" />
+  <path d="M11 21h4" />
+</g><g transform="translate(612 354) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v5M16 4v5" />
+  <path d="M5.5 9h13v3.3a6.5 6.5 0 0 1-5.5 6.4V21" />
+  <path d="M11 21h4" />
+</g><text x="576" y="396" fill="#000000" font-size="13">Utilities and</text><text x="576" y="411" fill="#000000" font-size="13">accounts</text><rect x="18" y="438" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(28 447) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 1 1 16 0" />
+  <path d="M4 17h16" />
+  <path d="M12 16.5l3.3-5.8" />
+  <path d="M8 20h8" />
+  <path d="M7 12.3l-.9-.7M12 9V8M17 12.3l.9-.7" />
+</g><g transform="translate(63 451) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 1 1 16 0" />
+  <path d="M4 17h16" />
+  <path d="M12 16.5l3.3-5.8" />
+  <path d="M8 20h8" />
+  <path d="M7 12.3l-.9-.7M12 9V8M17 12.3l.9-.7" />
+</g><text x="27" y="493" fill="#000000" font-size="13">Vehicle running log</text><rect x="201" y="438" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(211 447) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5h2l2-4.8a2 2 0 0 1 1.9-1.2h6.2a2 2 0 0 1 1.9 1.2l2 4.8h2v4.8h-2.7M5.7 18.3H3v-4.8M9 18.3h6" />
+  <path d="M5 13.5h14M8 10h8" />
+  <circle cx="7.4" cy="18.1" r="1.8" />
+  <circle cx="16.8" cy="18.1" r="1.8" />
+</g><g transform="translate(246 451) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5h2l2-4.8a2 2 0 0 1 1.9-1.2h6.2a2 2 0 0 1 1.9 1.2l2 4.8h2v4.8h-2.7M5.7 18.3H3v-4.8M9 18.3h6" />
+  <path d="M5 13.5h14M8 10h8" />
+  <circle cx="7.4" cy="18.1" r="1.8" />
+  <circle cx="16.8" cy="18.1" r="1.8" />
+</g><text x="210" y="493" fill="#000000" font-size="13">Vehicles</text><rect x="384" y="438" width="174" height="88" rx="5" fill="none" stroke="#000000" stroke-width="1" /><g transform="translate(394 447) scale(1)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5v5.1c0 1.2.5 2.3 1.4 3.1.9.8 1.4 1.9 1.4 3.1v5.2a1.5 1.5 0 0 1-1.5 1.5H8.2a1.5 1.5 0 0 1-1.5-1.5v-5.2c0-1.2.5-2.3 1.4-3.1.9-.8 1.4-1.9 1.4-3.1z" />
+  <path d="M9.5 6h5" />
+</g><g transform="translate(429 451) scale(0.6667)" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5v5.1c0 1.2.5 2.3 1.4 3.1.9.8 1.4 1.9 1.4 3.1v5.2a1.5 1.5 0 0 1-1.5 1.5H8.2a1.5 1.5 0 0 1-1.5-1.5v-5.2c0-1.2.5-2.3 1.4-3.1.9-.8 1.4-1.9 1.4-3.1z" />
+  <path d="M9.5 6h5" />
+</g><text x="393" y="493" fill="#000000" font-size="13">Wine collection</text></g></svg>
