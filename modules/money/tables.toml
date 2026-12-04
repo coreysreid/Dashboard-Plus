@@ -47,6 +47,9 @@ owed = ["credit_card", "loan"]
 layouts = "bank_layouts"
 # Decision 0154: the household's monthly Money plans, compared with Money out recorded; never money moved or kept.
 budgets = "budgets"
+# Decision 0161: links a person made from one Money in to the earlier Money out it came back for, and optionally to
+# one matching Stock money back record. A link never adds, moves or takes off money.
+money_back = "money_back"
 
 [tables.transfers]
 title = "Moves between accounts"
@@ -108,3 +111,21 @@ columns.starts_on = { type = "date", required = true, default = "today" }
 columns.ends_on = { type = "date", not_before = "starts_on" }
 columns.carry = { type = "choice", required = true, default = "no", choices = [{ key = "no", label = "No, start fresh each month" }, { key = "yes", label = "Yes, carry the unused amount into the next month" }] }
 columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+# Linked money back (decision 0161): one Money in a person chose to link to the earlier Money out it came back for,
+# and, if they chose one, the Stock money back record (decision 0133) that describes the same money. Only permanent
+# record IDs are kept: never an amount, day, payee or category, which are read from the records themselves. The whole
+# list is private history (rows only after a pressed Show, never on Home, a helper, a sheet or the export), made only
+# on Money's own Review screen, and starts as Only on this computer. Undo removes the link and nothing else.
+[tables.money_back]
+title = "Money back linked to a purchase"
+description = "Money in you linked to the earlier Money out it came back for. A link adds no money and changes no transaction."
+travels = "never"
+suggestions = false
+private = true
+columns.money_in = { type = "link", to = "transactions", required = true, on_delete = "restrict" }
+columns.money_out = { type = "link", to = "transactions", required = true, on_delete = "restrict" }
+columns.stock_refund = { type = "link", to = "stock.refunds", on_delete = "restrict" }
+# "Yes, this is more than was paid": the person's own answer when the money back linked to one Money out adds up to
+# more than it. Separate from Stock's own over-paid tick, which never answers it.
+columns.more_than_paid = { type = "boolean", default = false, sensitive = true, travels = "never" }

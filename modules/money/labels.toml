@@ -73,3 +73,11 @@ columns.starts_on = { label = "First month", help = "Any day in the first month;
 columns.ends_on = { label = "Last month (optional)", help = "Any day in the last month. Leave blank to keep the plan going." }
 columns.carry = { label = "Carry unused amount into the next month?" }
 columns.notes = { label = "Private notes", help = "Optional. Never type passwords, PINs, codes or card details." }
+
+[tables.money_back]
+form = ["money_in", "money_out", "stock_refund", "more_than_paid"]
+list = ["money_in", "money_out"]
+columns.money_in = { label = "Money in", help = "Link money back on the Money in's own page: Link this money back to a purchase." }
+columns.money_out = { label = "Earlier Money out" }
+columns.stock_refund = { label = "Stock money back record (optional)", optional = { off_help = "You can link this Money in to a Money out without Household stock.", kept_help = "A Stock money back link is saved. Switch on Household stock to see or change it.", kept = "Stock money back link saved; switch on Household stock to see it.", none = "No Stock money back linked.", gone = "The linked Stock money back record is no longer there.", missing = "The linked Stock money back record is no longer there. Choose another, or leave it blank." } }
+columns.more_than_paid = { label = "Yes, this is more than was paid" }

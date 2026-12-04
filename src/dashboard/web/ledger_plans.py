@@ -13,7 +13,7 @@ ledger_plan_pages = Blueprint("ledger_plans", __name__)
 
 LEAD = "This compares your plan with Money out you recorded here. It does not move or reserve money."
 COVERAGE = "This shows only transactions recorded in Money. A month with missing entries can look lower than it was."
-MONEY_BACK = "Money back is shown separately for now; it has not reduced Money out."
+MONEY_BACK = "Money back is shown on its own line; it has not reduced Money out or what is left in this plan."
 SET_ASIDE = "Setting aside in this plan does not move money. Check your accounts to see what you actually have."
 LONGEST_SPREAD = 36  # months a yearly or other irregular cost can be spread over
 
@@ -64,6 +64,25 @@ def _month(module: str, show: bool):
                          early_words=ledger.money_words(plan["early"], currency),
                          change=f"/ledger/{led.module}/plan/{plan['id']}/change",
                          record=f"/t/{led.table('budgets')}/{plan['id']}"))
+    if show and rows and led.rule.get("money_back"):  # decision 0161: beside the plan, never taken off it
+        from dashboard.core import records_ledger_money_back as money_back
+        back = money_back.received(store.conn, store.registry, led, first, plans.shift(first, 1), currency)
+        for row in rows:
+            keys = plans.covered(led, row["scope"])
+            mine = [r for r in back if r["out_category"] in keys]
+            if not mine:
+                continue
+            linked = sum(r["in_amount"] for r in mine)
+            after = row["out"] - linked
+            row["linked"] = {
+                "words": f"Linked money back received this month for {row['name']}: "
+                         f"{ledger.money_words(linked, currency)}.",
+                "after": (f"After linked money back received this month: {ledger.money_words(after, currency)}."
+                          if after >= 0 else
+                          f"More linked money back came in than Money out was recorded this month: "
+                          f"{ledger.money_words(row['out'], currency)} Money out, "
+                          f"{ledger.money_words(linked, currency)} linked money back."),
+                "earlier": sum(1 for r in mine if r["out_day"] < first.isoformat())}
     if show and rows:
         bars = [charts.Bar(r["name"], r["out"] / 100,
                            f"{ledger.money_words(r['out'], None)} of {ledger.money_words(r['available'], currency)}",
@@ -78,7 +97,7 @@ def _month(module: str, show: bool):
         "ledger_plan.html", title=f"Money plan · {title}", heading=title, led=led, view=view, rows=rows, show=show,
         currency=currency, currencies=known, months=months, month=first.strftime("%Y-%m"), picture=picture,
         days=plans.days_words(first, today), money=ledger.money_words, hidden=HIDDEN, lead=LEAD, coverage=COVERAGE,
-        money_back=MONEY_BACK, is_now=first == today.replace(day=1), past=first < today.replace(day=1),
+        money_back=MONEY_BACK, linking=bool(led.rule.get("money_back")), is_now=first == today.replace(day=1), past=first < today.replace(day=1),
         add=f"/t/{led.table('budgets')}/new", every=f"/t/{led.table('budgets')}"), show)
 
 

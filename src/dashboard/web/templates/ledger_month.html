@@ -22,7 +22,20 @@
   {% if view.unsorted %}<li>{{ view.unsorted }} transaction{{ " is" if view.unsorted == 1 else "s are" }} not sorted yet</li>{% endif %}
 </ul>
 <p class="muted">This covers only what was recorded here. A month you have not finished recording is not everything your household spent.</p>
-{% if view["in"].count %}<p class="muted" data-money-back>Money back from a purchase appears under Money in for now. It is not taken off Money out or linked to the purchase.</p>{% endif %}
+{% if view["in"].count %}{# decision 0161: linked money back is a named part of Money in, in the month it came back #}
+{% if not linking %}<p class="muted" data-money-back>Money back from a purchase appears under Money in. It is not taken off Money out.</p>
+{% elif not show %}<p class="muted" data-money-back>Money back stays in Money in, in the month it came back, and is never taken off Money out. You can link it to the purchase it was for on the Money in's own page. Linked money back: <span class="muted">{{ hidden }}</span>.</p>
+{% else %}<div data-money-back>
+{% if linked.count %}
+<p>Of Money in, {{ linked.total }} is linked money back from {{ "earlier " if linked.earlier else "" }}purchases. Other Money in: {{ linked.other }}.</p>
+<ul>{% for i in linked.entries %}<li><a href="{{ i.href }}">{{ i.amount }} on {{ i.day }}</a>, linked to Money out of {{ i.out_day }}, {{ i.category }}{% if i.stock %}, with its Stock money back record{% endif %}</li>{% endfor %}</ul>
+{% if linked.after %}<p class="muted" data-after-money-back>Money out after linked money back received this month: {{ linked.after }}. Money out recorded stays {{ linked.out }}; a purchase keeps its own month.</p>
+{% else %}<p class="muted" data-after-money-back>More linked money back came in than Money out was recorded this month: {{ linked.out }} Money out, {{ linked.total }} linked money back.</p>{% endif %}
+{% else %}
+<p class="muted">None of this month's Money in is linked to a purchase. Money back you have not linked stays in Money in and is not taken off Money out.</p>
+{% endif %}
+</div>{% endif %}
+{% endif %}
 {% if plan_link %}<p class="muted"><a href="{{ plan_link }}">Money plan for {{ heading }}</a>: your plans beside the Money out recorded.</p>{% endif %}
 {% if show %}
 {% for p in pictures %}<figure class="chart">{{ p.svg }}</figure>{% endfor %}

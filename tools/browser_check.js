@@ -1299,6 +1299,56 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`money plan at 320px: ${m.name} named, amounts hidden until Show pressed with the keyboard, then a bar chart and the same facts in a table (0154)`);
   }
 
+  async function checkMoneyBack() {
+    // Linked money back (decision 0161) at 320px with the keyboard: closed before Show, Undo the Smiths' one link,
+    // then link the same refund again through the picker and Review, each step with no sideways scroll.
+    const m = plan.moneyBack;
+    const fits = async (where) => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 321, `The money back page (${where}) is ${wide} pixels wide on a 320-pixel screen.`);
+    };
+    const press = async (selector) => {
+      await page.focus(selector);
+      await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    };
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto(`/t/money__transactions/${m.moneyIn}`);
+      expect((await html()).includes('Link this money back to a purchase'), 'A Money in page should offer "Link this money back to a purchase".');
+      await goto(`/ledger/money/money-back/${m.moneyIn}?show=1`);  // an address never opens the amounts
+      const closed = await html();
+      expect(closed.includes('Private. Show amounts to see transaction details.') && !closed.includes(m.amount) && !closed.includes('Money back linked to Money'),
+             'Before Show the money back page should say only that it is private.');
+      await fits('before Show');
+      await press('button[data-show-amounts]');
+      expect((await text('[data-money-back-linked]')).includes('Money back linked to Money out'), 'After Show the Smiths\' refund should say what it is linked to.');
+      await fits('after Show');
+      await press('button[data-undo-link]');
+      expect((await html()).includes('Remove this link? Both Money transactions will stay as they are.'), 'Undo link should ask first, in Lane B\'s words.');
+      await press('button[data-confirm-undo]');
+      expect((await text('[data-money-back-notice]')).includes('Link removed. Both Money entries are still here.'), 'Undo link should say both Money entries are still here.');
+      await fits('after Undo');
+      await press('button[data-show-amounts]');
+      expect((await text('#money-back-pick h2')).includes('Which Money out was this money back for?'), 'After Show an unlinked Money in should open the picker.');
+      await page.focus(`input[name=money_out][value="${m.moneyOut}"]`);
+      await page.keyboard.press('Space');
+      await fits('the picker');
+      await press('#money-back-pick button[type=submit]:not(.quiet)');
+      expect(!(await html()).includes(m.amount), 'Review should start closed, even after the picker was shown.');
+      await press('button[data-show-amounts]');
+      expect((await text('#money-back-review')).includes('It will not add money to an account'), 'Review should say a link adds no money.');
+      await fits('Review');
+      await press('button[data-link-money-back]');
+      expect((await text('[data-money-back-notice]')).includes('Linked this Money in to the earlier Money out. No transaction was added or changed.'), 'Saving should confirm the link in Lane B\'s words.');
+      const focused = await page.evaluate(() => (document.activeElement && document.activeElement.id) || (document.querySelector(':target') || {}).id);
+      expect(focused === 'money-back-notice', `After saving, the notice should be where the keyboard is; it is at "${focused}".`);
+      await fits('after linking');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok('money back at 320px: closed before Show, Undo link asked first and removed only the link, then linked again through the picker and Review with the keyboard (0161)');
+  }
+
   async function checkClose() {
     await goto('/close');
     await Promise.all([page.waitForNavigation(), page.click('form button[type=submit]')]);
@@ -1330,6 +1380,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.bringIn) await checkBringIn();
       if (plan.bankFile) await checkBankFile();
       if (plan.moneyPlan) await checkMoneyPlan();
+      if (plan.moneyBack) await checkMoneyBack();
       if (plan.running) await checkRunning();
       if (plan.drills) await checkDrills();
       if (plan.bills) await checkBills();

@@ -231,7 +231,13 @@ anything important somewhere else too. See
   carries into the next month only if you choose. **A cost that comes once a
   year** works out a monthly share of something like vehicle registration.
   A plan never moves or keeps money aside, and its amounts show only after
-  **Show**. A helper you tick Money for sees names, dates and categories only,
+  **Show**. **Link this money back to a purchase**, on a Money in's own page,
+  lets you say which earlier Money out a refund was for (and, if you like, the
+  same money back recorded in Household stock). You choose it, review it and
+  save it; nothing is ever linked for you. The month page then names linked
+  money back as part of Money in, in the month it came back; the purchase
+  keeps its own month and amount, and a plan's Left never changes. One
+  **Undo link** removes only the link. A helper you tick Money for sees names, dates and categories only,
   never an amount, a balance, who was paid, a note or a bank file layout, and
   it can never add anything to Money.
 - **Have you thought about…?** (Readiness) 49 calm questions about fire,
