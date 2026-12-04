@@ -33,6 +33,9 @@ columns.payee = { type = "text", sensitive = true, travels = "never" }
 columns.category = { type = "text" }
 columns.tags = { type = "links", to = "tags" }
 columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+# Decision 0166: optional, the vehicle this money was for, so it counts in that vehicle's running costs on My views.
+# Vehicles may be off (decision 0115): the link is then kept by its ID. Deleting a vehicle for good clears it.
+columns.vehicle = { type = "link", to = "vehicles.vehicles", on_delete = "clear" }
 
 # The ledger (decision 0147): balances from each account's starting balance, a move between two accounts as one
 # paired record that is never spending or income, the starter categories in the household's own words, and the
@@ -50,6 +53,9 @@ budgets = "budgets"
 # Decision 0161: links a person made from one Money in to the earlier Money out it came back for, and optionally to
 # one matching Stock money back record. A link never adds, moves or takes off money.
 money_back = "money_back"
+# Decision 0166: Money out linked to one record, by category, for My views' running costs panel. `per` is an optional
+# link of this table; amounts are shown only after a pressed Show, as on Money's own pages.
+costs = [{ per = "vehicle", title = "Running costs" }]
 
 [tables.transfers]
 title = "Moves between accounts"

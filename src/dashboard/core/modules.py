@@ -103,7 +103,11 @@ TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
 # account's bank file is laid out (LEDGER_LAYOUT_COLUMNS). `budgets` (optional, decision 0154) names the table of
 # the household's monthly Money plans (LEDGER_BUDGET_COLUMNS). `money_back` (optional, decision 0161) names the private
 # table of links a person made from one Money in to the earlier Money out it came back for (LEDGER_MONEY_BACK_COLUMNS).
-LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts", "budgets", "money_back")
+LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts", "budgets", "money_back", "costs")
+# `costs` (optional, decision 0166) lists optional link columns of the transactions, each with a short title, whose
+# Money out My views may add up by category for one linked record, such as a vehicle's running costs.
+LEDGER_MAX_COSTS = 3
+LEDGER_COST_TITLE = 40
 LEDGER_COLUMNS = {
     "transactions": {"happened_on": ("date", True), "account": ("link", True), "direction": ("choice", True),
                      "amount": ("money", True), "payee": ("text", False), "category": ("text", False),
@@ -2882,7 +2886,40 @@ def _check_ledger(file: str, table: Table, tables: dict[str, Table], raw, proble
         ok = _check_ledger_budgets(file, tables, rule, raw["budgets"], problems) and ok
     if raw.get("money_back") is not None:
         ok = _check_ledger_money_back(file, tables, rule, raw["money_back"], problems) and ok
+    rule["costs"] = []
+    if raw.get("costs") is not None:
+        ok = _check_ledger_costs(file, table, rule, raw["costs"], problems) and ok
     return rule if ok else {}
+
+
+def _check_ledger_costs(file: str, table: Table, rule: dict, raw, problems: list[str]) -> bool:
+    """Check a ledger's optional `costs` (decision 0166): up to three optional, non-private link columns of the
+    transactions, each with a short title, so My views can add up one linked record's Money out by category."""
+    example = 'costs = [{ per = "vehicle", title = "Running costs" }]'
+    if not isinstance(raw, list) or not 1 <= len(raw) <= LEDGER_MAX_COSTS:
+        problems.append(f"In {file}, ledger: 'costs' lists 1 to {LEDGER_MAX_COSTS} links, like {example}.")
+        return False
+    ok, seen = True, set()
+    for item in raw:
+        if not isinstance(item, dict) or set(item) != {"per", "title"}:
+            problems.append(f"In {file}, ledger: each of 'costs' names 'per' and 'title', like {example}.")
+            ok = False
+            continue
+        column = table.columns.get(item["per"]) if isinstance(item["per"], str) else None
+        if column is None or column.type != "link" or column.required or column.sensitive or item["per"] in seen:
+            problems.append(f"In {file}, ledger, costs: 'per' must name an optional link column of '{table.name}' "
+                            f"that is not private, once each.")
+            ok = False
+            continue
+        title = item["title"]
+        if not isinstance(title, str) or not title.strip() or len(title) > LEDGER_COST_TITLE:
+            problems.append(f"In {file}, ledger, costs: 'title' must be a few words, at most {LEDGER_COST_TITLE} "
+                            f"letters, such as \"Running costs\".")
+            ok = False
+            continue
+        seen.add(item["per"])
+        rule["costs"].append({"per": item["per"], "title": title.strip()})
+    return ok
 
 
 def _check_ledger_money_back(file: str, tables: dict[str, Table], rule: dict, name, problems: list[str]) -> bool:

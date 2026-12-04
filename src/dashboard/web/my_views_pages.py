@@ -34,6 +34,10 @@ def _private_title(view: dict, registry: dict) -> bool:
     for panel in view["panels"]:
         if not isinstance(panel, dict):
             return True
+        if panel.get("kind") == "due":  # every list together: private when one of its lists is (decision 0166)
+            if (panels.due_source(registry) or {}).get("private"):
+                return True
+            continue
         source = registry.get(panel.get("table"))
         if source is None or source.table.private:
             return True
@@ -105,7 +109,7 @@ def _render_view(view_id, show: bool):
     view = _view(store, view_id)
     cards = [dict(panels.render(store, p, known, _today(), show=show), index=i, id=f"panel-{i + 1}")
              for i, p in enumerate(view["panels"])]
-    can_show = any(c["kind"] == "table" and (c.get("closed") or c.get("shown")) for c in cards)
+    can_show = any(c["kind"] in ("table", "costs", "due") and (c.get("closed") or c.get("shown")) for c in cards)
     public = _public_view(view, store.registry)
     response = make_response(render_template("my_view.html", title=public["name"], view=public, cards=cards,
                                              newer=None, can_show=can_show and not show, shown=show))
@@ -125,8 +129,7 @@ def show_view(view_id):
     opens a private list's table (decisions 0121 and 0123). Never cached; a reload closes it again."""
     store = _store()
     view = _view(store, view_id)
-    if not any(p["kind"] == "table" and p["table"] in store.registry and store.registry[p["table"]].table.private
-               for p in view["panels"]):
+    if not any(panels.needs_show(store, p) for p in view["panels"]):
         abort(404)
     return _render_view(view_id, show=True)
 
@@ -181,7 +184,10 @@ def _choice(store, view, index):
     if source is None:
         return step
     posted = request.method == "POST"  # a refused save keeps what was chosen (only offered choices are shown)
-    if source["kind"] == "table":
+    if source["kind"] == "due":
+        step.update(chosen={"period": request.form.get("period") if posted else
+                            saved["period"] if saved and saved["kind"] == "due" else source["periods"][0][0]})
+    elif source["kind"] == "table":
         info = store.registry[source["table"]]
         step.update(columns=[{"name": c.name, "label": display.column_label(info, c), "private": c.sensitive}
                              for c in my_views.table_columns(info)],
@@ -236,6 +242,8 @@ def save_panel(view_id):
         abort(400)
     if source["kind"] == "table":
         panel, problem = panels.parse_table(store, store.registry[source["table"]], request.form)
+    elif source["kind"] == "due":
+        panel, problem = {"kind": "due", "table": "", "period": request.form.get("period", "")}, None
     else:
         subject = request.form.get("subject", type=int)
         if subject is None or subject not in {s["id"] for s in panels.subjects(store, source["subject_table"])}:
@@ -268,6 +276,8 @@ def save_panel(view_id):
 def _same(a: dict, b: dict) -> bool:
     """Two displays of one source about one record would repeat each other (and their page ids). Two tables of
     one list may differ in their filter, so they are allowed."""
+    if a["kind"] == "due" or b["kind"] == "due":  # this month and next month differ (decision 0166)
+        return a["kind"] == b["kind"] and a.get("period") == b.get("period")
     return a["kind"] != "table" and (a["kind"], a["table"], a.get("key"), (a.get("subject") or {}).get("id")) == \
         (b["kind"], b["table"], b.get("key"), (b.get("subject") or {}).get("id"))
 

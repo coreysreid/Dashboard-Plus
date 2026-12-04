@@ -15,8 +15,13 @@ MAX_PANELS = 3  # Lane B's plan (batch 24 item 133): up to three separately labe
 MAX_COLUMNS = 6
 MAX_NAME = 60
 ROW_LIMIT = 50  # rows a table panel shows; the rest are on the list's own page
-DISPLAY_KINDS = ("chart", "calendar", "bars", "timeline", "compare")
-KINDS = DISPLAY_KINDS + ("table",)
+DISPLAY_KINDS = ("chart", "calendar", "bars", "timeline", "compare", "costs")  # each about one record
+KINDS = DISPLAY_KINDS + ("table", "due")
+# Decision 0166. Running costs: Money out linked to one record, over a period of whole calendar months. Due this
+# month: every list's due dates (the same as Things to do) in one calendar month. Never a rolling count of days.
+COST_PERIODS = (("this", "This month"), ("last", "Last month"), ("3", "This month and the 2 before"),
+                ("12", "This month and the 11 before"), ("year", "This year"), ("last_year", "Last year"))
+DUE_PERIODS = (("this", "Due this month"), ("next", "Due next month"))
 NOT_IN_TABLE = ("links", "file", "longtext")  # never a table column: many values, a file, or a long note
 FILTER_TYPES = ("link", "choice", "boolean", "date", "datetime")
 DAYS = {"before": (0, 7, 30, 90), "since": (30, 90, 365)}  # the only date filters: no typed expression
@@ -105,6 +110,8 @@ def shape(panels) -> list[dict]:
             kept.append({"kind": "table", "table": panel["table"], "columns": list(columns),
                          "filter": _keep(panel.get("filter"), ("column", "op", "value", "gid")),
                          "sort": _keep(panel.get("sort"), ("column", "desc"))})
+        elif panel["kind"] == "due":  # every list together: no list and no record, only the month (decision 0166)
+            kept.append({"kind": "due", "table": "", "period": str(panel.get("period") or "")})
         else:
             subject = _keep(panel.get("subject"), ("table", "id", "gid"))
             if subject is None:
@@ -206,6 +213,37 @@ def history(conn: sqlite3.Connection, view_id: int, limit: int = 20) -> list[dic
     rows = conn.execute("SELECT id, at, actor, action FROM core__audit WHERE table_name = ? AND record_id = ? "
                         "ORDER BY id DESC LIMIT ?", (TABLE, int(view_id), limit))
     return [dict(r) for r in rows]
+
+
+# ----- whole calendar months (decision 0166) ------------------------------------------------------------------
+
+def _month_start(day: date, back: int = 0) -> date:
+    months = day.year * 12 + day.month - 1 - back
+    return date(months // 12, months % 12 + 1, 1)
+
+
+def _month_end(first: date) -> date:
+    return _month_start(first, -1) - timedelta(days=1)
+
+
+def cost_bounds(period: str, today: date) -> tuple[date, date]:
+    """The first and last day of a running costs period, by the household's calendar (never a rolling 30 days)."""
+    if period == "last":
+        first = _month_start(today, 1)
+        return first, _month_end(first)
+    if period in ("3", "12"):
+        return _month_start(today, int(period) - 1), _month_end(_month_start(today))
+    if period == "year":
+        return date(today.year, 1, 1), date(today.year, 12, 31)
+    if period == "last_year":
+        return date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
+    return _month_start(today), _month_end(_month_start(today))
+
+
+def due_bounds(period: str, today: date) -> tuple[date, date]:
+    """The first and last day of the month a due table shows: this month or next month."""
+    first = _month_start(today, -1 if period == "next" else 0)
+    return first, _month_end(first)
 
 
 # ----- simple tables: one declared list, its declared columns, one filter and a sort -------------------------

@@ -327,7 +327,8 @@ class PrivacyTests(ViewsTestCase):
         self.assertNotIn("Rosa Garcia", home.split('data-home-view')[1].split("</section>")[0])
 
     def test_no_private_list_is_ever_a_subject(self):
-        subject_tables = {s["subject_table"] for s in panels.display_sources(self.registry)}
+        subject_tables = {s["subject_table"] for s in panels.display_sources(self.registry)
+                          if s["kind"] != "due"}  # the due table is about no record (decision 0166)
         self.assertFalse(any(self.registry[t].table.private for t in subject_tables))
 
 
@@ -437,7 +438,8 @@ class HomeAndPageTests(ViewsTestCase):
         self.assertIn(f"table:{TREATMENTS}:", offered)
         for source in offered:
             kind, table, _ = source.split(":", 2)
-            self.assertIn(table, self.registry, source)
+            if kind != "due":  # every list's due dates together names no list (decision 0166)
+                self.assertIn(table, self.registry, source)
 
     def test_the_example_household_has_an_invented_saved_view(self):
         import load_example
