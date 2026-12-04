@@ -243,6 +243,9 @@ def load_views(conn: sqlite3.Connection, registry: dict, views: list[dict]) -> N
     for view in views:
         panels = []
         for spec in view.get("panels", []):
+            if spec["kind"] == "due":  # every list together: only the month (decision 0166)
+                panels.append({"kind": "due", "table": "", "period": spec.get("period", "this")})
+                continue
             module, _, table = spec["source"].partition(".")
             name = table_name(module, table)
             if name not in registry:
@@ -257,8 +260,9 @@ def load_views(conn: sqlite3.Connection, registry: dict, views: list[dict]) -> N
                 found.update(value=str(ref["id"]), gid=ref["gid"])
             if spec["kind"] == "table":
                 panel["filter"] = found or None
-            else:
-                target = target_table(module, info.table.columns[info.table.chart["per"]])
+            else:  # a chart's subject is its `per` record; running costs name their link as `key` (decision 0166)
+                per = spec["key"] if spec["kind"] == "costs" else info.table.chart["per"]
+                target = target_table(module, info.table.columns[per])
                 record_id = _find(conn, registry[target], spec["subject"])
                 if record_id is None:
                     raise ExampleError(f"my_views: '{spec['subject']}' must be added before a view uses it.")
