@@ -1,0 +1,9 @@
+name = "site_capabilities"
+title = "Site plans"
+version = "0.1.0"
+description = "Keep a simple list of what needs to keep working, with optional situations, supplies, dependencies, resupply and follow-up."
+core_api = "1"
+kind = "declarative"
+requires = []
+optional_requires = ["people", "stock"]
+outbound_hosts = []

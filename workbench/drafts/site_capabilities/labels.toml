@@ -1,0 +1,95 @@
+[tables.capabilities]
+home = "main"
+empty = "Add one thing you want to keep working, such as drinking water or communication. A name is enough to start."
+form = ["name", "purpose", "importance", "place", "state", "assessed_on", "assessed_by", "notes"]
+list = ["name", "purpose", "state", "assessed_on", "place"]
+columns.name = { label = "Thing to keep working", help = "Use your own words, such as Drinking water. Nothing is judged safe or ready from this name." }
+columns.purpose = { label = "Why it matters", help = "Optional. One short sentence is enough." }
+columns.importance = { label = "How important it is here", help = "Your household's choice; it does not calculate a risk score." }
+columns.place = { label = "Main place", help = "Optional. Choose a saved Place. Supplies may be in several places in Household stock.", optional = { off_help = "Stock items and Places are available if you switch on Household stock. You can save this without one.", kept_help = "A link is saved. Switch on Household stock to see or change it.", kept = "Link saved; switch on Household stock to see it.", none = "No link chosen.", gone = "The linked record is no longer there.", missing = "The linked record is no longer there. Choose another, or leave it blank." } }
+columns.state = { label = "What you found", help = "Your own observation. Linking a supply, writing a plan or recording a date does not change this answer. Leave blank if you have not checked." }
+columns.assessed_on = { label = "Checked on", help = "Required if you choose ‘I checked it is available’. The date is yours; the app has not checked the physical thing." }
+columns.assessed_by = { label = "Checked by", help = "Optional. Choose one of your People; a name does not prove training or availability.", optional = { off_help = "People are available if you switch on People. You can save this without one.", kept_help = "A link is saved. Switch on People to see or change it.", kept = "Link saved; switch on People to see it.", none = "No link chosen.", gone = "The linked record is no longer there.", missing = "The linked record is no longer there. Choose another, or leave it blank." } }
+columns.notes = { label = "Private notes", help = "These stay on this computer and are hidden until Show. Do not enter access codes, full account or ID numbers." }
+
+[tables.scenarios]
+home = "more"
+empty = "Add a situation only if you want a deeper plan."
+form = ["name", "duration_days", "owner", "notes"]
+list = ["name", "duration_days", "owner"]
+columns.name = { label = "Situation", help = "For example, Power unavailable. This is a planning label, not a prediction." }
+columns.duration_days = { label = "Days to plan for", help = "Optional. Choose a period that fits your own plan and local advice. It does not calculate cover yet." }
+columns.owner = { label = "Who will review this plan", help = "Choose one of your People if useful. It does not assign emergency authority.", optional = { off_help = "People are available if you switch on People. You can save this without one.", kept_help = "A link is saved. Switch on People to see or change it.", kept = "Link saved; switch on People to see it.", none = "No link chosen.", gone = "The linked record is no longer there.", missing = "The linked record is no longer there. Choose another, or leave it blank." } }
+columns.notes = { label = "Private planning notes", help = "Keep these short. Never put access codes or ID numbers here." }
+
+[tables.needs]
+home = "more"
+empty = "Choose which things matter in a situation."
+form = ["scenario", "capability", "priority", "notes"]
+list = ["scenario", "capability", "priority"]
+columns.scenario = { label = "Situation" }
+columns.capability = { label = "Thing needed", help = "A link says it matters in this situation; it does not say it will work." }
+columns.priority = { label = "When to check it", help = "Your own order, not a severity or safety rating." }
+columns.notes = { label = "Why this matters", help = "Do not include access instructions or codes." }
+
+[tables.supports]
+home = "more"
+empty = "Name one supply that may support a thing you track. A Stock link is optional."
+form = ["name", "capability", "item", "role", "observed", "checked_on", "notes"]
+list = ["name", "capability", "item", "role", "observed", "checked_on"]
+columns.name = { label = "Supporting supply", help = "Name it in your own words, even if you do not use Household stock." }
+columns.capability = { label = "Thing it supports" }
+columns.item = { label = "Stock item, if tracked", help = "Choose an item already in Household stock. Linking it never changes its amount or proves it is usable.", optional = { off_help = "Stock items and Places are available if you switch on Household stock. You can save this without one.", kept_help = "A link is saved. Switch on Household stock to see or change it.", kept = "Link saved; switch on Household stock to see it.", none = "No link chosen.", gone = "The linked record is no longer there.", missing = "The linked record is no longer there. Choose another, or leave it blank." } }
+columns.role = { label = "How it helps", help = "Choose usual or alternative. A fallback is not checked automatically." }
+columns.observed = { label = "What you found about this supply", help = "Your own observation of this Stock item. It never changes the wider plan's What you found answer." }
+columns.checked_on = { label = "Checked on", help = "Required when you say this supply can be used. A date by itself does not prove it is usable." }
+columns.notes = { label = "What to check", help = "Do not include access codes or hidden-key locations." }
+
+[tables.dependencies]
+home = "more"
+empty = "Add a dependency only if one thing really needs another to work."
+form = ["capability", "depends_on", "notes"]
+list = ["capability", "depends_on"]
+columns.capability = { label = "This thing" }
+columns.depends_on = { label = "Needs this other thing", help = "Choose a different thing. The app does not yet test loops or automatically say what fails." }
+columns.notes = { label = "What you checked", help = "Keep this to the relationship, not access details." }
+
+[tables.demands]
+home = "more"
+empty = "Add a use rate only if your situation needs one. The app does not calculate cover from it yet."
+form = ["scenario", "capability", "amount_per_day", "unit", "reserve", "notes"]
+list = ["scenario", "capability", "amount_per_day", "unit", "reserve"]
+columns.scenario = { label = "Situation" }
+columns.capability = { label = "Thing needed", help = "The same thing may be supported by several Stock items. Enter one chosen daily rate for it in this situation." }
+columns.amount_per_day = { label = "Amount each day", help = "Your planning assumption, not a recommended amount. Check it against your own circumstances and local guidance." }
+columns.unit = { label = "Unit", help = "Use the same unit as the supporting Stock items if you later compare amounts. The app does not convert units here." }
+columns.reserve = { label = "Amount to keep aside", help = "Optional, in the same unit. Nothing is taken from Stock by this plan." }
+columns.notes = { label = "Why this rate", help = "Write the source or assumption briefly. Do not put private details here." }
+
+[tables.resupplies]
+home = "more"
+empty = "Add a way to get more only if it helps you plan ahead."
+form = ["name", "item", "provider", "lead_days", "owner", "order_state", "expected_on", "notes"]
+list = ["name", "item", "provider", "lead_days", "order_state", "expected_on"]
+columns.name = { label = "Way to get more", help = "Name the supply or route you have in mind. No order is sent." }
+columns.item = { label = "Stock item, if tracked", optional = { off_help = "Stock items and Places are available if you switch on Household stock. You can save this without one.", kept_help = "A link is saved. Switch on Household stock to see or change it.", kept = "Link saved; switch on Household stock to see it.", none = "No link chosen.", gone = "The linked record is no longer there.", missing = "The linked record is no longer there. Choose another, or leave it blank." } }
+columns.provider = { label = "Who to ask", help = "Optional. Choose a contact in People. Check availability yourself; nothing is ordered from here.", optional = { off_help = "People are available if you switch on People. You can save this without one.", kept_help = "A link is saved. Switch on People to see or change it.", kept = "Link saved; switch on People to see it.", none = "No link chosen.", gone = "The linked record is no longer there.", missing = "The linked record is no longer there. Choose another, or leave it blank." } }
+columns.lead_days = { label = "Usual days to obtain", help = "An estimate you enter, not a delivery promise. Leave blank if unknown." }
+columns.owner = { label = "Who will follow up", help = "Optional. Choose one of your People.", optional = { off_help = "People are available if you switch on People. You can save this without one.", kept_help = "A link is saved. Switch on People to see or change it.", kept = "Link saved; switch on People to see it.", none = "No link chosen.", gone = "The linked record is no longer there.", missing = "The linked record is no longer there. Choose another, or leave it blank." } }
+columns.order_state = { label = "Where this stands", help = "‘Arrived’ is only your note. Check the goods and record Stock in separately." }
+columns.expected_on = { label = "Expected on", help = "Optional. This date does not change Stock." }
+columns.notes = { label = "Alternative or detail", help = "Do not put account numbers, access codes or payment details here." }
+
+[tables.followups]
+home = "more"
+empty = "Add one thing to check or improve after planning or practice."
+form = ["scenario", "capability", "what", "owner", "due_on", "notes"]
+list = ["what", "scenario", "capability", "owner", "due_on", "status", "done_on"]
+columns.scenario = { label = "Situation, if any" }
+columns.capability = { label = "Thing to keep working, if any" }
+columns.what = { label = "What needs doing", help = "Use a specific, checkable action. Do not include access codes or unsafe instructions." }
+columns.owner = { label = "Who will do it", help = "Optional. Choose one of your People.", optional = { off_help = "People are available if you switch on People. You can save this without one.", kept_help = "A link is saved. Switch on People to see or change it.", kept = "Link saved; switch on People to see it.", none = "No link chosen.", gone = "The linked record is no longer there.", missing = "The linked record is no longer there. Choose another, or leave it blank." } }
+columns.due_on = { label = "Do by", help = "Your chosen date. Needs attention reminds you a week before while this is open." }
+columns.status = { label = "Where this stands", help = "Use Mark done to record the day it was finished. A direct Done choice also needs Done on." }
+columns.done_on = { label = "Done on" }
+columns.notes = { label = "Private notes", help = "Hidden until Show and kept on this computer." }
