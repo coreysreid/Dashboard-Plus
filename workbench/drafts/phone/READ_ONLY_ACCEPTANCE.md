@@ -1,0 +1,22 @@
+# Read-only first phone: proposed acceptance checks
+
+Batch 26 item 154. Checked **30 November 2026** against the current loopback server and the existing phone/sync drafts. These checks describe a future installable web shell, **not a shipped phone app**. Use invented household records and a test phone on a chosen private network; any ordinary home-Wi-Fi listener requires a separate Lane A decision and security review.
+
+| # | Invented setup and action | Expected result |
+|---|---|---|
+| 1 | Leave the main program in its current default mode; open its port from a phone. | Connection refuses: the existing `127.0.0.1` binding and Host guard are not bypassed. No “just use this address” setup advice. |
+| 2 | Enable a reviewed, phone-only read endpoint on main and pair a phone with a short-lived, one-use approval. | Only the approved phone session reaches the narrow Needs attention response over authenticated HTTPS on the chosen private-network address. Wrong, expired, reused, revoked and cross-household attempts refuse. |
+| 3 | Open the installed shell at 320 px after main is shut down. | It says **“Can't reach the main computer. Open Dashboard Plus there and try again.”** It shows no old household cards from a cache. |
+| 4 | Main is on; show one running-low Stock line, one date reminder and one gap from invented data. | Phone shows the three lines in words, source area and **Checked just now** or exact as-of time. The read route never sends edit fields, IDs, full private rows or a database snapshot. |
+| 5 | Hide Needs attention on the desktop Home layout, then reopen phone. | The phone's explicit Needs attention screen still shows the authorized source lines; a Home layout choice is not treated as permission to suppress or disclose them. |
+| 6 | Keep a Medical or Money list private under the household's sharing choice. | Its sensitive detail and a derived name/count that would disclose it are withheld. A neutral **“Some details are kept on the main computer”** line appears only if that is safe under the approved policy. |
+| 7 | Switch a module off, delete a source row, or change sharing while phone is open. | The next fetch reflects main's current accepted state. A revoked session fails closed; no stale response is rendered as current. |
+| 8 | Double tap, go back, refresh, close/reopen, and put the app in the background. | No write endpoint, suggestion, Review action or helper key is available. Reopen requires a fresh main approval in the no-storage first version. App switcher/background behavior is checked for private text. |
+| 9 | Inspect browser cache, service-worker cache, Cache API, localStorage, sessionStorage, IndexedDB, cookies, downloads, OS backup, logs and network traces after viewing private sentinels. | No household response, credential or image is at rest on phone. Only public shell assets may be cached; a cold reopen has no private card. Any optional remember-this-phone feature needs separate explicit consent and design. |
+| 10 | Try an ordinary website with a forged Host/Origin, a guessed URL, CSRF form, DNS rebinding and a helper API call from browser JavaScript. | Each fails without household data. The phone route does not reuse the helper bearer key or loosen the existing loopback/Origin guards. |
+| 11 | Lose access to the chosen private network, change main's port, or turn the phone feature off on main. | Phone names the connection or off state without retrying a public address; turning off revokes the live session. No router forwarding or public tunnel is offered. |
+| 12 | Use large text, keyboard, VoiceOver and TalkBack, light/dark/high contrast and 320 px. | Full line words, source and as-of time read in order; focus and touch targets work, and no horizontal document scroll hides a warning. Real iOS and Android tests are required before release. |
+| 13 | When main has incomplete source records, open Needs attention. | It never says the home is safe, ready or caught up. Missing records remain missing, with an honest as-of and scope caveat. |
+| 14 | Restore or restart main while a phone is open; attempt to replay the old one-use code or session. | Old session fails closed across restore epoch/restart; a newly approved session sees the restored current state only after the security gate. |
+
+This proposal does not provide offline viewing, phone editing, push notifications or sync membership. The larger [phone plan](PLAN.md) still covers those later features and needs its own gates.
