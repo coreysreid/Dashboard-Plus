@@ -12,6 +12,7 @@ expected, actual, severity (blocker, important, minor), suggested change.
 | my_views_2026_11_29/ | Invented pet, vehicle, due-table and private-view captures/PDFs. | seeing the My views findings |
 | 2026-11-29-repository-privacy-sweep.md | Current files, images, commit messages and PR text checked for personal references; locations only. | remediating public privacy references |
 | module_review_2026_12_01/ | Individual reviews of all 19 shipped modules and their household journeys, with a ranked action list. | improving modules and their links |
+| 2026-12-02-remote-site-planning-review.md | Remote-site planning lens: capability, demand, dependencies, resupply, evidence and optional depth, with a water example. | designing layered household and site planning |
 | 2026-11-29-read-first-pages.md | Pet, person and vehicle read-first pages in three households at 1920, 1280 and 320px, worst first. | reviewing decision 0148 |
 | read_first_2026_11_29/ | Twenty-seven full-page synthetic record captures named by household, page and width. | seeing the read-first findings |
 | 2026-11-09-m1-check.md | Linux household journey check, with findings and limits. | planning M1 fixes |
