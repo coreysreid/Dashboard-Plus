@@ -203,16 +203,13 @@ def table_spec(info: records.TableInfo, store: records.Records, may_suggest: boo
     needs_private = any(c.sensitive and c.required for c in info.table.columns.values())
     needs_file = any(c.type == "file" and c.required for c in info.table.columns.values())
     needs_hidden = any(c.required for c in info.table.columns.values() if c.name in hidden)
-    if may_suggest and not info.table.suggestions:
+    if may_suggest and not info.table.suggestions:  # the same words as a refused send (decision 0158)
         spec["can_suggest"] = False
-        spec["reason"] = ("A person fills this table in on its own screens, so helpers can look but cannot "
-                          "suggest records for it.")
+        spec["reason"] = helpers.NOT_SUGGESTED_MONEY if helpers.in_ledger(store.registry, info) else helpers.NOT_SUGGESTED
     elif may_suggest and (needs_private or needs_file or needs_hidden):
         spec["can_suggest"] = False
-        spec["reason"] = ("This table needs a private detail, so helpers cannot add to it." if needs_private
-                          else "This table needs a file, so helpers cannot add to it." if needs_file
-                          else "This table needs a link to a part of the records this helper was not given, "
-                               "so it cannot add to it.")
+        spec["reason"] = (helpers.NEEDS_PRIVATE if needs_private else helpers.NEEDS_FILE if needs_file
+                          else helpers.NEEDS_HIDDEN_LINK)
     elif not may_suggest:
         spec["reason"] = "This helper may look but not suggest."
     return spec

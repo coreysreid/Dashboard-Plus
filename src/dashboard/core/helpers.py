@@ -306,11 +306,38 @@ def touch(conn, helper: Helper) -> None:
     helper.last_used_at = stamp
 
 
+# The words a helper is given when a list takes no suggestions, the same in /tables, the guide and a refused send
+# (decision 0158). Money's own lists say who types them in, since a household asks "why can it not add this?".
+NOT_SUGGESTED = "A person fills this list in on its own screens, so helpers can look but cannot suggest records for it."
+NOT_SUGGESTED_MONEY = ("Helpers cannot add to Money: the household types in every account, amount and plan itself. "
+                       "Ask the household.")
+NEEDS_PRIVATE = "Helpers cannot add to this list, because it needs a private detail."
+NEEDS_FILE = "Helpers cannot add to this list, because it needs a file."
+NEEDS_HIDDEN_LINK = ("This helper cannot add to this list, because it needs a link to a part of the records this "
+                     "helper was not given.")
+
+
 def allowed_registry(registry: dict, helper: Helper) -> dict:
     """The tables a helper may use: those of the modules switched on that the household ticked for it. A private
-    table (decision 0120), such as medicine doses, is never one of them: a helper cannot read or find it."""
+    table (decision 0120), such as medicine doses, is never one of them: a helper cannot read or find it. Nor is a
+    money ledger's bank file layouts (decision 0158): how a bank's file is laid out is for the person bringing one
+    in, and it can tell which bank the household uses."""
+    never = machinery(registry)
     return {name: info for name, info in registry.items()
-            if info.module.name in helper.modules and not info.table.private}
+            if info.module.name in helper.modules and not info.table.private and name not in never}
+
+
+def machinery(registry: dict) -> set[str]:
+    """Tables that serve a person's own screens only and are never shown to a helper: a ledger's bank file layouts."""
+    return {schema.table_name(info.module.name, info.table.ledger["layouts"])
+            for info in registry.values() if info.table.ledger and info.table.ledger.get("layouts")}
+
+
+def in_ledger(registry: dict, info) -> bool:
+    """Whether a table is one of a money ledger's lists (decision 0147), which helpers can never add to."""
+    return any(info.module.name == other.module.name and info.table.name in
+               [v for v in other.table.ledger.values() if isinstance(v, str)]
+               for other in registry.values() if other.table.ledger)
 
 
 def hidden_links(info, helper: Helper, registry: dict) -> list:
