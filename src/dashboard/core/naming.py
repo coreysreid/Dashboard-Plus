@@ -93,6 +93,8 @@ def _from_template(conn, registry, info, row, style, depth, leave_out=()) -> str
                     value = unit_for(amount_in(template), value)
             else:
                 value = _text(conn, registry, info, column, row.get(link), style, depth)
+                if value and link == "unit":  # a batch's own saved unit (decision 0163)
+                    value = unit_for(amount_in(template), value)
             out = out.replace("{" + field_spec + "}", value)
         return out
 

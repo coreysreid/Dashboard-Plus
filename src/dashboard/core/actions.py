@@ -57,7 +57,7 @@ def _repeat(action: dict, record: dict):
     rule = (action.get("next_date") or {}).get("repeat")
     if not rule:
         return None
-    count, unit = record.get(rule["count"]), record.get(rule["unit"])
+    count, unit = record.get(rule["count"]), rule.get("every") or record.get(rule.get("unit"))
     if not count or unit not in dates.REPEAT_UNITS:
         return None
     planned = record.get(rule["from"]) if rule.get("from") else None
@@ -219,6 +219,8 @@ def complete(store: Records, name: str, record_id: int, key: str, answers: dict,
                 problems["_past"] = f"This date has passed, so the {_what(info)} will appear as overdue. " \
                                     f"Save again to keep it."
             sets[rule["into"]] = chosen
+            if rule.get("also_into"):  # the added record keeps the date chosen too, such as a kit check's (0163)
+                values[rule["also_into"]] = chosen
         if problems:
             raise ValidationError(problems)
         before = {k: current.get(k) for k in sets}

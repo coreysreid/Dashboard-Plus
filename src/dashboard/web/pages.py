@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, current_app, jsonify, make_response, redirect, render_template, request, url_for
 
-from dashboard.core import actions, confirm, dates, calendars_corrections, fraud_guard, records, schema, settings, \
-    suggest
+from dashboard.core import actions, confirm, dates, calendars_corrections, evidence, fraud_guard, records, schema, \
+    settings, suggest
 from dashboard.core.units import unit_for
 from dashboard.web import display, record_page
 
@@ -62,6 +62,7 @@ def _rows(store, info, offset, sort, desc):
     columns = display.list_columns(info)
     name_col = display.name_column(info)
     paths = _paths(store, info) if info.table.parent else {}
+    checked = bool(evidence.columns(info) & {c.name for c in columns})
     if paths and not request.args.get("sort"):
         # Nested records are listed by full path, so each room is followed by what is inside it.
         ordered = sorted(paths, key=lambda rid: paths[rid].lower())[offset:offset + PAGE_SIZE]
@@ -71,6 +72,7 @@ def _rows(store, info, offset, sort, desc):
     out = []
     for r in rows:
         label = paths.get(r["id"]) or display.display_name(info, dict(r), store)
+        unbacked = evidence.check(store, info, r) if checked else {}  # decision 0163
         cells = []
         for c in columns:
             text = paths[r["id"]] if paths and name_col is not None and c.name == name_col.name \
@@ -79,7 +81,8 @@ def _rows(store, info, offset, sort, desc):
                 cells.append({"text": "", "sensitive": True, "saved": bool(text), "column": c.name,
                               "label": display.column_label(info, c)})
                 continue
-            cells.append({"text": text, "sensitive": False, "label": display.column_label(info, c)})
+            cells.append({"text": text, "sensitive": False, "label": display.column_label(info, c),
+                          "note": unbacked[c.name][0] if c.name in unbacked and text else None})
         out.append({"id": r["id"], "review": r["review_status"], "label": label, "cells": cells})
     return out
 
@@ -375,7 +378,9 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            related=related, back=back, batches=batches, count_href=count_href,
                            confirm=confirm_warnings or [], then=then, moves=_moves(store, info, record),
                            actions=display.actions_for(info, record), done=done, notice=notice,
-                           ledger_tools=_ledger_tools(store, info, record) if reading else []), status
+                           ledger_tools=_ledger_tools(store, info, record) if reading else [],
+                           unit_href=f"/t/{info.name}/{record['id']}/unit" if reading and info.table.unit_change
+                           and not record.get("deleted_at") else None), status
 
 
 def _ledger_tools(store, info, record) -> list[dict]:
@@ -716,3 +721,4 @@ def restore_record(table, record_id):
 
 
 from dashboard.web import action_form, count  # noqa: E402,F401 - adds action forms and "Count this batch" to these pages
+from dashboard.web import unit_change_page  # noqa: E402,F401 - Change unit (decision 0163)

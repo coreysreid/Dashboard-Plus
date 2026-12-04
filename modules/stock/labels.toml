@@ -15,7 +15,7 @@ form = ["name", "category", "drinking", "quantity", "unit", "minimum", "place", 
 list = ["name", "category", "quantity", "unit", "minimum", "expires"]
 columns.quantity = { label = "Amount on hand", help = "For water, enter the total number of litres, not the number of bottles. This starts the item's first batch; later, change amounts through its batches or stock in and out." }
 columns.drinking = { label = "Is this water safe to drink now?", help = "Only drinking water counts towards days of water. Water for washing or flushing, or distilled water for appliances, does not.", show_when = { category = "water" }, answers = ["Yes, count these litres as drinking water", "No, keep it out of days of water"] }
-columns.unit = { label = "Unit", help = "Use litres for water; for other things, a unit such as tins, kg or packs." }
+columns.unit = { label = "Unit", help = "Use litres for water; for other things, a unit such as tins, kg or packs. Once the item has stock recorded, change it with Change unit on the item's page, so amounts already saved keep their meaning." }
 columns.minimum = { label = "Keep at least", help = "You'll see it under Needs attention when it drops below this." }
 columns.place = { label = "Where it is" }
 columns.expires = { label = "Use by", help = "For several use-by dates, add one batch for each date." }
@@ -24,14 +24,16 @@ columns.expires = { label = "Use by", help = "For several use-by dates, add one 
 empty = "Batches appear when you add an item or record stock in. Each has its own amount, use-by date and place."
 form = ["item", "quantity", "expires", "place", "notes"]
 list = ["item", "quantity", "expires", "place"]
+columns.unit = { label = "Unit", help = "The item's unit, kept with the batch." }
 columns.quantity = { label = "Amount in this batch", help = "In the item's own unit. After a stocktake, use Count this batch on the saved batch instead, so the difference shows in Stock in and out." }
 columns.expires = { label = "Use by" }
 columns.place = { label = "Where it is" }
 
 [tables.movements]
 form = ["item", "reason", "amount", "happened_on", "lot", "expires", "place", "price", "price_basis", "currency", "notes"]
-list = ["happened_on", "item", "reason", "amount", "lot", "notes"]
+list = ["happened_on", "item", "reason", "amount", "unit", "lot", "notes"]
 columns.amount = { label = "Amount to add or use", help = "In the item's own unit. The batch's count, and the item's, change by this much." }
+columns.unit = { label = "Unit", help = "The item's unit when this was saved. It stays the same if the item's unit changes later." }
 columns.happened_on = { label = "Date", help = "The day it was bought, used or counted, never its use-by date." }
 columns.lot = { label = "Which batch", help = "Only this item's batches are listed. Choose one to add to it or take from it.", blank = { takes = "Use the batch with the earliest use-by date" } }
 columns.expires = { label = "Use by", help = "For the new batch.", show_when = { reason = "bought" } }

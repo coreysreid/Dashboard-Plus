@@ -106,6 +106,7 @@ class Records:
         self.registry = registry
         self.clock = clock
         self.moving = False  # True only while a reminder is moved or moved back (decision 0117)
+        self.changing_unit = False  # True only while Change unit saves (decision 0163)
 
     # ----- looking things up -------------------------------------------------
     def info(self, name: str) -> TableInfo:
@@ -368,6 +369,10 @@ class Records:
         """
         effect = self._effect(info, row)
         if effect is not None:
+            target = table_name(info.module.name, info.table.adjusts["target"])
+            problem = None if skip and (target, effect[0]) in skip else self._unit_kept_problem(info, row)
+            if problem:
+                raise ValidationError({info.table.adjusts["amount"]: problem})
             self._shift(info, effect[0], sign * effect[1], actor, skip, undoing=sign < 0)
 
     def _shift(self, info: TableInfo, target_id: int, delta: Decimal, actor: str, skip: set | None = None,
@@ -748,6 +753,10 @@ class Records:
         self._check_link_rules(info, cleaned)
         self._check_moves(info, None, None, cleaned)
         self._choose_batch(info, cleaned, None, actor, review_status, batch_id)
+        kept = self._unit_owner(info)
+        if kept is not None:  # the unit it is saved in is the item's unit now, never typed (decision 0163)
+            units = self._owner_unit(info, cleaned)
+            cleaned[kept[2]] = units[1] if units else None
         stored = {k: v for k, v in cleaned.items() if info.table.columns[k].type != "links"}
         now = self.clock()
         fields = ["created_at", "updated_at", "source", "review_status", "batch_id"] + list(stored)
@@ -787,6 +796,48 @@ class Records:
                 if self.conn.execute(f"SELECT 1 FROM {other.name} WHERE {rule['link']} = ? LIMIT 1",
                                      (record_id,)).fetchone():
                     return True
+        return False
+
+    # ----- the unit an amount was saved in (decision 0163) ----------------------------------------------------
+
+    def _unit_owner(self, info: TableInfo):
+        """(owner table, link column, unit column) when `info`'s rows keep the unit they were saved in, else None."""
+        for owner in self.registry.values():
+            rule = owner.table.unit_change
+            if rule and owner.module.name == info.module.name:
+                for name, link in rule["kept_on"]:
+                    if table_name(info.module.name, name) == info.name:
+                        return owner, link, rule["unit"]
+        return None
+
+    @staticmethod
+    def _same_unit(a, b) -> bool:
+        return (a or "").strip() == (b or "").strip()
+
+    def _owner_unit(self, info: TableInfo, row: dict):
+        """(the row's saved unit, its owner's unit now), or None when the row keeps no unit or has no owner."""
+        found = self._unit_owner(info)
+        if found is None or row.get(found[1]) is None:
+            return None
+        owner, link, unit = found
+        current = self.conn.execute(f"SELECT {unit} FROM {owner.name} WHERE id = ?", (row[link],)).fetchone()
+        return None if current is None else (row.get(unit), current[0])
+
+    def _unit_kept_problem(self, info: TableInfo, row: dict) -> str | None:
+        """Why this row's amount can no longer change its item's amounts: it was saved in another unit."""
+        units = self._owner_unit(info, row)
+        if units is None or self._same_unit(*units):
+            return None
+        return (f"was saved in {units[0] or 'no unit'}, before the item's unit changed to {units[1] or 'no unit'}, "
+                f"so it can no longer change the item's amounts. Its notes can still change. Record a new entry "
+                f"in {units[1] or 'the new unit'} instead.")
+
+    def _has_unit_history(self, info: TableInfo, record_id: int) -> bool:
+        """True once any row (deleted or not) keeps this record's unit, such as a batch or a stock in."""
+        for name, link in (info.table.unit_change or {}).get("kept_on", []):
+            other = self.registry[table_name(info.module.name, name)]
+            if self.conn.execute(f"SELECT 1 FROM {other.name} WHERE {link} = ? LIMIT 1", (record_id,)).fetchone():
+                return True
         return False
 
     def _label(self, info: TableInfo, column: str) -> str:
@@ -1086,6 +1137,14 @@ class Records:
         if changed:
             self._check_moves(info, record_id, current, changed)
             self._check_rule_dependents(info, record_id, current, changed)
+        kept = self._unit_owner(info)
+        if kept is not None and kept[2] in changed and not self.changing_unit:
+            raise ValidationError({kept[2]: "is the unit this was saved in, so it can't be changed."})
+        rule = info.table.unit_change
+        if rule and rule["unit"] in changed and not self.changing_unit and self._has_unit_history(info, record_id):
+            raise ValidationError({rule["unit"]: "can't be typed over once stock is recorded, because amounts already "
+                                                 "saved would change meaning. Use Change unit on the item's page: "
+                                                 "it converts them, or starts again from a count."})
         total = info.table.total
         if total and total["link"] in changed and self._has_movements(info, record_id):
             raise ValidationError({total["link"]: "can't change once stock in or out is recorded for this "
@@ -1108,6 +1167,9 @@ class Records:
         self._audit(actor, "update", info, record_id, {k: current.get(k) for k in changed}, changed)
         rule = info.table.adjusts
         if rule and any(k in changed for k in (rule["link"], rule["amount"], rule["direction"])):
+            problem = self._unit_kept_problem(info, current)  # saved in an earlier unit (decision 0163)
+            if problem and self._effect(info, current):
+                raise ValidationError({rule["amount"]: problem})
             old, new = self._effect(info, current), self._effect(info, self._row(info, record_id))
             if old and new and old[0] == new[0]:
                 self._shift(info, new[0], new[1] - old[1], actor, undoing=False)  # one net change
@@ -1207,6 +1269,8 @@ class Records:
                         raise ValidationError({"restore": f"needs its “{self._label(info, column.name)}” back "
                                                f"first: restore that record in {target.table.title}, and this "
                                                f"one comes back with it."})
+            if info.table.total and (problem := self._unit_kept_problem(info, row)):  # decision 0163
+                raise ValidationError({"restore": f"can't be done: this batch {problem}"})
             self._check_ledger_restore(info, row, record_id)
             if self.link_rule_problems(info, row):  # its linked record changed since (decision 0120)
                 raise ValidationError({"restore": "can't be done: a record it links to has changed so that this "

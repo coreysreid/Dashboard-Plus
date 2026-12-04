@@ -5,7 +5,7 @@ import shutil
 import zipfile
 from datetime import date, datetime, timezone
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, stock_before_unit_history
 from test_receipt_review import ReceiptTestCase
 from dashboard import __version__
 from dashboard.core import db, export, helpers, modules, proposals, records, settings, startup, sync
@@ -373,6 +373,7 @@ class MigrationTests(TempDirTestCase):
     def test_the_change_is_additive_and_keeps_every_stock_in_and_price(self):
         old = self.tmp / "old" / "stock"
         shutil.copytree(ROOT / "modules" / "stock", old)
+        stock_before_unit_history(old)  # the saved unit (0163) came after money back
         (old / "migrations" / "0009_money_back.sql").unlink()
         text = (old / "tables.toml").read_text(encoding="utf-8")
         start, end = text.index("[tables.refunds]"), text.index("[tables.connections]")

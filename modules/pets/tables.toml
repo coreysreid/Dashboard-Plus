@@ -51,6 +51,22 @@ columns.every_days = { type = "integer", min = 1, max = 3650 }
 columns.next_due = { type = "date" }
 columns.notes = { type = "text" }
 
+# Record it given (decision 0163): one save adds a Treatments given entry and asks for the next Give again by: a
+# date, the household's own Every (days) offered as a choice, or no date yet. Nothing is worked out as advice, and
+# Undo puts the old date back. An entry added straight into Treatments given changes no dates.
+[[tables.treatments.actions]]
+key = "given"
+label = "Record it given"
+title = "Record “{record}” given"
+intro = "Record the day it was given and choose when it is due again. Nothing changes until you save. This is your own record, not advice: follow the label or your vet."
+done = "Recorded as given on {given_on}."
+undo = "Undo this entry"
+adds = { table = "given", link = "treatment", ask = ["given_on", "notes"], add_button = "Add an earlier time it was given (does not change Give again by)" }
+latest = { date = "given_on" }
+next_date = { into = "next_due", question = "When is it due again?", repeat = { count = "every_days", every = "days" } }
+help = { given_on = "The day it was given.", notes = "Optional." }
+messages = { stale = "This treatment changed while you were recording it. Check its dates and try again. Nothing was saved.", undo_refused = "This treatment has changed since that entry. Nothing was undone. Check Give again by and Treatments given before changing them." }
+
 [tables.treatments.watch]
 expiring = { date = "next_due", warn_days = 7, wording = "due" }
 

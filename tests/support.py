@@ -42,6 +42,27 @@ columns.quantity = { label = "How much", help = "In kilograms" }
 '''
 
 
+def stock_before_unit_history(folder: Path) -> None:
+    """Make a copy of the Stock module as it was before decision 0163: no saved unit on batches or stock in and
+    out, no Change unit, and no migration 0010. For tests that start a household on an older Stock."""
+    (folder / "migrations" / "0010_unit_kept_with_amounts.sql").unlink()
+    text = (folder / "tables.toml").read_text(encoding="utf-8")
+    start, end = text.index("# Change unit (decision 0163)"), text.index("[tables.items.watch]")
+    text = text[:start] + text[end:]
+    for comment in ("# The item's unit when this batch was saved, filled in by the program (decision 0163).\n",
+                    "# The item's unit when this was saved, filled in by the program and never changed "
+                    "(decision 0163).\n"):
+        text = text.replace(comment + 'columns.unit = { type = "text" }\n', "")
+    text = text.replace("[ {unit}]", "[ {item.unit}]")
+    (folder / "tables.toml").write_text(text, encoding="utf-8")
+    labels = (folder / "labels.toml").read_text(encoding="utf-8")
+    labels = labels.replace('"amount", "unit", "lot"', '"amount", "lot"')
+    labels = "\n".join(line for line in labels.splitlines()
+                       if not line.startswith(('columns.unit = { label = "Unit", help = "The item\'s unit, kept',
+                                               'columns.unit = { label = "Unit", help = "The item\'s unit when')))
+    (folder / "labels.toml").write_text(labels + "\n", encoding="utf-8")
+
+
 def freeze_today(test: unittest.TestCase, day: date | None = None) -> date:
     """Fix "today" for one test, so the app and the test cannot disagree if midnight passes mid-run.
 

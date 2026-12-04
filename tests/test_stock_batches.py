@@ -454,7 +454,8 @@ class UpgradeTests(TempDirTestCase):
         held_back = newest.read_text(encoding="utf-8")
         newest.unlink()  # start as a household did before this update
         later = {path: path.read_text(encoding="utf-8")
-                 for path in sorted((modules_dir / "stock" / "migrations").glob("000[6-9]_*.sql"))}
+                 for path in sorted((modules_dir / "stock" / "migrations").glob("00[0-9][0-9]_*.sql"))
+                 if path.name > "0006"}
         for path in later:
             path.unlink()  # and before the ones after it (they come back with the update below)
         data = self.tmp / "data"

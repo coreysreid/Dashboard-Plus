@@ -11,6 +11,7 @@
 | checklist.py | Things to do: the Today, This week, This month, This year and No date yet pages, each row with its record's own action. | changing the Things to do pages or the Home card |
 | moves_pages.py | One reminder per policy (decision 0117): the household's choice screen, Review and move row by row, Transfer back, and the notices on each record's page. | changing the Vehicle insurance choice or move screens |
 | count.py | Count this batch: a stocktake of one batch, reviewed and then saved as one stocktake correction. | changing the stocktake screens |
+| unit_change_page.py | Change unit (decision 0163): choose convert or count again, see a preview, save once, and Undo with one press. | changing the Change unit screens |
 | home.py | Group the home page by area, each module's main lists shown large and its other lists as one line of links, and list Home's cards with stable keys. | changing how the home page is grouped or ordered, or a Home card's key (decision 0153) |
 | questions.py | The "Have you thought about…?" screens: the questions by group, one question with its four answers, and Not now. | changing the question screens |
 | drills.py | The "Think it through" screens: the drills that fit, one drill's sources and steps, each step with its records, and saving a practice. | changing the drill screens |
