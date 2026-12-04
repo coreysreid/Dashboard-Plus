@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from dashboard.core import watch
+from dashboard.core import evidence, watch
 from dashboard.core.records import Records, TableInfo
 from dashboard.web import display
 
@@ -11,7 +11,7 @@ EDIT = "edit"  # ?mode=edit opens the form; every other address reads first
 ARRANGE = "arrange"  # ?mode=arrange adds Arrange this page's buttons to every card (decision 0149)
 
 
-def _cell(store: Records, info: TableInfo, formatter: display.Formatter, column, record: dict) -> dict:
+def _plain_cell(store: Records, info: TableInfo, formatter: display.Formatter, column, record: dict) -> dict:
     """One saved value as read-only words. A private value is never in the page: only whether one is saved, and a
     Show button that fetches it (decisions 0123 and 0134)."""
     value = record.get(column.name)
@@ -41,6 +41,13 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
     own = {i.record_id: i for i in due if i.table == info.name}
     rule = info.table.watch.get("expiring")
     facts, watched, missing = [], [], []
+    unbacked = evidence.check(store, info, record)  # a Last done no entry backs (decision 0163)
+
+    def _cell(*args):
+        cell = _plain_cell(*args)
+        if cell["column"] in unbacked and cell["saved"]:
+            cell["note"] = unbacked[cell["column"]][1]
+        return cell
     for column in shown:
         cell = _cell(store, info, formatter, column, record)
         if not cell["saved"]:

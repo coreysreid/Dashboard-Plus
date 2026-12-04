@@ -163,7 +163,7 @@ class WhatToDoInsteadTests(GuideCase):
                       "no offset is the household's own local time",
                       "an exact moment, counted on the household day it falls in",
                       "Never convert between units",
-                      "Review does not question a reading that is lower than the last"):
+                      "waits on Review with the same check the person's own form shows"):
             self.assertIn(words, text)
 
     def test_the_move_in_guards_are_still_there(self):

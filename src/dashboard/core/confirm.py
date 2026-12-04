@@ -9,6 +9,7 @@ says the sentence and offers Go back or Save as entered.
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
 from dataclasses import dataclass
 
@@ -64,6 +65,36 @@ def warnings(conn: sqlite3.Connection, info: TableInfo, record: dict, record_id:
         later = _neighbour(conn, info, rule, record, record_id, after=True)
         if later is not None and value > later[name]:
             found.append(Warning(rule["key"], name, rule["later"], token))
+    return found
+
+
+def for_suggestion(store, info: TableInfo, values: dict, words=lambda column, value: str(value)) -> list[Warning]:
+    """The same gentle checks for a suggested or imported new record on Review (decision 0162), so a helper's lower
+    odometer reading is questioned as the person's own form would question it. A suggestion that points at a record
+    not added yet, or that cannot be read as it is, has nothing to compare with and is checked when it is added."""
+    if not info.table.confirm:
+        return []
+    from dashboard.core.records import ValidationError
+    try:
+        cleaned = store.clean(info, values, creating=True)
+    except (ValidationError, TypeError, ValueError):
+        return []
+    found = warnings(store.conn, info, cleaned, None, words)
+    if not found:
+        return []
+    # Save as entered on Review answers these readings as they are now (from Lane B's helper_review proposal): the
+    # token also names the earlier and later records compared and their last change, so if one of them is edited
+    # after Review was opened, the old choice no longer counts and the person is asked again.
+    context = []
+    for rule in info.table.confirm:
+        if any(cleaned.get(k) in (None, "") for k in (rule["column"], rule["per"], rule["order"])):
+            continue
+        rows = [_neighbour(store.conn, info, rule, cleaned, None, after=later) for later in (False, True)]
+        context.append([rule["key"], [[r.get(k) for k in ("id", "updated_at", rule["order"], rule["column"])]
+                                      if r else None for r in rows]])
+    seen = json.dumps(context, sort_keys=True, default=str)
+    for warning in found:
+        warning.token = f"review-{hashlib.sha256(f'{warning.token}|{seen}'.encode()).hexdigest()[:24]}"
     return found
 
 

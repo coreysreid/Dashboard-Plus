@@ -152,8 +152,8 @@ TOOLS = [
          "in the unit the field names (kg, km, g): never convert between units, and send an amount with its "
          "unit. A suggested routine time does not move the routine's next date, and a Garden job already done "
          "takes done true and its done_on day (leave the day out if unknown). Review marks a possible repeat "
-         "feeding, but it does not question an odometer reading that is lower than the last or in another unit, so "
-         "read the earlier readings first.",
+         "feeding, and an odometer reading lower than the last or in another unit waits there until the person "
+         "presses Save as entered, so read the earlier readings first.",
          {"type": "object", "properties": {
              "request_key": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9._:-]+$"},
              "why": {"type": "string", "minLength": 1, "maxLength": 300},

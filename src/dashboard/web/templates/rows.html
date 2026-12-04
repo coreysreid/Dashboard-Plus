@@ -2,7 +2,7 @@
 {% for r in rows %}
 <tr>
   {% for cell in r.cells %}
-  <td>{% if cell.sensitive %}{% if cell.saved %}{{ reveal_button("/t/"~info.name~"/"~r.id~"/reveal", cell.column, "Show "~(cell.label|lower)~" for "~r.label) }}{% endif %}{% else %}{{ cell.text }}{% endif %}</td>
+  <td>{% if cell.sensitive %}{% if cell.saved %}{{ reveal_button("/t/"~info.name~"/"~r.id~"/reveal", cell.column, "Show "~(cell.label|lower)~" for "~r.label) }}{% endif %}{% else %}{{ cell.text }}{% if cell.note %} <span class="muted" data-unconfirmed>({{ cell.note }})</span>{% endif %}{% endif %}</td>
   {% endfor %}
   <td><a href="/t/{{ info.name }}/{{ r.id }}" aria-label="Open {{ r.label }}">Open</a>{% if r.review == "needs_review" %} <span class="muted">(needs review)</span>{% endif %}</td>
 </tr>

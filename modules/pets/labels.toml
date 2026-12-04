@@ -15,12 +15,12 @@ columns.name = { label = "Treatment or medicine", help = "For example \"Monthly 
 columns.kind = { label = "What kind" }
 columns.dose = { help = "How much, as on the label or the vet's instructions." }
 columns.every_days = { label = "Every (days)", help = "For example 30 for monthly. Leave blank if it isn't regular." }
-columns.next_due = { label = "Give again by", help = "You'll see it under Needs attention a week before." }
+columns.next_due = { label = "Give again by", help = "You'll see it under Needs attention a week before. Record it given on the treatment asks for the next date each time." }
 
 [tables.given]
 form = ["treatment", "given_on", "notes"]
 list = ["given_on", "treatment", "notes"]
-columns.given_on = { label = "Date given" }
+columns.given_on = { label = "Date given", help = "Adding an entry here changes no Give again by date. For the latest time, use Record it given on the treatment." }
 
 [tables.weigh_ins]
 form = ["pet", "day", "weight", "notes"]

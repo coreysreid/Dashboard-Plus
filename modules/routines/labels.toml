@@ -10,7 +10,7 @@ columns.repeat_count = { label = "Repeat every", help = "Optional, and only if y
 columns.repeat_unit = { label = "Days, weeks, months or years", help = "Leave both blank for no repeat. Changing the repeat changes only the dates offered from now on, never what was already done." }
 columns.first_due = { label = "First date", help = "The first time you planned to do it. A monthly routine on the 31st keeps coming back to the 31st, or the month's last day." }
 columns.next_due = { label = "Next date", help = "The one date it shows on Things to do. If it has passed, it shows once as Due since that date." }
-columns.last_done = { label = "Last done" }
+columns.last_done = { label = "Last done", help = "Use Mark done for a new time: it adds a Done entry and a bar on the chart. A date typed here adds neither; with no Done entry on that day, it shows as not confirmed." }
 columns.paused = { label = "Paused", help = "A paused routine keeps its dates and history but does not show on Things to do." }
 columns.notes = { help = "Anything that helps, such as which tap or which bin. Do not write down alarm codes, where a key is hidden or how to get in." }
 

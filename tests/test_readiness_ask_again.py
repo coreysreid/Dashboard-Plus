@@ -10,7 +10,7 @@ import zipfile
 from datetime import date, datetime, timezone
 
 from dashboard import __version__
-from dashboard.core import drills, export, questions, settings, startup
+from dashboard.core import actions, drills, export, questions, settings, startup, unit_change
 from test_module_readiness import BASE, SECRET, TODAY, ReadinessTestCase
 
 
@@ -35,6 +35,12 @@ class AskAgainTestCase(ReadinessTestCase):
 
     def edit(self, table, record_id, **values):
         self.store.update(table, record_id, values)
+
+    def change_unit(self, item, unit):
+        """A unit spelled another way, through Change unit with 1 old = 1 new (decision 0163)."""
+        info = self.store.info("stock__items")
+        unit_change.apply(self.store, info.name, item, unit, "convert", unit_change.revision(self.store, info, item),
+                          actions.new_operation(), factor="1")
 
 
 class EightQuestionTests(AskAgainTestCase):
@@ -77,7 +83,7 @@ class EightQuestionTests(AskAgainTestCase):
         self.store.create("stock__movements", {"item": item, "reason": "used", "amount": 1, "lot": lot})
         self.store.create("stock__movements", {"item": item, "reason": "bought", "amount": 2, "lot": lot})
         self.store.create("stock__lots", {"item": item, "quantity": 10, "place": shelf})  # another lot
-        self.edit("stock__items", item, unit="L")  # the same litre kind
+        self.change_unit(item, "L")  # the same litre kind
         self.edit("stock__items", item, minimum=4, notes="Rotate in spring")
         self.edit("stock__lots", lot, expires="2027-08-01", notes="From the shop")
         self.quiet("heat-heat-water", "using, adding, another lot, unit spelling, minimum, notes and use-by")
@@ -88,9 +94,9 @@ class EightQuestionTests(AskAgainTestCase):
         self.store.create("stock__lots", {"item": item, "quantity": 1})  # an unrelated edit while it waits
         self.asks("heat-heat-water", "still waiting for a person", reason="record_changed", again=False)
         self.confirm("heat-heat-water", lot)
-        self.edit("stock__items", item, unit="packs")
+        self.change_unit(item, "packs")
         self.asks("heat-heat-water", "unit no longer litres", reason="record_missing", again=False)
-        self.edit("stock__items", item, unit="litre")
+        self.change_unit(item, "litre")
         self.asks("heat-heat-water", "undoing the unit does not clear it", again=False)
         self.confirm("heat-heat-water", lot)
         self.edit("stock__items", item, name="Spring water")
