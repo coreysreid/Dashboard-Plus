@@ -1,0 +1,249 @@
+diff --git a/src/dashboard/core/proposals.py b/src/dashboard/core/proposals.py
+index 42f1e31..8a76638 100644
+--- a/src/dashboard/core/proposals.py
++++ b/src/dashboard/core/proposals.py
+@@ -13,7 +13,7 @@ import sqlite3
+ from datetime import date, datetime, time, timezone
+ from decimal import Decimal, InvalidOperation
+ 
+-from dashboard.core import db, fraud_guard, helpers, move_in, receipts
++from dashboard.core import confirm, db, fraud_guard, helpers, move_in, receipts
+ from dashboard.core.records import Records, ValidationError
+ from dashboard.core.schema import target_table
+ from dashboard.errors import PlainError
+@@ -50,6 +50,49 @@ class ProposalError(PlainError):
+         self.status, self.code, self.problems = status, code, problems or []
+ 
+ 
++class ReviewCheck(PlainError):
++    """A proposed value needs the household's explicit Save as entered choice."""
++
++
++def review_warnings(conn: sqlite3.Connection, info, values: dict) -> list[confirm.Warning]:
++    """The table's gentle checks, bound to the current comparison rows for Review."""
++    if any(isinstance(values.get(rule["per"]), dict) for rule in info.table.confirm):
++        return []  # a new linked record above has no earlier readings to compare with
++    cleaned = dict(values)
++    converter = Records(conn, {info.name: info})
++    try:
++        for rule in info.table.confirm:
++            for field in (rule["order"], rule["column"], *([rule["among"]] if rule.get("among") else [])):
++                if field in cleaned and cleaned[field] not in (None, ""):
++                    cleaned[field] = converter._clean_value(info, info.table.columns[field], cleaned[field])
++    except ValueError:
++        return []  # the ordinary record validation explains an invalid suggestion
++    found = confirm.warnings(conn, info, cleaned) if info.table.confirm else []
++    if not found:
++        return []
++    context = []
++    for rule in info.table.confirm:
++        if any(cleaned.get(key) in (None, "") for key in (rule["per"], rule["order"], rule["column"])):
++            continue
++        fields = ["id", "row_revision", rule["order"], rule["column"]]
++        if rule.get("among"):
++            fields.append(rule["among"])
++        neighbours = [confirm._neighbour(conn, info, rule, cleaned, None, after=later) for later in (False, True)]
++        context.append((rule["key"], [tuple(row.get(field) for field in fields) if row else None
++                                      for row in neighbours]))
++    snapshot = json.dumps(context, sort_keys=True, default=str)
++    for warning in found:
++        warning.token = "review-" + hashlib.sha256(f"{warning.token}|{snapshot}".encode()).hexdigest()[:24]
++    return found
++
++
++def _review_guard(conn, info, values: dict, confirmed=()) -> None:
++    waiting = confirm.unconfirmed(review_warnings(conn, info, values), confirmed)
++    if waiting:
++        raise ReviewCheck("This needs a second look: " + " ".join(w.message for w in waiting) +
++                          " Choose Save as entered on this row, or leave it waiting.")
++
++
+ def _now() -> str:
+     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+ 
+@@ -872,7 +915,7 @@ def accept(conn: sqlite3.Connection, registry: dict, proposal_id: int) -> tuple[
+ 
+ 
+ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
+-                   typed: dict | None = None) -> tuple[str, int, int]:
++                   typed: dict | None = None, confirmed=()) -> tuple[str, int, int]:
+     """Accept, as above. Returns (table, new record id, how many rows it needed were added first).
+ 
+     `typed` is a price the person typed on Review for this one row (decision 0133): its columns are saved with the
+@@ -898,6 +941,7 @@ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
+                 values = dict(values, **{field: made[ref] for field, ref in refs_in(values).items()})
+                 if typed and needed["id"] == row["id"]:
+                     values = dict(values, **typed)
++                _review_guard(conn, info, values, confirmed if needed["id"] == row["id"] else ())
+                 record_id = store.create_in(needed["table_name"], values, actor=actor,
+                                             review_status="confirmed", batch_id=needed["batch_id"])
+                 conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
+@@ -905,6 +949,10 @@ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
+                              (record_id, needed["id"]))
+                 _audit(conn, "accept", needed["id"], {"table": info.name, "record_id": record_id}, needed["batch_id"])
+                 made[needed["position"]] = record_id
++    except ReviewCheck as error:
++        _note_needed(conn, registry, row, failing)
++        _keep_reason(conn, failing["id"], str(error))
++        raise
+     except ValidationError as error:
+         _note_needed(conn, registry, row, failing)
+         _keep_reason(conn, failing["id"], _why_not(store, failing_info, error))
+@@ -1047,6 +1095,7 @@ def accept_group(conn: sqlite3.Connection, registry: dict, positions: set[int],
+                 failing, failing_info = row, info
+                 _claim(conn, row["id"], "accepted")  # first, so a second click or window cannot add it again
+                 values = dict(values, **{field: made[ref] for field, ref in refs_in(values).items()})
++                _review_guard(conn, info, values)
+                 record_id = store.create_in(row["table_name"], values, actor=actor,
+                                             review_status="confirmed", batch_id=row["batch_id"])
+                 conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
+@@ -1054,6 +1103,8 @@ def accept_group(conn: sqlite3.Connection, registry: dict, positions: set[int],
+                              (record_id, row["id"]))
+                 _audit(conn, "accept", row["id"], {"table": info.name, "record_id": record_id}, row["batch_id"])
+                 made[row["position"]] = record_id
++    except ReviewCheck as error:
++        return fail(failing, str(error))
+     except ValidationError as error:
+         return fail(failing, _why_not(store, failing_info, error))
+     except receipts.RepeatHeld as held:  # it became a possible repeat meanwhile: nothing here changed
+diff --git a/src/dashboard/web/helper_examples.py b/src/dashboard/web/helper_examples.py
+index 758eb41..49968bf 100644
+--- a/src/dashboard/web/helper_examples.py
++++ b/src/dashboard/web/helper_examples.py
+@@ -13,9 +13,9 @@ EXAMPLES: dict[str, tuple[dict, str]] = {
+         "never a day's total as one feeding. Review marks a feeding that looks like one already there."),
+     "vehicle_running__readings": (
+         {"vehicle": 2, "read_at": "2026-11-20T09:00", "distance": 48500, "unit": "km"},
+-        "Send the unit the odometer showed (km or mi); it is never converted. Review does not question a reading that "
+-        "is lower than the last or in another unit when a helper sends it, so read the vehicle's earlier readings "
+-        "first and ask the person about any that look wrong."),
++        "Send the unit the odometer showed (km or mi); it is never converted. Review asks the person to check a "
++        "lower reading or a different unit before they choose Save as entered. Read the vehicle's earlier readings "
++        "and ask the person about any that look wrong."),
+     "routines__times": (
+         {"routine": 5, "outcome": "done", "planned_for": "2026-11-17", "done_on": "2026-11-18"},
+         "One past time a routine was done or skipped. It does not move the routine's next date or its last-done "
+diff --git a/src/dashboard/web/review.py b/src/dashboard/web/review.py
+index 9e93841..d009b68 100644
+--- a/src/dashboard/web/review.py
++++ b/src/dashboard/web/review.py
+@@ -427,6 +427,8 @@ def review():
+             item["price_offer"] = receipt_prices.offer(conn, store.registry.get(item["table_name"]), item["values"])
+             item["repeat"] = review_note(store, item)  # a feeding that may be sent twice (decision 0110)
+             item["future"] = future_words(store, item, today)
++            info = store.registry.get(item["table_name"])
++            item["review_checks"] = proposals.review_warnings(conn, info, item["values"]) if info else []
+             item["source"] = {k: visible(v) for k, v in item["source"].items()} if item["source"] else None
+             item["needs"] = sorted({ref for ref in item["refs"].values() if ref in waiting})
+             item["needed_by"] = _needing(batch["proposals"], item["position"])
+@@ -470,7 +472,8 @@ def accept(proposal_id):
+     try:
+         if price:
+             receipt_prices.check(conn, registry, proposal_id, price)  # a mistake is kept as the row's reason
+-        table, _record, also = proposals.accept_counted(conn, registry, proposal_id, price or None)
++        table, _record, also = proposals.accept_counted(conn, registry, proposal_id, price or None,
++                                                        request.form.getlist("_review_confirm"))
+     except receipts.RepeatHeld:
+         return _back(done="held")
+     except PlainError as error:
+diff --git a/src/dashboard/web/templates/review.html b/src/dashboard/web/templates/review.html
+index 4623e8f..b5d43b9 100644
+--- a/src/dashboard/web/templates/review.html
++++ b/src/dashboard/web/templates/review.html
+@@ -190,6 +190,10 @@
+       {% if p.private %}<p class="problem" role="status" data-private-copy style="margin:.4rem 0">{{ p.private }}</p>{% endif %}
+       {% if p.exists %}<p class="problem" role="status" style="margin:.4rem 0"><bdi>{{ p.exists }}</bdi></p>{% endif %}
+       {% if p.future %}<p class="problem" role="status" data-future-date style="margin:.4rem 0">{{ p.future }}</p>{% endif %}
++      {% if p.review_checks %}<div class="problem" role="status" data-review-check style="margin:.4rem 0">
++        {% for check in p.review_checks %}<p style="margin:.2rem 0">{{ check.message }}</p>{% endfor %}
++        <p style="margin:.2rem 0">Check the suggested value above. Save as entered to keep it. Close Review to leave this row waiting.</p>
++      </div>{% endif %}
+       {% if p.repeat %}<div class="problem" role="status" style="margin:.4rem 0"><p style="margin:0"><strong>{{ p.repeat.title }}.</strong> It looks like:</p>
+         <ul style="margin:.2rem 0">{% for m in p.repeat.matches %}<li><bdi>{{ m }}</bdi></li>{% endfor %}</ul>
+         <p style="margin:0">{{ p.repeat.words }}</p></div>{% endif %}
+@@ -201,7 +205,7 @@
+         {% elif b.held %}
+         <button type="button" disabled title="This may be the same receipt again. Choose Reject this copy or Keep this as another purchase first.">Accept</button>
+         {% else %}
+-        <form method="post" action="/review/{{ p.id }}/accept" id="accept-{{ p.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" data-accept>{{ p.repeat.accept if p.repeat else "Accept" }}{% if p.needs | length == 1 %}<span class="hidden-words"> {{ p.text.noun }} and its new {{ p.needs_nouns[0] }}</span>{% endif %}</button></form>
++        <form method="post" action="/review/{{ p.id }}/accept" id="accept-{{ p.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for check in p.review_checks %}<input type="hidden" name="_review_confirm" value="{{ check.token }}">{% endfor %}<button type="submit"{% if not p.review_checks %} data-accept{% endif %}>{{ "Save as entered" if p.review_checks else (p.repeat.accept if p.repeat else "Accept") }}{% if p.needs | length == 1 %}<span class="hidden-words"> {{ p.text.noun }} and its new {{ p.needs_nouns[0] }}</span>{% endif %}</button></form>
+         {% endif %}
+         <form method="post" action="/review/{{ p.id }}/reject"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" data-reject>{{ p.repeat.reject if p.repeat else "Reject" }}</button></form>
+       </div>
+diff --git a/tests/test_module_vehicle_running.py b/tests/test_module_vehicle_running.py
+index 74a0b6b..543c116 100644
+--- a/tests/test_module_vehicle_running.py
++++ b/tests/test_module_vehicle_running.py
+@@ -82,6 +82,72 @@ class RunningTestCase(TempDirTestCase):
+ 
+ 
+ class AcceptanceTests(RunningTestCase):
++    def test_helper_review_requires_a_fresh_choice_for_lower_and_mixed_unit_readings(self):
++        client = self.client()
++        first = self.reading(48500)
++        helper, _ = helpers.issue(self.conn, self.data, "Example car helper", "suggest", ["vehicle_running", "vehicles"])
++
++        def suggest(key, distance, unit="km"):
++            result, _ = proposals.submit(self.conn, self.registry, helper, {
++                "request_key": key, "why": "Invented reading", "entries": [{"table": READINGS, "values": {
++                    "vehicle": self.car, "read_at": "2026-11-21T09:00", "distance": distance, "unit": unit}}]})
++            return result["proposals"][0]["id"], result["batch_id"]
++
++        lower, batch = suggest("lower-reading", 4850)
++        page = self.page("/review", client)
++        self.assertIn(LOWER, page)
++        self.assertIn("Save as entered", page)
++        self.assertIn('<button type="submit">Save as entered', page)  # A shortcut cannot confirm it
++        with self.assertRaisesRegex(Exception, "second look"):
++            proposals.accept(self.conn, self.registry, lower)
++        self.assertEqual(self.count(READINGS), 1)
++        added, failed = proposals.accept_batch(self.conn, self.registry, batch)
++        self.assertEqual(added, 0)
++        self.assertTrue(failed)
++        added, failed = proposals.accept_ticked(self.conn, self.registry, [lower])
++        self.assertEqual(added, 0)
++        self.assertTrue(failed)
++        self.post(client, f"/review/batch/{batch}/accept-all")
++        self.post(client, "/review/ticked/accept", ids=str(lower))
++        self.assertEqual(self.count(READINGS), 1)
++        self.post(client, f"/review/{lower}/accept")
++        self.assertEqual(self.count(READINGS), 1)
++
++        token = re.search(r'name="_review_confirm" value="([^"]+)"', self.page("/review", client)).group(1)
++        # A changed comparison invalidates the choice from the older page, even if the warning words stay the same.
++        self.records.update(READINGS, first, {"distance": 48600})
++        self.post(client, f"/review/{lower}/accept", _review_confirm=token)
++        self.assertEqual(self.count(READINGS), 1)
++        fresh = re.search(r'name="_review_confirm" value="([^"]+)"', self.page("/review", client)).group(1)
++        self.assertNotEqual(token, fresh)
++        self.post(client, f"/review/{lower}/accept", _review_confirm=fresh)
++        self.assertEqual(self.count(READINGS), 2)
++        self.assertEqual(proposals.pending_count(self.conn), 0)
++        accepted = self.conn.execute(f"SELECT id FROM {READINGS} WHERE distance = 4850").fetchone()[0]
++        self.post(client, f"/t/{READINGS}/{accepted}/delete")
++        self.assertEqual(self.count(READINGS), 1)
++        self.assertEqual(self.conn.execute(f"SELECT distance FROM {READINGS} WHERE deleted_at IS NULL").fetchone()[0],
++                         48600)
++
++        mixed, _ = suggest("mixed-unit", 30100, "mi")
++        page = self.page("/review", client)
++        self.assertIn(MIXED, page)
++        token = re.search(r'name="_review_confirm" value="([^"]+)"', page).group(1)
++        self.post(client, f"/review/{mixed}/accept", _review_confirm=token)
++        self.assertEqual(self.count(READINGS), 2)
++
++    def test_helper_review_normalizes_same_minute_datetime_before_comparing(self):
++        client = self.client()
++        self.reading(48500, at="2026-11-20T09:00:00")
++        helper, _ = helpers.issue(self.conn, self.data, "Example car helper", "suggest", ["vehicle_running", "vehicles"])
++        result, _ = proposals.submit(self.conn, self.registry, helper, {
++            "request_key": "same-minute", "why": "Invented reading", "entries": [{"table": READINGS, "values": {
++                "vehicle": self.car, "read_at": "2026-11-20T09:00", "distance": 4850, "unit": "km"}}]})
++        proposal = result["proposals"][0]["id"]
++        self.assertIn(LOWER, self.page("/review", client))
++        self.post(client, f"/review/{proposal}/accept")
++        self.assertEqual(self.count(READINGS), 1)
++
+     def test_1_examples_link_each_reading_to_a_vehicle_and_each_estimate_to_a_service_and_unknown_ones_are_refused(self):
+         self.assertEqual(self.report.module_problems, {})
+         for name, vehicle, service, unit in (("smith", "Family car", "Routine service", "km"),
