@@ -1,0 +1,241 @@
+diff --git a/modules/readiness/prompts.toml b/modules/readiness/prompts.toml
+index 7f3e07c..9399951 100644
+--- a/modules/readiness/prompts.toml
++++ b/modules/readiness/prompts.toml
+@@ -310,7 +310,7 @@ question = "Have you thought about where your household's drinking water would c
+ why = "Water plans should include the conditions your home may face."
+ fits = {hazards = ["heat"]}
+ answered_by = "stock.lots.place"
+-match = { table = "stock.lots", where = { "item.category" = "water", "item.drinking" = true, "item.unit" = ["litres", "litre", "liters", "liter", "l"] }, positive = ["quantity"], filled = ["place"] }
++match = { table = "stock.lots", where = { "item.category" = "water", "item.drinking" = true, "item.unit" = ["", "litres", "litre", "liters", "liter", "l"] }, positive = ["quantity"], filled = ["place"] }
+ ask_again = { fields = ["item", "place", "item.category", "item.drinking", "item.name"], states = ["quantity", "item.unit"] }
+ review_every = 12
+ source = { title = "US CDC, About Heat and Your Health", url = "https://www.cdc.gov/extreme-heat/prevention/", checked = "2026-11-16" }
+@@ -753,7 +753,7 @@ missing = "You haven't recorded the current official warning or its update sourc
+ id = "water-stored"
+ question = "Which water you have already recorded is separate from the tap supply and marked as drinking water?"
+ answered_by = "stock.lots.place"
+-match = { table = "stock.lots", where = { "item.category" = "water", "item.drinking" = true, "item.unit" = ["litres", "litre", "liters", "liter", "l"] }, positive = ["quantity"], filled = ["place"] }
++match = { table = "stock.lots", where = { "item.category" = "water", "item.drinking" = true, "item.unit" = ["", "litres", "litre", "liters", "liter", "l"] }, positive = ["quantity"], filled = ["place"] }
+ ask_again = { fields = ["item", "place", "item.category", "item.drinking", "item.name"], states = ["quantity", "item.unit"] }
+ missing = "You haven't recorded drinking water in litres that you marked as drinking water."
+ caution = "Stored water is offered from your last count. Only you, following the authority's advice, can say it is fit to drink."
+diff --git a/src/dashboard/core/questions.py b/src/dashboard/core/questions.py
+index 23af6ae..8917d41 100644
+--- a/src/dashboard/core/questions.py
++++ b/src/dashboard/core/questions.py
+@@ -15,7 +15,7 @@ import hashlib
+ import json
+ import re
+ import sqlite3
+-from dataclasses import dataclass, field
++from dataclasses import dataclass, field, replace
+ from datetime import date
+ 
+ from dashboard.core import dates, db, settings, watch
+@@ -24,6 +24,9 @@ from dashboard.core.records import Records, TableInfo, ValidationError
+ from dashboard.core.schema import table_name, target_table
+ from dashboard.core.sync import ID, REVISION
+ 
++WATER_PLACE_NOTE = ("Stock counts these drinking-water litres in the days estimate, but at least one batch "
++                    "has no place recorded. Check that water and add its place before choosing it here.")
++
+ NOT_NOW_KEY = "questions.not_now"  # {"module:prompt": "until"}: cards set aside from Home, never an answer
+ NOT_NOW_DAYS = 7
+ HOME_LIMIT = 2  # at most two calm cards on Home at a time (Lane B's acceptance check 1)
+@@ -292,7 +295,7 @@ def _blank(value) -> bool:
+ def _same(column, value, wanted) -> bool:
+     options = wanted if isinstance(wanted, list) else [wanted]
+     if value is None:
+-        return False
++        return column.type == "text" and "" in options
+     if column.type == "boolean":
+         return any(bool(int(value)) == bool(w) for w in options)
+     if column.type == "text":
+@@ -346,6 +349,17 @@ def candidates(conn: sqlite3.Connection, registry: dict[str, TableInfo], prompt:
+     return found
+ 
+ 
++def water_without_place(conn: sqlite3.Connection, registry: dict[str, TableInfo], prompt: Prompt) -> list[Candidate]:
++    """Counted drinking-water batches that still need a place before they can answer either water question."""
++    match = prompt.match
++    if prompt.id not in ("heat-heat-water", "water-stored") or match is None or \
++            match.table != "stock.lots" or "place" not in match.filled:
++        return []
++    near_match = replace(match, filled=[path for path in match.filled if path != "place"])
++    near_prompt = replace(prompt, match=near_match)
++    return [c for c in candidates(conn, registry, near_prompt) if not c.row.get("place")]
++
++
+ def record_review(found: list[Candidate], record: str | None, check: str | None) -> str | None:
+     """Why an answer kept with a chosen record needs looking at again, or None (decisions 0104 and 0113).
+ 
+diff --git a/src/dashboard/web/drills.py b/src/dashboard/web/drills.py
+index 425831b..c2cea36 100644
+--- a/src/dashboard/web/drills.py
++++ b/src/dashboard/web/drills.py
+@@ -155,6 +155,8 @@ def _render_step(prompt_set, scenario, run, number: int, errors: dict | None = N
+         abort(404)
+     step = steps[number - 1]
+     store = _store()
++    water_places = [{"href": url_for("pages.edit_record", table=c.table, record_id=c.record_id)}
++                    for c in questions.water_without_place(store.conn, store.registry, step)]
+     q = questions.Question(prompt_set.module, step, True)
+     q.candidates = questions.candidates(store.conn, store.registry, step)
+     answers = drills.run_answers(store.conn, prompt_set, run["id"])
+@@ -166,6 +168,7 @@ def _render_step(prompt_set, scenario, run, number: int, errors: dict | None = N
+         "drill_step.html", run=run, step=step, number=number, total=len(steps),
+         shared=prompt_set.is_shared(step.id), shared_answer=shared, answer_words=ANSWER_WORDS,
+         candidates=candidate_view(store, q, display.Formatter(store)), add=_add_link(store, step),
++        water_places=water_places, water_place_note=questions.WATER_PLACE_NOTE,
+         sketch=_sketch_link(store, step),
+         supply=supply, saved=saved, changed=bool(saved and drills.record_changed(
+             store.conn, store.registry, prompt_set, saved)), changed_words=CHANGED_WORDS,
+diff --git a/src/dashboard/web/questions.py b/src/dashboard/web/questions.py
+index c245d9a..7c81340 100644
+--- a/src/dashboard/web/questions.py
++++ b/src/dashboard/web/questions.py
+@@ -137,6 +137,8 @@ def _render_question(module: str, prompt_id: str, errors: dict | None = None, va
+     if q is None:
+         abort(404)
+     store = _store()
++    water_places = [{"href": url_for("pages.edit_record", table=c.table, record_id=c.record_id)}
++                    for c in questions.water_without_place(store.conn, store.registry, q.prompt)]
+     style = dates.household_style(store.conn)
+     formatter = display.Formatter(store)
+     write_in = None
+@@ -152,6 +154,7 @@ def _render_question(module: str, prompt_id: str, errors: dict | None = None, va
+     return render_template(
+         "question.html", module=module, title=_title(module), q=q, group=prompt_set.group_title(q.prompt.group),
+         candidates=candidate_view(store, q, formatter), write_in=write_in, errors=errors or {},
++        water_places=water_places, water_place_note=questions.WATER_PLACE_NOTE,
+         values=values or {}, review_value=default_review, date_hint=dates.HINTS[style],
+         answer_words=ANSWER_WORDS, review_words=REVIEW_WORDS, show_date=lambda v: dates.show(v, style),
+         history=_history(store, prompt_set, q.answer, style), saved=request.args.get("saved") == "1",
+diff --git a/src/dashboard/web/templates/drill_step.html b/src/dashboard/web/templates/drill_step.html
+index b5c0d5b..320ac69 100644
+--- a/src/dashboard/web/templates/drill_step.html
++++ b/src/dashboard/web/templates/drill_step.html
+@@ -27,10 +27,13 @@
+     <p style="margin-top:0">{{ supply.working }}</p>
+     <p class="help">An estimate from your last counts, not a promise. Your local authority's advice comes first.</p>
+     {% else %}
+-    <p class="missing" style="margin-top:0">{{ step.missing }}</p>
+-    {% if add %}<p><a href="{{ add.href }}">Add it now</a> <span class="muted">(opens {{ add.title }}; come back to this step afterwards)</span></p>{% endif %}
++    {% if not water_places %}<p class="missing" style="margin-top:0">{{ step.missing }}</p>{% endif %}
++    {% if add and not water_places %}<p><a href="{{ add.href }}">Add it now</a> <span class="muted">(opens {{ add.title }}; come back to this step afterwards)</span></p>{% endif %}
+     {% if sketch %}<p><a href="/exit-sketch">See your way-out sketch</a> <span class="muted">(rooms and the ways between them, as you recorded them)</span></p>{% endif %}
+     {% endif %}
++    {% if water_places %}<p class="notice">{{ water_place_note }}</p>
++    <ul>{% for batch in water_places %}<li><a href="{{ batch.href }}">Open a water batch without a place</a></li>{% endfor %}</ul>
++    {% if not candidates and step.caution %}<p class="help">{{ step.caution }}</p>{% endif %}{% endif %}
+   </fieldset>
+ 
+   <fieldset class="card {% if errors.choice %}has-error{% endif %}">
+diff --git a/src/dashboard/web/templates/question.html b/src/dashboard/web/templates/question.html
+index f3e8d83..896a172 100644
+--- a/src/dashboard/web/templates/question.html
++++ b/src/dashboard/web/templates/question.html
+@@ -15,6 +15,10 @@
+ {% if not q.fits %}
+ <p class="muted">This question does not fit the settings you gave: {{ q.not_fit_reasons | join(" ") }} You can still answer it.</p>
+ {% endif %}
++{% if water_places %}
++<p class="notice">{{ water_place_note }}</p>
++<ul>{% for batch in water_places %}<li><a href="{{ batch.href }}">Open a water batch without a place</a></li>{% endfor %}</ul>
++{% endif %}
+ 
+ <form class="record" method="post">
+   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+diff --git a/tests/test_module_readiness.py b/tests/test_module_readiness.py
+index 238a946..0049181 100644
+--- a/tests/test_module_readiness.py
++++ b/tests/test_module_readiness.py
+@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta, timezone
+ 
+ from support import ROOT, TempDirTestCase
+ from dashboard import __version__
+-from dashboard.core import backups, db, export, helpers, modules, questions, records, restore, settings
++from dashboard.core import backups, db, export, helpers, modules, questions, records, restore, settings, watch
+ from dashboard.core import startup
+ from dashboard.core.csv_import import why_not_table
+ from dashboard.core.schema import next_migration_sql
+@@ -102,6 +102,43 @@ class ReadinessTestCase(TempDirTestCase):
+ 
+ 
+ class PromptFileTests(ReadinessTestCase):
++    def test_place_free_drinking_water_is_counted_but_cannot_answer_where(self):
++        item = self.store.create("stock__items", {"name": "Example water", "category": "water",
++                                                    "drinking": True, "unit": "litres"})
++        lot = self.store.create("stock__lots", {"item": item, "quantity": 12})
++        wrong = self.store.create("stock__items", {"name": "Flushing water", "category": "water",
++                                                     "drinking": False, "unit": "litres"})
++        self.store.create("stock__lots", {"item": wrong, "quantity": 20})
++        bottles = self.store.create("stock__items", {"name": "Water bottles", "category": "water",
++                                                       "drinking": True, "unit": "bottles"})
++        self.store.create("stock__lots", {"item": bottles, "quantity": 6})
++        self.store.create("stock__lots", {"item": item, "quantity": 0})
++        deleted = self.store.create("stock__lots", {"item": item, "quantity": 4})
++        self.store.delete("stock__lots", deleted)
++        self.assertEqual(watch.supplies(self.conn, self.registry)[0].total, 12)
++        question = self.state("heat-heat-water")
++        self.assertEqual(question.candidates, [])
++        self.assertEqual([c.record_id for c in questions.water_without_place(
++            self.conn, self.registry, question.prompt)], [lot])
++        page = self.page("/questions/readiness/heat-heat-water")
++        self.assertIn(questions.WATER_PLACE_NOTE, page)
++        self.assertIn(f'href="/t/stock__lots/{lot}"', page)
++        self.assertEqual(self.answers(), [])
++        located = self.store.create("stock__lots", {"item": item, "quantity": 10,
++                                                    "place": self.place("Example shelf")})
++        self.assertEqual([c.record_id for c in self.state("heat-heat-water").candidates], [located])
++        self.assertIn(questions.WATER_PLACE_NOTE, self.page("/questions/readiness/heat-heat-water"))
++        self.store.update("stock__lots", lot, {"place": self.place("Example shelf")})
++        self.assertEqual({c.record_id for c in self.state("heat-heat-water").candidates}, {lot, located})
++        self.assertNotIn(questions.WATER_PLACE_NOTE, self.page("/questions/readiness/heat-heat-water"))
++
++    def test_blank_water_unit_follows_stock_supply_contract(self):
++        item = self.store.create("stock__items", {"name": "Example water", "category": "water",
++                                                    "drinking": True})
++        lot = self.store.create("stock__lots", {"item": item, "quantity": 5, "place": self.place("Pantry")})
++        self.assertEqual(watch.supplies(self.conn, self.registry)[0].total, 5)
++        self.assertEqual([c.record_id for c in self.state("heat-heat-water").candidates], [lot])
++
+     def test_module_loads_alone_with_49_sourced_questions_in_seven_groups(self):
+         self.assertEqual(self.report.module_problems, {})
+         module = modules.load_module(ROOT / "modules" / "readiness")
+diff --git a/tests/test_module_readiness_drills.py b/tests/test_module_readiness_drills.py
+index 9cb586e..3ee5ca0 100644
+--- a/tests/test_module_readiness_drills.py
++++ b/tests/test_module_readiness_drills.py
+@@ -323,6 +323,30 @@ class DrillCheckTests(DrillTestCase):
+             self.assertNotRegex(low, r"safe for (72|three)|keeps for 72|use a generator|run a generator indoors")
+         self.assertIn("It does not say how long any food keeps", pages[0])
+ 
++    def test_place_free_water_keeps_days_count_but_does_not_answer_where(self):
++        client = self.client()
++        settings.put(self.conn, "household.people", 2)
++        good = self.store.create("stock__items", {"name": "Example water", "category": "water",
++                                                  "drinking": True, "unit": "litres"})
++        missing_place = self.store.create("stock__lots", {"item": good, "quantity": 12})
++        _, _, step = self.step_page(client, "water-warning", "water-stored")
++        self.assertIn(questions.WATER_PLACE_NOTE, step)
++        self.assertIn(f'href="/t/stock__lots/{missing_place}"', step)
++        self.assertNotIn("You haven&#39;t recorded drinking water in litres", step)
++        self.assertIn("Only you, following the authority&#39;s advice, can say it is fit to drink.", step)
++        _, _, days = self.step_page(client, "water-warning", "water-days")
++        self.assertIn("12 litres on hand", days)
++        located = self.store.create("stock__lots", {"item": good, "quantity": 10,
++                                                    "place": self.place("Example shelf")})
++        _, _, mixed = self.step_page(client, "water-warning", "water-stored")
++        self.assertIn(questions.WATER_PLACE_NOTE, mixed)
++        self.assertIn(f'/t/stock__lots/{located}', mixed)
++        _, _, days = self.step_page(client, "water-warning", "water-days")
++        self.assertIn("22 litres on hand", days)
++        self.store.update("stock__lots", missing_place, {"place": self.place("Pantry")})
++        _, _, complete = self.step_page(client, "water-warning", "water-stored")
++        self.assertNotIn(questions.WATER_PLACE_NOTE, complete)
++
+     def test_7_water_warning_counts_only_positive_drinking_litres_and_gives_no_blanket_boil_advice(self):
+         client = self.client()
+         settings.put(self.conn, "household.people", 2)
