@@ -458,6 +458,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect(size >= 10, `Chart labels at 320px should stay readable; they are ${size.toFixed(1)}px tall.`);
       await page.focus('svg.chart-svg a');
       await page.keyboard.press('Enter');
+      await page.waitForFunction(() => /-row-\d+$/.test(location.href), null, { timeout: 5000 }).catch(() => {});
       expect(/-row-\d+$/.test(page.url()), `Choosing a bar with the keyboard should go to its table row; the page is at ${page.url()}.`);
       await goto('/t/pets__pets');
       await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.pet}"]`)]);
