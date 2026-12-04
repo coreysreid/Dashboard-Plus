@@ -1026,6 +1026,44 @@ plan from the decision records. Workbench only, one pull request per item, branc
      screenshots and words for anything that could identify User 1 or User 2, and for any
      place a full card, account or ID number could still be stored. Report places only.
 
+### Batch 28: accounts, roles and consent, planned in detail (M3) — do this before batch 27
+
+User 1 opened a discussion on consent and agent access and answered it on 4 December
+2026. Read `docs/plans/accounts-and-consent.md` first: it holds the proposal and User 1's
+answers. Respond in `workbench/drafts/accounts_consent/` with a `RESPONSE.md` that says
+plainly where you agree, where you see a risk or a gap, and what you would change. Then
+plan each piece below. Workbench only, one pull request per item, branches
+`lane-b/batch28-itemNNN` from the latest `main`.
+
+164. **Response to the discussion.** Agree, push back or ask: owner versus administrator,
+     unanimous joint consent with "cede my vote" and "opt out", agents never in consent,
+     full view only with every owner's yes. Name the hard cases (an owner who leaves, a
+     death or separation, a lost device, a child who later makes an account).
+165. **The account model.** Individual accounts first; joint accounts (household,
+     organisation, community) made from them. What each holds, who can see that it
+     exists, how a person joins and leaves, and what happens to shared records when they
+     leave. A small entity diagram in words and an invented example with Person A,
+     Person B, a small business and a neighbourhood resource list.
+166. **Roles and what each may do.** Owner, administrator, member, guest, agent. A table of
+     actions (see, suggest, accept, change consent, add a person, add an agent, remove)
+     per role, for an individual and for a joint account, including what an
+     administrator may never do (widen access to a private account).
+167. **The consent walk-through.** Screen by screen in words: adding a person, adding an
+     agent (local or online), the three grains (module, list, detail, for example Money >
+     transaction type > amount), unanimous approval in a joint account, cede or opt out,
+     withdrawal, and the high-risk warning with a password and one-time code. Exact words.
+168. **The consent ledger.** What one line records, how it is shown, how a withdrawal takes
+     effect at once everywhere (pages, sync, export, print, helper API), and how a
+     household reads its own history in plain words.
+169. **Agents under the new model.** Read and suggest within consent; offline agents for
+     receipts; "full view" only with every owner's yes; agents never in consent. Misuse
+     cases (a stolen key, an agent that lies about being offline, an approval rushed
+     through) and the exact refusals.
+170. **Migration from today.** How today's single household, sharing choices (0140), health
+     ask-first (0145) and helper ticks (0067) map onto accounts and the ledger without
+     losing a record or widening anything, and what User 1 and User 2 would see on the day
+     it changes.
+
 ### Batch 27: checking the batch 26 fixes, and the next pieces of Money and phone (M3) — after batch 26
 
 Lane A is building 0157 (record summary shows the latest measure and what is due
