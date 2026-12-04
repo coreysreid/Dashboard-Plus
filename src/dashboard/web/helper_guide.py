@@ -85,6 +85,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
     lines += _home_lines(allowed, helper)
     lines += _batch_lines(store, allowed, helper)
     lines += _fill_lines(store, allowed, helper)
+    lines += _money_lines(full_registry, allowed)
     lines += _never_lines()
     if helper.may_suggest:
         lines += ["", "HOW TO SEND",
@@ -190,9 +191,26 @@ def _never_lines() -> list[str]:
             "(alarm code 4321), a full bank account or an ID number with never_kept. "
             "Write who to ask or where it is kept, or only the last 4 digits (like ••••1234).",
             "- Answers to the readiness questions and what happens in a practice drill: a person answers those.",
-            "- Calendars, bars and timelines are only ways for a person to look at the lists above. Read the lists "
-            "themselves; there is nothing to send to a calendar.",
+            "- Money: amounts, balances, who was paid, notes, bank files and the amounts of Money plans. Helpers "
+            "cannot add to Money; ask the household. They type every account, amount and plan in themselves.",
+            "- Calendars, bars, timelines, My views and how Home is arranged are only ways for a person to look at the "
+            "lists above. Read the lists themselves; there is nothing to send to a calendar or a view.",
             "- You cannot press Mark done, Skip, Count this batch or Undo. A person does that. Tell them what you saw."]
+
+
+def _money_lines(full_registry: dict, allowed: dict) -> list[str]:
+    """What a helper given Money may read, and that it can never add to it (decisions 0147, 0154 and 0158)."""
+    money = [info for info in allowed.values() if helpers.in_ledger(full_registry, info)]
+    if not money:
+        return []
+    return ["", "MONEY",
+            f"- You may read {', '.join(display.table_title(i) for i in money)} without their amounts: never a "
+            "balance, an amount, who was paid or a note. Money plans show which group or category and which months, "
+            "never how much.",
+            "- Helpers cannot add to Money; ask the household. Do not work out a balance or a total from what you "
+            "read: the amounts are not there, so any figure would be wrong.",
+            "- If the person wants a receipt or a bill in Money, tell them what you read so they can type it in "
+            "Dashboard Plus themselves."]
 
 
 def _home_lines(allowed: dict, helper: helpers.Helper) -> list[str]:

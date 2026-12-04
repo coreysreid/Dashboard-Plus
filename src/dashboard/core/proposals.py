@@ -396,8 +396,8 @@ def _check_tables(helper: helpers.Helper, registry: dict, entries: list[tuple[st
     A table in a part it was not given is answered exactly like a table that does not exist. A link into such
     a part is refused the same way whatever ID is sent, so nothing is learned about records it cannot see."""
     for name, _values in entries:
-        if name not in registry or registry[name].module.name not in helper.modules or registry[name].table.private:
-            raise ProposalError(404, "not_found", NOT_FOUND)  # a private table is not there for helpers (0120)
+        if name not in helpers.allowed_registry(registry, helper):  # nor a private table (0120) or bank layouts (0158)
+            raise ProposalError(404, "not_found", NOT_FOUND)
     hidden = sorted({field for name, values in entries for field in values
                      if field in {c.name for c in helpers.hidden_links(registry[name], helper, registry)}})
     if hidden:
@@ -417,20 +417,17 @@ def _shape_problems(helper: helpers.Helper, registry: dict, entries: list[tuple[
         if name is None:  # a receipt line the helper could not match: its shape was checked when read
             continue
         info = registry[name]
-        if not info.table.suggestions:
+        if not info.table.suggestions:  # the same words as /tables and the guide (decision 0158)
             problems.append({"entry": position, "table": name, "field": "",
-                             "message": "A person fills this table in on its own screens, so helpers cannot "
-                                        "suggest records for it."})
+                             "message": helpers.NOT_SUGGESTED_MONEY if helpers.in_ledger(registry, info)
+                             else helpers.NOT_SUGGESTED})
             continue
         needs_private = [c.name for c in info.table.columns.values() if c.sensitive and c.required]
         if needs_private:
-            problems.append({"entry": position, "table": name, "field": "",
-                             "message": "Helpers cannot add to this table, because it needs a private detail."})
+            problems.append({"entry": position, "table": name, "field": "", "message": helpers.NEEDS_PRIVATE})
             continue
         if any(c.required for c in helpers.hidden_links(info, helper, registry)):
-            problems.append({"entry": position, "table": name, "field": "",
-                             "message": "This helper cannot add to this table, because it needs a link to a part "
-                                        "of the records this helper was not given."})
+            problems.append({"entry": position, "table": name, "field": "", "message": helpers.NEEDS_HIDDEN_LINK})
             continue
         for field, value in values.items():
             column = info.table.columns.get(field)

@@ -590,8 +590,8 @@ class HiddenLinksTests(TempDirTestCase):
     def test_a_table_that_needs_a_hidden_link_cannot_be_suggested_into(self):
         loans = {t["table"]: t for t in self.get("/api/v1/tables").get_json()["tables"]}["lent_out__loans"]
         self.assertFalse(loans["can_suggest"])
-        self.assertEqual(loans["reason"], "This table needs a link to a part of the records this helper was not "
-                                          "given, so it cannot add to it.")
+        self.assertEqual(loans["reason"], "This helper cannot add to this list, because it needs a link to a part of "
+                                          "the records this helper was not given.")
         self.assertNotIn("borrower", [c["name"] for c in loans["columns"]])
         response = self.post({"request_key": "loan-1", "why": "Lent the ladder", "entries": [
             {"table": "lent_out__loans", "values": {"name": "Ladder", "due_back": "2026-12-01"}}]})

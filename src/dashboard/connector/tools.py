@@ -19,6 +19,10 @@ REVIEW_NOTE = ("Suggestions never change the records directly: each one waits on
 NEVER_STORE = ("Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank "
                "account numbers, or alarm, door or safe codes, including in notes. Write only where a document or "
                "code is kept, and at most its last 4 digits (like ••••1234).")
+# What a helper is told about Money (decision 0158), word for word in the guide and suggest tools, the record tools and
+# the published API description. Helpers never add to Money (decisions 0147, 0150 and 0154). Tests hold them together.
+NO_MONEY = ("Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, "
+            "balances, who was paid, notes, bank file layouts or Money plan amounts.")
 TABLE = {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-z][a-z0-9_]*$",
          "description": "A table name exactly as dashboard_tables lists it, such as pets__weigh_ins."}
 NOTHING = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -81,9 +85,9 @@ TOOLS = [
          "use, each field and which are required, links to look up first, private fields only the person may type, "
          "how to add a new Stock item with its starting amount in one entry, one invented example for each list with "
          "its own ways of working (pet weigh-ins, feedings, vehicle odometer readings, a routine's done or skipped "
-         "times, Garden jobs), what is never for helpers (medicines, prices, money back, codes) and that the "
-         "person types those in themselves, how units and the household's own day apply, how to send, and today's "
-         "limits. " + REVIEW_NOTE + " " + NEVER_STORE + " It holds no records and never the key. Call again before each batch; its limits and "
+         "times, Garden jobs), what is never for helpers (medicines, prices, money back, codes, Money) and that "
+         "the person types those in themselves, how units and the household's own day apply, how to send, and today's "
+         "limits. " + REVIEW_NOTE + " " + NEVER_STORE + " " + NO_MONEY + " It holds no records and never the key. Call again before each batch; its limits and "
          "grants may have changed since a copied guide.",
          NOTHING, "GET", lambda a: "/guide", about=GUIDE_NOTE),
     Tool("dashboard_me", "Who am I",
@@ -96,7 +100,7 @@ TOOLS = [
          NOTHING, "GET", lambda a: "/tables"),
     Tool("dashboard_list_records", "List records",
          "Read a page of current records from one table this helper may use, oldest first. Private details are "
-         "left out. To read the next page, pass the next_after value from this answer as `after`.",
+         "left out. To read the next page, pass the next_after value from this answer as `after`. " + NO_MONEY,
          {"type": "object", "properties": {
              "table": TABLE,
              "after": {"type": "integer", "minimum": 0, "description": "Start after this record id."},
@@ -104,7 +108,8 @@ TOOLS = [
           "required": ["table"], "additionalProperties": False},
          "GET", lambda a: f"/tables/{_seg(a['table'])}/records" + _query(a, "after", "limit")),
     Tool("dashboard_get_record", "Get one record",
-         "Read one current record by its id from a table this helper may use. Private details are left out.",
+         "Read one current record by its id from a table this helper may use. Private details are left out. "
+         + NO_MONEY,
          {"type": "object", "properties": {"table": TABLE, "record_id": {"type": "integer", "minimum": 1}},
           "required": ["table", "record_id"], "additionalProperties": False},
          "GET", lambda a: f"/tables/{_seg(a['table'])}/records/{_seg(a['record_id'])}"),
@@ -114,7 +119,7 @@ TOOLS = [
          "not a safety judgement.",
          NOTHING, "GET", lambda a: "/attention"),
     Tool("dashboard_suggest_new_records", "Suggest new records",
-         "Suggest up to 50 new records for the household to look at. " + REVIEW_NOTE + " " + NEVER_STORE +
+         "Suggest up to 50 new records for the household to look at. " + REVIEW_NOTE + " " + NEVER_STORE + " " + NO_MONEY +
          " Nothing is added now, "
          "so after calling this say that the suggestions are waiting for review, not that they are done. Give a "
          "short `why` the household will read, and a `request_key` that is new for each new suggestion and the "

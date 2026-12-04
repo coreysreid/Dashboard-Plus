@@ -231,7 +231,9 @@ anything important somewhere else too. See
   carries into the next month only if you choose. **A cost that comes once a
   year** works out a monthly share of something like vehicle registration.
   A plan never moves or keeps money aside, and its amounts show only after
-  **Show**.
+  **Show**. A helper you tick Money for sees names, dates and categories only,
+  never an amount, a balance, who was paid, a note or a bank file layout, and
+  it can never add anything to Money.
 - **Have you thought about…?** (Readiness) 49 calm questions about fire,
   flood, storms, heat, power cuts, medical needs and leaving home quickly, each
   with the official page it came from and the date that page was checked. Only

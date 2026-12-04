@@ -4,7 +4,7 @@
     "title": "Dashboard Plus helper API",
     "version": "1.0.0",
     "summary": "Let a program look at parts of the household's records and suggest new ones.",
-    "description": "The helper API of Dashboard Plus, a local-first household records app. It runs on this computer only (127.0.0.1) and the port changes each time the app opens: Settings, Helpers shows the address. Every route needs `Authorization: Bearer <key>`, a key the household made for one helper, except POST /api/v1/hello, which lets a program check that the address really is the Dashboard Plus that made its key before it sends the key. Helpers can look at the tables they were given and suggest NEW records; nothing is added until a person accepts it on Review. Private details are never shared. Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Requests from web pages are refused. This description is itself served at GET /api/v1/openapi.json and needs the same key. All examples are invented."
+    "description": "The helper API of Dashboard Plus, a local-first household records app. It runs on this computer only (127.0.0.1) and the port changes each time the app opens: Settings, Helpers shows the address. Every route needs `Authorization: Bearer <key>`, a key the household made for one helper, except POST /api/v1/hello, which lets a program check that the address really is the Dashboard Plus that made its key before it sends the key. Helpers can look at the tables they were given and suggest NEW records; nothing is added until a person accepts it on Review. Private details are never shared. Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Requests from web pages are refused. This description is itself served at GET /api/v1/openapi.json and needs the same key. All examples are invented."
   },
   "servers": [
     {
@@ -160,7 +160,7 @@
           "Looking"
         ],
         "summary": "How to help this household: a plain-text guide for an assistant",
-        "description": "Read again before each new batch and after a limit or validation refusal: the allowance and waiting count in a copied guide can be out of date. It holds no records and never the key.",
+        "description": "The same words as the starting message on Settings, Helpers (decision 0102): which lists this helper may use, their fields, which are required, links and private fields, how amounts worked out from batches are set, one invented example and warning for each list with its own ways of working (pet weigh-ins, feedings, vehicle odometer readings, a routine's Done or skipped times, Garden jobs), what a helper given Money may read (decision 0158), what is never for helpers (medicines, prices, money back, codes, Money: the household types those in on its own computer), that calendars, bars, timelines and My views are only for a person to look at, how units and the household's own day apply, how to send, and today's limits. Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Built from list and field names only: it never holds a record, a private value or the key. Read again before each new batch and after a limit or validation refusal: the allowance and waiting count in a copied guide can be out of date.",
         "responses": {
           "200": {
             "description": "Success.",
@@ -259,8 +259,7 @@
               }
             }
           }
-        },
-        "description": "The same words as the starting message on Settings, Helpers (decision 0102): which lists this helper may use, their fields, which are required, links and private fields, how amounts worked out from batches are set, one invented example and warning for each list with its own ways of working (pet weigh-ins, feedings, vehicle odometer readings, a routine's Done or skipped times, Garden jobs), what is never for helpers (medicines, prices, money back, codes: the household types those in on its own computer), how units and the household's own day apply, how to send, and today's limits. Built from list and field names only: it never holds a record, a private value or the key."
+        }
       }
     },
     "/api/v1/tables": {
@@ -270,7 +269,7 @@
           "Looking"
         ],
         "summary": "The tables this helper may use, with their columns",
-        "description": "Private columns are left out and only counted. Links into parts the helper was not given are left out without saying where they lead.",
+        "description": "Private columns are left out and only counted. Links into parts the helper was not given are left out without saying where they lead. A private list (such as medicine doses) and a money ledger's bank file layouts are never listed (decisions 0120 and 0158). Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts.",
         "responses": {
           "200": {
             "description": "Success.",
@@ -414,6 +413,7 @@
           "Looking"
         ],
         "summary": "Records of one table, oldest first, paged by id",
+        "description": "Current records only; deleted ones are left out. Private columns and links into parts the helper was not given are never in `values`; money is in whole units. A table the helper may not use answers 404 `not_found`, exactly like one that does not exist. Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts.",
         "parameters": [
           {
             "name": "table",
@@ -571,6 +571,7 @@
           "Looking"
         ],
         "summary": "One record",
+        "description": "Current records only; deleted ones are left out. Private columns and links into parts the helper was not given are never in `values`; money is in whole units. A table the helper may not use answers 404 `not_found`, exactly like one that does not exist. Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts.",
         "parameters": [
           {
             "name": "table",
@@ -854,7 +855,7 @@
           "Suggesting"
         ],
         "summary": "Suggest new records (all or nothing)",
-        "description": "Suggestions only ever ADD records, and only wait on Review until a person accepts or rejects each one. Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Up to 50 entries and 65,536 bytes per request, 200 suggested rows per helper per day (the household's own calendar day; the household can allow 200 more for today, decision 0101), and at most `limits.review_queue_limit` of the helper's suggestions waiting on Review at once. Send the same `request_key` and body again to retry safely: you get the first answer (200) and nothing is added twice. A request that would take the helper over its Review limit is refused whole with `review_queue_full`. An entry may point at an earlier entry of the same request with `{\"ref\": N}` in a `link` field, so a new record and one that needs it arrive together; a ref to a later entry, to itself, or to an entry for a different table than the link points at is refused (422 `invalid`, naming the entry and field). An entry may also carry `source`, the line it was read from, shown on Review only (decision 0097); a source price is not saved as a Stock price or spending total, so do not claim a cost history was recorded. When the entries come from one receipt, `receipt_context` gives its purchase date; Review warns the household if the same purchase was sent before. That check compares receipts, not an old stocktake with a receipt: ask whether the purchase is already in the starting count before suggesting both. A bought product line the helper cannot match may be sent as an `unmatched_product_line` entry: the household chooses its item and amount on Review (decision 0105). A ref may not point at one. A link sent as a name or part of a path (\"Shelf 3\") instead of an id is refused, and the message names the exact full-path matches with their ids; when more than one matches, ask the household. A new item with its starting amount and a Stock in for that same item in one request is kept, with a `may_count_twice` warning in the answer and on Review (decision 0112). A tracker balance is not a purchase: do not send `bought` for it; ask whether the number is stock already on hand, a new purchase or an amount used, and let the person count a batch when the difference is unknown (decision 0116). Some things are never for helpers (decision 0138): anything about medicines taken or given, prices, what was paid, quotes and bill amounts, money back, access codes and account numbers. A suggestion naming a price, money back or another private field is refused with `private_detail` and nothing in it is kept: leave it out, tell the person, and they type it in on their own computer. A table that needs a private detail, or that a person fills in on its own screens (such as readiness answers), shows as look only. A day means the household's own calendar day: a date-time with no offset (2026-11-20T07:15) is the household's local time, and one with an offset is an exact moment counted on the household day it falls in. A number is in the unit its field names (kg, km, g): Never convert between units, and send an amount with its unit. A suggested routine time (Done or skipped) does not move the routine's next date; a Garden job already done takes `done` true and its `done_on` day (leave the day out if unknown). Review marks a possible repeat feeding, but it does not question an odometer reading that is lower than the last or in another unit, so read the earlier readings first.",
+        "description": "Suggestions only ever ADD records, and only wait on Review until a person accepts or rejects each one. Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Up to 50 entries and 65,536 bytes per request, 200 suggested rows per helper per day (the household's own calendar day; the household can allow 200 more for today, decision 0101), and at most `limits.review_queue_limit` of the helper's suggestions waiting on Review at once. Send the same `request_key` and body again to retry safely: you get the first answer (200) and nothing is added twice. A request that would take the helper over its Review limit is refused whole with `review_queue_full`. An entry may point at an earlier entry of the same request with `{\"ref\": N}` in a `link` field, so a new record and one that needs it arrive together; a ref to a later entry, to itself, or to an entry for a different table than the link points at is refused (422 `invalid`, naming the entry and field). An entry may also carry `source`, the line it was read from, shown on Review only (decision 0097); a source price is not saved as a Stock price or spending total, so do not claim a cost history was recorded. When the entries come from one receipt, `receipt_context` gives its purchase date; Review warns the household if the same purchase was sent before. That check compares receipts, not an old stocktake with a receipt: ask whether the purchase is already in the starting count before suggesting both. A bought product line the helper cannot match may be sent as an `unmatched_product_line` entry: the household chooses its item and amount on Review (decision 0105). A ref may not point at one. A link sent as a name or part of a path (\"Shelf 3\") instead of an id is refused, and the message names the exact full-path matches with their ids; when more than one matches, ask the household. A new item with its starting amount and a Stock in for that same item in one request is kept, with a `may_count_twice` warning in the answer and on Review (decision 0112). A tracker balance is not a purchase: do not send `bought` for it; ask whether the number is stock already on hand, a new purchase or an amount used, and let the person count a batch when the difference is unknown (decision 0116). Some things are never for helpers (decision 0138): anything about medicines taken or given, prices, what was paid, quotes and bill amounts, money back, access codes and account numbers. A suggestion naming a price, money back or another private field is refused with `private_detail` and nothing in it is kept: leave it out, tell the person, and they type it in on their own computer. A table that needs a private detail, or that a person fills in on its own screens (such as readiness answers), shows as look only. A day means the household's own calendar day: a date-time with no offset (2026-11-20T07:15) is the household's local time, and one with an offset is an exact moment counted on the household day it falls in. A number is in the unit its field names (kg, km, g): Never convert between units, and send an amount with its unit. A suggested routine time (Done or skipped) does not move the routine's next date; a Garden job already done takes `done` true and its `done_on` day (leave the day out if unknown). Review marks a possible repeat feeding, but it does not question an odometer reading that is lower than the last or in another unit, so read the earlier readings first.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1323,7 +1324,7 @@
               "type": "integer",
               "minimum": 0
             },
-            "description": "The `next_after` of the previous page."
+            "description": "Batches older than this id (newest come first): the `next_after` of the previous page."
           }
         ],
         "responses": {
@@ -2124,7 +2125,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Columns the program works out itself; never suggest them."
+            "description": "Columns the program works out itself. Leave them out, except where the column's own `can_suggest` is true: a new record's starting amount (decision 0102)."
           },
           "private_columns_left_out": {
             "type": "integer",
@@ -2132,7 +2133,7 @@
           },
           "reason": {
             "type": "string",
-            "description": "Why `can_suggest` is false, when it is."
+            "description": "Why `can_suggest` is false, when it is, in the same words a refused send uses (decision 0158): the helper may only look; a person fills the list in on its own screens; Helpers cannot add to Money; or the list needs a private detail, a file, or a link to a part this helper was not given."
           }
         },
         "required": [

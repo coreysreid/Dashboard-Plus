@@ -6,6 +6,7 @@ from support import ROOT, TempDirTestCase
 from test_helper_api import BASE, ApiTestCase
 from dashboard.core import proposals
 from dashboard.web.api import OPENAPI_FILE, QUEUE_LIMIT_KEY
+from dashboard.web.app import OPEN_PATHS
 
 WEB = ROOT / "src" / "dashboard" / "web"
 SPEC = json.loads(OPENAPI_FILE.read_text(encoding="utf-8"))
@@ -376,3 +377,53 @@ class ReplyShapeTests(ApiTestCase):
         self.assertEqual((response.status_code, response.get_json()["error"]), (422, "invalid"))
         self.assertEqual(check(response.get_json(), SPEC["components"]["schemas"]["Error"]), [])
         self.assertEqual(response.get_json()["problems"][0]["field"], "item")
+
+
+class EveryRouteTests(ApiTestCase):
+    """Decision 0158: every documented route answers with a working key, and nothing else answers a key alone."""
+
+    SAMPLE = {"table": "demo__items", "record_id": "1", "batch_id": "1"}
+
+    def test_the_file_has_no_key_written_twice(self):
+        """A key written twice in one object is silently dropped by every JSON reader (the guide route had two
+        descriptions until 0158), so the words a programmer reads would not be the ones written."""
+        def refuse_twice(pairs):
+            keys = [k for k, _v in pairs]
+            self.assertEqual(len(keys), len(set(keys)), f"written twice: {sorted(k for k in keys if keys.count(k) > 1)}")
+            return dict(pairs)
+        json.loads(OPENAPI_FILE.read_text(encoding="utf-8"), object_pairs_hook=refuse_twice)
+
+    def test_every_documented_operation_is_really_there(self):
+        self.api_post("/api/v1/proposals", {"request_key": "r-0158", "why": "A check",
+                                            "entries": [{"table": "demo__places", "values": {"name": "Hall"}}]})
+        for path, method, _operation in operations():
+            url = re.sub(r"\{(\w+)\}", lambda m: self.SAMPLE[m.group(1)], path)
+            with self.subTest(f"{method} {path}"):
+                if method == "get":
+                    response = self.api_get(url)
+                else:
+                    response = self.api_post(url, {})
+                self.assertNotIn(response.status_code, (404, 405), response.get_data(as_text=True)[:200])
+                self.assertTrue(response.is_json, f"{method} {path} did not answer JSON")
+                if method == "get":
+                    self.assertEqual(response.status_code, 200, response.get_data(as_text=True)[:200])
+
+    def test_no_route_outside_the_documented_ones_answers_a_key_alone(self):
+        """Only the launcher's ping (an open path that says "ok" and the version, never a record) answers
+        without the launch cookie; a helper key opens nothing more."""
+        documented = {re.sub(r"\{\w+\}", "x", p) for p in SPEC["paths"]}
+        checked, answered = 0, set()
+        for rule in self.app.url_map.iter_rules():
+            if rule.endpoint == "static":
+                continue
+            url = re.sub(r"<(?:\w+:)?(\w+)>", "1", rule.rule)
+            if re.sub(r"<(?:\w+:)?\w+>", "x", rule.rule) in documented:
+                continue
+            for method in sorted(rule.methods - {"HEAD", "OPTIONS"}):
+                checked += 1
+                response = self.client.open(url, method=method, base_url=BASE, headers=self.auth())
+                if 200 <= response.status_code < 300:
+                    answered.add(f"{method} {rule.rule}")
+        self.assertGreater(checked, 50)
+        self.assertEqual(answered, {"GET /api/ping"})
+        self.assertLessEqual({a.split()[1] for a in answered}, OPEN_PATHS)
