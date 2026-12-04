@@ -280,7 +280,10 @@ anything important somewhere else too. See
   amount and date) and **Skip line**, which you can undo until **Finish
   receipt review**. If a receipt looks like one already sent, by a helper or
   a spreadsheet import, Review says so and waits until you choose **Reject
-  this copy** or **Keep this as another purchase**.
+  this copy** or **Keep this as another purchase**. After Accept, Accept all,
+  Accept ticked or a Reject, one **Undo** takes off what that press added and
+  puts the suggestions back as waiting; it changes nothing once something it
+  added was edited or used since.
 - **Starting message for your assistant:** each helper in Settings, Helpers
   has a message to copy into the assistant's chat. It lists the lists that
   helper may use, their fields, what is private, how stock amounts work and

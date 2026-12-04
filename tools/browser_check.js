@@ -413,7 +413,13 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect((await text('details.confirm-all[open]')).includes('1 to Stock items and 1 to Stock in and out'), 'Accept all should say which lists get records.');
     await submit(`button:has-text("Yes, accept these ${r.rows - 1}")`);
     expect((await text('[role=status]')).includes('Added 1 to Stock items and 1 to Stock in and out.'), `Accept all should add the group and name what it added; Review says "${await text('[role=status]')}".`);
-    ok(`Review: Accept and Reject stay in one column at 1280px and 375px; J, K and arrows move, Space ticks a whole group, A accepts, keys in a field do nothing; Accept all asks first, then adds "${r.item}" with its Stock in`);
+    await submit('[data-review-undo] button');  // decision 0164: one Undo takes the group off again
+    expect((await text('[role=status]')).startsWith('Undone. 2 suggestions are waiting on Review again'), `Undo should put the group back; Review says "${await text('[role=status]')}".`);
+    expect(await rows() === r.rows - 1, 'After Undo, the group should be waiting on Review again.');
+    await page.click(`summary:has-text("Accept ${r.rows - 1} ready rows; 1 line still needs your choice")`);
+    await submit(`button:has-text("Yes, accept these ${r.rows - 1}")`);
+    expect((await text('[role=status]')).includes('Added 1 to Stock items and 1 to Stock in and out.'), `Accept all after Undo should add the group again; Review says "${await text('[role=status]')}".`);
+    ok(`Review: Accept and Reject stay in one column at 1280px and 375px; J, K and arrows move, Space ticks a whole group, A accepts, keys in a field do nothing; Accept all asks first, then adds "${r.item}" with its Stock in; Undo puts the group back`);
     await checkReceiptLine(r);
   }
 

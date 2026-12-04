@@ -5,8 +5,8 @@ import json
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import confirm, csv_import, daily, dates, helpers, move_in, proposals, receipts, records, \
-    receipt_prices
+from dashboard.core import confirm, csv_import, daily, dates, helpers, move_in, proposals, proposals_undo, receipts, \
+    records, receipt_prices
 from dashboard.core.proposals import HIDDEN_CHARACTERS
 from dashboard.core.units import unit_for
 from dashboard.errors import PlainError
@@ -171,6 +171,9 @@ MESSAGES = {"stale": "This row was already accepted or rejected.",
             "line_stale": "This receipt line was already decided. Nothing more was added.",
             "copy_rejected": "Rejected this copy. No Stock amount changed from it.",
             "kept": "Treat this as a separate purchase. Check each row before accepting.",
+            "undo_already": proposals_undo.ALREADY,
+            "undo_gone": proposals_undo.GONE,
+            "undo_decided": proposals_undo.DECIDED,
             "not_kept": "This receipt no longer looks like an earlier one, so there was nothing to keep."}
 
 
@@ -218,6 +221,15 @@ def _message(args) -> tuple[str, str] | None:
     if done == "rejected_many":
         n = count("count")
         return "notice", f"Rejected {n} row{'' if n == 1 else 's'}. Nothing was added."
+    if done in ("undone_accepted", "undone_rejected"):
+        n = count("count")
+        rows = f"{n} suggestion{' is' if n == 1 else 's are'}"
+        if done == "undone_accepted":
+            return "notice", f"Undone. {rows} waiting on Review again, and what {'it' if n == 1 else 'they'} added " \
+                             f"was taken off (kept in history)."
+        return "notice", f"Undone. {rows} waiting on Review again."
+    if done == "undo_changed":
+        return "problem", proposals_undo.changed_words(max(1, count("count")))
     if done == "imported":
         n = count("count")
         return "notice", (f"Sent {n} row{'' if n == 1 else 's'} from your spreadsheet to Review. Nothing is added to "
@@ -241,7 +253,7 @@ def _message(args) -> tuple[str, str] | None:
         return "problem", helper_settings.ALLOW_MESSAGES[args["allow"]]
     if done == "cannot":
         return "problem", "That suggestion could not be added. The reason is shown on it below."
-    if done in ("held", "not_kept", "line_stale", "check"):
+    if done in ("held", "not_kept", "line_stale", "check", "undo_gone", "undo_decided"):
         return "problem", MESSAGES[done]
     return ("notice", MESSAGES[done]) if done in MESSAGES else None
 
@@ -464,6 +476,7 @@ def review():
                 number += 1
                 item["number"] = number
     return render_template("review.html", batches=batches, message=_message(request.args),
+                           undo=_undo_offer(store, request.args),
                            waiting=sum(len(b["proposals"]) for b in batches),
                            limits=helper_settings.near_limits(conn), allow_more=proposals.ALLOW_MORE,
                            day_limit=proposals.MAX_PER_DAY)
@@ -471,6 +484,26 @@ def review():
 
 def _back(**args):
     return redirect(url_for("review.review", **args))
+
+
+UNDO_DONE = ("added", "added_many", "rejected", "rejected_many", "copy_rejected")
+
+
+def _undo_ids(values) -> list[int]:
+    return [int(v) for v in values if str(v).isdigit()][:proposals_undo.MAX_UNDO]
+
+
+def _undo_offer(store: records.Records, args) -> dict | None:
+    """The Undo button beside "Added ..." or "Rejected ..." (decision 0164), only while one press would still put
+    everything back exactly. The ids come from the address but are checked here and again when pressed."""
+    ids = _undo_ids(args.getlist("u"))
+    if args.get("done") not in UNDO_DONE or not ids or proposals_undo.problem(store, ids) is not None:
+        return None
+    return {"ids": ids}
+
+
+def _with_undo(ids: list, **args):
+    return _back(**args, **({"u": ids} if ids else {}))
 
 
 def _tally_args(tally: dict) -> dict:
@@ -481,11 +514,12 @@ def _tally_args(tally: dict) -> dict:
 def accept(proposal_id):
     conn, registry = current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]()
     price = receipt_prices.typed(request.form)  # "Save a price with this Stock in?" (decision 0133)
+    undo: list = []
     try:
         if price:
             receipt_prices.check(conn, registry, proposal_id, price)  # a mistake is kept as the row's reason
         table, _record, also = proposals.accept_counted(conn, registry, proposal_id, price or None,
-                                                        request.form.getlist("_confirm"))
+                                                        request.form.getlist("_confirm"), undo)
     except proposals.ConfirmHeld:  # a gentle check, such as a lower odometer reading, not answered yet (0162)
         return _back(done="check")
     except receipts.RepeatHeld:
@@ -494,16 +528,18 @@ def accept(proposal_id):
         # A reason worth keeping is already written on the suggestion; otherwise explain here.
         return _back(done="stale" if "already been decided" in str(error) or "could not be found" in str(error)
                      else "cannot")
-    return _back(done="added", table=table, **({"also": also} if also else {}))
+    return _with_undo(undo, done="added", table=table, **({"also": also} if also else {}))
 
 
 @review_pages.post("/review/<int:proposal_id>/reject")
 def reject(proposal_id):
+    conn, decided = current_app.config["CONNECT"](), []
     try:
-        table, also = proposals.reject_counted(current_app.config["CONNECT"](), proposal_id)
+        table, also = proposals.reject_counted(conn, proposal_id, decided)
     except PlainError:
         return _back(done="stale")
-    return _back(done="rejected", table=table, **({"also": also} if also else {}))
+    undo = [proposals_undo.note_rejected(conn, decided)]
+    return _with_undo(undo, done="rejected", table=table, **({"also": also} if also else {}))
 
 
 @review_pages.post("/review/batch/<int:batch_id>/accept-all")
@@ -512,16 +548,20 @@ def accept_all(batch_id):
     if receipts.held(conn, registry, batch_id):
         return _back(done="held")
     tally: dict = {}
-    added, failed = proposals.accept_batch(conn, registry, batch_id, tally)
+    undo: list = []
+    added, failed = proposals.accept_batch(conn, registry, batch_id, tally, undo)
     if not added and not failed:
         return _back(done="nothing")
-    return _back(done="added_many", added=added, left=len(failed), **_tally_args(tally))
+    return _with_undo(undo, done="added_many", added=added, left=len(failed), **_tally_args(tally))
 
 
 @review_pages.post("/review/batch/<int:batch_id>/reject-all")
 def reject_all(batch_id):
-    count = proposals.reject_batch(current_app.config["CONNECT"](), batch_id)
-    return _back(done="rejected_many", count=count) if count else _back(done="nothing")
+    conn, decided = current_app.config["CONNECT"](), []
+    count = proposals.reject_batch(conn, batch_id, decided)
+    if not count:
+        return _back(done="nothing")
+    return _with_undo([proposals_undo.note_rejected(conn, decided)], done="rejected_many", count=count)
 
 
 def _ticked() -> list[int]:
@@ -536,10 +576,11 @@ def accept_ticked():
         return _back(done="none_ticked")
     conn, registry = current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]()
     tally: dict = {}
-    added, failed = proposals.accept_ticked(conn, registry, ids, tally)
+    undo: list = []
+    added, failed = proposals.accept_ticked(conn, registry, ids, tally, undo)
     if not added and not failed:
         return _back(done="stale")
-    return _back(done="added_many", added=added, left=len(failed), **_tally_args(tally))
+    return _with_undo(undo, done="added_many", added=added, left=len(failed), **_tally_args(tally))
 
 
 @review_pages.post("/review/ticked/reject")
@@ -548,8 +589,25 @@ def reject_ticked():
     ids = _ticked()
     if not ids:
         return _back(done="none_ticked")
-    count = proposals.reject_ticked(current_app.config["CONNECT"](), ids)
-    return _back(done="rejected_many", count=count) if count else _back(done="stale")
+    conn, decided = current_app.config["CONNECT"](), []
+    count = proposals.reject_ticked(conn, ids, decided)
+    if not count:
+        return _back(done="stale")
+    return _with_undo([proposals_undo.note_rejected(conn, decided)], done="rejected_many", count=count)
+
+
+@review_pages.post("/review/undo")
+def undo():
+    """Undo the acceptance or rejection just made (decision 0164): every record it added is taken off and its
+    suggestions wait again, all at once, or nothing changes and the page says why. A second press changes nothing."""
+    ids = _undo_ids(request.form.getlist("u"))
+    if not ids:
+        return _back(done="undo_gone")
+    try:
+        kind, count = proposals_undo.undo(_store(), ids)
+    except proposals_undo.UndoRefused as refused:
+        return _back(done=refused.code, **({"count": refused.count} if refused.count else {}))
+    return _back(done=f"undone_{kind}", count=count)
 
 
 # ----- receipts: lines a helper could not match, and a receipt sent twice (decision 0105) -------------
@@ -626,6 +684,8 @@ def earlier(batch_id):
 @review_pages.post("/review/batch/<int:batch_id>/reject-copy")
 def reject_copy(batch_id):
     """"Reject this copy": this batch's waiting rows only (and their dependants); the earlier one is untouched."""
-    conn = current_app.config["CONNECT"]()
-    count = proposals.reject_batch(conn, batch_id)
-    return _back(done="copy_rejected") if count else _back(done="nothing")
+    conn, decided = current_app.config["CONNECT"](), []
+    count = proposals.reject_batch(conn, batch_id, decided)
+    if not count:
+        return _back(done="nothing")
+    return _with_undo([proposals_undo.note_rejected(conn, decided)], done="copy_rejected")
