@@ -7,7 +7,7 @@ columns.name = { label = "Job", help = "For example, Clean the gutters or Hot wa
 columns.kind = { label = "What it is about" }
 columns.place = { label = "Where it is", help = "Choose one of your Places, such as Garage or Backyard, or add it first. Places are shared with Household stock." }
 columns.who_does_it = { label = "Who usually does it", help = "Choose one of your People: someone at home, a friend or a tradesperson. Add them first if they are new. Their number is kept in People, so it only needs changing in one place." }
-columns.last_done = { label = "Last done" }
+columns.last_done = { label = "Last done", help = "Use Mark done for new work: it adds Work done and sets this date. You can type an older date you remember here; with no Work done entry on that day, it shows as not confirmed." }
 columns.next_due = { label = "Do again by", help = "A date you choose, from the manual, a tradesperson or your own plan. Mark done records the work and lets you choose the next date. Adding an older Work done entry changes no job dates. The dashboard will remind you a month before." }
 columns.repeat_count = { label = "Repeat every", help = "Optional, and only if you want one: a number from 1 to 99, then weeks, months or years below. After you mark this job done, we will offer one next date. You can change or skip it. This is your own choice, not a maintenance schedule." }
 columns.repeat_unit = { label = "Weeks, months or years", help = "Leave both blank for no repeat. Changing the repeat does not change Do again by or past Work done." }

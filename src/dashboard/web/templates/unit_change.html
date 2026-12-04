@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Change unit · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a> · <a href="{{ record_href }}">{{ record_name }}</a></p>
+{% if step == "preview" %}<h1>Check the new unit</h1>
+{% elif step == "done" %}<h1>Unit changed</h1>
+{% elif step == "undone" %}<h1>Unit change undone</h1>
+{% else %}<h1>Change the unit of {{ record_name }}</h1>{% endif %}
+
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+
+{% if step == "done" %}
+<p class="notice" role="status" data-unit-done>{{ done }}.</p>
+<p>Earlier stock in and out keep the unit they were saved in.</p>
+<div class="actions">
+  <a class="button" href="{{ record_href }}">Back to {{ record_name }}</a>
+  {% if can_undo %}<form method="post" action="{{ href }}/undo" class="inline-form" data-once>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="operation" value="{{ operation }}">
+    <button type="submit" class="quiet">Undo this unit change</button></form>{% endif %}
+</div>
+
+{% elif step == "undone" %}
+<p class="notice" role="status">The unit is {{ old }} again, and each batch has its earlier amount.</p>
+<div class="actions"><a class="button" href="{{ record_href }}">Back to {{ record_name }}</a></div>
+
+{% elif step == "preview" %}
+<div class="card">
+  {% if preview.factor %}<p>You said <strong>{{ preview.factor }}</strong>.</p>{% else %}<p>You counted each batch again in <strong>{{ found.new }}</strong>.</p>{% endif %}
+  {% if preview.batches %}
+  <table class="grid"><caption class="vh">Each batch before and after</caption>
+    <thead><tr><th scope="col">Batch</th><th scope="col">Now</th><th scope="col">After</th></tr></thead>
+    <tbody>{% for b in preview.batches %}<tr><td>{{ b.name }}</td><td>{{ b.before }}</td><td>{{ b.after }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p>In all, {{ preview.total }}.</p>
+  {% else %}<p>No batch holds any now, so no amount changes.</p>{% endif %}
+  {% for s in preview.scales %}<p>{{ s.label }}: {{ s.before }} becomes {{ s.after }}.</p>{% endfor %}
+  <p>{% if found.kept %}{{ found.kept }} earlier stock in and out {{ "entries keep their unit" if found.kept != 1 else "entry keeps its unit" }} ({{ old }}) and amount. {% endif %}They can't change amounts in the new unit; record new entries in {{ found.new }}.</p>
+  <form method="post" action="{{ href }}" data-once>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="step" value="save">
+    <input type="hidden" name="revision" value="{{ revision }}">
+    <input type="hidden" name="operation" value="{{ operation }}">
+    <input type="hidden" name="unit" value="{{ values.unit }}">
+    <input type="hidden" name="how" value="{{ values.how }}">
+    <input type="hidden" name="factor" value="{{ values.factor }}">
+    {% for k, v in values.counts.items() %}<input type="hidden" name="count_{{ k }}" value="{{ v }}">{% endfor %}
+    {% for k, v in values.scales.items() %}<input type="hidden" name="scale_{{ k }}" value="{{ v }}">{% endfor %}
+    <div class="actions"><button type="submit">Change the unit</button> <a href="{{ href }}">Go back</a></div>
+  </form>
+</div>
+
+{% else %}
+<p>The unit is now <strong>{{ old }}</strong>. Amounts already saved mean {{ old }}, so changing the unit needs one of two choices. You see what changes before anything is saved, and you can undo it.</p>
+<form class="record" method="post" action="{{ href }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="step" value="preview">
+  <div class="{% if errors.unit %}has-error{% endif %}">
+    <label for="f-unit">New unit</label>
+    <input type="text" id="f-unit" name="unit" value="{{ values.unit or '' }}" autocomplete="off" aria-describedby="f-unit-help{% if errors.unit %} f-unit-error{% endif %}"{% if errors.unit %} aria-invalid="true"{% endif %}>
+    {% if errors.unit %}<p class="error" id="f-unit-error">{{ errors.unit }}</p>{% endif %}
+    <p class="help" id="f-unit-help">Such as packs, tins or litres.</p>
+  </div>
+  <fieldset class="{% if errors.how %}has-error{% endif %}"><legend>How should the amounts carry over?</legend>
+    {% if errors.how %}<p class="error">{{ errors.how }}</p>{% endif %}
+    <div class="choices">
+      <label><input type="radio" name="how" value="convert"{% if values.how == "convert" %} checked{% endif %}> Convert the amounts: I know how many of the new unit make one {{ old }}</label>
+      <label><input type="radio" name="how" value="count"{% if values.how == "count" %} checked{% endif %}> Count again: I will count what each batch holds now, in the new unit</label>
+    </div>
+  </fieldset>
+  <div class="{% if errors.factor %}has-error{% endif %}">
+    <label for="f-factor">For Convert: how many of the new unit make one {{ old }}?</label>
+    <input type="text" inputmode="decimal" id="f-factor" name="factor" value="{{ values.factor or '' }}" autocomplete="off" aria-describedby="f-factor-help{% if errors.factor %} f-factor-error{% endif %}"{% if errors.factor %} aria-invalid="true"{% endif %}>
+    {% if errors.factor %}<p class="error" id="f-factor-error">{{ errors.factor }}</p>{% endif %}
+    <p class="help" id="f-factor-help">For example 4 if one {{ old }} is 4 packs, or 1 to fix a spelling. Each batch{% for s in scales %} and {{ s.label }}{% endfor %} is multiplied by it.</p>
+  </div>
+  {% if rows or scales %}
+  <fieldset><legend>For Count again</legend>
+    {% for r in rows %}
+    <div class="{% if errors['count_' ~ r.id] %}has-error{% endif %}">
+      <label for="f-count-{{ r.id }}">{{ r.name }}: how many now, in the new unit?</label>
+      <input type="text" inputmode="decimal" id="f-count-{{ r.id }}" name="count_{{ r.id }}" value="{{ values.counts[r.id] if values.counts and r.id in values.counts else '' }}" autocomplete="off">
+      {% if errors['count_' ~ r.id] %}<p class="error">{{ errors['count_' ~ r.id] }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    {% for s in scales %}
+    <div class="{% if errors[s.name] %}has-error{% endif %}">
+      <label for="f-scale-{{ s.name }}">{{ s.label }}, in the new unit (optional)</label>
+      <input type="text" inputmode="decimal" id="f-scale-{{ s.name }}" name="scale_{{ s.name }}" value="{{ values.scales[s.name] if values.scales and s.name in values.scales else '' }}" autocomplete="off" aria-describedby="f-scale-{{ s.name }}-help">
+      {% if errors[s.name] %}<p class="error">{{ errors[s.name] }}</p>{% endif %}
+      <p class="help" id="f-scale-{{ s.name }}-help">Now {{ s.now }}. Leave blank for none.</p>
+    </div>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+  <div class="actions"><button type="submit">See what changes</button> <a href="{{ record_href }}">Cancel</a></div>
+</form>
+{% endif %}
+{% endblock %}

@@ -5,7 +5,7 @@ import shutil
 import zipfile
 from datetime import date, datetime, timezone
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, stock_before_unit_history
 from dashboard import __version__
 from dashboard.core import db, export, helpers, modules, proposals, records, settings, startup, sync
 from dashboard.web.app import create_app
@@ -204,6 +204,7 @@ class MigrationTests(TempDirTestCase):
     def test_the_change_is_additive_and_keeps_every_existing_stock_in(self):
         old = self.tmp / "old" / "stock"
         shutil.copytree(ROOT / "modules" / "stock", old)
+        stock_before_unit_history(old)  # the saved unit (0163) came after prices
         (old / "migrations" / "0009_money_back.sql").unlink()  # money back (0133) came after prices
         (old / "migrations" / "0008_purchase_prices.sql").unlink()
         text = (old / "tables.toml").read_text(encoding="utf-8")

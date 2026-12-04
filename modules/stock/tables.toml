@@ -44,6 +44,15 @@ columns.place = { type = "link", to = "places", on_delete = "restrict" }
 columns.expires = { type = "date" }
 columns.notes = { type = "longtext" }
 
+# Change unit (decision 0163): once an item has batches or stock in and out, its unit changes only through Change
+# unit on its page, which converts by a factor the household states, or starts again from a count in the new unit,
+# both previewed first and undone with one press. Batches and stock in and out keep the unit they were saved in, so
+# "used 1 kg" never turns into "used 1 pack".
+[tables.items.unit_change]
+unit = "unit"
+scales = ["minimum"]
+kept_on = ["lots", "movements"]
+
 [tables.items.watch]
 # "How many" and "Use by" on an item are worked out from its batches (see tables.lots.total).
 # Use-by warnings come from each batch, so 3 tins next month and 10 in six months are told apart.
@@ -55,9 +64,11 @@ supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 1, t
 [tables.lots]
 title = "Batches"
 description = "Part of an item's stock with its own amount, use-by date and place: 3 tins at Kitchen › Pantry › Shelf 3, use by 20/05/27. The item's amount is the sum of its batches."
-record_name = "{item}, {quantity}[ {item.unit}][ at {place}][, use by {expires}]"
+record_name = "{item}, {quantity}[ {unit}][ at {place}][, use by {expires}]"
 columns.item = { type = "link", to = "items", required = true, on_delete = "cascade" }
 columns.quantity = { type = "decimal", required = true, min = 0 }
+# The item's unit when this batch was saved, filled in by the program (decision 0163).
+columns.unit = { type = "text" }
 columns.expires = { type = "date" }
 columns.place = { type = "link", to = "places", on_delete = "restrict" }
 columns.notes = { type = "text" }
@@ -89,6 +100,8 @@ columns.reason = { type = "choice", required = true, default = "bought", choices
   { key = "counted_less", label = "Stocktake: fewer than recorded" },
 ] }
 columns.amount = { type = "decimal", required = true, min = 0 }
+# The item's unit when this was saved, filled in by the program and never changed (decision 0163).
+columns.unit = { type = "text" }
 columns.happened_on = { type = "date", required = true, default = "today" }
 columns.notes = { type = "text" }
 columns.lot = { type = "link", to = "lots", on_delete = "clear" }

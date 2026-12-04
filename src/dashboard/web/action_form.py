@@ -64,7 +64,7 @@ def _render(info, store, action, record, other, values, errors=None, from_form=F
     if rule:
         current = record.get(rule["into"])
         repeat = rule.get("repeat") or {}
-        count, unit = record.get(repeat.get("count")), record.get(repeat.get("unit"))
+        count, unit = record.get(repeat.get("count")), repeat.get("every") or record.get(repeat.get("unit"))
         offered = actions.offer(action, record, done_on)
         next_box = {"question": rule["question"], "name": rule["into"], "hint": dates.HINTS[style] + ".",
                     "label": display.column_label(info, info.table.columns[rule["into"]]),

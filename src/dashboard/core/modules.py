@@ -36,7 +36,10 @@ MODULE_KEYS = ("name", "title", "version", "description", "core_api", "kind", "r
 MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind")
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
-              "price", "refund", "bring_in", "travels", "health", "ledger", "compare")
+              "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change")
+# Change unit (decision 0163): the record's unit column, its own amounts converted with it, and the tables whose rows
+# keep the unit they were saved in (a text column of the same name, filled in by the program, never typed).
+UNIT_CHANGE_KEYS = ("unit", "scales", "kept_on")
 # One reminder per policy (decision 0117): records of an older list in another module (Vehicle insurance) that
 # the household may choose, one by one, to have reminded from this table instead. `where` is what such a record
 # is here (a vehicle policy), `copy` which of this table's columns take which of the other's, the date included.
@@ -149,10 +152,10 @@ FORM_ACTION_KEYS = ("title", "intro", "adds", "latest", "next_date", "help", "un
 COUNTS_AS = ("done", "skipped")
 ADDS_KEYS = ("table", "link", "ask", "values", "add_button", "copy")
 LATEST_KEYS = ("date", "into")
-NEXT_DATE_KEYS = ("into", "question", "repeat")
+NEXT_DATE_KEYS = ("into", "question", "repeat", "also_into")
 # `from` steps the repeat from a date of this record (its planned date) instead of the day it was done, and
 # `anchor` keeps the day of the month of another date, so the 31st comes back after February (decision 0107).
-REPEAT_KEYS = ("count", "unit", "from", "anchor")
+REPEAT_KEYS = ("count", "unit", "every", "from", "anchor")
 REPEAT_UNITS = ("days", "weeks", "months", "years")
 MESSAGE_KEYS = ("stale", "same_day", "undo_refused")
 DEFAULT_MESSAGES = {
@@ -268,6 +271,7 @@ class Table:
     bring_in: dict = field(default_factory=dict)  # checked `bring_in`: earlier entries from a spreadsheet (0137)
     ledger: dict = field(default_factory=dict)  # checked `ledger`: a money ledger's tables and categories (0147)
     compare: dict = field(default_factory=dict)  # checked `compare`: a weekly sum beside another list's dots (0151)
+    unit_change: dict = field(default_factory=dict)  # checked `unit_change`: Change unit keeps old amounts (0163)
     # Decision 0120: every record is private history, such as medicine given. Never on Home, a sheet, a helper
     # or the spreadsheet export; made only on this program's own screens (suggestions = false is required).
     private: bool = False
@@ -1293,6 +1297,47 @@ def _check_refund(file: str, table: Table, tables: dict[str, Table], raw, proble
     return {k: raw[k] for k in REFUND_KEYS}
 
 
+def _check_unit_change(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> dict:
+    """Check `unit_change` (decision 0163): a record whose amounts are kept in its own unit, such as a Stock item.
+
+    Its unit then changes only through Change unit, which converts by a stated factor or starts from a new count.
+    Each table in `kept_on` has a text column named like the unit, which keeps the unit a row was saved in, and one
+    link to this table."""
+    where = f"In {file}, table '{table.name}', unit_change"
+    example = 'unit_change = { unit = "unit", scales = ["minimum"], kept_on = ["lots", "movements"] }'
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, UNIT_CHANGE_KEYS))
+    before = len(problems)
+    unit = table.columns.get(raw.get("unit")) if isinstance(raw.get("unit"), str) else None
+    if unit is None or unit.type != "text" or unit.sensitive or unit.required:
+        problems.append(f"{where}: 'unit' must name a text column of this table that is not private or required.")
+        return {}
+    scales = raw.get("scales", [])
+    if not isinstance(scales, list) or any(not isinstance(n, str) or n not in table.columns or
+                                           table.columns[n].type not in ("decimal", "integer") or
+                                           table.columns[n].sensitive for n in scales):
+        problems.append(f"{where}: 'scales' lists this table's own number columns in that unit, like [\"minimum\"].")
+    kept = raw.get("kept_on", [])
+    found = []
+    if not isinstance(kept, list) or not kept or not all(isinstance(n, str) for n in kept):
+        problems.append(f"{where}: 'kept_on' lists the tables whose rows keep the unit they were saved in.")
+        kept = []
+    for name in kept:
+        other = tables.get(name)
+        links = [c.name for c in other.columns.values() if c.type == "link" and c.to == table.name] if other else []
+        copy = other.columns.get(unit.name) if other else None
+        if other is None or len(links) != 1 or copy is None or copy.type != "text" or copy.required or copy.sensitive:
+            problems.append(f"{where}, kept_on: '{name}' must be a table of this module with one link to "
+                            f"'{table.name}' and a text column '{unit.name}' that is not private or required.")
+        else:
+            found.append((name, links[0]))
+    if len(problems) > before:
+        return {}
+    return {"unit": unit.name, "scales": list(scales), "kept_on": found}
+
+
 def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> list[dict]:
     """Check `bars`: bars over time of one subject's records, or of the whole list when there is no `per`, counted
     (how often) or one number column added up in one unit at a time (how much), per day, week or month by the
@@ -1866,6 +1911,9 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             if "takes_over" in raw:
                 tables[tname].takes_over = _check_takes_over(file, tables[tname], raw["takes_over"], requires,
                                                              list(optional), problems)
+            if "unit_change" in raw:
+                tables[tname].unit_change = _check_unit_change(file, tables[tname], tables, raw["unit_change"],
+                                                               problems)
             if "ledger" in raw:
                 tables[tname].ledger = _check_ledger(file, tables[tname], tables, raw["ledger"], problems)
             if "bring_in" in raw:  # after the sections it may not be used with (decision 0137)
@@ -2202,6 +2250,11 @@ def _check_form_action(where: str, table: Table, tables: dict[str, Table], actio
         elif next_date.get("into") in values or \
                 (isinstance(latest, dict) and latest.get("into") and next_date.get("into") == latest.get("into")):
             problems.append(f"{where}, next_date: '{next_date['into']}' is filled in elsewhere in this action.")
+        also = next_date.get("also_into")
+        if also is not None and (_date_column(other, also, other_computed) is not None or also in ask or
+                                 also in fixed or also in copy):
+            problems.append(f"{where}, next_date: 'also_into' must be a date column of '{other.name}' that is not "
+                            f"asked, fixed or copied, so the added record keeps the date chosen.")
         if not _words(next_date.get("question")):
             problems.append(f"{where}, next_date: 'question' is the heading above the choices, like "
                             f"question = \"When do you want to do it again?\".")
@@ -2214,7 +2267,12 @@ def _check_form_action(where: str, table: Table, tables: dict[str, Table], actio
             if count_col is None or count_col.type != "integer" or count_col.sensitive:
                 problems.append(f"{where}, next_date, repeat: 'count' must name a whole-number column of "
                                 f"'{table.name}', like count = \"repeat_count\".")
-            if unit_col is None or unit_col.type != "choice" or unit_col.sensitive or \
+            every = repeat.get("every") if isinstance(repeat, dict) else None
+            if every is not None:  # a fixed unit, such as a pet treatment's "Every (days)" (decision 0163)
+                if every not in REPEAT_UNITS or "unit" in repeat:
+                    problems.append(f"{where}, next_date, repeat: 'every' is one of {', '.join(REPEAT_UNITS)}, "
+                                    f"used instead of 'unit', like every = \"days\".")
+            elif unit_col is None or unit_col.type != "choice" or unit_col.sensitive or \
                     not {c.key for c in unit_col.choices} <= set(REPEAT_UNITS):
                 problems.append(f"{where}, next_date, repeat: 'unit' must name a choice column of '{table.name}' "
                                 f"whose choices are among {', '.join(REPEAT_UNITS)}.")
@@ -2255,7 +2313,8 @@ def _check_form_action(where: str, table: Table, tables: dict[str, Table], actio
             "counts_as": counts_as,
             "latest": dict(latest) if latest else None,
             "next_date": {"into": next_date["into"], "question": next_date["question"].strip(),
-                          "repeat": dict(next_date["repeat"]) if next_date.get("repeat") else None}
+                          "repeat": dict(next_date["repeat"]) if next_date.get("repeat") else None,
+                          "also_into": next_date.get("also_into")}
             if next_date else None,
             "help": {k: v.strip() for k, v in helps.items()},
             "title": (action.get("title") or "").strip() or None,

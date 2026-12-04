@@ -7,6 +7,21 @@ columns.last_checked = { type = "date" }
 columns.next_check = { type = "date" }
 columns.notes = { type = "longtext" }
 
+# Record a check (decision 0163): one save adds a Kit checks entry, sets Last checked and the chosen Check again by
+# (kept on the entry too), and can be undone. A check entered straight into Kit checks changes no kit dates.
+[[tables.kits.actions]]
+key = "check"
+label = "Record a check"
+title = "Record a check of “{record}”"
+intro = "Record that this kit was looked through, and choose when to check it again. Nothing changes until you save."
+done = "Check recorded for {checked_on}. Kit checks was saved."
+undo = "Undo this check"
+adds = { table = "kit_checks", link = "kit", ask = ["checked_on", "checked_by", "notes"], add_button = "Add an older kit check (does not change the kit dates)" }
+latest = { date = "checked_on", into = "last_checked" }
+next_date = { into = "next_check", question = "When do you want to check it again?", also_into = "next_check" }
+help = { checked_on = "The day someone looked through this kit.", checked_by = "Choose one of your People if you want to.", notes = "What you found, such as what needs replacing. Update those supplies in Household stock." }
+messages = { stale = "This kit changed while you were recording the check. Check its dates and try again. Nothing was saved.", same_day = "A check is already recorded for this kit on {date}. Add an older kit check if you need another note.", undo_refused = "This kit has changed since that check. Nothing was undone. Check the kit dates and Kit checks before changing them." }
+
 [tables.kits.watch]
 expiring = { date = "next_check", warn_days = 30, wording = "due", what = "kit check" }
 

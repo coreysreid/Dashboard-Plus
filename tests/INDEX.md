@@ -46,6 +46,7 @@
 | test_suggest.py | Tests for suggestions while typing: matching, the household's own records first, and module catalogues. | changing picking from a list |
 | test_dates.py | Tests for dates the household's way (Lane B's stock lots acceptance checks 8 to 11, decision 0052). | changing how dates are typed or shown |
 | test_stock_batches.py | Tests for batches: layered use-by dates in Household stock (decision 0053, DESIGN.md 5.7). | changing batches, stock in and out or use-by warnings |
+| test_*_0163.py | Decision 0163: "a Stock item's unit changes only by a stated conversion or a new count, and saved amounts keep their unit" (test_stock_unit_history_0163) and "completion evidence and reminders agree in Home care, Routines, Medical and Pets, with Undo and backdated entries" (test_completion_evidence_0163) | changing Change unit or the saved unit, Last done words, Record a check, Record it given, also_into or a fixed repeat unit |
 | test_stocktake_corrections.py | Tests for stocktake corrections: "Count this batch" saves one correction, never the count on top (decision 0070). | changing Count this batch or stocktake corrections |
 | test_data_safety.py | Tests for the data-safety fixes from the November 2026 review: restore, stock counts, decimals and backups. | changing delete, restore, stock counts or backups |
 | test_robustness.py | Tests for the robustness fixes from the November 2026 review: modules, switching off, long lists, privacy. | changing module loading, settings or long lists |
