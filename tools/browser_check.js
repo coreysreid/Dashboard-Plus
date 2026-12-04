@@ -559,6 +559,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect(symbol.includes('●'), `A day with a feeding should show its symbol, not only a colour; it shows "${symbol}".`);
       await page.focus('table.cal td[aria-current="date"] a.cal-num');
       await page.keyboard.press('Enter');
+      await page.waitForFunction(() => /-d-\d{4}-\d\d-\d\d$/.test(location.href), null, { timeout: 5000 }).catch(() => {});  // the jump is in-page; let the address catch up
       expect(/-d-\d{4}-\d\d-\d\d$/.test(page.url()), `Choosing a day with the keyboard should go to its words; the page is at ${page.url()}.`);
       await Promise.all([page.waitForNavigation(), page.click('a[rel=prev]')]);
       expect((await text('main')).includes('A blank day has no feeding entry recorded'), 'The previous month should say what a blank day means.');
