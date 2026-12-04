@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -194,6 +194,12 @@ def bank_file_plan(today: date) -> dict:
                     f"{day(2)},BROWSER CHECK SHOP CARD {card},-7.31,{bsb}\n"}
 
 
+def money_back_plan(conn) -> dict:
+    """The Smiths' one invented linked refund (decision 0161): its Money in and the Money out it is linked to."""
+    row = conn.execute("SELECT money_in, money_out FROM money__money_back WHERE deleted_at IS NULL").fetchone()
+    return {"moneyIn": row["money_in"], "moneyOut": row["money_out"], "amount": "6.80"}
+
+
 def run_au(work: Path, executable: str | None) -> list[str]:
     """Australia: answer the setup wizard in the browser, add the Smiths' records, then check everything."""
     example = load_example.read(AU["household"])
@@ -209,6 +215,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
             found, _ = modules.discover(ROOT / "modules")
             registry = records.build_registry(found)
             load_example.load_records(conn, registry, example)
+            money_back = money_back_plan(conn)
             suggest_receipt(conn, registry, data_dir)
         finally:
             conn.close()
@@ -216,7 +223,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
                            job=AU["job"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
                            drills=AU["drills"], myViews=AU["myViews"], widths=60, bankFile=bank_file_plan(date.today()),
-                           moneyPlan=AU["moneyPlan"],
+                           moneyPlan=AU["moneyPlan"], moneyBack=money_back,
                            running=dict(AU["running"], at=date.today().isoformat() + "T10:00")), work,
                            "main")
         closed = True

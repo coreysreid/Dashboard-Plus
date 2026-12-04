@@ -462,6 +462,11 @@ class Records:
         except records_refunds.RefundProblems as error:
             raise ValidationError(error.problems) from None
         cleaned.update(worked_out)
+        from dashboard.core import records_ledger_money_back as money_back  # linked to a Money in (decision 0161)
+        problems = money_back.check_stock_side(self.conn, self.registry, info, dict(current or {}, **cleaned),
+                                               current, record_id)
+        if problems:
+            raise ValidationError(problems)
 
     def _ledger_part(self, info: TableInfo) -> bool:
         """True for a table that is part of a money ledger (decision 0147)."""
@@ -489,6 +494,19 @@ class Records:
             cleaned.update(ledger.check(self.conn, self.registry, info, cleaned, current, record_id))
         except ledger.LedgerProblems as error:
             raise ValidationError(error.problems) from None
+
+    def _check_ledger_restore(self, info: TableInfo, row: dict, record_id: int) -> None:
+        """A money back link brought back is checked again against the records as they are now (decision 0161):
+        never counted twice, never across currencies, never above its purchase without the person's yes."""
+        from dashboard.core import records_ledger as ledger
+        found = ledger.role_of(self.registry, info)
+        if found is None or found[1] != "money_back":
+            return
+        from dashboard.core import records_ledger_money_back as money_back
+        problems = money_back.check(self.conn, self.registry, found[0], row, record_id)
+        if problems:
+            raise ValidationError({"restore": "can't be done: the records it linked have changed since. Link them "
+                                              "again on the Money in's page, after Review."})
 
     @staticmethod
     def _check_guard_when(info: TableInfo, record: dict, changed: dict) -> None:
@@ -1137,6 +1155,9 @@ class Records:
         row = self._row(info, record_id)
         from dashboard.core import reminder_moves  # the earlier record of a moved reminder is kept (0117)
         reminder_moves.check_delete(self, info, record_id, direct=root == f"{info.name}:{record_id}")
+        from dashboard.core import records_ledger_money_back as money_back  # a linked entry stays (decision 0161)
+        if money_back.blocks_delete(self.registry, info, record_id, self.conn):
+            raise ValidationError({"delete": money_back.UNDO_FIRST})
         blocking = []
         for other, column in self._dependents(info):
             ids = [r[0] for r in self.conn.execute(
@@ -1186,6 +1207,7 @@ class Records:
                         raise ValidationError({"restore": f"needs its “{self._label(info, column.name)}” back "
                                                f"first: restore that record in {target.table.title}, and this "
                                                f"one comes back with it."})
+            self._check_ledger_restore(info, row, record_id)
             if self.link_rule_problems(info, row):  # its linked record changed since (decision 0120)
                 raise ValidationError({"restore": "can't be done: a record it links to has changed so that this "
                                                   "entry no longer fits it. Add a new entry instead."})

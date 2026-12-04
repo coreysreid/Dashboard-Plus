@@ -40,6 +40,9 @@
     <td data-label="Money out recorded">{{ entries(r.out_count) }}{% if show %}, {{ r.out_words }}{% endif %}</td>
     <td data-label="Left in this plan">{% if show %}<strong>{{ r.left_words }}</strong>{% else %}<span class="muted">{{ hidden }}</span>{% endif %}</td>
   </tr>
+  {% if r.linked %}{# decision 0161: a separate comparison; Planned, Money out recorded and Left stay as they are #}
+  <tr data-linked-money-back><td colspan="4">{{ r.linked.words }} {{ r.linked.after }}{% if r.linked.earlier %} {{ r.linked.earlier }} of {{ "it is" if r.linked.earlier == 1 else "these are" }} for Money out in an earlier month, which keeps its own plan.{% endif %} <span class="muted">It does not change what is left in this plan or carried.</span></td></tr>
+  {% endif %}
   {% if r.in_count or r.early_count or r.archived %}
   <tr><td colspan="4" class="muted">
     {% if r.in_count %}<span data-money-back>Money in recorded in this plan's categories: {{ entries(r.in_count) }}{% if show %}, {{ r.in_words }}{% endif %}. {{ money_back }}</span>{% endif %}
@@ -51,6 +54,7 @@
   </tbody>
 </table>
 </div>
+{% if linking and not show %}<p class="muted" data-linked-money-back>Linked money back for these plans: {{ hidden }}. It is shown beside each plan after Show, never taken off it.</p>{% endif %}
 <p class="muted plan-tools">To change an amount from one month on and keep earlier months as they were: {% for r in rows %}<a href="{{ r.change }}">change {{ r.name }}</a>{{ ", " if not loop.last else "." }}{% endfor %}</p>
 {% endif %}
 {% if view %}

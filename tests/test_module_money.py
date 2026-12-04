@@ -395,10 +395,10 @@ class ExampleTests(TempDirTestCase):
         led = ledger.of_module(registry, "money")
         self.assertIn("money", settings.enabled_modules(conn))
         counts = {t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in (ACCOUNTS, MONEY, MOVES, TAGS)}
-        self.assertEqual(counts, {ACCOUNTS: 4, MONEY: 27, MOVES: 4, TAGS: 2})
+        self.assertEqual(counts, {ACCOUNTS: 4, MONEY: 28, MOVES: 4, TAGS: 2})  # 28: one refund to the card (0161)
         self.assertEqual(conn.execute(f"SELECT COUNT(DISTINCT name) FROM {ACCOUNTS}").fetchone()[0], 4)
         accounts = {a["name"]: a for a in ledger.accounts(conn, led)}
-        self.assertEqual(accounts["Credit card"]["balance"], -32000 + 32000 - 1599 - 24000 - 1599)
+        self.assertEqual(accounts["Credit card"]["balance"], -32000 + 32000 - 1599 - 24000 - 1599 + 680)
         self.assertTrue(accounts["Credit card"]["words"].endswith("owed"))
         self.assertTrue(all(a["currency"] == "AUD" and a["earlier"] == 0 for a in accounts.values()))
         months = ledger.months_with_entries(conn, led)

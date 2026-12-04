@@ -316,6 +316,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(ledger_import_pages)
     from dashboard.web.ledger_plans import ledger_plan_pages  # Money: monthly plans (decision 0154)
     app.register_blueprint(ledger_plan_pages)
+    from dashboard.web.ledger_money_back import ledger_money_back_pages  # Money: linked money back (decision 0161)
+    app.register_blueprint(ledger_money_back_pages)
     from dashboard.web.drills import drill_pages
     app.register_blueprint(drill_pages)
     from dashboard.web.exit_sketch import exit_pages

@@ -355,7 +355,14 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            feeding=panels["feeding"], under=panels["under"], layout=layout, arranging=arranging,
                            related=related, back=back, batches=batches, count_href=count_href,
                            confirm=confirm_warnings or [], then=then, moves=_moves(store, info, record),
-                           actions=display.actions_for(info, record), done=done, notice=notice), status
+                           actions=display.actions_for(info, record), done=done, notice=notice,
+                           ledger_tools=_ledger_tools(store, info, record) if reading else []), status
+
+
+def _ledger_tools(store, info, record) -> list[dict]:
+    """A Money in or Money out page's money back button (decision 0161), the same whether or not a link exists."""
+    from dashboard.web import ledger_money_back
+    return ledger_money_back.tools(store, info, record)
 
 
 def _moves(store, info, record) -> list[dict]:

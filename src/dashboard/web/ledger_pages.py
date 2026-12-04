@@ -178,12 +178,33 @@ def _month(module: str, show: bool):
                     bars, f"{words} ({currency})", currency)})
     months = {"earlier": _shift(first, -1).strftime("%Y-%m"), "later": _shift(first, 1).strftime("%Y-%m"),
               "now": today.strftime("%Y-%m")}
+    linked = _linked_back(store, led, view, first, currency) if view and show else None
     return _private(render_template(
-        "ledger_month.html", title=f"Money in and out · {title}", heading=title, led=led, view=view, show=show,
+        "ledger_month.html", linked=linked, linking=bool(led.rule.get("money_back")), title=f"Money in and out · {title}", heading=title, led=led, view=view, show=show,
         currency=currency, currencies=known, months=months, month=first.strftime("%Y-%m"), pictures=pictures,
         money=ledger.money_words, hidden=HIDDEN, is_now=first == today.replace(day=1),
         plan_link=f"/ledger/{led.module}/plan?month={first.strftime('%Y-%m')}&currency={currency}"
         if led.rule.get("budgets") and currency else None), show)
+
+
+def _linked_back(store, led, view: dict, first: date, currency: str) -> dict:
+    """The month's linked money back, after Show (decision 0161): the part of Money in a person linked to a purchase,
+    in the month it came back, each with what it is linked to; the rest of Money in; and Money out after it, as a
+    separate comparison that never changes Money out recorded."""
+    from dashboard.core import records_ledger_money_back as money_back
+    style, names = dates.household_style(store.conn), ledger.category_names(store.conn, led)
+    found = money_back.received(store.conn, store.registry, led, first, _shift(first, 1), currency)
+    total = sum(r["in_amount"] for r in found)
+    after = view["out"]["total"] - total
+    items = [{"amount": ledger.money_words(r["in_amount"], currency), "day": dates.show(r["in_day"], style),
+              "out_day": dates.show(r["out_day"], style), "earlier": r["out_day"] < first.isoformat(),
+              "category": ledger.category_text(store.conn, led, r["out_category"], names), "stock": bool(r["stock"]),
+              "href": f"/ledger/{led.module}/money-back/{r['money_in']}"} for r in found]
+    return {"count": len(found), "total": ledger.money_words(total, currency),
+            "other": ledger.money_words(view["in"]["total"] - total, currency),
+            "earlier": bool(items) and all(i["earlier"] for i in items), "entries": items,
+            "after": ledger.money_words(after, currency) if after >= 0 else None,
+            "out": ledger.money_words(view["out"]["total"], currency)}
 
 
 # ----- the household's category words -----------------------------------------------------------------------

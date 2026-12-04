@@ -98,8 +98,9 @@ TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
 # an amount owed. Column names are fixed (LEDGER_COLUMNS); the starter categories are the module's groups.csv and
 # categories.csv, read when it loads. `layouts` (optional, decision 0150) names the table that remembers how one
 # account's bank file is laid out (LEDGER_LAYOUT_COLUMNS). `budgets` (optional, decision 0154) names the table of
-# the household's monthly Money plans (LEDGER_BUDGET_COLUMNS).
-LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts", "budgets")
+# the household's monthly Money plans (LEDGER_BUDGET_COLUMNS). `money_back` (optional, decision 0161) names the private
+# table of links a person made from one Money in to the earlier Money out it came back for (LEDGER_MONEY_BACK_COLUMNS).
+LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts", "budgets", "money_back")
 LEDGER_COLUMNS = {
     "transactions": {"happened_on": ("date", True), "account": ("link", True), "direction": ("choice", True),
                      "amount": ("money", True), "payee": ("text", False), "category": ("text", False),
@@ -120,6 +121,8 @@ LEDGER_SIGNS = ("minus_out", "minus_in")
 LEDGER_BUDGET_COLUMNS = {"scope": ("text", True), "currency": ("text", False), "amount": ("money", True),
                          "starts_on": ("date", True), "ends_on": ("date", False), "carry": ("choice", True)}
 LEDGER_CARRY = ("no", "yes")
+LEDGER_MONEY_BACK_COLUMNS = {"money_in": ("link", True), "money_out": ("link", True), "stock_refund": ("link", False),
+                             "more_than_paid": ("boolean", False)}
 LEDGER_REGIONS = ("au", "us", "uk")
 TIMELINE_WORD = re.compile(r"\{([^{}]*)\}")
 # A gentle check before a form saves, such as an odometer reading lower than the last one: Go back, or Save as
@@ -2716,7 +2719,48 @@ def _check_ledger(file: str, table: Table, tables: dict[str, Table], raw, proble
         ok = _check_ledger_layouts(file, tables, rule, raw["layouts"], problems) and ok
     if raw.get("budgets") is not None:
         ok = _check_ledger_budgets(file, tables, rule, raw["budgets"], problems) and ok
+    if raw.get("money_back") is not None:
+        ok = _check_ledger_money_back(file, tables, rule, raw["money_back"], problems) and ok
     return rule if ok else {}
+
+
+def _check_ledger_money_back(file: str, tables: dict[str, Table], rule: dict, name, problems: list[str]) -> bool:
+    """Check a ledger's optional `money_back` table (decision 0161): links from one Money in to the earlier Money out
+    it came back for, by permanent ID only, private history, Only on this computer and made only on Money's own
+    Review screen. Deleting a linked transaction is refused until the link is undone."""
+    taken = [rule[r] for r in ("transactions", "accounts", "transfers", "categories", "tags", "layouts", "budgets")
+             if r in rule]
+    if not isinstance(name, str) or name not in tables or name in taken:
+        problems.append(f"In {file}, ledger: 'money_back' must name another table of this module, such as "
+                        f"money_back = \"money_back\".")
+        return False
+    other, ok = tables[name], True
+    for cname, (kind, required) in LEDGER_MONEY_BACK_COLUMNS.items():
+        column = other.columns.get(cname)
+        if column is None or column.type != kind or (required and not column.required):
+            problems.append(f"In {file}, table '{name}': a ledger's money back links need a column '{cname}' of "
+                            f"type {kind}{', required' if required else ''}.")
+            ok = False
+    if not ok:
+        return False
+    for cname in ("money_in", "money_out"):
+        column = other.columns[cname]
+        if column.to != rule["transactions"] or column.on_delete != "restrict":
+            problems.append(f"In {file}, table '{name}', column '{cname}': it must point at '{rule['transactions']}' "
+                            f"with on_delete = \"restrict\", so a linked transaction is never deleted from under it.")
+            ok = False
+    if other.columns["stock_refund"].on_delete != "restrict":
+        problems.append(f"In {file}, table '{name}', column 'stock_refund': say on_delete = \"restrict\", so a "
+                        f"linked Stock money back record is never deleted from under it.")
+        ok = False
+    if not other.private or other.travels != "never" or other.suggestions:
+        problems.append(f"In {file}, table '{name}': money back links are private history, start Only on this "
+                        f"computer and are made only on Money's own screens: say private = true, travels = "
+                        f"\"never\" and suggestions = false.")
+        ok = False
+    if ok:
+        rule["money_back"] = name
+    return ok
 
 
 def _check_ledger_budgets(file: str, tables: dict[str, Table], rule: dict, name, problems: list[str]) -> bool:

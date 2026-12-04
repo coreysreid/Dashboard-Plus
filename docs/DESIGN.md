@@ -947,6 +947,15 @@ owed = ["credit_card", "loan"] # kinds whose minus balance reads "250.00 AUD owe
   (never moves, never Money in, which is shown on its own); left = planned + carried − out, and a month passes
   on max(0, left) only when its plan says carry and the next month is planned for the same scope. Nothing is
   saved but the plans: every figure is worked out from the ledger on each page.
+- Optional `money_back = "money_back"` (decision 0161): a private table (`private = true`, Only on this computer,
+  no helper suggestions) with `money_in` and `money_out` (required links to the transactions, `on_delete =
+  "restrict"`), an optional `stock_refund` link (`on_delete = "restrict"`) and `more_than_paid` (boolean). Only
+  permanent IDs are kept; one live link per Money in and per Stock record (partial unique indexes). Saves, corrections
+  and restores check: a Money in and a different Money out, the same currency, a Stock record with the Money in's
+  amount and currency on a priced Stock in, and the person's yes when the linked total passes the purchase. A linked
+  entry can't be deleted until the link is undone. Linked money back is a named part of Money in in its received
+  month (`/ledger/<module>/month`) and a separate line beside a plan; Money out recorded, Left and carry stay gross.
+  The pages are `/ledger/<module>/money-back/<transaction id>` (status, picker, Review, Undo), Show-gated.
 
 ## 6. Modules
 
