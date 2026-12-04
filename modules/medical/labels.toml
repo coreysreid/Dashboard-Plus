@@ -2,7 +2,7 @@
 empty = "Add a first aid kit and where to find it."
 form = ["name", "kept", "place", "last_checked", "next_check", "notes"]
 list = ["name", "kept", "place", "last_checked", "next_check"]
-columns.kept = { label = "Usually kept", help = "A kit in the car is not there when the car is out." }
+columns.kept = { label = "Usually kept", help = "A kit in the car is not there when the car is out. If this and Where it is disagree, we ask before saving." }
 columns.place = { label = "Where it is", help = "Choose the place where this kit is kept. Keep first aid supplies in Stock too." }
 columns.last_checked = { label = "Last checked", help = "Use Record a check on the kit for a new check: it adds a Kit checks entry and sets this date. A date typed here with no Kit checks entry on that day shows as not confirmed." }
 columns.next_check = { label = "Check again by", help = "Choose a date from your household plan or kit guidance. The dashboard will remind you a month before." }

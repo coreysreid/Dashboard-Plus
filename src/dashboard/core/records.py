@@ -529,6 +529,23 @@ class Records:
         if problems:
             raise ValidationError(problems)
 
+    def _check_goes_with(self, info: TableInfo, record: dict, changed) -> None:
+        """Two fields filled in together or not at all (`goes_with`, decision 0165), like a repeat's number and its
+        weeks or months. Checked only when one of them is saved or changed, so an older record already half filled
+        in can still have its name or notes edited; changing either then asks for both."""
+        problems = {}
+        for column in info.table.columns.values():
+            other = column.goes_with
+            if other is None or (column.name not in changed and other not in changed):
+                continue
+            blank = [name for name in (column.name, other) if record.get(name) in (None, "")]
+            if len(blank) == 1:
+                missing = blank[0]
+                given = other if missing == column.name else column.name
+                problems[missing] = (f"is needed with {self._label(info, given)}. Fill in both, or leave both blank.")
+        if problems:
+            raise ValidationError(problems)
+
     @staticmethod
     def _check_required_when(info: TableInfo, record: dict, current: dict | None = None) -> None:
         """Refuse a record that leaves blank a field its other answers make necessary (e.g. "Safe to drink")."""
@@ -746,6 +763,7 @@ class Records:
         self._check_price(info, cleaned, None)
         self._check_refund(info, cleaned, None, None)
         self._check_required_when(info, cleaned)
+        self._check_goes_with(info, cleaned, cleaned)
         self._check_guard_when(info, cleaned, cleaned)
         self._check_date_order(info, cleaned)
         self._check_nesting(info, None, cleaned)
@@ -1126,6 +1144,7 @@ class Records:
         self._check_price(info, cleaned, current)
         self._check_refund(info, cleaned, current, record_id)
         self._check_required_when(info, dict(current, **cleaned), current)
+        self._check_goes_with(info, dict(current, **cleaned), {k for k, v in cleaned.items() if current.get(k) != v})
         self._check_guard_when(info, dict(current, **cleaned),
                                {k: v for k, v in cleaned.items() if current.get(k) != v})
         self._check_date_order(info, dict(current, **cleaned))

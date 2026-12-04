@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from dashboard.core import csv_import, daily, dates, db, naming
+from dashboard.core import csv_import, daily, dates, db, naming, settings
 from dashboard.core.modules import Column
 from dashboard.core.proposals import HIDDEN_CHARACTERS
 from dashboard.core.records import Records, TableInfo, ValidationError
@@ -191,13 +191,29 @@ def _number(column: Column, text: str) -> str:
     return csv_import._number(column, text)
 
 
+def _unit_column(info: TableInfo, column: Column) -> Column | None:
+    """The choice column saying an amount's unit: a daily entry's (decision 0144) or a dots chart reading's, like a
+    weigh-in's kg or lb (decision 0165)."""
+    for rule, amount in ((info.table.daily or {}, "amount"), (info.table.chart or {}, "y")):
+        if rule.get(amount) == column.name and rule.get("unit"):
+            found = info.table.columns.get(rule["unit"])
+            if found is not None and found.choices:
+                return found
+    return None
+
+
+def household_units(store: Records, info: TableInfo, mapping: list[str]) -> dict:
+    """The unit columns no file column was matched to that start with the household's usual choice, like a
+    weigh-in's kg or lb (decision 0165): what a row with no unit of its own is saved in, shown on every row."""
+    return {c.name: settings.household_choice(store.conn, c.default_from) for c in info.table.columns.values()
+            if c.default_from and c.name not in mapping}
+
+
 def _unit_in_amount(info: TableInfo, column: Column, text: str, mapping: list[str], values: dict) -> None:
     """"120g" or "0.5 pouch" in an amount cell, when the list has a unit field that no column was matched to: the
-    unit must be one of the list's own units, and is never converted (decision 0144)."""
-    rule = info.table.daily or {}
-    unit_column = info.table.columns.get(rule.get("unit", ""))
-    if rule.get("amount") != column.name or unit_column is None or not unit_column.choices \
-            or unit_column.name in mapping:
+    unit must be one of the list's own units, and is never converted (decisions 0144 and 0165)."""
+    unit_column = _unit_column(info, column)
+    if unit_column is None or unit_column.name in mapping:
         return
     found = _NUMBER_UNIT.match(text)
     if not found or not found.group(2):
@@ -356,9 +372,10 @@ def plan(store: Records, info: TableInfo, sheet: csv_import.Sheet, mapping: list
     columns = [(i, info.table.columns[m]) for i, m in enumerate(mapping) if m and not m.endswith(TIME)]
     columns.sort(key=lambda pair: bool(pair[1].link_rule))  # a rule's own link (the person) is read first
     converted = []
+    usual = household_units(store, info, mapping)
     for number, cells in sheet.rows:
         cell = lambda i: cells[i] if i is not None and i < len(cells) else ""  # noqa: E731
-        values, problems, waiting, skipped = {}, [], False, False
+        values, problems, waiting, skipped = dict(usual), [], False, False
         if any(c.strip() for c in cells[len(mapping):]):
             problems.append("This row has more cells than there are column headings.")
         for position, column in columns:
@@ -502,10 +519,13 @@ def _recorded(store: Records, info: TableInfo, when: Column, per: Column, zone) 
     return found
 
 
-def fingerprint(info: TableInfo, text: str, mapping: list[str], picks: dict, add: set[int], dates_ok: bool) -> str:
-    """What the person saw on the preview: the file, the matches, their choices and ticks."""
+def fingerprint(info: TableInfo, text: str, mapping: list[str], picks: dict, add: set[int], dates_ok: bool,
+                usual: dict | None = None) -> str:
+    """What the person saw on the preview: the file, the matches, their choices and ticks, and the usual unit a row
+    with none was shown in (decision 0165), so a unit changed in Settings meanwhile is shown again first."""
     parts = [info.name, text, *mapping, *sorted(f"{k}={v}" for k, v in picks.items() if v),
-             *sorted(str(n) for n in add), "dates" if dates_ok else ""]
+             *sorted(str(n) for n in add), "dates" if dates_ok else "",
+             *sorted(f"usual:{k}={v}" for k, v in (usual or {}).items())]
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
 

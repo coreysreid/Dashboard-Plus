@@ -69,6 +69,9 @@ class Comparison:
     units: list[str]
     weight_unit: str
     gate: Gate
+    # Weigh-ins in another unit than the latest one's (decision 0165), as {unit: how many}: left out of the
+    # comparison and said so, never converted.
+    weight_left_out: dict = field(default_factory=dict)
 
 
 def parts(registry: dict, info) -> tuple[dict, dict, object, object] | None:
@@ -105,8 +108,9 @@ def readings(conn: sqlite3.Connection, other, subject_id: int, start: date, end:
     `_value`. Readings on the same day stay separate records; nothing is averaged or filled in."""
     chart = other.table.chart
     x = chart["x"]
+    unit = f", {chart['unit']} AS unit" if chart.get("unit") else ""
     rows = conn.execute(
-        f"SELECT id, substr({x}, 1, 10) AS day, {chart['y']} AS value FROM {other.name} WHERE deleted_at IS NULL "
+        f"SELECT id, substr({x}, 1, 10) AS day, {chart['y']} AS value{unit} FROM {other.name} WHERE deleted_at IS NULL "
         f"AND review_status = 'confirmed' AND {chart['per']} = ? AND substr({x}, 1, 10) >= ? "
         f"AND substr({x}, 1, 10) <= ? AND {chart['y']} IS NOT NULL ORDER BY {x}, id",
         (subject_id, start.isoformat(), end.isoformat())).fetchall()
@@ -114,7 +118,7 @@ def readings(conn: sqlite3.Connection, other, subject_id: int, start: date, end:
     for row in rows:
         try:
             found.append({"id": row["id"], "_day": date.fromisoformat(row["day"]),
-                          "_value": Decimal(str(row["value"]))})
+                          "_value": Decimal(str(row["value"])), "_unit": row["unit"] if unit else None})
         except (TypeError, ValueError):
             continue
     return found
@@ -256,11 +260,33 @@ def build(conn: sqlite3.Connection, registry: dict, info, subject_id: int, count
             latest = max(c["audit"] for c in week.checks)
             week.changed = any(line > latest and week.start <= day <= week.end for line, day in since)
     found = readings(conn, other, subject_id, first, last)
-    for row in found:
+    weight_unit, left_out = _weight_unit(other, found)
+    for row in found:  # each week lists every weigh-in in it, in its own unit
         next(w for w in weeks if w.start <= row["_day"] <= w.end).readings.append(row)
+    if left_out:  # only the latest weigh-in's unit is compared; the others are named, never converted (0165)
+        found = [r for r in found if r["_unit"] == found[-1]["_unit"]]
     for week, period in zip(weeks, periods):
         week.waiting = period.waiting
         week.amounts = bars.amounts(bars_rule, period, chosen)
         week.status = judge(week)
-    weight_unit = other.table.columns[other.table.chart["y"]].unit or ""
-    return Comparison(weeks, found, chosen, units, weight_unit, gate(weeks, found))
+    return Comparison(weeks, found, chosen, units, weight_unit, gate(weeks, found), left_out)
+
+
+def _weight_unit(other, found: list[dict]) -> tuple[str, dict]:
+    """The weights' unit as a person reads it, and how many weigh-ins are in another unit than the latest one's. A
+    fixed unit (decision 0151) leaves nothing out; a unit per weigh-in (decision 0165) keeps the latest one's."""
+    chart = other.table.chart
+    if not chart.get("unit"):
+        return other.table.columns[chart["y"]].unit or "", {}
+    column = other.table.columns[chart["unit"]]
+    label = lambda key: next((c.label for c in column.choices if c.key == key), key or "no unit")  # noqa: E731
+    if not found:
+        return "", {}
+    latest = found[-1]["_unit"]
+    left_out: dict = {}
+    for row in found:
+        row["_label"] = label(row["_unit"])
+        if row["_unit"] != latest:
+            row["_left_out"] = True
+            left_out[label(row["_unit"])] = left_out.get(label(row["_unit"]), 0) + 1
+    return label(latest), left_out

@@ -10,7 +10,8 @@ description = "Repeating tasks you choose yourself, each with its next date and,
 columns.name = { type = "text", required = true }
 columns.place = { type = "link", to = "stock.places", on_delete = "clear" }
 columns.who = { type = "link", to = "people.people", on_delete = "clear" }
-columns.repeat_count = { type = "integer", min = 1, max = 99 }
+# The number and its unit go together or not at all (decision 0165).
+columns.repeat_count = { type = "integer", min = 1, max = 99, goes_with = "repeat_unit" }
 columns.repeat_unit = { type = "choice", choices = ["days", "weeks", "months", "years"] }
 columns.first_due = { type = "date" }
 columns.next_due = { type = "date" }
