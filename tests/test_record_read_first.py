@@ -55,6 +55,31 @@ class ReadFirstTests(BarsTestCase):
             self.assertIn(words, summary)
         self.assertNotIn("Microchip", summary)  # rarely changed details go last, under Details
 
+    def test_the_summary_puts_the_latest_weight_then_what_is_due_then_the_lists_own_facts(self):
+        """What a household checks most comes first, from declarations only (decision 0157)."""
+        summary = plain(section(self.page(f"/t/pets__pets/{self.rex}"), "sec-summary"))
+        order = [summary.index(words) for words in (
+            "Weight 31.2 kg", "Vaccinations due by Due 10/12/26", "Coming up Flea chew", "About Rex",
+            "Kind of animal Dog", "Breed Kelpie")]
+        self.assertEqual(order, sorted(order), summary)
+        parts = record_page.summary(self.store, self.registry["pets__pets"], self.store.get("pets__pets", self.rex),
+                                    TODAY, [])
+        self.assertEqual([c["column"] for c in parts["watched"]], ["vaccinations_due"])
+        self.assertNotIn("vaccinations_due", [c["column"] for c in parts["facts"]])
+
+    def test_a_person_page_puts_what_is_coming_up_before_their_details(self):
+        person = self.store.create("people__people", {"name": "Example Person", "lives_here": 1})
+        self.store.update("pets__pets", self.rex, {"owner": person})
+        summary = plain(section(self.page(f"/t/people__people/{person}"), "sec-summary"))
+        self.assertLess(summary.index("Coming up"), summary.index("About Example Person"), summary)
+        self.assertLess(summary.index("About Example Person"), summary.index("Lives here"), summary)
+
+    def test_with_nothing_due_or_measured_the_facts_need_no_heading_of_their_own(self):
+        cat = self.store.create("pets__pets", {"name": "Mittens", "species": "cat"})
+        summary = plain(section(self.page(f"/t/pets__pets/{cat}"), "sec-summary"))
+        self.assertIn("Summary Kind of animal Cat", summary)
+        self.assertNotIn("About Mittens", summary)
+
     def test_details_come_last_with_notes_at_the_end_and_say_what_is_not_filled_in(self):
         page = self.page(f"/t/pets__pets/{self.rex}")
         cards = re.findall(r'data-card="(\w+)[^"]*"', page)  # the kind; the key adds its list (decision 0149)

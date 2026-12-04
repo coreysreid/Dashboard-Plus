@@ -1,4 +1,4 @@
-"""The read view at the top of a record's page: key facts, latest measures, what is next or due, and the rest of its details (decision 0148)."""
+"""The read view at the top of a record's page: latest measures, what is due, key facts, and the rest of its details (decisions 0148, 0157)."""
 from __future__ import annotations
 
 from datetime import date
@@ -22,12 +22,13 @@ def _cell(store: Records, info: TableInfo, formatter: display.Formatter, column,
 
 
 def summary(store: Records, info: TableInfo, record: dict, today: date, charts: list) -> dict:
-    """Everything the read view shows above the panels, in reading order.
+    """Everything the read view shows above the panels, in reading order: what a household checks most comes first
+    (decision 0157).
 
-    - `facts`: the list's own columns (labels.toml `list`, the same ones the grid shows), filled in ones only;
-      a watched date, such as Vaccinations due by, says how far off it is.
     - `measures`: the latest value of each dots chart that links here ("Weight: 3.8 kg on 29/10/26 (down 0.3 kg)").
+    - `watched`: the record's own watched date, such as Vaccinations due by, saying how far off it is.
     - `coming`: the soonest dates of records that link here, such as a pet's next flea treatment.
+    - `facts`: the list's own columns (labels.toml `list`, the same ones the grid shows), filled in ones only.
     - `details`: every other filled-in detail, short ones first and notes last; `missing` names the empty ones."""
     from dashboard.web.chart_pages import latest_fact
     formatter = display.Formatter(store)
@@ -39,7 +40,7 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
     due = watch.coming_up(store.conn, store.registry, info, record["id"], today, limit=10)
     own = {i.record_id: i for i in due if i.table == info.name}
     rule = info.table.watch.get("expiring")
-    facts, missing = [], []
+    facts, watched, missing = [], [], []
     for column in shown:
         cell = _cell(store, info, formatter, column, record)
         if not cell["saved"]:
@@ -49,6 +50,8 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
         if rule and column.name == rule["date"] and record["id"] in own:
             words = own[record["id"]].detail
             cell["text"] = words[:1].upper() + words[1:]  # "Vaccinations overdue since 23/11/26 (5 days ago)"
+            watched.append(cell)
+            continue
         facts.append(cell)
     details = []
     for column in rest:
@@ -65,7 +68,8 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
             measures.append(dict(fact, href=f"#sec-chart-{index}"))
     coming = [{"name": i.name, "detail": i.detail, "href": f"/t/{i.table}/{i.record_id}"}
               for i in due if i.table != info.name][:3]
-    return {"facts": facts, "measures": measures, "coming": coming, "details": details, "missing": missing}
+    return {"measures": measures, "watched": watched, "coming": coming, "facts": facts, "details": details,
+            "missing": missing}
 
 
 def cards(batches: list, count_href, charts: list, feeding: list, calendars: list, bars: list, what_happened,
