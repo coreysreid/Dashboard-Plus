@@ -13,6 +13,9 @@ and the files you may edit before changing anything.
 - Never name the project owner or their household in files, commit messages,
   pull requests or comments. Write **User 1** for the owner and **User 2** for
   their partner, and leave out their home town, region and real belongings.
+  This covers headings and replies too ("For User 1", never a first name). Record a
+  person's choice as **Decision (User 1): ...**, so the wording stays uniform if more
+  people join; a technical choice is **Project decision: ...**. Keep the substance.
 - The program never stores fraud-grade details (decision 0141): no field may ask for a password, PIN, alarm,
   door, safe or Wi-Fi code, full card or bank account number, tax, health card, passport or licence number, a
   scan or copy of ID, or a security answer. Ask who to call, where it is kept (`guard = "where_kept"`) or only
