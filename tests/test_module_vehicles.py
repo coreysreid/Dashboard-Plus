@@ -86,7 +86,7 @@ class VehiclesModuleTests(TempDirTestCase):
         self.assertIn("New Roadside", self.page("/sheet/vehicles/vehicles"))
 
     def test_deleting_the_contact_clears_the_link_and_the_question_comes_back(self):
-        helper = self.records.create("people__people", {"name": "Example Roadside"})
+        helper = self.records.create("people__people", {"name": "Example Roadside", "other_phone": "555 0196"})
         car = self.records.create("vehicles__vehicles", {"name": "Family car", "roadside_contact": helper})
         self.records.delete("people__people", helper)
         row = self.conn.execute("SELECT roadside_contact FROM vehicles__vehicles WHERE id = ?", (car,)).fetchone()
@@ -94,6 +94,15 @@ class VehiclesModuleTests(TempDirTestCase):
         self.assertEqual(len(self.gaps()), 1)
         self.records.restore("people__people", helper)  # and restoring brings the link back with it
         self.assertEqual(self.gaps(), [])
+
+    def test_other_phone_is_the_callable_roadside_number(self):
+        contact = self.records.create("people__people", {"name": "Example roadside", "other_phone": "555 0196"})
+        self.records.create("vehicles__vehicles", {"name": "Example car", "roadside_contact": contact})
+        self.assertEqual(self.gaps(), [])
+        self.assertIn("555 0196", self.page("/sheet/vehicles/vehicles"))
+        self.records.update("people__people", contact, {"other_phone": ""})
+        self.assertEqual(len(self.gaps()), 1)
+        self.assertIn("Neither Phone nor Other phone", self.gaps()[0])
 
     def test_dates_are_due_or_overdue_never_expired(self):
         car = self.records.create("vehicles__vehicles", {"name": "Family car", "registration_due": self.day(12)})

@@ -1126,6 +1126,7 @@ title = "Mend the bed edge"
 bed = "Back yard raised bed"
 due_on = "today-20"
 done = true
+done_on = "today-21"
 
 # ---- Wine collection ----------------------------------------------------------
 # Counts are typed by the household: the tasting note does not change the bottle count.
@@ -1528,6 +1529,20 @@ direction = "out"
 amount = "139.90"
 payee = "Example Grocer"
 category = "groceries_other_grocery"
+
+# One invented refund (decision 0161): two damaged items from the grocery shop on day -16 refunded to the card later,
+# and linked by the household to that Money out. It stays Money in on its own day; the purchase keeps its amount.
+[[money.transactions]]
+account = "Credit card"
+happened_on = "today-12"
+direction = "in"
+amount = "6.80"
+payee = "Example Grocer refund"
+category = "groceries_other_grocery"
+
+[[money.money_back]]
+money_in = { account = "Credit card", happened_on = "today-12", direction = "in" }
+money_out = { account = "Everyday account", happened_on = "today-16", direction = "out" }
 
 [[money.transfers]]
 from_account = "Everyday account"

@@ -5,6 +5,8 @@ description = "Your own accounts and the money in and out you record, with moves
 core_api = "1"
 kind = "declarative"
 requires = []
+# Decision 0161: a money back link may also name one Stock money back record; Money works the same without Stock.
+optional_requires = ["stock"]
 outbound_hosts = []
 # Decision 0147: Money is switched on only by a household that chooses it, never just because it was installed.
 starts_on = false

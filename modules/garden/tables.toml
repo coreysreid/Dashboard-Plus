@@ -44,7 +44,7 @@ columns.title = { type = "text", required = true }
 columns.bed = { type = "link", to = "beds" }
 columns.due_on = { type = "date" }
 columns.done = { type = "boolean", default = false }
-columns.done_on = { type = "date" }
+columns.done_on = { type = "date", required_when = { done = true } }
 columns.notes = { type = "longtext" }
 
 # One press marks a job done; its reminder goes because it only looks at jobs not done (decision 0075).

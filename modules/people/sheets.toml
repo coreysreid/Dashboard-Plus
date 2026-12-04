@@ -13,7 +13,7 @@ order_by = "name"
 [[sheet.section]]
 title = "Who to call"
 table = "roles"
-columns = ["priority", "role", "person", "person.phone"]
+columns = ["priority", "role", "person", "person.phone", "person.other_phone"]
 order_by = "priority"
 
 [[sheet]]
@@ -31,7 +31,7 @@ order_by = "name"
 [[sheet.section]]
 title = "Who to call"
 table = "roles"
-columns = ["priority", "role", "person", "person.phone"]
+columns = ["priority", "role", "person", "person.phone", "person.other_phone"]
 order_by = "priority"
 
 [[sheet.section]]

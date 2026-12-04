@@ -19,7 +19,8 @@ MAX_TAG_LENGTH = 40
 MAX_NAME_LENGTH = 60  # a household's own name for a category
 CURRENCY = re.compile(r"^[A-Z]{3}$")
 ROLES = ("transactions", "accounts", "transfers", "categories", "tags", "layouts",  # layouts: optional (0150)
-         "budgets")  # budgets: optional, the household's monthly Money plans (0154)
+         "budgets",  # budgets: optional, the household's monthly Money plans (0154)
+         "money_back")  # money_back: optional, Money in a person linked to the purchase it came back for (0161)
 
 
 class LedgerProblems(Exception):
@@ -193,6 +194,9 @@ def check(conn: sqlite3.Connection, registry: dict, info, cleaned: dict, current
                 problems["category"] = "is put away. Choose another, or bring it back on the Money categories page."
         if len(whole.get("tags") or []) > MAX_TAGS:
             problems["tags"] = f"can have at most {MAX_TAGS} tags on one transaction."
+        if current is not None and not problems:  # an entry in a money back link stays honest (decision 0161)
+            from dashboard.core import records_ledger_money_back as money_back
+            problems.update(money_back.check_transaction(conn, registry, led, whole, current, record_id))
     elif role == "transfers":
         source, target = whole.get("from_account"), whole.get("to_account")
         if source is not None and source == target:
@@ -229,6 +233,9 @@ def check(conn: sqlite3.Connection, registry: dict, info, cleaned: dict, current
         from dashboard.core import records_ledger_plans as plans
         found_problems, extra = plans.check(conn, led, whole, cleaned, current, record_id)
         problems.update(found_problems)
+    elif role == "money_back":
+        from dashboard.core import records_ledger_money_back as money_back
+        problems.update(money_back.check(conn, registry, led, whole, record_id))
     elif role == "layouts":
         if not (whole.get("amount_column") or whole.get("in_column") or whole.get("out_column")):
             problems["amount_column"] = "needs the heading of the amount column, or of the money in and money out columns."

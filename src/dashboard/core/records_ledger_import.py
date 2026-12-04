@@ -776,6 +776,13 @@ def undo_problem(store: Records, led: ledger.Ledger, found: dict) -> str | None:
     if changed:
         return (f"{changed} of these transactions {'was' if changed == 1 else 'were'} changed or deleted since, so "
                 f"Undo would not put things back exactly. Change or delete them one by one instead.")
+    from dashboard.core import records_ledger_money_back as money_back  # decision 0161
+    name = money_back.table(led)
+    if name and any(store.conn.execute(f"SELECT 1 FROM {name} WHERE deleted_at IS NULL AND (money_in = ? OR "
+                                       f"money_out = ?)", (record_id, record_id)).fetchone()
+                    for record_id in found["ids"]):
+        return ("This bank file includes Money in linked to a purchase. Undo that link first, then undo this bank "
+                "file.")
     return None
 
 

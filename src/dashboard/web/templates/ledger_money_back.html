@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{# Linked money back (decision 0161): one Money in linked by a person to the earlier Money out it came back for, and optionally one matching Stock money back record. Closed until a pressed Show; Review closed until its own Show; one Undo removes only the link. #}
+{% block title %}{{ title }} · {{ led.title }} · Dashboard Plus{% endblock %}
+{% macro hidden_fields(extra=True) %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% if extra and chosen %}<input type="hidden" name="money_out" value="{{ chosen.money_out }}"><input type="hidden" name="stock_refund" value="{{ chosen.stock_refund }}">{% endif %}{% endmacro %}
+{% macro problem(name) %}{% if errors[name] %}<p class="error" role="alert">{% if errors[name][:1].isupper() %}{{ errors[name] }}{% else %}{{ {"money_out": "The Money out", "money_in": "This Money in", "stock_refund": "The Stock money back record", "more_than_paid": ""}[name] }} {{ errors[name] }}{% endif %}</p>{% endif %}{% endmacro %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="{{ entry.href }}">Back to this {{ entry.direction }}</a></p>
+<h1>{{ title }}</h1>
+{% if notice %}<p class="notice" role="status" id="money-back-notice" tabindex="-1" data-money-back-notice>{{ notice }}</p>{% endif %}
+
+{% if step == "status" %}
+<p class="lead">{% if is_in %}Money that came back, such as a refund, can be linked to the earlier Money out it was for. The link is your choice: nothing is linked for you.{% else %}Money in you linked to this purchase, each on the day it came back.{% endif %}</p>
+{% if not show %}
+<div class="card"><p data-money-back-closed><strong>{{ closed }}</strong></p>
+<form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}" class="actions">
+  {{ hidden_fields(False) }}
+  <button type="submit" class="quiet" data-show-amounts>Show amounts</button> <span class="muted">On this page only.</span>
+</form></div>
+{% elif is_in %}
+<div class="card">
+<p>{{ entry.direction }}, {{ entry.day }}, {{ entry.account }}: {{ entry.amount }}{% if entry.payee %} · {{ entry.payee }}{% endif %}<br><span class="muted">{{ entry.category }}</span></p>
+{% if saved and linked_to %}
+<p data-money-back-linked><strong>Money back linked to {{ linked_to.direction }} of {{ linked_to.day }}, {{ linked_to.category }}, {{ linked_to.amount }}</strong> (<a href="{{ linked_to.href }}">open it</a>).</p>
+{% if linked_stock %}<p>Also linked to the Stock money back record of {{ linked_stock.day }} for {{ linked_stock.stock_in }}{% if linked_stock.href %} (<a href="{{ linked_stock.href }}">open it</a>){% endif %}.</p>{% endif %}
+<p class="muted">Its account balance is unchanged. The purchase keeps its own month and amount.</p>
+<div class="actions">
+  <form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/pick#money-back-pick" class="inline-form">{{ hidden_fields(False) }}<button type="submit" class="quiet" data-change-link>Change link</button></form>
+  <form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/undo#money-back-undo" class="inline-form">{{ hidden_fields(False) }}<button type="submit" class="quiet" data-undo-link>Undo link</button></form>
+</div>
+{% elif saved %}
+<p>This Money in has a money-back link that no longer fits its records, so it is not counted anywhere. Undo it, then link it again if you want.</p>
+<form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/undo#money-back-undo" class="inline-form">{{ hidden_fields(False) }}<button type="submit" class="quiet" data-undo-link>Undo link</button></form>
+{% else %}
+<p>Not linked to a purchase.</p>
+<form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/pick#money-back-pick">{{ hidden_fields(False) }}<button type="submit">Link this money back to a purchase</button></form>
+{% endif %}
+<p><a class="button quiet" href="/ledger/{{ led.module }}/money-back/{{ entry.id }}" data-hide-details>Hide amounts</a></p>
+</div>
+{% else %}
+<div class="card">
+<p>{{ entry.direction }}, {{ entry.day }}, {{ entry.account }}: {{ entry.amount }}<br><span class="muted">{{ entry.category }}</span></p>
+<p data-money-back-count><strong>Money back linked: {{ backs | length }} entr{{ "y" if backs | length == 1 else "ies" }}</strong></p>
+{% if backs %}<ul>{% for b in backs %}<li><a href="{{ b.href }}">{{ b.direction }} of {{ b.day }}</a>, {{ b.account }}: {{ b.amount }}{% if b.stock %} · with its Stock money back record{% endif %}</li>{% endfor %}</ul>{% endif %}
+<p class="muted">Money back stays in Money in, in the month it came back. This purchase keeps its own month, category and amount.</p>
+<p><a class="button quiet" href="/ledger/{{ led.module }}/money-back/{{ entry.id }}" data-hide-details>Hide amounts</a></p>
+</div>
+{% endif %}
+
+{% elif step == "pick" %}
+<section class="card" id="money-back-pick" tabindex="-1" aria-labelledby="pick-heading">
+<h2 id="pick-heading">{{ words.pick }}</h2>
+<p>{{ entry.direction }}, {{ entry.day }}, {{ entry.account }}: {{ entry.amount }}</p>
+<form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/pick#money-back-pick" class="actions">
+  {{ hidden_fields(False) }}
+  <label for="money-back-words">Find by day, category or your own words</label>
+  <input type="search" id="money-back-words" name="words" value="{{ typed }}" maxlength="60">
+  <button type="submit" class="quiet">Find</button>
+</form>
+<form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/review#money-back-review">
+  {{ hidden_fields(False) }}
+  {{ problem("money_out") }}
+  {% if candidates %}
+  <fieldset><legend>Money out in {{ entry.currency }}, newest first</legend>
+  {% for c in candidates %}
+  <p><label style="font-weight:400"><input type="radio" name="money_out" value="{{ c.id }}"{% if c.id == picked %} checked{% endif %} required> {{ c.day }}, {{ c.account }}: {{ c.amount }}{% if c.payee %} · {{ c.payee }}{% endif %}<br><span class="muted">{{ c.category }}</span></label></p>
+  {% endfor %}
+  </fieldset>
+  {% else %}
+  <p>No Money out in {{ entry.currency }}{% if typed %} matches those words{% endif %}. Only Money out can be chosen: a move between your accounts or another Money in can't.</p>
+  {% endif %}
+  <p class="muted">{{ words.split }}</p>
+  {% if stock_on and stocks %}
+  <fieldset><legend>{{ words.stock_pick }}</legend>
+  <p class="muted">{{ words.stock_help }}</p>
+  <p><label style="font-weight:400"><input type="radio" name="stock_refund" value=""{% if not picked_stock %} checked{% endif %}> No, leave it empty</label></p>
+  {% for s in stocks %}
+  <p><label style="font-weight:400"><input type="radio" name="stock_refund" value="{{ s.id }}"{% if s.id == picked_stock %} checked{% endif %}> {{ s.day }}, {{ s.stock_in }}: {{ s.amount }}</label></p>
+  {% endfor %}
+  </fieldset>
+  {% elif not stock_on %}
+  <p class="muted">{{ words.no_stock }}</p>
+  {% endif %}
+  {% if candidates %}<p class="actions"><button type="submit">Review the link</button> <a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>{% else %}<p><a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>{% endif %}
+</form>
+</section>
+
+{% elif step == "review" %}
+<section class="card" id="money-back-review" tabindex="-1" aria-labelledby="review-heading">
+<h2 id="review-heading">Review the link</h2>
+<p>{{ words.review }}</p>
+{% if not show %}
+<p data-money-back-closed><strong>{{ closed }}</strong></p>
+<form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/review#money-back-review" class="actions">
+  {{ hidden_fields() }}<input type="hidden" name="show" value="yes">
+  <button type="submit" class="quiet" data-show-amounts>Show amounts</button> <span class="muted">On this page only.</span>
+</form>
+{% else %}
+{{ problem("money_in") }}{{ problem("money_out") }}{{ problem("stock_refund") }}
+<ol class="review-list">
+  <li><strong>{{ out.direction }}</strong>, {{ out.day }}, {{ out.account }}: {{ out.amount }}{% if out.payee %} · {{ out.payee }}{% endif %}<br><span class="muted">{{ out.category }}. It keeps its own month, category and amount.</span></li>
+  <li><strong>{{ entry.direction }}</strong>, {{ entry.day }}, {{ entry.account }}: {{ entry.amount }}{% if entry.payee %} · {{ entry.payee }}{% endif %}<br><span class="muted">Counted as Money in on the day it came back.</span></li>
+  {% if stock %}<li><strong>Stock money back</strong>, {{ stock.day }}, for {{ stock.stock_in }}: {{ stock.amount }}<br><span class="muted">The day it was recorded in Household stock can differ from the bank's day.</span></li>{% endif %}
+</ol>
+{% if currency_differs %}<p class="problem" role="alert">These records use different currencies. Choose a Money out in {{ entry.currency }} or leave this Money in unlinked.</p>{% endif %}
+<p data-money-back-sums>Original Money out {{ sums.original }}. Money back already linked to it: {{ sums.earlier }}. With this Money in: {{ sums.proposed }}.</p>
+<form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/save#money-back-notice">
+  {{ hidden_fields() }}
+  {% if sums.over or errors.more_than_paid %}
+  <fieldset data-more-than-paid><legend>{{ words.over_question }}</legend>
+  {{ problem("more_than_paid") }}
+  <p class="muted">Your own answer here; a tick on the Stock money back record does not answer it.</p>
+  <p><label style="font-weight:400"><input type="checkbox" name="more_than_paid" value="yes"{% if chosen.more_than_paid %} checked{% endif %}> {{ words.over_yes }}</label></p>
+  </fieldset>
+  {% endif %}
+  <p class="actions"><button type="submit" data-link-money-back>Link money back</button> <a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>
+</form>
+<form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/pick#money-back-pick">{{ hidden_fields() }}<button type="submit" class="quiet">Change Money out</button></form>
+{% endif %}
+</section>
+
+{% elif step == "undo" %}
+<section class="card" id="money-back-undo" tabindex="-1" aria-labelledby="undo-heading">
+<h2 id="undo-heading">Undo link</h2>
+<p><strong>{{ words.undo_ask }}{% if saved.stock_refund %} {{ words.undo_ask_stock }}{% endif %}</strong></p>
+<form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/undo#money-back-notice" class="actions">
+  {{ hidden_fields(False) }}<input type="hidden" name="confirm" value="yes">
+  <button type="submit" data-confirm-undo>Undo link</button> <a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a>
+</form>
+</section>
+{% endif %}
+{% endblock %}

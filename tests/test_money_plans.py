@@ -264,8 +264,8 @@ class PrivacyTests(PlanCase):
         self.assertEqual(shown.headers["Cache-Control"], "no-store")
         page = shown.get_data(as_text=True)
         for words in ("Planned 400.00 AUD", "2 entries, 210.00 AUD", "190.00 AUD left in this plan",
-                      "30.00 AUD more recorded than planned", "Money back is shown separately for now; it has not "
-                      "reduced Money out.", "<svg", "1 move between your accounts, left out"):
+                      "30.00 AUD more recorded than planned", "Money back is shown on its own line; it has not "
+                      "reduced Money out or what is left in this plan.", "<svg", "1 move between your accounts, left out"):
             self.assertIn(words, page)
         for words in ("you failed", "over budget", "under budget", "overspent", "all spending"):
             self.assertNotIn(words, page.lower())
@@ -310,8 +310,8 @@ class PageTests(PlanCase):
     def test_the_month_page_says_money_back_is_not_taken_off(self):
         self.spend(self.everyday, "20.00", day="2026-11-03", direction="in", category="groceries_produce")
         page = self.client().get("/ledger/money/month?month=2026-11", base_url=BASE).get_data(as_text=True)
-        self.assertIn("Money back from a purchase appears under Money in for now. It is not taken off Money out "
-                      "or linked to the purchase.", page)
+        self.assertIn("Money back stays in Money in, in the month it came back, and is never taken off Money out. "
+                      "You can link it to the purchase it was for on the Money in's own page.", page)
         self.assertIn("/ledger/money/plan?month=2026-11", page)
 
     def test_days_left_in_words(self):

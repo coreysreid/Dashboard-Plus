@@ -367,6 +367,9 @@ message = "What is {person}'s phone number?"
   column of this table, or `link.column` within the module; asked per row where
   it is blank, linking to the record that holds the blank). `missing` asks once
   per linked record, even when several rows point at it.
+- `missing_all = ["person.phone", "person.other_phone"]` (decision 0160) asks
+  only when every listed column of one linked record is blank, so either number
+  is enough. All paths go through the same link; none may be private.
 - `{column}` in a `missing` message is filled in from the row as a person reads
   it (a link shows the record's name, a choice its label). A `none` message has
   no row, so it cannot use `{...}`.
@@ -402,6 +405,10 @@ columns.name = { suggest_from = "catalogue.csv", fills = { category = "category"
   (`required_when = { category = "water" }` in tables.toml). It is then asked
   as two choices with neither picked (`answers` in labels.toml give the
   words), so nobody agrees by not noticing a ticked box.
+- Any field can also be required when a yes/no column is ticked
+  (`required_when = { done = true }`, decision 0160: Garden's Done on). A record
+  saved before the rule, already ticked with the field blank, stays editable
+  without a made-up value; ticking it again after unticking needs the field.
 - A field can be shown only when a choice has a particular value
   (`show_when = { category = "water" }` in labels.toml).
 
@@ -471,6 +478,7 @@ belongs_to = "item"
 new_batch = { expires = "expires", place = "place" }
 oldest_first = "expires"
 counts = { more = "counted_more", less = "counted_less", note = "notes" }  # stocktake (decision 0070)
+dated_by = "happened_on"       # a Stock out never uses a batch whose stock all came in later (decision 0160)
 # plus quantity, amount, direction and adds as in 5.3
 ```
 
@@ -494,6 +502,12 @@ counts = { more = "counted_more", less = "counted_less", note = "notes" }  # sto
   too little, the person is asked to record it batch by batch (no silent
   split); more than the item holds is refused with "only 13 left".
 - A chosen batch must belong to the movement's item.
+- With `dated_by`, a Stock out (new, or with its day, batch or reason changed)
+  only uses a batch the household had by that day: one that started with an
+  amount typed in (that has no day, so it counts for any day), or has a
+  positive Stock in dated on or before it. A batch whose stock all came in
+  later is skipped, or refused when chosen. This is not a past balance: later
+  movements are not replayed (decision 0160).
 - On the form, the batch list follows the item (decision 0057): a link whose
   table has a `total` rule is tied to the other link on the form that points
   at the same table, each choice carries `data-owner`, and a few lines of
@@ -933,6 +947,15 @@ owed = ["credit_card", "loan"] # kinds whose minus balance reads "250.00 AUD owe
   (never moves, never Money in, which is shown on its own); left = planned + carried − out, and a month passes
   on max(0, left) only when its plan says carry and the next month is planned for the same scope. Nothing is
   saved but the plans: every figure is worked out from the ledger on each page.
+- Optional `money_back = "money_back"` (decision 0161): a private table (`private = true`, Only on this computer,
+  no helper suggestions) with `money_in` and `money_out` (required links to the transactions, `on_delete =
+  "restrict"`), an optional `stock_refund` link (`on_delete = "restrict"`) and `more_than_paid` (boolean). Only
+  permanent IDs are kept; one live link per Money in and per Stock record (partial unique indexes). Saves, corrections
+  and restores check: a Money in and a different Money out, the same currency, a Stock record with the Money in's
+  amount and currency on a priced Stock in, and the person's yes when the linked total passes the purchase. A linked
+  entry can't be deleted until the link is undone. Linked money back is a named part of Money in in its received
+  month (`/ledger/<module>/month`) and a separate line beside a plan; Money out recorded, Left and carry stay gross.
+  The pages are `/ledger/<module>/money-back/<transaction id>` (status, picker, Review, Undo), Show-gated.
 
 ## 6. Modules
 

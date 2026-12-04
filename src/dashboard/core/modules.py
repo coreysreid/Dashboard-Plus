@@ -98,8 +98,9 @@ TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
 # an amount owed. Column names are fixed (LEDGER_COLUMNS); the starter categories are the module's groups.csv and
 # categories.csv, read when it loads. `layouts` (optional, decision 0150) names the table that remembers how one
 # account's bank file is laid out (LEDGER_LAYOUT_COLUMNS). `budgets` (optional, decision 0154) names the table of
-# the household's monthly Money plans (LEDGER_BUDGET_COLUMNS).
-LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts", "budgets")
+# the household's monthly Money plans (LEDGER_BUDGET_COLUMNS). `money_back` (optional, decision 0161) names the private
+# table of links a person made from one Money in to the earlier Money out it came back for (LEDGER_MONEY_BACK_COLUMNS).
+LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts", "budgets", "money_back")
 LEDGER_COLUMNS = {
     "transactions": {"happened_on": ("date", True), "account": ("link", True), "direction": ("choice", True),
                      "amount": ("money", True), "payee": ("text", False), "category": ("text", False),
@@ -120,6 +121,8 @@ LEDGER_SIGNS = ("minus_out", "minus_in")
 LEDGER_BUDGET_COLUMNS = {"scope": ("text", True), "currency": ("text", False), "amount": ("money", True),
                          "starts_on": ("date", True), "ends_on": ("date", False), "carry": ("choice", True)}
 LEDGER_CARRY = ("no", "yes")
+LEDGER_MONEY_BACK_COLUMNS = {"money_in": ("link", True), "money_out": ("link", True), "stock_refund": ("link", False),
+                             "more_than_paid": ("boolean", False)}
 LEDGER_REGIONS = ("au", "us", "uk")
 TIMELINE_WORD = re.compile(r"\{([^{}]*)\}")
 # A gentle check before a form saves, such as an odometer reading lower than the last one: Go back, or Save as
@@ -160,10 +163,10 @@ DEFAULT_MESSAGES = {
 ADJUST_KEYS = ("link", "quantity", "amount", "direction", "adds")
 # Optional, for batches (DESIGN.md 5.7): the record a batch belongs to, how to pick or start one,
 # and the two reasons a stocktake count records its difference with (decision 0070).
-ADJUST_BATCH_KEYS = ("belongs_to", "new_batch", "oldest_first", "counts")
+ADJUST_BATCH_KEYS = ("belongs_to", "new_batch", "oldest_first", "counts", "dated_by")
 TOTAL_KEYS = ("link", "amount", "into", "earliest", "starts_from")
 WATCH_KEYS = ("running_low", "expiring", "supply", "gaps")
-GAP_KEYS = ("missing", "none", "where", "message")
+GAP_KEYS = ("missing", "missing_all", "none", "where", "message")
 COLUMN_KEYS = ("type", "required", "required_when", "default", "min", "max", "unit", "choices", "help", "sensitive",
                "to", "on_delete", "not_before", "travels", "travels_when", "travels_fixed", "with_place",
                "default_from", "link_rule", "guard", "guard_when", "retired")
@@ -854,6 +857,11 @@ def _check_adjusts(file: str, table: Table, tables: dict[str, Table], problems: 
             problems.append(f"{where}: 'oldest_first' must name a date column of '{link.to}'.")
             return {}
         rule["oldest_first"] = oldest
+        dated = raw.get("dated_by")  # the day each movement happened: a use is never taken from a later batch (0160)
+        if dated is not None and (dated not in columns or columns[dated].type != "date"):
+            problems.append(f"{where}: 'dated_by' must name a date column of this table, like \"happened_on\".")
+            return {}
+        rule["dated_by"] = dated
         if "counts" in raw:  # a stocktake count of one batch (decision 0070)
             counts = raw["counts"]
             note = counts.get("note") if isinstance(counts, dict) else None
@@ -866,8 +874,8 @@ def _check_adjusts(file: str, table: Table, tables: dict[str, Table], problems: 
                                 f"{{ more = \"counted_more\", less = \"counted_less\", note = \"notes\" }}.")
                 return {}
             rule["counts"] = {"more": counts["more"], "less": counts["less"], "note": note}
-    elif any(k in raw for k in ("new_batch", "oldest_first", "counts")):
-        problems.append(f"{where}: 'new_batch', 'oldest_first' and 'counts' need 'belongs_to'.")
+    elif any(k in raw for k in ("new_batch", "oldest_first", "counts", "dated_by")):
+        problems.append(f"{where}: 'new_batch', 'oldest_first', 'counts' and 'dated_by' need 'belongs_to'.")
         return {}
     return rule
 
@@ -1808,9 +1816,11 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
         for column in table.columns.values():
             for other, value in column.required_when.items():
                 col = table.columns.get(other)
-                if col is None or col.type != "choice" or value not in [c.key for c in col.choices]:
+                choice = col is not None and col.type == "choice" and value in [c.key for c in col.choices]
+                boolean = col is not None and col.type == "boolean" and isinstance(value, bool)
+                if not (choice or boolean):
                     problems.append(f"In {file}, table '{table.name}', column '{column.name}': required_when must "
-                                    f"name a choice column of this table and one of its choices.")
+                                    f"name a choice column and one of its choices, or a boolean column and true or false.")
     for tname, raw in raw_tables.items():
         parent = raw.get("parent") if isinstance(raw, dict) else None
         if parent is not None and tname in tables:
@@ -2315,9 +2325,9 @@ def _check_gaps(file: str, table: Table, tables: dict[str, Table], raw, problems
         except ValueError:
             problems.append(f"{g_where}: 'message' has an unmatched {{ or }}.")
             continue
-        if ("missing" in gap) == ("none" in gap):
-            problems.append(f"{g_where}: use either 'missing' (a detail left blank) or 'none' (nothing recorded yet), "
-                            f"not both or neither.")
+        kinds = [key for key in ("missing", "missing_all", "none") if key in gap]
+        if len(kinds) != 1:
+            problems.append(f"{g_where}: use exactly one of 'missing', 'missing_all' or 'none'.")
             continue
         if "none" in gap:
             if "where" in gap:
@@ -2330,15 +2340,29 @@ def _check_gaps(file: str, table: Table, tables: dict[str, Table], raw, problems
             if gap["none"] == {} or _check_where(f"{g_where}, none", gap["none"], table.columns, problems):
                 gaps.append({"none": dict(gap["none"]), "message": message})
             continue
-        missing = gap["missing"]
-        link = table.columns.get(missing.partition(".")[0]) if isinstance(missing, str) and "." in missing else None
-        if link is not None and link.type == "link" and "." in (link.to or ""):
-            # A link into a module this one requires (like vet.phone into People): its column is
-            # checked once every module has loaded (see dependency_order).
-            pass
-        elif not isinstance(missing, str) or _linked_column(missing, table, tables) is None:
-            problems.append(f"{g_where}: 'missing' must name a column of this table, or a link column and a column "
-                            f"of the table it points at, like \"person.phone\".{_suggest(missing, list(table.columns))}")
+        paths = gap.get("missing_all") if "missing_all" in gap else [gap["missing"]]
+        if "missing_all" in gap and (not isinstance(paths, list) or len(paths) < 2 or
+                                      any(not isinstance(path, str) for path in paths) or
+                                      len(set(paths)) != len(paths) or
+                                      len({path.partition(".")[0] for path in paths}) != 1 or
+                                      any("." not in path for path in paths)):
+            problems.append(f"{g_where}: 'missing_all' needs two or more different linked columns of one record.")
+            continue
+        invalid = None
+        for missing in paths:
+            link = table.columns.get(missing.partition(".")[0]) if isinstance(missing, str) and "." in missing else None
+            if link is not None and link.type == "link" and "." in (link.to or ""):
+                continue  # checked once every required module has loaded (dependency_order)
+            column = _linked_column(missing, table, tables) if isinstance(missing, str) else None
+            if column is None or ("missing_all" in gap and column.sensitive):
+                invalid = str(missing)
+                break
+        if invalid is not None:
+            if "missing_all" in gap:
+                problems.append(f"{g_where}: '{invalid}' must name a non-private linked column.")
+            else:
+                problems.append(f"{g_where}: 'missing' must name a column of this table, or a link column and a "
+                                'column of the table it points at, like "person.phone".')
             continue
         filters = gap.get("where", {})
         if filters and not _check_where(f"{g_where}, where", filters, table.columns, problems):
@@ -2352,7 +2376,8 @@ def _check_gaps(file: str, table: Table, tables: dict[str, Table], raw, problems
         if private:  # the question shows on the home page and Needs attention
             problems.append(f"{g_where}: '{{{private[0]}}}' is private, so it can't be part of a question.")
             continue
-        gaps.append({"missing": missing, "where": dict(filters), "message": message})
+        path_rule = {"missing_all": list(paths)} if "missing_all" in gap else {"missing": paths[0]}
+        gaps.append({**path_rule, "where": dict(filters), "message": message})
     return gaps
 
 
@@ -2694,7 +2719,48 @@ def _check_ledger(file: str, table: Table, tables: dict[str, Table], raw, proble
         ok = _check_ledger_layouts(file, tables, rule, raw["layouts"], problems) and ok
     if raw.get("budgets") is not None:
         ok = _check_ledger_budgets(file, tables, rule, raw["budgets"], problems) and ok
+    if raw.get("money_back") is not None:
+        ok = _check_ledger_money_back(file, tables, rule, raw["money_back"], problems) and ok
     return rule if ok else {}
+
+
+def _check_ledger_money_back(file: str, tables: dict[str, Table], rule: dict, name, problems: list[str]) -> bool:
+    """Check a ledger's optional `money_back` table (decision 0161): links from one Money in to the earlier Money out
+    it came back for, by permanent ID only, private history, Only on this computer and made only on Money's own
+    Review screen. Deleting a linked transaction is refused until the link is undone."""
+    taken = [rule[r] for r in ("transactions", "accounts", "transfers", "categories", "tags", "layouts", "budgets")
+             if r in rule]
+    if not isinstance(name, str) or name not in tables or name in taken:
+        problems.append(f"In {file}, ledger: 'money_back' must name another table of this module, such as "
+                        f"money_back = \"money_back\".")
+        return False
+    other, ok = tables[name], True
+    for cname, (kind, required) in LEDGER_MONEY_BACK_COLUMNS.items():
+        column = other.columns.get(cname)
+        if column is None or column.type != kind or (required and not column.required):
+            problems.append(f"In {file}, table '{name}': a ledger's money back links need a column '{cname}' of "
+                            f"type {kind}{', required' if required else ''}.")
+            ok = False
+    if not ok:
+        return False
+    for cname in ("money_in", "money_out"):
+        column = other.columns[cname]
+        if column.to != rule["transactions"] or column.on_delete != "restrict":
+            problems.append(f"In {file}, table '{name}', column '{cname}': it must point at '{rule['transactions']}' "
+                            f"with on_delete = \"restrict\", so a linked transaction is never deleted from under it.")
+            ok = False
+    if other.columns["stock_refund"].on_delete != "restrict":
+        problems.append(f"In {file}, table '{name}', column 'stock_refund': say on_delete = \"restrict\", so a "
+                        f"linked Stock money back record is never deleted from under it.")
+        ok = False
+    if not other.private or other.travels != "never" or other.suggestions:
+        problems.append(f"In {file}, table '{name}': money back links are private history, start Only on this "
+                        f"computer and are made only on Money's own screens: say private = true, travels = "
+                        f"\"never\" and suggestions = false.")
+        ok = False
+    if ok:
+        rule["money_back"] = name
+    return ok
 
 
 def _check_ledger_budgets(file: str, tables: dict[str, Table], rule: dict, name, problems: list[str]) -> bool:
@@ -2819,10 +2885,11 @@ def _check_optional_uses(tables: dict[str, Table], sheets: dict, problems: list[
         if not optional:
             continue
         for gap in table.watch.get("gaps", []) if isinstance(table.watch, dict) else []:
-            missing = gap.get("missing") if isinstance(gap, dict) else None
-            if isinstance(missing, str) and missing.partition(".")[0] in optional:
-                problems.append(f"In tables.toml, table '{table.name}', watch.gaps: '{missing}' is a link into an "
-                                f"optional module, so it can't be a question; a record makes sense without it.")
+            paths = [gap.get("missing")] if "missing" in gap else gap.get("missing_all", [])
+            for missing in paths:
+                if isinstance(missing, str) and missing.partition(".")[0] in optional:
+                    problems.append(f"In tables.toml, table '{table.name}', watch.gaps: '{missing}' is a link into an "
+                                    f"optional module, so it can't be a question; a record makes sense without it.")
         for sheet in sheets.get("sheet", []) if isinstance(sheets.get("sheet", []), list) else []:
             for section in sheet.get("section", []) if isinstance(sheet, dict) else []:
                 if not isinstance(section, dict) or section.get("table") != table.name:
@@ -2900,16 +2967,19 @@ def _cross_module_gap_problems(module: Module, by_name: dict[str, Module]) -> li
     problems = []
     for table in module.tables.values():
         for gap in table.watch.get("gaps", []):
-            link_name, _, field_name = gap.get("missing", "").partition(".")
-            link = table.columns.get(link_name)
-            if not field_name or link is None or "." not in (link.to or ""):
-                continue
-            other, _, other_table = link.to.partition(".")
-            target = by_name[other].tables.get(other_table) if other in by_name else None
-            if target is None or field_name not in target.columns:
-                choices = list(target.columns) if target else []
-                problems.append(f"In tables.toml, table '{table.name}', watch.gaps: '{gap['missing']}' names a column "
-                                f"'{field_name}' that '{link.to}' does not have.{_suggest(field_name, choices)}")
+            paths = [gap["missing"]] if "missing" in gap else gap.get("missing_all", [])
+            for missing in paths:
+                link_name, _, field_name = missing.partition(".")
+                link = table.columns.get(link_name)
+                if not field_name or link is None or "." not in (link.to or ""):
+                    continue
+                other, _, other_table = link.to.partition(".")
+                target = by_name[other].tables.get(other_table) if other in by_name else None
+                column = target.columns.get(field_name) if target else None
+                if column is None or column.sensitive:
+                    choices = list(target.columns) if target else []
+                    problems.append(f"In tables.toml, table '{table.name}', watch.gaps: '{missing}' names a "
+                                    f"missing or private column of '{link.to}'.{_suggest(field_name, choices)}")
     return problems
 
 

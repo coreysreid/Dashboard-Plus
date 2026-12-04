@@ -86,10 +86,31 @@ class PeopleModuleTests(TempDirTestCase):
         neighbour = self.records.create("people__people", {"name": "Neighbour B"})
         self.records.create("people__roles", {"person": neighbour, "role": "emergency_contact", "priority": 1})
         self.records.create("people__roles", {"person": home, "role": "doctor"})
-        self.assertEqual(messages(), ["What is Neighbour B's phone number? They are in Who to call "
-                                      "(Emergency contact), but no number is saved."])
+        self.assertEqual(messages(), ["What number would you call for Neighbour B? They are in Who to call "
+                                      "(Emergency contact), but neither Phone nor Other phone is saved."])
         self.records.update("people__people", neighbour, {"phone": "555 0199"})
         self.assertEqual(messages(), [])
+
+    def test_other_phone_is_a_callable_printed_number_for_two_roles(self):
+        person = self.records.create("people__people", {"name": "Example contact", "other_phone": "555 0198"})
+        for role in ("emergency_contact", "doctor"):
+            self.records.create("people__roles", {"person": person, "role": role})
+        self.assertFalse(any(g.fix.endswith("#f-phone") for g in watch.gaps(self.conn, self.registry)))
+        settings.put(self.conn, "setup.done", True)
+        app = create_app("t", lambda: None, self.report, data_dir=self.data, session_key="k")
+        app.config["PORT"] = PORT
+        client = app.test_client()
+        client.get("/?key=k", base_url=BASE)
+        for sheet in ("emergency", "emergency_medical"):
+            response = client.get(f"/sheet/people/{sheet}", base_url=BASE)
+            if sheet == "emergency_medical":
+                response = client.post(f"/sheet/people/{sheet}", base_url=BASE,
+                                       data={"_csrf": app.config["CSRF_TOKEN"]})
+            self.assertIn("555 0198", response.get_data(as_text=True))
+        self.records.update("people__people", person, {"other_phone": "  "})
+        phone_gaps = [g for g in watch.gaps(self.conn, self.registry) if g.fix.endswith("#f-phone")]
+        self.assertEqual(len(phone_gaps), 1)
+        self.assertIn("neither Phone nor Other phone", phone_gaps[0].message)
 
     def test_needs_attention_page_lists_gaps_with_a_link_to_fill_them_in(self):
         settings.put(self.conn, "setup.done", True)

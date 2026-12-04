@@ -462,6 +462,11 @@ class Records:
         except records_refunds.RefundProblems as error:
             raise ValidationError(error.problems) from None
         cleaned.update(worked_out)
+        from dashboard.core import records_ledger_money_back as money_back  # linked to a Money in (decision 0161)
+        problems = money_back.check_stock_side(self.conn, self.registry, info, dict(current or {}, **cleaned),
+                                               current, record_id)
+        if problems:
+            raise ValidationError(problems)
 
     def _ledger_part(self, info: TableInfo) -> bool:
         """True for a table that is part of a money ledger (decision 0147)."""
@@ -490,6 +495,19 @@ class Records:
         except ledger.LedgerProblems as error:
             raise ValidationError(error.problems) from None
 
+    def _check_ledger_restore(self, info: TableInfo, row: dict, record_id: int) -> None:
+        """A money back link brought back is checked again against the records as they are now (decision 0161):
+        never counted twice, never across currencies, never above its purchase without the person's yes."""
+        from dashboard.core import records_ledger as ledger
+        found = ledger.role_of(self.registry, info)
+        if found is None or found[1] != "money_back":
+            return
+        from dashboard.core import records_ledger_money_back as money_back
+        problems = money_back.check(self.conn, self.registry, found[0], row, record_id)
+        if problems:
+            raise ValidationError({"restore": "can't be done: the records it linked have changed since. Link them "
+                                              "again on the Money in's page, after Review."})
+
     @staticmethod
     def _check_guard_when(info: TableInfo, record: dict, changed: dict) -> None:
         """A guard that applies only while another field holds a listed choice (decision 0141), such as an access
@@ -507,11 +525,22 @@ class Records:
             raise ValidationError(problems)
 
     @staticmethod
-    def _check_required_when(info: TableInfo, record: dict) -> None:
+    def _check_required_when(info: TableInfo, record: dict, current: dict | None = None) -> None:
         """Refuse a record that leaves blank a field its other answers make necessary (e.g. "Safe to drink")."""
-        problems = {c.name: "Please choose one." for c in info.table.columns.values()
-                    if c.required_when and record.get(c.name) is None
-                    and all(record.get(k) == v for k, v in c.required_when.items())}
+        problems = {}
+        for column in info.table.columns.values():
+            if not column.required_when or record.get(column.name) is not None or not all(
+                    record.get(k) == v for k, v in column.required_when.items()):
+                continue
+            # A pre-0129 Garden job can already be Done with no Done on. Editing its title or notes must not
+            # force a guessed day. A new Done answer, or clearing a previously entered day, still needs one.
+            legacy_boolean_date = current is not None and column.type == "date" and \
+                current.get(column.name) is None and all(
+                    info.table.columns[k].type == "boolean" and current.get(k) == v
+                    for k, v in column.required_when.items())
+            if not legacy_boolean_date:
+                problems[column.name] = "Please enter a date for this answer." if column.type == "date" else \
+                    "Please choose one."
         daily = info.table.daily  # an amount and its unit go together, so totals never guess one (decision 0110)
         if daily and (record.get(daily["amount"]) is None) != (record.get(daily["unit"]) in (None, "")):
             if record.get(daily["amount"]) is None:
@@ -802,6 +831,34 @@ class Records:
                           f"WHERE id = ?", list(changed.values()) + [self.clock(), owner_id])
         self._audit(actor, "update", target, owner_id, {k: current[k] for k in changed}, changed, effect=True)
 
+    def _batch_has_stock_by(self, info: TableInfo, batches: TableInfo, batch: sqlite3.Row, day: str,
+                            rule: dict) -> bool:
+        """Whether a batch can be used on `day` (decision 0160): it started with an amount typed in, or a
+        positive Stock in on it is dated on or before that day.
+
+        An amount typed in when the batch was made has no day of its own, so it counts for any day. A batch
+        carried over from before batches existed (no "create" line in its history) counts the same way when it
+        started with some: its first recorded change remembers that amount. Only a batch whose stock all came
+        in after `day` is left out. This is not a balance on that day: later stock in and out are not replayed."""
+        created = self.conn.execute(
+            "SELECT after FROM core__audit WHERE table_name = ? AND record_id = ? AND action = 'create' "
+            "ORDER BY id LIMIT 1", (batches.name, batch["id"])).fetchone()
+        if created is not None:
+            opening = json.loads(created["after"] or "{}").get(rule["quantity"])
+        else:
+            first_change = self.conn.execute(
+                "SELECT json_extract(before, ?) AS amount FROM core__audit WHERE table_name = ? AND record_id = ? "
+                "AND action = 'update' AND json_type(before, ?) IS NOT NULL ORDER BY id LIMIT 1",
+                (f"$.{rule['quantity']}", batches.name, batch["id"], f"$.{rule['quantity']}")).fetchone()
+            opening = first_change["amount"] if first_change is not None else batch[rule["quantity"]]
+        if Decimal(str(opening or 0)) > 0:
+            return True
+        adds = tuple(rule["adds"])
+        return self.conn.execute(
+            f"SELECT 1 FROM {info.name} WHERE deleted_at IS NULL AND {rule['link']} = ? "
+            f"AND {rule['direction']} IN ({', '.join('?' for _ in adds)}) AND {rule['amount']} > 0 "
+            f"AND {rule['dated_by']} <= ? LIMIT 1", (batch["id"], *adds, day)).fetchone() is not None
+
     def _choose_batch(self, info: TableInfo, cleaned: dict, current: dict | None, actor: str,
                       review_status: str = "confirmed", batch_id: int | None = None) -> None:
         """For stock in and out: check the chosen batch is the item's, or choose one.
@@ -818,12 +875,20 @@ class Records:
         if current is not None and link in cleaned and cleaned[link] is None:
             cleaned[link] = merged[link] = current.get(link)  # left blank when editing: keep the batch it had
         owner = merged.get(owner_col)
+        day = None  # a Stock out's day, checked when it is new or its day, batch or reason changes (decision 0160)
+        dated = rule.get("dated_by")
+        if dated and merged.get(rule["direction"]) not in rule["adds"] and (
+                current is None or any(merged.get(k) != current.get(k) for k in (dated, link, rule["direction"]))):
+            day = merged.get(dated) or None
         if merged.get(link) is not None:
-            batch = self.conn.execute(f"SELECT {owner_col} FROM {batches.name} WHERE id = ?",
+            batch = self.conn.execute(f"SELECT * FROM {batches.name} WHERE id = ?",
                                       (merged[link],)).fetchone()
             if batch is not None and owner is not None and batch[owner_col] != owner:
                 raise ValidationError({link: "is a batch of a different item. Choose one of this item's batches, "
                                              "or leave it blank."})
+            if day and batch is not None and not self._batch_has_stock_by(info, batches, batch, day, rule):
+                raise ValidationError({link: "had no stock yet on that day: it all came in later. Choose a batch "
+                                             "you had by then, or check the day."})
             return
         if current is not None or owner is None:
             return
@@ -839,17 +904,25 @@ class Records:
             return
         oldest = rule.get("oldest_first")
         order = f"{oldest} IS NULL OR {oldest} = '', {oldest}, id" if oldest else "id"
-        found = self.conn.execute(
+        candidates = self.conn.execute(
             f"SELECT * FROM {batches.name} WHERE deleted_at IS NULL AND {owner_col} = ? "
-            f"AND {rule['quantity']} > 0 ORDER BY {order} LIMIT 1", (owner,)).fetchone()
-        if found is None:
+            f"AND {rule['quantity']} > 0 ORDER BY {order}", (owner,)).fetchall()
+        if not candidates:
             raise ValidationError({rule["amount"]: "is more than there is: none of this item is recorded. "
                                                    "Record what you have first."})
+        eligible = [batch for batch in candidates
+                    if not day or self._batch_has_stock_by(info, batches, batch, day, rule)]
+        if not eligible:
+            raise ValidationError({link: "has no batch you had by that day: all of this item came in later. "
+                                         "Check the day, or record the earlier Stock in first."})
+        found = eligible[0]
         amount = merged.get(rule["amount"])
-        held = sum((Decimal(str(r[0])) for r in self.conn.execute(
-            f"SELECT {rule['quantity']} FROM {batches.name} WHERE deleted_at IS NULL AND {owner_col} = ? "
-            f"AND {rule['quantity']} > 0", (owner,))), Decimal(0))
+        held = sum((Decimal(str(r[rule["quantity"]])) for r in eligible), Decimal(0))
         if amount is not None and Decimal(str(amount)) > held:
+            if len(eligible) != len(candidates):  # stock that came in later is not counted for this day
+                raise ValidationError({rule["amount"]: f"is more than the batches you had by that day hold now "
+                                                       f"({_plain_number(held)}). Stock that came in later can't "
+                                                       f"be used on an earlier day: check the day."})
             raise ValidationError({rule["amount"]: f"is more than there is: only {_plain_number(held)} left."})
         if amount is not None and Decimal(str(amount)) > Decimal(str(found[rule["quantity"]])):
             when = f", use by {dates.show(found[oldest], dates.household_style(self.conn))}" \
@@ -1001,7 +1074,7 @@ class Records:
         self._check_ledger(info, cleaned, current, record_id)
         self._check_price(info, cleaned, current)
         self._check_refund(info, cleaned, current, record_id)
-        self._check_required_when(info, dict(current, **cleaned))
+        self._check_required_when(info, dict(current, **cleaned), current)
         self._check_guard_when(info, dict(current, **cleaned),
                                {k: v for k, v in cleaned.items() if current.get(k) != v})
         self._check_date_order(info, dict(current, **cleaned))
@@ -1082,6 +1155,9 @@ class Records:
         row = self._row(info, record_id)
         from dashboard.core import reminder_moves  # the earlier record of a moved reminder is kept (0117)
         reminder_moves.check_delete(self, info, record_id, direct=root == f"{info.name}:{record_id}")
+        from dashboard.core import records_ledger_money_back as money_back  # a linked entry stays (decision 0161)
+        if money_back.blocks_delete(self.registry, info, record_id, self.conn):
+            raise ValidationError({"delete": money_back.UNDO_FIRST})
         blocking = []
         for other, column in self._dependents(info):
             ids = [r[0] for r in self.conn.execute(
@@ -1131,6 +1207,7 @@ class Records:
                         raise ValidationError({"restore": f"needs its “{self._label(info, column.name)}” back "
                                                f"first: restore that record in {target.table.title}, and this "
                                                f"one comes back with it."})
+            self._check_ledger_restore(info, row, record_id)
             if self.link_rule_problems(info, row):  # its linked record changed since (decision 0120)
                 raise ValidationError({"restore": "can't be done: a record it links to has changed so that this "
                                                   "entry no longer fits it. Add a new entry instead."})
