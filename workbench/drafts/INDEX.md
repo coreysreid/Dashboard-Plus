@@ -4,6 +4,7 @@ and made-up example rows. Add a row here for each draft folder you create.
 
 | Entry | What it is | Open it when |
 |---|---|---|
+| money_refunds/ | Person-confirmed Money-back links, totals, Undo and Stock refund boundary. | planning item 151 |
 | catalogue/ | 800 common goods after round three, with water-count rules | reviewing stocktake choices |
 | finance_categories/ | Original AU/US/UK starter money categories, free tags and Review-only merchant rules | planning Finance labels |
 | private_erase/ | Private-field erase scope, warnings and backup checks | designing erase |
