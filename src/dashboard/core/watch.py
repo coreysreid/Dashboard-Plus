@@ -369,6 +369,24 @@ def gaps(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[Gap]:
             clause = "".join(f" AND {name} = ?" for name in filters)
             rows = conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL{clause} ORDER BY id",
                                 [_filter_value(v) for v in filters.values()]).fetchall()
+            if "missing_all" in rule:
+                paths = rule["missing_all"]
+                link, _, first_field = paths[0].partition(".")
+                target = registry.get(schema.target_table(info.module.name, info.table.columns[link]))
+                if target is None:
+                    continue
+                seen: set[int] = set()
+                for row in rows:
+                    person_id = row[link]
+                    if person_id is None or person_id in seen:
+                        continue
+                    linked = conn.execute(f"SELECT * FROM {target.name} WHERE id = ? AND deleted_at IS NULL",
+                                          (person_id,)).fetchone()
+                    if linked is not None and all(_blank(linked[path.partition(".")[2]]) for path in paths):
+                        seen.add(person_id)
+                        found.append(Gap(info.name, row["id"], _message(info, registry, conn, rule, row),
+                                         f"/t/{target.name}/{person_id}?mode=edit#f-{first_field}"))
+                continue
             link, _, field_name = rule["missing"].rpartition(".")
             target = None
             if link:

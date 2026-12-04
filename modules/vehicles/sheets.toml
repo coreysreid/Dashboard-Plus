@@ -6,7 +6,7 @@ intro = "Each vehicle, who to call if it breaks down and their phone number from
 [[sheet.section]]
 title = "Vehicles"
 table = "vehicles"
-columns = ["name", "roadside_contact", "roadside_contact.phone", "parked_at", "emergency_kit", "registration_due"]
+columns = ["name", "roadside_contact", "roadside_contact.phone", "roadside_contact.other_phone", "parked_at", "emergency_kit", "registration_due"]
 order_by = "name"
 
 [[sheet.section]]

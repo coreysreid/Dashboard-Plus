@@ -8,6 +8,7 @@ title = "People"
 columns.name = { type = "text", required = true }
 columns.lives_here = { type = "boolean" }
 columns.phone = { type = "text" }
+columns.other_phone = { type = "text" }
 
 [tables.roles]
 title = "Who to call"
@@ -52,10 +53,24 @@ class GapRulesTests(TempDirTestCase):
         self.assertEqual(rules[1]["missing"], "person.phone")
         self.assertEqual(module.tables["people"].watch["gaps"][0]["none"], {"lives_here": True})
 
+    def test_missing_all_uses_one_link_and_rejects_private_or_mixed_fields(self):
+        both = RULES.replace('missing = "person.phone"',
+                             'missing_all = ["person.phone", "person.other_phone"]')
+        module = modules.load_module(self.make_module(tables=TABLES + both, labels=None))
+        self.assertEqual(module.tables["roles"].watch["gaps"][1]["missing_all"],
+                         ["person.phone", "person.other_phone"])
+        mixed = 'missing_all = ["person.phone", "notes"]\nmessage = "What number?"'
+        self.assertIn("one record", self.gap(mixed))
+        private_tables = TABLES.replace('columns.other_phone = { type = "text" }',
+                                        'columns.other_phone = { type = "text", sensitive = true }')
+        with self.assertRaises(modules.ModuleError) as caught:
+            modules.load_module(self.make_module(tables=private_tables + both, labels=None))
+        self.assertIn("person.other_phone", " ".join(caught.exception.problems))
+
     def test_mistakes_are_explained(self):
         self.assertIn("'message' is missing", self.gap('none = { role = "doctor" }'))
-        self.assertIn("either 'missing'", self.gap('message = "Hm?"'))
-        self.assertIn("either 'missing'", self.gap('missing = "notes"\nnone = { role = "doctor" }\nmessage = "Hm?"'))
+        self.assertIn("exactly one of 'missing'", self.gap('message = "Hm?"'))
+        self.assertIn("exactly one of 'missing'", self.gap('missing = "notes"\nnone = { role = "doctor" }\nmessage = "Hm?"'))
         self.assertIn("not one of the choices", self.gap('none = { role = "plumber" }\nmessage = "Hm?"'))
         self.assertIn("Did you mean 'role'", self.gap('none = { rol = "doctor" }\nmessage = "Hm?"'))
         self.assertIn("like \"person.phone\"", self.gap('missing = "person.fax"\nmessage = "Hm?"'))

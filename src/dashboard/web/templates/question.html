@@ -15,6 +15,10 @@
 {% if not q.fits %}
 <p class="muted">This question does not fit the settings you gave: {{ q.not_fit_reasons | join(" ") }} You can still answer it.</p>
 {% endif %}
+{% if water_places %}
+<p class="notice">{{ water_place_note }}</p>
+<ul>{% for batch in water_places %}<li><a href="{{ batch.href }}">{{ batch.name }}</a>: add its place</li>{% endfor %}</ul>
+{% endif %}
 
 <form class="record" method="post">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">

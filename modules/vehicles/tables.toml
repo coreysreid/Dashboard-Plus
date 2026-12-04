@@ -21,6 +21,10 @@ expiring = { date = "registration_due", warn_days = 30, wording = "due", what = 
 missing = "roadside_contact"
 message = "Who would you call if {name} broke down? It can be a roadside service, a garage or someone you know."
 
+[[tables.vehicles.watch.gaps]]
+missing_all = ["roadside_contact.phone", "roadside_contact.other_phone"]
+message = "What number would you call if {name} broke down? Neither Phone nor Other phone is saved for your roadside contact."
+
 [tables.insurance]
 title = "Vehicle insurance"
 description = "When each vehicle's insurance is due for renewal. The policy itself stays with your own papers."

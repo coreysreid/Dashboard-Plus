@@ -30,8 +30,8 @@ missing = "vet"
 message = "Who is {name}'s vet? Their vet is not filled in yet."
 
 [[tables.pets.watch.gaps]]
-missing = "vet.phone"
-message = "What is the phone number for {vet}, {name}'s vet?"
+missing_all = ["vet.phone", "vet.other_phone"]
+message = "What number would you call for {vet}, {name}'s vet? Neither Phone nor Other phone is saved."
 
 [tables.treatments]
 title = "Treatments and medicine"

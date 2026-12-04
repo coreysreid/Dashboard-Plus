@@ -9,7 +9,7 @@ from flask import Blueprint, abort, current_app, redirect, render_template, requ
 from dashboard.core import dates, drills, exit_sketch, questions, records
 from dashboard.core.records import ValidationError
 from dashboard.web import display
-from dashboard.web.questions import ANSWER_WORDS, candidate_view
+from dashboard.web.questions import ANSWER_WORDS, candidate_view, water_place_links
 from dashboard.web.setup import HAZARDS
 
 drill_pages = Blueprint("drills", __name__)
@@ -155,6 +155,7 @@ def _render_step(prompt_set, scenario, run, number: int, errors: dict | None = N
         abort(404)
     step = steps[number - 1]
     store = _store()
+    water_places = water_place_links(store, step)
     q = questions.Question(prompt_set.module, step, True)
     q.candidates = questions.candidates(store.conn, store.registry, step)
     answers = drills.run_answers(store.conn, prompt_set, run["id"])
@@ -166,6 +167,7 @@ def _render_step(prompt_set, scenario, run, number: int, errors: dict | None = N
         "drill_step.html", run=run, step=step, number=number, total=len(steps),
         shared=prompt_set.is_shared(step.id), shared_answer=shared, answer_words=ANSWER_WORDS,
         candidates=candidate_view(store, q, display.Formatter(store)), add=_add_link(store, step),
+        water_places=water_places, water_place_note=questions.WATER_PLACE_NOTE,
         sketch=_sketch_link(store, step),
         supply=supply, saved=saved, changed=bool(saved and drills.record_changed(
             store.conn, store.registry, prompt_set, saved)), changed_words=CHANGED_WORDS,

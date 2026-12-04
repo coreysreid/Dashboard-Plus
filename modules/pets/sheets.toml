@@ -6,7 +6,7 @@ intro = "For a pet sitter, a boarding kennel or an evacuation centre. Take a cop
 [[sheet.section]]
 title = "Pets"
 table = "pets"
-columns = ["name", "species", "breed", "microchip", "vet", "vaccinations_due"]
+columns = ["name", "species", "breed", "microchip", "vet", "vet.phone", "vet.other_phone", "vaccinations_due"]
 order_by = "name"
 
 [[sheet.section]]
