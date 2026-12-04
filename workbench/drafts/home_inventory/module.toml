@@ -1,7 +1,7 @@
 name = "home_inventory"
 title = "Home inventory"
 version = "1.0.0"
-description = "Keep a private room-by-room list of belongings and where purchase evidence is kept."
+description = "List belongings by place, with private serials, costs and evidence notes."
 core_api = "1"
 kind = "declarative"
 requires = ["stock"]

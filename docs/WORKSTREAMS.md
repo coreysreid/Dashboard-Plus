@@ -1026,6 +1026,43 @@ plan from the decision records. Workbench only, one pull request per item, branc
      screenshots and words for anything that could identify User 1 or User 2, and for any
      place a full card, account or ID number could still be stored. Report places only.
 
+### Batch 27: checking the batch 26 fixes, and the next pieces of Money and phone (M3) — after batch 26
+
+Lane A is building 0157 (record summary shows the latest measure and what is due
+first), 0158 (Agent API catches up with Money, Money plans and My views) and 0159
+(fixes from batch 26: Money import privacy gaps, neutral private view titles,
+mobile labels on Money plans, the hidden Needs attention reminder on phones).
+Check each once it is on `main`. Workbench only, one pull request per item,
+branches `lane-b/batch27-itemNNN` from the latest `main`.
+
+156. **Re-check the Money import privacy fixes (0159).** Repeat batch 26 item
+     155 with new invented values: short account numbers with labels, odd
+     headings, BSB and sort-code shapes, IBAN fragments. Anything that still
+     reaches a stored payee, Review or the browser form? Report places only.
+157. **Re-walk record summaries (0157).** Pets, people and vehicles in three
+     households at 320x640 and 1280px: is the latest measure and what is due
+     the first thing you see? Is anything private shown before Show?
+158. **Helpers and Money, re-checked (0158).** With a look-only and a suggest
+     helper, try to read amounts, plan amounts, bank layouts and views. Every
+     refusal word, and whether the helper guide is right about Money.
+159. **Linked money back, sized for build.** From item 151's draft: the smallest
+     first build, the exact tables and declarations it needs, the Undo and
+     budget effects, and a list of tests. Hand Lane A a build-ready brief.
+160. **A year in Money, the export decision.** From item 153: the exact consent
+     words and file contents for a one-time private export, what User 1 must
+     decide (format, which details, where it is saved), and the risks. A short
+     question list for User 1.
+161. **Pictograms in place.** From item 152: where icons would sit on Home cards
+     and the menu, sizes, how they look in forced colours and print, and a
+     mock-up in `workbench/drafts/graphics/` from screenshots. Words stay first.
+162. **The phone view, security review prep.** From item 154: the threat list
+     for a read-only phone page on a home network (who can reach it, what it
+     shows, pairing, lost phone), and the questions an independent reviewer
+     must answer before any build.
+163. **Windows one-hour test, refreshed.** Update `workbench/drafts/user1_test/`
+     for Arrange Home, Money plans, My views, food and weight and the
+     fit-the-screen pages, with invented data to paste.
+
 ## Brief for Lane B, batch 3 (done)
 
 > You are Lane B, the checker and drafter. You have full internet access for

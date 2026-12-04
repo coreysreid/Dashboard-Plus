@@ -11,6 +11,8 @@ expected, actual, severity (blocker, important, minor), suggested change.
 | 2026-11-30-my-views.md | Three requested My views, stale records, private Show and print, worst first. | reviewing decision 0155 |
 | my_views_2026_11_29/ | Invented pet, vehicle, due-table and private-view captures/PDFs. | seeing the My views findings |
 | 2026-11-29-repository-privacy-sweep.md | Current files, images, commit messages and PR text checked for personal references; locations only. | remediating public privacy references |
+| module_review_2026_12_01/ | Individual reviews of all 19 shipped modules and their household journeys, with a ranked action list. | improving modules and their links |
+| 2026-12-02-remote-site-planning-review.md | Remote-site planning lens: capability, demand, dependencies, resupply, evidence and optional depth, with a water example. | designing layered household and site planning |
 | 2026-11-29-read-first-pages.md | Pet, person and vehicle read-first pages in three households at 1920, 1280 and 320px, worst first. | reviewing decision 0148 |
 | read_first_2026_11_29/ | Twenty-seven full-page synthetic record captures named by household, page and width. | seeing the read-first findings |
 | 2026-11-09-m1-check.md | Linux household journey check, with findings and limits. | planning M1 fixes |
@@ -79,3 +81,4 @@ expected, actual, severity (blocker, important, minor), suggested change.
 | 2026-11-28-privacy-notice-0146-check.md | Decision 0146 notice on 53 add forms, edit/read/actions, helper start and Review source text. | checking the privacy notice |
 | 2026-11-29-health-sharing-ask-first.md | Fresh and existing household health-list sharing choices, Undo, privacy and wording. | checking decision 0145 |
 | 2026-11-30-privacy-decisions-0145-0155.md | Locations for Money import number leaks and the known My views title gap, with screenshot OCR coverage. | fixing new-code privacy gaps |
+| 2026-12-01-current-app-intent-review.md | Current app against Vision, Roadmap and household journeys, with ranked gaps. | choosing the next useful product work |

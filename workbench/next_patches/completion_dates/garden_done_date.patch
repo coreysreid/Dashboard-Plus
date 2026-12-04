@@ -1,0 +1,158 @@
+diff --git a/examples/households/smith.toml b/examples/households/smith.toml
+index 5387ead..d3b9262 100644
+--- a/examples/households/smith.toml
++++ b/examples/households/smith.toml
+@@ -1126,6 +1126,7 @@ title = "Mend the bed edge"
+ bed = "Back yard raised bed"
+ due_on = "today-20"
+ done = true
++done_on = "today-21"
+ 
+ # ---- Wine collection ----------------------------------------------------------
+ # Counts are typed by the household: the tasting note does not change the bottle count.
+diff --git a/modules/garden/labels.toml b/modules/garden/labels.toml
+index f7bdc16..ac93f70 100644
+--- a/modules/garden/labels.toml
++++ b/modules/garden/labels.toml
+@@ -34,4 +34,4 @@ form = ["title", "bed", "due_on", "done", "done_on", "notes"]
+ list = ["title", "bed", "due_on", "done", "done_on"]
+ columns.due_on = { label = "Due on", help = "A date you choose. The dashboard reminds you two weeks before, only while the job is not done." }
+ columns.done = { label = "Done", help = "Tick when the job is finished. A finished job is never a reminder." }
+-columns.done_on = { label = "Done on", help = "The day the job was done. Mark done fills in today; change it if it was another day. Jobs done before this field existed have no date." }
++columns.done_on = { label = "Done on", help = "The day the job was done. If you tick Done yourself, enter this day. Mark done fills in today; change it if it was another day. Jobs done before this field existed have no date." }
+diff --git a/modules/garden/tables.toml b/modules/garden/tables.toml
+index 443b00e..699a07d 100644
+--- a/modules/garden/tables.toml
++++ b/modules/garden/tables.toml
+@@ -44,7 +44,7 @@ columns.title = { type = "text", required = true }
+ columns.bed = { type = "link", to = "beds" }
+ columns.due_on = { type = "date" }
+ columns.done = { type = "boolean", default = false }
+-columns.done_on = { type = "date" }
++columns.done_on = { type = "date", required_when = { done = true } }
+ columns.notes = { type = "longtext" }
+ 
+ # One press marks a job done; its reminder goes because it only looks at jobs not done (decision 0075).
+diff --git a/src/dashboard/core/modules.py b/src/dashboard/core/modules.py
+index 7e23bc9..dfe95d8 100644
+--- a/src/dashboard/core/modules.py
++++ b/src/dashboard/core/modules.py
+@@ -1808,9 +1808,11 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
+         for column in table.columns.values():
+             for other, value in column.required_when.items():
+                 col = table.columns.get(other)
+-                if col is None or col.type != "choice" or value not in [c.key for c in col.choices]:
++                choice = col is not None and col.type == "choice" and value in [c.key for c in col.choices]
++                boolean = col is not None and col.type == "boolean" and isinstance(value, bool)
++                if not (choice or boolean):
+                     problems.append(f"In {file}, table '{table.name}', column '{column.name}': required_when must "
+-                                    f"name a choice column of this table and one of its choices.")
++                                    f"name a choice column and one of its choices, or a boolean column and true or false.")
+     for tname, raw in raw_tables.items():
+         parent = raw.get("parent") if isinstance(raw, dict) else None
+         if parent is not None and tname in tables:
+diff --git a/src/dashboard/core/records.py b/src/dashboard/core/records.py
+index c080d8a..188ba14 100644
+--- a/src/dashboard/core/records.py
++++ b/src/dashboard/core/records.py
+@@ -507,11 +507,22 @@ class Records:
+             raise ValidationError(problems)
+ 
+     @staticmethod
+-    def _check_required_when(info: TableInfo, record: dict) -> None:
++    def _check_required_when(info: TableInfo, record: dict, current: dict | None = None) -> None:
+         """Refuse a record that leaves blank a field its other answers make necessary (e.g. "Safe to drink")."""
+-        problems = {c.name: "Please choose one." for c in info.table.columns.values()
+-                    if c.required_when and record.get(c.name) is None
+-                    and all(record.get(k) == v for k, v in c.required_when.items())}
++        problems = {}
++        for column in info.table.columns.values():
++            if not column.required_when or record.get(column.name) is not None or not all(
++                    record.get(k) == v for k, v in column.required_when.items()):
++                continue
++            # A pre-0129 Garden job can already be Done with no Done on. Editing its title or notes must not
++            # force a guessed day. A new Done answer, or clearing a previously entered day, still needs one.
++            legacy_boolean_date = current is not None and column.type == "date" and \
++                current.get(column.name) is None and all(
++                    info.table.columns[k].type == "boolean" and current.get(k) == v
++                    for k, v in column.required_when.items())
++            if not legacy_boolean_date:
++                problems[column.name] = "Please enter a date for this answer." if column.type == "date" else \
++                    "Please choose one."
+         daily = info.table.daily  # an amount and its unit go together, so totals never guess one (decision 0110)
+         if daily and (record.get(daily["amount"]) is None) != (record.get(daily["unit"]) in (None, "")):
+             if record.get(daily["amount"]) is None:
+@@ -1001,7 +1012,7 @@ class Records:
+         self._check_ledger(info, cleaned, current, record_id)
+         self._check_price(info, cleaned, current)
+         self._check_refund(info, cleaned, current, record_id)
+-        self._check_required_when(info, dict(current, **cleaned))
++        self._check_required_when(info, dict(current, **cleaned), current)
+         self._check_guard_when(info, dict(current, **cleaned),
+                                {k: v for k, v in cleaned.items() if current.get(k) != v})
+         self._check_date_order(info, dict(current, **cleaned))
+diff --git a/tests/test_module_garden.py b/tests/test_module_garden.py
+index dd1f592..60d4378 100644
+--- a/tests/test_module_garden.py
++++ b/tests/test_module_garden.py
+@@ -65,7 +65,7 @@ class GardenModuleTests(TempDirTestCase):
+         self.assertTrue(details["Check bed ties"].startswith("job due"), details)
+         self.assertIn("job overdue since", details["Water the pots"])
+         self.assertNotIn("Order seeds", details)  # a long way off
+-        self.records.update("garden__jobs", job, {"done": True})
++        self.records.update("garden__jobs", job, {"done": True, "done_on": self.day(0)})
+         self.assertNotIn("Check bed ties", self.due())
+         self.records.update("garden__jobs", job, {"done": False})  # reopened by mistake: it is back
+         self.assertIn("Check bed ties", self.due())
+@@ -96,6 +96,42 @@ class GardenModuleTests(TempDirTestCase):
+         self.job()
+         self.assertEqual(self.due(), {})
+ 
++    def test_a_new_done_job_needs_its_day_on_create_and_on_edit(self):
++        with self.assertRaises(records.ValidationError) as caught:
++            self.job("Mend edge", done=True)
++        self.assertIn("date", caught.exception.problems["done_on"])
++        job = self.job("Mend edge", due_on=self.day(3))
++        with self.assertRaises(records.ValidationError) as caught:
++            self.records.update("garden__jobs", job, {"done": True})
++        self.assertIn("date", caught.exception.problems["done_on"])
++        self.assertEqual(self.records.get("garden__jobs", job)["done"], 0)
++        self.records.update("garden__jobs", job, {"done": True, "done_on": self.day(0)})
++        with self.assertRaises(records.ValidationError):
++            self.records.update("garden__jobs", job, {"done_on": None})
++
++    def test_an_old_undated_done_job_can_be_edited_without_guessing_a_day(self):
++        job = self.job("Old job")
++        # Simulate a row saved before Done on existed (decision 0129).
++        self.conn.execute("UPDATE garden__jobs SET done = 1, done_on = NULL WHERE id = ?", (job,))
++        self.records.update("garden__jobs", job, {"title": "Corrected old job"})
++        self.assertIsNone(self.records.get("garden__jobs", job)["done_on"])
++        self.records.update("garden__jobs", job, {"done": False})
++        with self.assertRaises(records.ValidationError):
++            self.records.update("garden__jobs", job, {"done": True})
++
++    def test_generic_form_refuses_undated_done_job_without_saving(self):
++        settings.put(self.conn, "setup.done", True)
++        app = create_app("t", lambda: None, self.report, data_dir=self.data, session_key="k")
++        app.config["PORT"] = PORT
++        client = app.test_client()
++        client.get("/?key=k", base_url=BASE)
++        before = self.conn.execute("SELECT COUNT(*) FROM garden__jobs").fetchone()[0]
++        reply = client.post("/t/garden__jobs/new", base_url=BASE, data={
++            "_csrf": app.config["CSRF_TOKEN"], "title": "Example job", "done": "on"})
++        self.assertEqual(reply.status_code, 422)
++        self.assertIn("Please enter a date", reply.get_data(as_text=True))
++        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM garden__jobs").fetchone()[0], before)
++
+     def test_a_bed_with_no_place_is_asked_about_and_a_household_with_no_beds_is_asked_nothing(self):
+         self.assertEqual(self.gaps(), [])
+         self.records.create("garden__beds", {"name": "Balcony pot"})
+@@ -118,7 +154,7 @@ class GardenModuleTests(TempDirTestCase):
+     def test_the_plan_sheet_lists_beds_and_jobs_not_done_and_no_notes(self):
+         self.records.update("garden__beds", self.bed, {"notes": "Soil came from a neighbour"})
+         self.job("Check bed ties", due_on=self.day(3), notes="Use the blue cord")
+-        self.job("Mend the edge", due_on=self.day(-9), done=True)
++        self.job("Mend the edge", due_on=self.day(-9), done=True, done_on=self.day(-10))
+         sheet = self.page("/sheet/garden/plan")
+         for shown in ("Garden plan", "Raised bed", "Backyard", "Check bed ties"):
+             self.assertIn(shown, sheet)

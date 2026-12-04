@@ -1,0 +1,49 @@
+# Standalone invented household for a disposable Collections promotion check.
+title = "Example collection"
+summary = "A small invented collection with an owned, sold and given-away item."
+
+[setup]
+people = []
+pets = []
+country = "Australia"
+home_type = "house"
+storeys = 1
+mobility_needs = false
+hazards = []
+modules = ["stock", "collections"]
+
+[[stock.places]]
+name = "Example store"
+
+[[collections.collections]]
+name = "Model buildings"
+kind = "building_sets"
+
+[[collections.items]]
+collection = "Model buildings"
+name = "Blue tower model"
+catalogue_number = "DEMO-MODEL-01"
+condition = "good"
+place = "Example store"
+bought_for = 12
+value_now = 15
+status = "owned"
+
+[[collections.items]]
+collection = "Model buildings"
+name = "Red bridge model"
+catalogue_number = "DEMO-MODEL-02"
+condition = "fair"
+place = "Example store"
+bought_for = 9
+value_now = 11
+status = "sold"
+sold_for = 8
+sold_on = "today-2"
+
+[[collections.items]]
+collection = "Model buildings"
+name = "Green cottage model"
+catalogue_number = "DEMO-MODEL-03"
+condition = "good"
+status = "given_away"

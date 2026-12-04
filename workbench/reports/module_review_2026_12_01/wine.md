@@ -1,0 +1,12 @@
+# Wine collection — individual review (1 December 2026)
+
+**Scope.** Read-only review of the shipped compact Wine module and focused tests at `ba43786`. Wine is deliberately independent of Stock and its counts change only when a person edits them; price and tasting notes are ordinary, exportable fields (`docs/DESIGN.md:1203-1212`; `modules/wine/tables.toml:1-32`). The 21 focused tests passed on 1 December 2026.
+
+## Findings, worst first
+
+1. **Minor — an empty bottle row asks where its bottles are kept.** The gap checks `place` alone (`modules/wine/tables.toml:22-25`); zero is a valid count (`modules/wine/tables.toml:17`; `tests/test_module_wine.py:131-146`). **How to see:** in a disposable Wine-only household add `Evening Red` and a bottle row with quantity `0`, leaving place blank. **Actual:** a direct temporary-database probe returned “Where are the bottles of Evening Red kept?” although none are recorded. **Expected:** no location question at zero; ask when count becomes positive and place is still blank. **Change:** extend the gap rule with a positive-quantity condition, or suppress it through a dedicated testable watch option; do not force a location for a zero row.
+2. **Minor — a nonzero Wine count remains a manual snapshot.** The form tells the household to update it when bottles are added or opened (`modules/wine/labels.toml:10-18`), and the tests verify that a tasting does not subtract a bottle (`tests/test_module_wine.py:108-121`). **How to see:** add two bottles, then a tasting; the count remains two. **Actual and intended:** no movement is inferred. **Expected for a future assisted count flow:** a deliberate “Opened one” action could offer to adjust a chosen bottle row with Undo; it must not silently infer consumption from a tasting. **Change:** keep this as a scoped product option only if households report stale counts; the current manual model is consistent with decision 0095, so this is not a defect.
+
+## What held
+
+Tests cover module isolation, date order, ordinary price and notes in export/helper reads, privacy wording, sheet omissions, deletion guards and restore (`tests/test_module_wine.py:61-335`). The existing promotion check also found no blocker beyond a stale historic example expectation (`workbench/reports/2026-11-20-wine-final-check.md`). This pass did not inspect paper printing. Source: shipped design, declarations and tests, checked 1 December 2026.
