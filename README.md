@@ -335,7 +335,9 @@ you do not have to type them again:
 2. In your spreadsheet, choose Save As, then "CSV UTF-8". A heading row such as
    `Pet, Date, Weight` or `Date, Time, Given to, Medicine, Amount, Unit` works.
    Dates your usual way or as 2026-02-13; times like 8:00 am or 20:00, in the
-   date column or their own. Weights in kg (nothing is converted).
+   date column or their own. Weights in kg or lb: write the unit after the
+   weight (21.3 kg) or in a Unit column; without one, your usual unit from
+   Settings is used and shown on every row. Nothing is converted.
 3. Open the list (for example Weigh-ins or Medicine doses) and press **Bring in
    earlier entries**. For doses press **Show** first, when nobody else is
    looking: the next pages show the medicines and amounts.

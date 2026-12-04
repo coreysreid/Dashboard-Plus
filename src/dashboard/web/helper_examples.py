@@ -5,8 +5,9 @@ from __future__ import annotations
 # tests/test_helper_guide_0138.py sends every example through the real checks, so none of them can be out of date.
 EXAMPLES: dict[str, tuple[dict, str]] = {
     "pets__weigh_ins": (
-        {"pet": 3, "day": "2026-11-20", "weight": 4.2},
-        "The weight is in kg, as the field says. Never convert pounds or stones yourself: ask the person."),
+        {"pet": 3, "day": "2026-11-20", "weight": 4.2, "unit": "kg"},
+        "Send the unit the scale showed, kg or lb, with the weight; a weight sent with no unit is saved in kg. Never "
+        "convert pounds, stones or kilograms yourself: ask the person."),
     "pet_feeding__servings": (
         {"pet": 3, "given_at": "2026-11-20T07:15", "kind": "bowl", "food": "Dry food", "amount": 60, "unit": "g"},
         "Food put out, not food eaten. Send an amount and its unit together, or neither. Send each real feeding once, "

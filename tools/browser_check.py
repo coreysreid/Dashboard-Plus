@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px, a 320px width sweep of the main pages in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -194,6 +194,21 @@ def bank_file_plan(today: date) -> dict:
                     f"{day(2)},BROWSER CHECK SHOP CARD {card},-7.31,{bsb}\n"}
 
 
+def phone_pages(data_dir: Path) -> list[str]:
+    """Pages the 320px sweep opens by address, besides those it finds from Home (decision 0165): Stock's Change unit
+    page (decision 0163) for the first item that holds some, which no ordinary link reaches without a click."""
+    conn = db.connect(data_dir / "dashboard.db")
+    try:
+        row = conn.execute("SELECT item FROM stock__lots WHERE deleted_at IS NULL AND quantity > 0 "
+                           "ORDER BY id LIMIT 1").fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        raise CheckFailed("The example household has no Stock batch holding some, so Change unit can't be checked "
+                          "at 320px. Add one to the example.")
+    return [f"/t/stock__items/{row['item']}/unit"]
+
+
 def money_back_plan(conn) -> dict:
     """The Smiths' one invented linked refund (decision 0161): its Money in and the Money out it is linked to."""
     row = conn.execute("SELECT money_in, money_out FROM money__money_back WHERE deleted_at IS NULL").fetchone()
@@ -222,7 +237,8 @@ def run_au(work: Path, executable: str | None) -> list[str]:
         done += drive(dict(plan, dates=AU["dates"], stock=AU["stock"], private=AU["private"], loan=AU["loan"],
                            job=AU["job"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           drills=AU["drills"], myViews=AU["myViews"], widths=60, bankFile=bank_file_plan(date.today()),
+                           drills=AU["drills"], myViews=AU["myViews"], widths=60,
+                           widthPages=phone_pages(data_dir), bankFile=bank_file_plan(date.today()),
                            moneyPlan=AU["moneyPlan"], moneyBack=money_back,
                            running=dict(AU["running"], at=date.today().isoformat() + "T10:00")), work,
                            "main")
@@ -236,13 +252,14 @@ def run_us(work: Path, executable: str | None) -> list[str]:
     """United States: the Garcias, loaded directly, type and read dates month first."""
     data_dir = work / "us" / "data"
     load_example.load(US["household"], data_dir)
+    pages = phone_pages(data_dir)
     process, base, launch = start_server(data_dir, server_env(work))
     closed = False
     try:
         done = drive({"base": base, "launch": launch, "locale": US["locale"], "timezone": US["timezone"],
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
                       "bills": US["bills"], "doses": US["doses"], "bringIn": US["bringIn"], "grid": US["grid"],
-                      "arrangeHome": US["arrangeHome"], "widths": 60}, work, "main")
+                      "arrangeHome": US["arrangeHome"], "widths": 60, "widthPages": pages}, work, "main")
         closed = True
     finally:
         stop_server(process, closed)
@@ -253,11 +270,13 @@ def run_uk(work: Path, executable: str | None) -> list[str]:
     """United Kingdom: the Taylors, loaded directly; only the 320px width sweep (decision 0127)."""
     data_dir = work / "uk" / "data"
     load_example.load(UK["household"], data_dir)
+    pages = phone_pages(data_dir)
     process, base, launch = start_server(data_dir, server_env(work))
     closed = False
     try:
         done = drive({"base": base, "launch": launch, "locale": UK["locale"], "timezone": UK["timezone"],
-                      "executablePath": executable, "dates": UK["dates"], "widths": 60}, work, "main")
+                      "executablePath": executable, "dates": UK["dates"], "widths": 60, "widthPages": pages}, work,
+                     "main")
         closed = True
     finally:
         stop_server(process, closed)

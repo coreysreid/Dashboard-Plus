@@ -1151,15 +1151,20 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     // and What your other computers get (decision 0140), the longest Settings page, with every list and detail
     // and Money's accounts, one account and its month (decision 0147) in the Smith household, the one with Money on
     const queue = ['/', '/to-do/year', '/calendar/garden__jobs', '/bars/garden__jobs/done', '/settings/sharing'];
+    // Pages reached only by a click, named by browser_check.py (decision 0165), such as Stock's Change unit (0163).
+    const named = plan.widthPages || [];
+    queue.push(...named);
     if (plan.locale === 'en-AU') queue.push('/ledger/money', '/ledger/money/account/1', '/ledger/money/month', '/ledger/money/plan', '/ledger/money/plan/irregular');
     const wide = [];
     const repeated = [];
+    const opened = new Set();
     while (queue.length && seen.size < plan.widths) {
       const path = queue.shift();
       if (seen.has(path)) continue;
       seen.add(path);
       const response = await page.goto(base + path);
       if (!response || !response.ok() || !(response.headers()['content-type'] || '').includes('html')) continue;
+      opened.add(path);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       if (width > 320) wide.push(`${path} (${width}px)`);
       // Decision 0135: a generic link word (Look at this, Fill this in, Open, See this day) must not lead to two places under one name.
@@ -1178,6 +1183,8 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(!wide.length, `At 320px these pages are wider than the screen: ${wide.join(', ')}.`);
     expect(!repeated.length, `The same link words lead to different places (a screen reader hears them alike): ${repeated.join('; ')}.`);
     expect(seen.has('/to-do/year'), 'The 320px sweep should have reached Things to do, This year.');
+    const missed = named.filter((p) => !opened.has(p));
+    expect(!missed.length, `The 320px sweep should have opened ${missed.join(', ')}.`);
     await page.setViewportSize({ width: 1280, height: 900 });
     ok(`${plan.locale}: ${seen.size} pages fit a 320 pixel phone screen`);
   }
