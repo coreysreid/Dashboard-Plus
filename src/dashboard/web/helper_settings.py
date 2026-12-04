@@ -201,8 +201,9 @@ def _parts() -> list[dict]:
     conn = current_app.config["CONNECT"]()
     on = settings.enabled_modules(conn)
     # A module whose every list is private (decision 0120), such as Medicine doses, has nothing a helper may use.
-    return [{"name": m.name, "title": m.title} for m in current_app.config["LOADED"]
-            if m.name in on and not all(t.private for t in m.tables.values())]
+    # A part with a money ledger (decision 0147) is read without amounts and never added to (decision 0158).
+    return [{"name": m.name, "title": m.title, "money": any(t.ledger for t in m.tables.values())}
+            for m in current_app.config["LOADED"] if m.name in on and not all(t.private for t in m.tables.values())]
 
 
 def _recent(text: str | None) -> bool:

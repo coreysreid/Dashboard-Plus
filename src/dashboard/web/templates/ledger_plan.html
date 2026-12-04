@@ -4,7 +4,7 @@
 {% macro month_link(words, to, cur) %}{% if show %}<form method="post" action="/ledger/{{ led.module }}/plan" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ to }}"><input type="hidden" name="currency" value="{{ cur }}"><button type="submit" class="quiet">{{ words }}</button></form>{% else %}<a href="/ledger/{{ led.module }}/plan?month={{ to }}&amp;currency={{ cur }}">{{ words }}</a>{% endif %}{% endmacro %}
 {% macro entries(n) %}{{ n }} entr{{ "y" if n == 1 else "ies" }}{% endmacro %}
 {% block body %}
-<p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/month?month={{ month }}&amp;currency={{ currency }}">Money in and out</a></p>
+<p class="muted plan-tools"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/month?month={{ month }}&amp;currency={{ currency }}">Money in and out</a></p>
 <h1>Money plan · {{ heading }}</h1>
 <nav class="cal-nav" aria-label="Choose the month">{{ month_link("Earlier month", months.earlier, currency) }} {% if not is_now %}{{ month_link("This month", months.now, currency) }}{% endif %} {{ month_link("Later month", months.later, currency) }}</nav>
 {% if currencies | length > 1 %}<p class="muted">In {{ currency }}. Each currency has its own plans, never added together or converted: {% for c in currencies %}{% if c != currency %}{{ month_link("Show " ~ c, month, c) }} {% endif %}{% endfor %}</p>{% endif %}
@@ -20,9 +20,9 @@
 {% else %}
 {% if show %}
 {% if picture %}<figure class="chart">{{ picture }}</figure>{% endif %}
-<p><a class="button quiet" href="/ledger/{{ led.module }}/plan?month={{ month }}&amp;currency={{ currency }}" data-hide-details>Hide amounts</a></p>
+<p class="plan-tools"><a class="button quiet" href="/ledger/{{ led.module }}/plan?month={{ month }}&amp;currency={{ currency }}" data-hide-details>Hide amounts</a></p>
 {% else %}
-<form method="post" action="/ledger/{{ led.module }}/plan" class="actions">
+<form method="post" action="/ledger/{{ led.module }}/plan" class="actions plan-tools">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="currency" value="{{ currency }}">
   <button type="submit" class="quiet" data-show-amounts>Show amounts</button> <span class="muted">Shows the planned amounts, what was recorded and a chart, on this page only.</span>
 </form>
@@ -36,9 +36,9 @@
   {% for r in rows %}
   <tr id="plan-{{ r.id }}">
     <th scope="row"><a href="{{ r.record }}">{{ r.name }}</a><br><span class="muted">{% if r.whole_group %}The whole group{% else %}{{ r.group }}{% endif %}{% if r.carry %} · unused amount carries into the next month{% endif %}</span></th>
-    <td>{% if show %}{{ r.available_words }}{% else %}<span class="muted">{{ hidden }}</span>{% endif %}</td>
-    <td>{{ entries(r.out_count) }}{% if show %}, {{ r.out_words }}{% endif %}</td>
-    <td>{% if show %}<strong>{{ r.left_words }}</strong>{% else %}<span class="muted">{{ hidden }}</span>{% endif %}</td>
+    <td data-label="Planned">{% if show %}{{ r.available_words }}{% else %}<span class="muted">{{ hidden }}</span>{% endif %}</td>
+    <td data-label="Money out recorded">{{ entries(r.out_count) }}{% if show %}, {{ r.out_words }}{% endif %}</td>
+    <td data-label="Left in this plan">{% if show %}<strong>{{ r.left_words }}</strong>{% else %}<span class="muted">{{ hidden }}</span>{% endif %}</td>
   </tr>
   {% if r.in_count or r.early_count or r.archived %}
   <tr><td colspan="4" class="muted">
@@ -51,7 +51,7 @@
   </tbody>
 </table>
 </div>
-<p class="muted">To change an amount from one month on and keep earlier months as they were: {% for r in rows %}<a href="{{ r.change }}">change {{ r.name }}</a>{{ ", " if not loop.last else "." }}{% endfor %}</p>
+<p class="muted plan-tools">To change an amount from one month on and keep earlier months as they were: {% for r in rows %}<a href="{{ r.change }}">change {{ r.name }}</a>{{ ", " if not loop.last else "." }}{% endfor %}</p>
 {% endif %}
 {% if view %}
 <h2>Outside these plans</h2>
@@ -65,5 +65,12 @@
 </ul>
 <p class="muted" data-coverage>{{ coverage }}{% if past %} Based on records as they stand now.{% endif %}</p>
 {% endif %}
-<p><a class="button quiet" href="{{ add }}">Plan an amount for a month</a> <a href="/ledger/{{ led.module }}/plan/irregular">A cost that comes once a year</a> · <a href="{{ every }}">Every plan</a></p>
+<p class="plan-tools"><a class="button quiet" href="{{ add }}">Plan an amount for a month</a> <a href="/ledger/{{ led.module }}/plan/irregular">A cost that comes once a year</a> · <a href="{{ every }}">Every plan</a></p>
+<style>
+  /* Paper keeps the comparison and its words, never the buttons and links that cannot work on it (decision 0159). */
+  @media print {
+    header, .plan-tools, .cal-nav { display: none; }
+    h2 { break-after: avoid; } [data-outside], [data-coverage] { break-inside: avoid; }
+  }
+</style>
 {% endblock %}

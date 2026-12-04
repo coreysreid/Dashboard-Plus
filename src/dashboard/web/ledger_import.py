@@ -170,7 +170,7 @@ def _rows_words(store, plan, account, style) -> list[dict]:
         if row.same_in_file:
             notes.append(row.same_in_file)
         if row.masked:
-            notes.append("A number or code was masked: only the last 4 digits are kept.")
+            notes.append("A number or code was masked. Short account numbers and codes keep no digits; longer numbers may show only the last 4.")
         found.append({"number": row.number, "day": dates.show(row.day, style) if row.day else "",
                       "payee": visible(row.payee), "problem": row.problem, "notes": notes,
                       "money_in": money(row.cents) if row.direction == "in" else "",

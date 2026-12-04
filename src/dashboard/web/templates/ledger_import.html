@@ -5,7 +5,7 @@
 <p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/account/{{ account.id }}">{{ account.name }}</a></p>
 <h1>Bring in from a bank file</h1>
 <p class="lead">Add transactions to <strong>{{ account.name }}</strong> from a CSV file you downloaded from your bank's website or app. This never logs in to your bank. You see every row before anything is added, and one Undo takes them all off again.</p>
-<p class="notice" role="note" data-file-promise>Your file is read on this computer only, and never saved or sent anywhere. Full card and account numbers, and codes, are masked before anything is shown, so only the last 4 digits remain.</p>
+<p class="notice" role="note" data-file-promise>Your file is read on this computer only, and never saved or sent anywhere. Card and account numbers, and codes, are masked before anything is shown. Short numbers and codes keep no digits; longer numbers may show only the last 4.</p>
 
 {% if step == "start" %}
 {% if error %}<p class="problem" role="alert">{{ error }}</p>{% endif %}
@@ -39,8 +39,8 @@
 {% elif step == "preview" %}
 <p><strong>{{ row_count }} row{{ "" if row_count == 1 else "s" }} read.</strong> Nothing has been added.{% if no_headings %} The file has no heading row, so its columns are called Column 1, Column 2 and so on.{% endif %}</p>
 {% if notice %}<p class="problem" role="alert">{{ notice }}</p>{% endif %}
-{% if left_out %}<p class="notice" role="note" data-left-out>Not brought in: {% for h in left_out %}“<bdi>{{ h }}</bdi>”{% if not loop.last %}, {% endif %}{% endfor %}. This program never keeps full account, card or branch numbers, so {{ "this column is" if left_out | length == 1 else "these columns are" }} left out.</p>{% endif %}
-{% if masked %}<p class="notice" role="note" data-masked>{{ masked | length }} row{{ " holds" if masked | length == 1 else "s hold" }} a full card or account number, or a code. It is masked, so only the last 4 digits are kept, like ••••1234: row{{ "" if masked | length == 1 else "s" }} {{ masked | join(", ") }}.</p>{% endif %}
+{% if left_out %}<p class="notice" role="note" data-left-out>Not brought in: {{ left_out | length }} column{{ "" if left_out | length == 1 else "s" }} of account, card or branch numbers or other private details. This program never keeps them, so {{ "it is" if left_out | length == 1 else "they are" }} left out, heading and all.</p>{% endif %}
+{% if masked %}<p class="notice" role="note" data-masked>{{ masked | length }} row{{ " holds" if masked | length == 1 else "s hold" }} a card or account number, or a code. Short numbers and codes keep no digits; longer numbers may show only the last 4, like ••••1234: row{{ "" if masked | length == 1 else "s" }} {{ masked | join(", ") }}.</p>{% endif %}
 
 <form method="post" action="{{ base }}/check">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">

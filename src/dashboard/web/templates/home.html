@@ -19,6 +19,9 @@
 {% elif layout %}
 <div class="actions home-tools"><a class="button quiet" href="/?mode=arrange" id="arrange-home">Arrange Home</a></div>
 {% endif %}
+{% if layout.attention_hidden and not arranging %}{# a hidden Needs attention card keeps what needs doing one link away (decision 0153), near the top so a phone finds it before the cards (0159) #}
+<p class="muted" id="attention-hidden">Needs attention is hidden on Home. <a href="/attention">See what needs attention</a> · <a href="/?mode=arrange">Arrange Home</a> to show it again.</p>
+{% endif %}
 {% if to_tidy %}<p class="notice" role="status">{{ to_tidy }} saved code{{ "" if to_tidy == 1 else "s" }} or full number{{ "" if to_tidy == 1 else "s" }} from before are no longer kept here, and are hidden until you choose what to do. <a href="/tidy">Tidy sensitive details</a></p>{% endif %}
 {% if layout %}
 {# One list of cards on the screen's width (decisions 0148 and 0153), written in the arranged order so a screen
@@ -145,9 +148,6 @@
   .asked-actions form { margin: 0; }
   .daily-home { list-style: none; padding: 0; margin: .3rem 0; } .daily-home li { margin: .2rem 0; overflow-wrap: anywhere; }
 </style>
-{% if layout.attention_hidden and not arranging %}{# a hidden Needs attention card keeps what needs doing one link away (decision 0153) #}
-<p class="muted" id="attention-hidden">Needs attention is hidden on Home. <a href="/attention">See what needs attention</a> · <a href="/?mode=arrange">Arrange Home</a> to show it again.</p>
-{% endif %}
 {% if arranging %}
 <section class="card" id="arrange-hidden" tabindex="-1" aria-labelledby="arrange-hidden-heading">
   <h2 id="arrange-hidden-heading">Hidden on Home</h2>

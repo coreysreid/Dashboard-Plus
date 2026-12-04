@@ -150,7 +150,7 @@ class WhatToDoInsteadTests(GuideCase):
                       "refused with private_detail",
                       "the person types the price themselves when they accept",
                       "Answers to the readiness questions",
-                      "Calendars, bars and timelines are only ways for a person to look",
+                      "Calendars, bars, timelines, My views and how Home is arranged are only ways for a person to look",
                       "You cannot press Mark done"):
             self.assertIn(words, text)
         self.assertNotIn("Medicine doses", text)

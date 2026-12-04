@@ -4,7 +4,7 @@
 | __init__.py | Web layer: pages, forms, the Review screen and the helper API. | adding a screen or route |
 | app.py | Build the Flask web application and its local-only protections. | changing sign-in, protections or reports |
 | pages.py | Pages built from module declarations: the record grid, add and edit forms, and history. | changing the grid or forms, or what a private list or record shows before Show (0121) |
-| record_page.py | The read view at the top of a record's page: key facts, latest measures, what is next or due, and the rest of its details (decision 0148). | changing what a record's summary or Details card shows |
+| record_page.py | The read view at the top of a record's page: latest measures, what is due, key facts, and the rest of its details (decisions 0148, 0157). | changing what a record's summary or Details card shows |
 | setup.py | The first-run wizard and the settings page: who lives here, the home, modules and backups. | changing setup questions or settings |
 | home_setup.py | Set up my home: rooms and areas, the storage spots inside them, and which rooms connect, on one page. | changing the Set up my home page |
 | action_form.py | An action's small form, such as Mark done: open it, save it once as one operation, and Undo it (decision 0091). | changing Mark done or Undo screens |

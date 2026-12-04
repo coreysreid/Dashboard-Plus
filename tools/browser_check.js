@@ -559,6 +559,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect(symbol.includes('●'), `A day with a feeding should show its symbol, not only a colour; it shows "${symbol}".`);
       await page.focus('table.cal td[aria-current="date"] a.cal-num');
       await page.keyboard.press('Enter');
+      await page.waitForFunction(() => /-d-\d{4}-\d\d-\d\d$/.test(location.href), null, { timeout: 5000 }).catch(() => {});  // the jump is in-page; let the address catch up
       expect(/-d-\d{4}-\d\d-\d\d$/.test(page.url()), `Choosing a day with the keyboard should go to its words; the page is at ${page.url()}.`);
       await Promise.all([page.waitForNavigation(), page.click('a[rel=prev]')]);
       expect((await text('main')).includes('A blank day has no feeding entry recorded'), 'The previous month should say what a blank day means.');
@@ -968,8 +969,13 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
         const box = (selector) => { const e = document.querySelector(selector); return e ? e.getBoundingClientRect() : null; };
         const fact = box('#sec-summary dl.facts > div');
         return { summary: box('#sec-summary').top, fact: fact ? fact.bottom : 9999, edit: box('#edit-record').bottom,
-                 more: box('.tools-more > summary'), skip: box('#skip-to').height };
+                 more: box('.tools-more > summary'), skip: box('#skip-to').height,
+                 weight: box('#sec-summary [data-measure]'), own: box('#sec-summary [data-fact]'), page: document.documentElement.clientHeight };
       });
+      // The latest weight is the summary's first line, fully on the first screen without scrolling (decision 0157).
+      expect(phone.weight && phone.weight.top >= 0 && phone.weight.bottom <= phone.page,
+             `At 320x640 ${g.pet}'s latest weight should be fully on the first screen; it ends at ${phone.weight ? Math.round(phone.weight.bottom) : 'nowhere'}px of ${phone.page}px.`);
+      expect(!phone.own || phone.own.top >= phone.weight.bottom - 1, `${g.pet}'s latest weight should come before the list's own facts in the summary.`);
       expect(phone.summary < 640 && phone.fact <= 640,
              `At 320x640 ${g.pet}'s summary should start, with its first fact, on the first screen; it starts at ${Math.round(phone.summary)}px and the first fact ends at ${Math.round(phone.fact)}px.`);
       expect(phone.edit < phone.summary && phone.more && phone.more.height > 0 && phone.more.bottom < phone.summary,
@@ -980,7 +986,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await page.focus('#skip-to a');
       expect((await page.evaluate(() => document.querySelector('#skip-to').getBoundingClientRect().height)) > 1,
              'At 320px Skip to should show when it has the keyboard.');
-      ok(`record page at 320x640 (0156): ${g.pet}'s summary starts at ${Math.round(phone.summary)}px with its first fact by ${Math.round(phone.fact)}px; Edit and More above it, Skip to shown on focus`);
+      ok(`record page at 320x640 (0156): ${g.pet}'s summary starts at ${Math.round(phone.summary)}px with its first fact by ${Math.round(phone.fact)}px and its latest weight by ${Math.round(phone.weight.bottom)}px (0157); Edit and More above it, Skip to shown on focus`);
       // No blank grid cell in the first row at common screen widths.
       const rows = [];
       for (const width of [1280, 1440, 1600, 1920]) {
@@ -1210,8 +1216,10 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await submit('button[type=submit]:has-text("Read the file")');
     const preview = await text('#preview');
     expect(preview.includes(`${b.rows} transactions ticked to bring in`), `The bank file preview should say "${b.rows} transactions ticked to bring in"; it says "${preview}".`);
-    expect((await text('[data-masked]')).includes('only the last 4 digits are kept'), 'The preview should say plainly that a card number was masked.');
-    expect((await text('[data-left-out]')).includes('BSB'), 'The preview should say the BSB column is not brought in.');
+    expect((await text('[data-masked]')).includes('longer numbers may show only the last 4'), 'The preview should say plainly that a card number was masked.');
+    const leftOut = await text('[data-left-out]');
+    expect(leftOut.includes('1 column of account, card or branch numbers'), `The preview should say one column of account numbers is not brought in; it says "${leftOut}".`);
+    expect(!leftOut.includes('BSB'), 'The preview should never repeat a left-out column\'s heading (0159).');
     const shown = await html();
     expect(!shown.includes(b.card) && !shown.includes(b.bsb), 'The preview showed a full card number or a BSB.');
     expect(shown.includes(b.payee), 'The preview should show each description as it will be saved.');
@@ -1282,6 +1290,9 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect(await page.locator('figure.chart svg').count() === 1, 'After Show the Money plan page should draw one bar chart beside its table.');
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(wide <= 321, `The Money plan page is ${wide} pixels wide on a 320-pixel screen after Show.`);
+      const labels = await page.evaluate(() => [...document.querySelectorAll('[data-plan-table] tbody td')]
+        .map((td) => getComputedStyle(td, '::before').content).filter((c) => c !== 'none'));
+      expect(labels.length > 0 && labels.every((c) => /^"[A-Z]/.test(c)), `On a phone each plan value should start with its column name, not a bare colon; they start ${labels.join(', ')}.`);
     } finally {
       await page.setViewportSize({ width: 1280, height: 900 });
     }

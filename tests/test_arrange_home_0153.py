@@ -224,6 +224,8 @@ class ArrangeHomePagesTests(BarsTestCase):
         hint = page[page.index('id="attention-hidden"'):]
         self.assertIn('<a href="/attention">See what needs attention</a>', hint)
         self.assertIn('<a href="/?mode=arrange">Arrange Home</a>', hint)
+        # near the top, before the first card, so a phone does not scroll past every card to find it (0159)
+        self.assertLess(page.index('id="attention-hidden"'), page.index('id="home-cards"'))
 
     def test_a_hidden_card_is_listed_by_its_title_only(self):
         self.press("needs-attention", do="hide")

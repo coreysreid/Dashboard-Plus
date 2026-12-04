@@ -336,6 +336,23 @@ def _replace_runs(text: str, pattern: re.Pattern, keep: int, at_least: int = 0) 
     return "".join(parts) + text[last:]
 
 
+# A labelled short account/policy/ID run is sensitive even when it is below the general eight-digit threshold.
+# Leave the whole cell out: retaining four digits, or an unmatched grouped suffix, could reveal most of it.
+_LABELLED_NUMBER = re.compile(
+    r"\b(?:account|acct|acc|card|policy|member|membership|customer|passport|licen[sc]e|id|bsb|routing|sort\s+code|tfn|ssn|medicare|nhs|pin|cvv|cvc)"
+    r"(?:\s+(?:number|no\.?|num))?\b[\s:#=.-]*"
+    r"(\d(?:[ ./_-]?\d){2,})(?![0-9A-Za-z])", re.IGNORECASE)
+
+
+def _mask_labelled_short(text: str) -> str:
+    # A partial match may precede another grouped fragment ("Account 731,4567"). Leaving the rest of the
+    # cell would reveal it, so a short labelled fragment means the entire cell is left out.
+    for match in _LABELLED_NUMBER.finditer(_plain(text)):
+        if len(re.sub(r"\D", "", match.group(1))) < 8:
+            return DETAILS_LEFT_OUT
+    return text
+
+
 def mask_for_import(text):
     """A bank file's cell with what this program never keeps masked, and whether anything was (decision 0150).
 
@@ -345,7 +362,7 @@ def mask_for_import(text):
     result always passes `in_any_text`."""
     if not isinstance(text, str) or not text:
         return text, False
-    out = _replace_runs(mask_cards(text), _BARE_NUMBER, 4, at_least=8)
+    out = _replace_runs(mask_cards(_mask_labelled_short(text)), _BARE_NUMBER, 4, at_least=8)
     if in_any_text(out):
         out = _replace_runs(out, _LONG_NUMBER, 4)
     if in_any_text(out):

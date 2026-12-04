@@ -1446,12 +1446,13 @@ everyone (`HELLOS_PER_MINUTE`), separate from each helper's.
 | Route | Purpose |
 |---|---|
 | `GET /api/v1/me` | The helper's name, level, modules and limits |
+| `GET /api/v1/guide` | The starting message for the helper's assistant, from list and field names only (0102) |
 | `GET /api/v1/tables` | Live column spec for allowed tables; private columns left out |
 | `GET /api/v1/tables/<t>/records` | Records, paged by id (`after`, `limit` up to 200) |
 | `GET /api/v1/tables/<t>/records/<id>` | One record |
 | `GET /api/v1/attention` | Running low, expiring, supplies and gaps for allowed modules |
 | `POST /api/v1/proposals` | Suggest new records (below) |
-| `GET /api/v1/batches`, `/batches/<id>` | The helper's own batches and their state |
+| `GET /api/v1/batches`, `/batches/<id>` | The helper's own batches and their state, newest first (`after` goes to older ones) |
 | `GET /api/v1/openapi.json` | The published description of this API (OpenAPI 3.1), read-only, same key (0084) |
 | `POST /api/v1/hello` | No key: proves this is the Dashboard that made a key, before the key is sent (0086) |
 
@@ -1541,6 +1542,19 @@ given word for word in the MCP server's instructions, the guide and suggest tool
 published API description: never passwords, ID numbers or copies of ID, full card or bank numbers, or alarm,
 door or safe codes, including in notes; only where a thing is kept, and at most its last 4 digits. A day is the household's own (0110): a time with no offset is its
 local time, one with an offset an exact moment. Numbers are in the field's unit and never converted (0111).
+
+**Money, Money plans and My views (0158).** A helper given Money reads its lists with every private column left
+out: account names and kinds, days, directions, categories, tags, moves' accounts, and Money plans' scope, months
+and carry, never an amount, balance, payee, last digits, note or plan amount (the ledger check at load makes every
+amount private). A ledger's bank file layouts (0150) are never a helper's: `helpers.allowed_registry` leaves them
+out, so they answer like a list that does not exist. Every Money list is `suggestions = false`, and a send to one is
+refused with `helpers.NOT_SUGGESTED_MONEY`; `/tables` and the guide give the same words, and the other reasons
+(look only, a private detail, a file, a hidden link) are one constant each in `core/helpers.py`. One rule,
+`connector/tools.py` `NO_MONEY`, is given word for word in the MCP instructions, the guide, suggest and record
+tools, the guide's MONEY section and the published description. My views (0155) and Arrange Home (0153) have no
+route: `core__views` and `core__page_layouts` are never read by the API. `tests/test_api_contract.py` also checks
+that the description has no key written twice, that every documented operation answers, and that no other route
+answers a helper key (only the launcher's ping, which shows no record).
 
 ### Connecting an AI assistant (MCP)
 

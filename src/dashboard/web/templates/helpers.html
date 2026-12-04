@@ -74,7 +74,8 @@
     <div class="choices">{% for p in parts %}
       <label style="font-weight:400"><input type="checkbox" name="modules" value="{{ p.name }}" {% if p.name in (values.modules or []) %}checked{% endif %}> {{ p.title }}</label>
     {% endfor %}</div>
-    <p class="help">Nothing is ticked until you choose.</p></fieldset>
+    <p class="help">Nothing is ticked until you choose.</p>
+    {% for p in parts if p.money %}<p class="help">{{ p.title }}: a helper sees names, dates and categories only, never an amount, a balance, who was paid or a note, and it can never add anything to {{ p.title }}.</p>{% endfor %}</fieldset>
   <div class="actions"><button type="submit">Make a key</button></div>
 </form>
 {% else %}
