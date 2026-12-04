@@ -58,9 +58,10 @@ class TheLineIsOneStringTests(Household):
 
 class AddFormTests(Household):
     def test_every_add_form_shows_the_line_once_at_the_top(self):
+        from dashboard.web.pages import guided
         for name in self.registry:
-            if self.registry[name].table.private:
-                continue
+            if self.registry[name].table.private or guided(self.store, self.registry[name]):
+                continue  # a guided list's answers are given on their own pages, never this form (decision 0162)
             text = self.page(f"/t/{name}/new")
             self.assertEqual(text.count(LINE), 1, name)
             self.assertLess(text.index(LINE), text.index('<div class="actions">', text.index('id="record-form"')), name)

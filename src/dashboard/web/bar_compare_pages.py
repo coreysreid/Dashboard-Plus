@@ -20,6 +20,7 @@ USED_WORDS = {
     compare.SO_FAR: "No: this week is still going on",
     compare.WAITING: "No: waiting on Review",
     compare.UNCHECKED: "Partial — not compared",
+    compare.CHANGED: "No: changed since it was checked",
     compare.UNMEASURED: "No: an entry has no amount",
     compare.OTHER_UNITS: "No: nothing in this unit",
 }
@@ -183,7 +184,10 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
         food, more = _food_words(week, unit, bars_rule)
         entries = (f"{_entries(len(week.entries), bars_rule)} on "
                    f"{week.days} of 7 days") if week.entries else "No entries"
-        if week.checks:
+        if week.checks and week.changed and week.entries:  # decision 0162: edited after the check
+            complete = (f"Needs checking again: an entry was added, changed or deleted after it was checked on "
+                        f"{dates.show(str(week.checks[-1]['created_at'])[:10], style)}")
+        elif week.checks:
             complete = f"Yes, checked on {dates.show(str(week.checks[0]['created_at'])[:10], style)}"
         elif not week.entries:
             complete = "No entries"
@@ -197,7 +201,8 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
                             for r in week.readings) or "No weigh-in recorded"
         rows.append({"id": row_id, "week": _week_words(week, style), "start": week.start.isoformat(),
                      "entries": entries, "food": food, "more": " · ".join(more), "complete": complete,
-                     "can_check": bool(week.entries) and not week.so_far and not week.checks,
+                     "can_check": bool(week.entries) and not week.so_far and (not week.checks or week.changed),
+                     "again": bool(week.checks) and week.changed,
                      "can_uncheck": bool(week.checks), "weights": weights, "used": used,
                      "empty": not week.entries, "partial": bool(week.entries) and week.status != compare.COMPLETE})
         said = f"{_week_words(week, style)}: {food}" + (
@@ -325,7 +330,7 @@ def _week_change(table: str, key: str, check: bool):
     today = today_for(store, info, bars_rule)
     found = compare.build(store.conn, store.registry, info, subject_id, 1, start, week_start(store.conn), today)
     week = found.weeks[0]
-    if check and week.entries and not week.so_far and not week.checks:
+    if check and week.entries and not week.so_far and (not week.checks or week.changed):  # again after a change (0162)
         store.create(checks.name, {rule["confirm"]["per"]: subject_id, rule["confirm"]["week"]: week.start.isoformat()})
     elif not check:
         for row in week.checks:

@@ -13,9 +13,9 @@ EXAMPLES: dict[str, tuple[dict, str]] = {
         "never a day's total as one feeding. Review marks a feeding that looks like one already there."),
     "vehicle_running__readings": (
         {"vehicle": 2, "read_at": "2026-11-20T09:00", "distance": 48500, "unit": "km"},
-        "Send the unit the odometer showed (km or mi); it is never converted. Review does not question a reading that "
-        "is lower than the last or in another unit when a helper sends it, so read the vehicle's earlier readings "
-        "first and ask the person about any that look wrong."),
+        "Send the unit the odometer showed (km or mi); it is never converted. A reading lower than the last, or in "
+        "another unit, waits on Review with the same check the person's own form shows, until they press Save as "
+        "entered. Read the vehicle's earlier readings first and ask the person about any that look wrong."),
     "routines__times": (
         {"routine": 5, "outcome": "done", "planned_for": "2026-11-17", "done_on": "2026-11-18"},
         "One past time a routine was done or skipped. It does not move the routine's next date or its last-done "

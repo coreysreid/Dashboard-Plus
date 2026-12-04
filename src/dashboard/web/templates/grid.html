@@ -7,7 +7,7 @@
 {% if moves_review %}<p class="muted"><a href="{{ moves_review.href }}">{{ moves_review.label }}</a></p>{% endif %}
 {% if see_also %}<p class="muted">See: {% for s in see_also %}<a href="{{ s.href }}">{{ s.words }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 <div class="actions">
-  <a class="button" href="/t/{{ info.name }}/new">Add</a>
+  {% if guided %}<a class="button" href="{{ guided.href }}" data-guided>{{ guided.words }}</a>{% else %}<a class="button" href="/t/{{ info.name }}/new">Add</a>{% endif %}
   {% if info.table.bring_in %}<a class="button quiet" href="/bring-in/{{ info.name }}" data-bring-in-link>Bring in earlier entries</a>{% endif %}
   <span class="muted">{{ total }} record{{ "" if total == 1 else "s" }}</span>
 </div>
@@ -46,6 +46,6 @@
 <script src="/static/more-rows.js" defer></script>
 {% endif %}
 {% else %}
-<div class="card"><p>Nothing here yet. <a href="/t/{{ info.name }}/new">Add the first one</a>.</p></div>
+<div class="card"><p>Nothing here yet. {% if guided %}<a href="{{ guided.href }}">{{ guided.words }}</a>{% else %}<a href="/t/{{ info.name }}/new">Add the first one</a>{% endif %}.</p></div>
 {% endif %}
 {% endblock %}

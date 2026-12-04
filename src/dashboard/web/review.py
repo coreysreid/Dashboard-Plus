@@ -5,7 +5,8 @@ import json
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import csv_import, daily, dates, helpers, move_in, proposals, receipts, records, receipt_prices
+from dashboard.core import confirm, csv_import, daily, dates, helpers, move_in, proposals, receipts, records, \
+    receipt_prices
 from dashboard.core.proposals import HIDDEN_CHARACTERS
 from dashboard.core.units import unit_for
 from dashboard.errors import PlainError
@@ -163,6 +164,8 @@ MESSAGES = {"stale": "This row was already accepted or rejected.",
             "nothing": "Nothing is waiting on Review.",
             "none_ticked": "Nothing was ticked. Tick the rows you want first, then press Accept ticked or Reject ticked.",
             "held": receipts.HELD,
+            "check": "Nothing was added. Read the check on the suggestion below, then press Save as entered if it "
+                     "is right, or Reject.",
             "line_skipped": "Skipped this line. No Stock amount changed.",
             "line_unskipped": "This line is waiting again. Nothing was added.",
             "line_stale": "This receipt line was already decided. Nothing more was added.",
@@ -238,7 +241,7 @@ def _message(args) -> tuple[str, str] | None:
         return "problem", helper_settings.ALLOW_MESSAGES[args["allow"]]
     if done == "cannot":
         return "problem", "That suggestion could not be added. The reason is shown on it below."
-    if done in ("held", "not_kept", "line_stale"):
+    if done in ("held", "not_kept", "line_stale", "check"):
         return "problem", MESSAGES[done]
     return ("notice", MESSAGES[done]) if done in MESSAGES else None
 
@@ -401,6 +404,16 @@ def future_words(store: records.Records, item: dict, today: str) -> str | None:
             f"check the date before accepting (a use-by date is not the day it was bought).")
 
 
+def gentle_checks(store: records.Records, item: dict) -> list:
+    """The person's own form's gentle checks for this suggestion (decision 0162), such as an odometer reading lower
+    than the last one: shown on the row, and its Accept becomes Save as entered, which answers them."""
+    info = store.registry.get(item["table_name"])
+    if info is None or not info.table.confirm:
+        return []
+    formatter = display.Formatter(store)
+    return confirm.for_suggestion(store, info, item["values"], lambda column, value: formatter.text(info, column, value))
+
+
 @review_pages.get("/review")
 def review():
     conn, store = current_app.config["CONNECT"](), _store()
@@ -427,6 +440,7 @@ def review():
             item["price_offer"] = receipt_prices.offer(conn, store.registry.get(item["table_name"]), item["values"])
             item["repeat"] = review_note(store, item)  # a feeding that may be sent twice (decision 0110)
             item["future"] = future_words(store, item, today)
+            item["checks"] = gentle_checks(store, item)
             item["source"] = {k: visible(v) for k, v in item["source"].items()} if item["source"] else None
             item["needs"] = sorted({ref for ref in item["refs"].values() if ref in waiting})
             item["needed_by"] = _needing(batch["proposals"], item["position"])
@@ -470,7 +484,10 @@ def accept(proposal_id):
     try:
         if price:
             receipt_prices.check(conn, registry, proposal_id, price)  # a mistake is kept as the row's reason
-        table, _record, also = proposals.accept_counted(conn, registry, proposal_id, price or None)
+        table, _record, also = proposals.accept_counted(conn, registry, proposal_id, price or None,
+                                                        request.form.getlist("_confirm"))
+    except proposals.ConfirmHeld:  # a gentle check, such as a lower odometer reading, not answered yet (0162)
+        return _back(done="check")
     except receipts.RepeatHeld:
         return _back(done="held")
     except PlainError as error:

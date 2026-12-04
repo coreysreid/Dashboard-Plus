@@ -13,7 +13,7 @@ import sqlite3
 from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 
-from dashboard.core import db, fraud_guard, helpers, move_in, receipts
+from dashboard.core import confirm, db, fraud_guard, helpers, move_in, receipts
 from dashboard.core.records import Records, ValidationError
 from dashboard.core.schema import target_table
 from dashboard.errors import PlainError
@@ -856,6 +856,27 @@ def _note_needed(conn, registry: dict, asked, failing) -> None:
                           f"which cannot be added yet: see the reason on it.", asked["id"]))
 
 
+class ConfirmHeld(PlainError):
+    """A suggestion with a gentle check the person has not answered yet, such as a lower odometer reading (0162)."""
+
+
+CHECK_FIRST = ("Check the warning on this row first. If it is right, accept it on its own with Save as entered; "
+               "otherwise reject it.")
+
+
+def _unanswered(store: Records, plan: list, made: dict, confirmed=None) -> list:
+    """The rows of a plan whose gentle checks (tables.toml `confirm`, decision 0111) are not answered yet: the same
+    sentences the person's own form shows, asked on Review too (decision 0162). Nothing is refused for good."""
+    held = []
+    for needed, info, values, _actor in plan:
+        if info is None or not info.table.confirm:
+            continue
+        resolved = dict(values, **{f: made[ref] for f, ref in refs_in(values).items() if ref in made})
+        if confirm.unconfirmed(confirm.for_suggestion(store, info, resolved), confirmed):
+            held.append(needed)
+    return held
+
+
 def accept(conn: sqlite3.Connection, registry: dict, proposal_id: int) -> tuple[str, int]:
     """Add the suggested (or imported) record. Returns (table, new record id).
 
@@ -869,11 +890,12 @@ def accept(conn: sqlite3.Connection, registry: dict, proposal_id: int) -> tuple[
 
 
 def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
-                   typed: dict | None = None) -> tuple[str, int, int]:
+                   typed: dict | None = None, confirmed=None) -> tuple[str, int, int]:
     """Accept, as above. Returns (table, new record id, how many rows it needed were added first).
 
     `typed` is a price the person typed on Review for this one row (decision 0133): its columns are saved with the
-    record in the same step. A helper cannot send them; they come only from the person's own press."""
+    record in the same step. A helper cannot send them; they come only from the person's own press. `confirmed` is
+    what Save as entered answered; a gentle check not answered yet adds nothing and raises ConfirmHeld (0162)."""
     row = _load(conn, proposal_id)
     chain, made = _needed_first(conn, registry, row)
     plan = []
@@ -884,6 +906,8 @@ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
             _note_needed(conn, registry, row, needed)
             raise
     store = Records(conn, registry)
+    if _unanswered(store, plan, made, confirmed):
+        raise ConfirmHeld(CHECK_FIRST)
     failing, failing_info = row, None
     receipts.guard(conn, registry, row["batch_id"])  # a possible repeat receipt waits for the person (0105)
     try:
@@ -1036,6 +1060,9 @@ def accept_group(conn: sqlite3.Connection, registry: dict, positions: set[int], 
         except PlainError as error:
             return fail(row, str(error))
     store = Records(conn, registry)
+    held = _unanswered(store, plan, made)  # accepted together only once each check is answered on its own (0162)
+    if held:
+        return fail(held[0], CHECK_FIRST)
     failing, failing_info = waiting[0], None
     try:
         with db.transaction(conn):

@@ -193,6 +193,8 @@
       {% if p.repeat %}<div class="problem" role="status" style="margin:.4rem 0"><p style="margin:0"><strong>{{ p.repeat.title }}.</strong> It looks like:</p>
         <ul style="margin:.2rem 0">{% for m in p.repeat.matches %}<li><bdi>{{ m }}</bdi></li>{% endfor %}</ul>
         <p style="margin:0">{{ p.repeat.words }}</p></div>{% endif %}
+      {% if p.checks %}<div class="problem" role="status" data-gentle-check style="margin:.4rem 0">{% for w in p.checks %}<p style="margin:0">{{ w.message }}</p>{% endfor %}
+        <p style="margin:.2rem 0 0">If it is right, such as a new odometer or a corrected record, press Save as entered. Otherwise reject it.</p></div>{% endif %}
       {% if p.reason %}<p class="problem" role="alert" style="margin:.4rem 0">{{ p.reason }}</p>{% endif %}
       </div>
       <div class="decide">
@@ -200,6 +202,8 @@
         <button type="button" disabled title="Its part is switched off, so it can only be rejected.">Accept</button>
         {% elif b.held %}
         <button type="button" disabled title="This may be the same receipt again. Choose Reject this copy or Keep this as another purchase first.">Accept</button>
+        {% elif p.checks %}
+        <form method="post" action="/review/{{ p.id }}/accept" id="accept-{{ p.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for w in p.checks %}<input type="hidden" name="_confirm" value="{{ w.token }}">{% endfor %}<button type="submit" data-save-as-entered>Save as entered</button></form>
         {% else %}
         <form method="post" action="/review/{{ p.id }}/accept" id="accept-{{ p.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" data-accept>{{ p.repeat.accept if p.repeat else "Accept" }}{% if p.needs | length == 1 %}<span class="hidden-words"> {{ p.text.noun }} and its new {{ p.needs_nouns[0] }}</span>{% endif %}</button></form>
         {% endif %}

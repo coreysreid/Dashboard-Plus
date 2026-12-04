@@ -43,7 +43,7 @@
         <input type="hidden" name="weeks" value="{{ cv.span }}">
         {% if cv.end %}<input type="hidden" name="end" value="{{ cv.end }}">{% endif %}
         {% if cv.unit %}<input type="hidden" name="unit" value="{{ cv.unit }}">{% endif %}
-        <button type="submit" class="quiet" {% if r.can_check %}data-check-week{% else %}data-uncheck-week{% endif %} aria-label="{{ 'Check as complete' if r.can_check else 'Take back the check' }}: {{ r.week }}">{{ 'Check as complete' if r.can_check else 'Take back' }}</button>
+        <button type="submit" class="quiet" {% if r.can_check %}data-check-week{% else %}data-uncheck-week{% endif %} aria-label="{{ ('Check again as complete' if r.again else 'Check as complete') if r.can_check else 'Take back the check' }}: {{ r.week }}">{{ ('Check again' if r.again else 'Check as complete') if r.can_check else 'Take back' }}</button>
       </form>{% endif %}</td>
     <td data-label="{{ cv.weight_label }}">{{ r.weights }}</td>
     <td data-label="Used in comparison?">{{ r.used }}</td>
