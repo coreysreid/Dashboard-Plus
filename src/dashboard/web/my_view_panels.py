@@ -4,12 +4,16 @@ from __future__ import annotations
 from datetime import date
 from urllib.parse import urlencode
 
-from dashboard.core import bars_compare as compare, calendars, my_views, records, timeline
+from dashboard.core import bars_compare as compare, calendars, checklist, dates, my_views, records, records_ledger, \
+    timeline
 from dashboard.core.schema import table_name, target_table
 from dashboard.web import display
 
-KIND_WORDS = {"chart": "dots", "calendar": "calendar", "bars": "bars", "compare": "two charts", "timeline": "list"}
-WIDTH = {"chart": 2, "calendar": 2, "compare": 2, "table": 2, "bars": 1, "timeline": 1}
+KIND_WORDS = {"chart": "dots", "calendar": "calendar", "bars": "bars", "compare": "two charts", "timeline": "list",
+              "costs": "table"}
+WIDTH = {"chart": 2, "calendar": 2, "compare": 2, "table": 2, "bars": 1, "timeline": 1, "costs": 1, "due": 2}
+DUE_WORDS = "Due in one month, from every list (table)"
+DUE_TITLE = {"this": "Due this month", "next": "Due next month"}
 NOT_FOR = "This record has nothing of this kind to show. Choose another record or remove this panel."
 PRIVATE_TITLE = "Private view"
 PRIVATE_WORDS = "Private list — press Show details to see it. It is not printed."
@@ -52,6 +56,17 @@ def display_sources(registry: dict) -> list[dict]:
         bars_rule = compare.parts(registry, info)[1]
         add("compare", info, info.table.compare["key"], compare.subject_table(info, bars_rule),
             info.table.compare["title"], [(str(s), f"The last {s} weeks") for s in compare.SPANS])
+    for led in records_ledger.ledgers(registry):  # decision 0166: one record's Money out, by category
+        info = registry[led.table("transactions")]
+        for cost in led.rule.get("costs") or []:
+            subject = target_table(info.module.name, info.table.columns[cost["per"]])
+            if subject in registry and not registry[subject].table.private:
+                add("costs", info, cost["per"], subject, f"{cost['title']}: Money out for one of "
+                    f"{display.table_title(registry[subject]).lower()}, by category", list(my_views.COST_PERIODS))
+                found[-1]["title"] = cost["title"]
+    due = due_source(registry)
+    if due:
+        found.append(due)
     for info in registry.values():
         if not info.table.private and timeline.sources(registry, info):
             found.append({"id": f"timeline:{info.name}:", "kind": "timeline", "table": info.name, "key": "",
@@ -59,6 +74,17 @@ def display_sources(registry: dict) -> list[dict]:
                           "periods": [("latest", "Newest first")], "private": False, "group": info.module.title})
     found.sort(key=lambda s: (s["group"].lower(), s["words"].lower()))
     return found
+
+
+def due_source(registry: dict) -> dict | None:
+    """Due in one month, from every list (decision 0166): the same due dates as Things to do, while any switched-on
+    list keeps one. It is private when one of those lists is."""
+    found = checklist.sources(registry)
+    if not found:
+        return None
+    return {"id": "due::", "kind": "due", "table": "", "key": "", "subject_table": None, "words": DUE_WORDS,
+            "periods": list(my_views.DUE_PERIODS), "private": any(s.info.table.private for s in found),
+            "group": "Every list"}
 
 
 def table_sources(registry: dict) -> list[dict]:
@@ -104,8 +130,15 @@ def check(store: records.Records, panel: dict, known: set[str]) -> tuple[dict | 
     registry = store.registry
     if not isinstance(panel, dict) or panel.get("kind") not in my_views.KINDS or not isinstance(panel.get("table"), str) \
             or (panel["kind"] == "table" and not isinstance(panel.get("columns"), list)) \
-            or (panel["kind"] != "table" and not isinstance(panel.get("subject"), dict)):
+            or (panel["kind"] not in ("table", "due") and not isinstance(panel.get("subject"), dict)):
         return None, my_views.GONE_SOURCE  # not a shape this program saves: never guessed at
+    if panel["kind"] == "due":
+        source = due_source(registry)
+        if source is None:
+            return None, my_views.OFF  # every list that keeps a due date is switched off
+        if panel.get("period") not in [k for k, _ in source["periods"]]:
+            return None, my_views.GONE_CHOICE
+        return source, None
     tables = [panel["table"]] + ([panel["subject"]["table"]] if panel.get("subject") else [])
     for name in tables:
         if name not in registry:
@@ -146,6 +179,10 @@ def title(store: records.Records, panel: dict, known: set[str]) -> str:
     words = source["words"].rpartition(" (")[0] or source["words"]
     if panel["kind"] == "table":
         return words
+    if panel["kind"] == "due":
+        return DUE_TITLE[panel["period"]]
+    if panel["kind"] == "costs":
+        return f"{source['title']} · {_subject_name(store, panel)}"
     if panel["kind"] == "timeline":
         return f"What happened · {_subject_name(store, panel)}"
     return f"{words} · {_subject_name(store, panel)}"
@@ -165,9 +202,15 @@ def render(store: records.Records, panel: dict, known: set[str], today: date, sh
     if problem:
         card["kind"], card["width"] = "problem", 1
         return card
+    if panel["kind"] == "due":
+        card.update(due_view(store, panel, today, show), period="")
+        return card
     info = store.registry[panel["table"]]
     if panel["kind"] == "table":
         card.update(table_view(store, info, panel, today, show))
+        return card
+    if panel["kind"] == "costs":
+        card.update(costs_view(store, info, panel, today, show))
         return card
     subject_id = panel["subject"]["id"]
     if panel["kind"] == "chart":
@@ -195,6 +238,78 @@ def render(store: records.Records, panel: dict, known: set[str], today: date, sh
         from dashboard.web.timeline_pages import timeline_view
         card["item"] = timeline_view(store, info, subject_id, panel=True)
     return card
+
+
+def needs_show(store: records.Records, panel: dict) -> bool:
+    """Whether a saved panel keeps something behind the view's Show details: a private list's table, a running
+    costs panel's amounts, or a due table that reads a private list (decisions 0155 and 0166)."""
+    kind, registry = panel.get("kind"), store.registry
+    if kind == "table":
+        return panel.get("table") in registry and registry[panel["table"]].table.private
+    if kind == "costs":
+        return panel.get("table") in registry
+    if kind == "due":
+        return bool((due_source(registry) or {}).get("private"))
+    return False
+
+
+def _plural(count: int, one: str, many: str) -> str:
+    return f"{count} {one if count == 1 else many}"
+
+
+def costs_view(store: records.Records, info, panel: dict, today: date, show: bool) -> dict:
+    """Running costs (decision 0166): Money out linked to one record in whole calendar months, by category and one
+    block per currency. Before a pressed Show details only how many entries; never printed, even after Show."""
+    led = records_ledger.role_of(store.registry, info)[0]
+    first, last = my_views.cost_bounds(panel["period"], today)
+    blocks = records_ledger.costs(store.conn, led, panel["key"], panel["subject"]["id"], first, last)
+    style = dates.household_style(store.conn)
+    count = sum(b["count"] for b in blocks)
+    view = {"count": count, "count_words": _plural(count, "Money out entry", "Money out entries"),
+            "range": f"{dates.show(first, style)} to {dates.show(last, style)}", "closed": not show,
+            "shown": show, "blocks": [], "money": f"/ledger/{led.module}"}
+    if show:
+        view["blocks"] = [{"currency": b["currency"], "total": records_ledger.money_words(b["total"], b["currency"]),
+                           "count": b["count"],
+                           "rows": [{"name": c["name"], "count": c["count"],
+                                     "total": records_ledger.money_words(c["total"], b["currency"])}
+                                    for c in b["categories"]]} for b in blocks]
+    return view
+
+
+def due_view(store: records.Records, panel: dict, today: date, show: bool) -> dict:
+    """Due in one month, from every list (decision 0166): the dates Things to do reads, kept to one calendar month,
+    soonest first. A private list's rows are only counted until a pressed Show details, and never printed."""
+    from dashboard.web.checklist import GENERIC_WHAT, _source_word
+    conn, registry = store.conn, store.registry
+    first, last = my_views.due_bounds(panel["period"], today)
+    style = dates.household_style(conn)
+    every = checklist.sources(registry)
+    found = checklist.tasks(conn, registry, "month", max(first, today) if panel["period"] == "this" else first,
+                            checklist.week_start(conn))
+    rows, hidden, late = [], 0, 0
+    for task in found:
+        if task.due < first:
+            late += 1
+            continue
+        if task.due > last:
+            continue
+        private = bool(task.source.info.table.private)
+        if private and not show:
+            hidden += 1
+            continue
+        what = task.what or task.source.what
+        rows.append({"due": dates.show(task.due, style) + (", late" if task.due < today else ""),
+                     "name": task.name, "what": what[:1].upper() + what[1:] if what not in GENERIC_WHAT else "",
+                     "from": _source_word(task.source, every), "private": private,
+                     "href": f"/t/{task.source.info.name}/{task.row['id']}"})
+    total = len(rows)
+    return {"month": f"{dates.MONTHS[first.month - 1]} {first.year}", "rows": rows[:my_views.ROW_LIMIT],
+            "total": total, "more": total > my_views.ROW_LIMIT, "hidden": hidden,
+            "hidden_words": _plural(hidden, "private item", "private items"),
+            "late": late if panel["period"] == "this" else 0,
+            "late_words": _plural(late, "more is", "more are"), "closed": bool(hidden), "shown": show and any(
+                r["private"] for r in rows), "list": "/to-do/month" if panel["period"] == "this" else "/to-do/year"}
 
 
 # ----- simple tables -----------------------------------------------------------------------------------------

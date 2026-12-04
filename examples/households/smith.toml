@@ -1333,6 +1333,7 @@ direction = "out"
 amount = "68.00"
 payee = "Example Fuel"
 category = "transport_fuel"
+vehicle = "Family car"
 
 [[money.transactions]]
 account = "Everyday account"
@@ -1440,6 +1441,7 @@ direction = "out"
 amount = "72.40"
 payee = "Example Fuel"
 category = "transport_fuel"
+vehicle = "Family car"
 
 [[money.transactions]]
 account = "Everyday account"
@@ -1505,6 +1507,7 @@ direction = "out"
 amount = "70.10"
 payee = "Example Fuel"
 category = "transport_fuel"
+vehicle = "Family car"
 
 [[money.transactions]]
 account = "Everyday account"
@@ -1607,4 +1610,14 @@ on_home = true
 panels = [
   { kind = "chart", source = "pets.weigh_ins", subject = "Rex", period = "3m" },
   { kind = "table", source = "pets.treatments", columns = ["pet", "name", "next_due"], filter = { column = "next_due", op = "before", value = "30" }, sort = { column = "next_due", desc = false } },
+]
+
+# Decision 0166: a second invented view, not on Home: the family car's running costs over the last 3 months (the fuel
+# entries above name the car; amounts only after Show details) and everything due this month from every list.
+[[my_views]]
+name = "The car and this month"
+on_home = false
+panels = [
+  { kind = "costs", source = "money.transactions", key = "vehicle", subject = "Family car", period = "3" },
+  { kind = "due", period = "this" },
 ]

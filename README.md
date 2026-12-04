@@ -137,7 +137,9 @@ anything important somewhere else too. See
 - **My views:** make your own page from up to three panels: a chart, calendar,
   bars, timeline or food and weight for one pet, person or car and a period, or
   a simple table of one list (up to six of its columns, one filter such as
-  "Pet is Rex", and an order). A view can have a card on Home, only shows
+  "Pet is Rex", and an order). A panel can also show a car's **running costs**
+  (the Money out you linked to it, by category, amounts after Show) or one table
+  of everything **due this month** or next month across every list. A view can have a card on Home, only shows
   records, and every change can be undone. Private details stay behind **Show**
   and are never printed from a view.
 - **What you paid and Spent per month:** when you save a bought Stock in, or
@@ -280,7 +282,10 @@ anything important somewhere else too. See
   amount and date) and **Skip line**, which you can undo until **Finish
   receipt review**. If a receipt looks like one already sent, by a helper or
   a spreadsheet import, Review says so and waits until you choose **Reject
-  this copy** or **Keep this as another purchase**.
+  this copy** or **Keep this as another purchase**. After Accept, Accept all,
+  Accept ticked or a Reject, one **Undo** takes off what that press added and
+  puts the suggestions back as waiting; it changes nothing once something it
+  added was edited or used since.
 - **Starting message for your assistant:** each helper in Settings, Helpers
   has a message to copy into the assistant's chat. It lists the lists that
   helper may use, their fields, what is private, how stock amounts work and
@@ -335,7 +340,9 @@ you do not have to type them again:
 2. In your spreadsheet, choose Save As, then "CSV UTF-8". A heading row such as
    `Pet, Date, Weight` or `Date, Time, Given to, Medicine, Amount, Unit` works.
    Dates your usual way or as 2026-02-13; times like 8:00 am or 20:00, in the
-   date column or their own. Weights in kg (nothing is converted).
+   date column or their own. Weights in kg or lb: write the unit after the
+   weight (21.3 kg) or in a Unit column; without one, your usual unit from
+   Settings is used and shown on every row. Nothing is converted.
 3. Open the list (for example Weigh-ins or Medicine doses) and press **Bring in
    earlier entries**. For doses press **Show** first, when nobody else is
    looking: the next pages show the medicines and amounts.

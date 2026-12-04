@@ -21,8 +21,10 @@ columns.who_does_it = { type = "link", to = "people.people", on_delete = "clear"
 columns.last_done = { type = "date" }
 columns.next_due = { type = "date" }
 columns.notes = { type = "longtext" }
-# Optional and off by default: a repeat only offers one next date on Mark done; it never sets one by itself.
-columns.repeat_count = { type = "integer", min = 1, max = 99 }
+# Optional and off by default: a repeat only offers one next date on Mark done; it never sets one by itself. The
+# number and its weeks, months or years are filled in together or not at all (decision 0165); a job saved before
+# with only one of them keeps it until either is changed, and offers no repeat.
+columns.repeat_count = { type = "integer", min = 1, max = 99, goes_with = "repeat_unit" }
 columns.repeat_unit = { type = "choice", choices = ["weeks", "months", "years"] }
 
 # Mark done (decision 0091): one save adds Work done, sets Last done and the chosen Do again by, and can be undone.

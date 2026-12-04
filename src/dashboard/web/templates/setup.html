@@ -108,6 +108,12 @@
     </select>
     {% if errors.distance_unit %}<p class="error">{{ errors.distance_unit }}</p>{% endif %}
     <p class="help">The unit a new odometer reading starts with. Each reading keeps the unit it was saved in; nothing is converted.</p></div>
+  {% if pets_table %}<div id="weight-unit" class="{% if errors.weight_unit %}has-error{% endif %}"><label for="weight_unit">Pet scales usually show</label>
+    <select id="weight_unit" name="weight_unit">
+      {% for key, label in weight_units %}<option value="{{ key }}" {% if values.weight_unit == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if errors.weight_unit %}<p class="error">{{ errors.weight_unit }}</p>{% endif %}
+    <p class="help">The unit a new weigh-in starts with. Each weigh-in keeps the unit it was saved in; nothing is converted.</p></div>{% endif %}
   <div id="currency" class="{% if errors.currency %}has-error{% endif %}"><label for="currency_choice">Prices you type are usually in</label>
     <select id="currency_choice" name="currency">
       {% if not values.currency %}<option value="" selected>Not chosen yet</option>{% endif %}

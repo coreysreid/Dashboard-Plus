@@ -17,7 +17,7 @@
         {% for s in group.list %}<option value="{{ s.id }}"{% if source and s.id == source.id %} selected{% endif %}>{{ s.words }}</option>{% endfor %}
       </optgroup>{% endfor %}
     </select>
-    <p class="help">Only charts and lists your switched-on parts already have. A table shows one list's own columns: no sums or formulas.</p></div>
+    <p class="help">Only charts and lists your switched-on parts already have. A table shows one list's own columns: no sums or formulas. Running costs add up the Money out you linked to one thing, such as a vehicle; Due in one month lists every list's due dates together.</p></div>
   <div class="actions" style="margin:0"><button type="submit" class="quiet" data-choose-source>{% if source %}Choose this instead{% else %}Next{% endif %}</button></div>
   {% else %}
   <p>No views to add yet. Turn on a part of Dashboard Plus and record something, then come back.</p>
@@ -42,7 +42,13 @@
     <p class="help">One filter. Private details are never offered here.</p></div>
   <div><label for="sort">Order</label>
     <select id="sort" name="sort">{% for value, words in sorts %}<option value="{{ value }}"{% if value == chosen.sort %} selected{% endif %}>{{ words }}</option>{% endfor %}</select></div>
+  {% elif source.kind == "due" %}
+  <p class="help">Everything with a due date in your switched-on lists, the same dates as Things to do, for one calendar month, soonest first.{% if source.private %} Private lists show only how many until you press Show details, and are never printed.{% endif %}</p>
+  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:.25rem">Which month</legend>
+    <div class="choices">{% for key, words in source.periods %}<label style="font-weight:400"><input type="radio" name="period" value="{{ key }}"{% if key == chosen.period %} checked{% endif %}> {{ words }}</label>{% endfor %}</div>
+  </fieldset>
   {% else %}
+  {% if source.kind == "costs" %}<p class="help">Money out you recorded and linked to this one. Amounts are private: the view shows how many entries until you press Show details, and never prints them.</p>{% endif %}
   {% if source.private %}<p class="help">This is private. The view shows it the way its own page does: counts only, until you press Show there.</p>{% endif %}
   {% if subjects %}
   <div><label for="subject">Which one ({{ subject_word | lower }})</label>
@@ -56,7 +62,7 @@
   <p>There is nothing in {{ subject_word | lower }} yet. Add one first, then come back.</p>
   {% endif %}
   {% endif %}
-  {% if source.kind == "table" or subjects %}
+  {% if source.kind in ("table", "due") or subjects %}
   <div class="actions" style="margin:0"><button type="submit" data-save-panel>{% if index is not none %}Save this panel{% else %}Add this panel{% endif %}</button>
     <a href="/views/{{ view.id }}/edit">Cancel</a></div>
   {% endif %}

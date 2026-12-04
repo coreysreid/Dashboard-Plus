@@ -262,15 +262,15 @@ class PrivateDoseTests(BringInTestCase):
 
 
 class WeighInAndFeedingTests(BringInTestCase):
-    def test_weigh_ins_by_pet_name_in_kg_only_with_unclear_dates_asked(self):
+    def test_weigh_ins_by_pet_name_in_their_own_unit_with_unclear_dates_asked(self):
         text = ("Pet,Date,Weight,Notes\n"
                 "biscuit,20/01/26,21.3 kg,Before the walk\n"
                 "Biscuit,3/2/26,21.5,\"=HYPERLINK(\"\"http://example.invalid\"\",\"\"x\"\")\"\n"
-                "Biscuit,10/02/26,47 lb,\n"
+                "Biscuit,10/02/26,7 stone,\n"  # kg or lb only, never converted (decision 0165)
                 "Biscuit,10/02/26,21.9,<script>alert(1)</script>\n")
         _reply, page = self.check(WEIGHS, text)
         words = plain(page)
-        self.assertIn("is in lb, and this list records kg. Nothing is converted", words)
+        self.assertIn("“stone” is not one of this list's units (kg, lb). Nothing is converted", words)
         self.assertIn("could be read either way", words)
         self.assertIn("3 weigh-ins to bring in", words)
         self.assertNotIn("<script>alert(1)</script>", page)  # shown as words, never run

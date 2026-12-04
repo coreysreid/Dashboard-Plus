@@ -103,7 +103,11 @@ TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
 # account's bank file is laid out (LEDGER_LAYOUT_COLUMNS). `budgets` (optional, decision 0154) names the table of
 # the household's monthly Money plans (LEDGER_BUDGET_COLUMNS). `money_back` (optional, decision 0161) names the private
 # table of links a person made from one Money in to the earlier Money out it came back for (LEDGER_MONEY_BACK_COLUMNS).
-LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts", "budgets", "money_back")
+LEDGER_KEYS = ("accounts", "transfers", "categories", "tags", "owed", "layouts", "budgets", "money_back", "costs")
+# `costs` (optional, decision 0166) lists optional link columns of the transactions, each with a short title, whose
+# Money out My views may add up by category for one linked record, such as a vehicle's running costs.
+LEDGER_MAX_COSTS = 3
+LEDGER_COST_TITLE = 40
 LEDGER_COLUMNS = {
     "transactions": {"happened_on": ("date", True), "account": ("link", True), "direction": ("choice", True),
                      "amount": ("money", True), "payee": ("text", False), "category": ("text", False),
@@ -130,8 +134,13 @@ LEDGER_REGIONS = ("au", "us", "uk")
 TIMELINE_WORD = re.compile(r"\{([^{}]*)\}")
 # A gentle check before a form saves, such as an odometer reading lower than the last one: Go back, or Save as
 # entered. Never a block, and nothing is worked out from it (decision 0111).
-CONFIRM_KEYS = ("key", "when", "column", "per", "order", "among", "message", "later")
-CONFIRM_WHEN = ("lower", "different")
+CONFIRM_KEYS = ("key", "when", "column", "per", "order", "among", "message", "later", "values", "link", "reads",
+                "match")
+# "linked" (decision 0165) asks when this record's choice (`column` in `values`) disagrees with what the record it
+# links to says (`reads`, a choice column there, in `match`), read from that record or the nearest one it is inside,
+# like a first aid kit "At home" in a place the household left off its home's sketch.
+CONFIRM_WHEN = ("lower", "different", "linked")
+CONFIRM_LINKED_ONLY = ("values", "link", "reads", "match")
 CHART_KINDS = ("dots",)
 # Daily totals of one subject's timed entries by the household's own day, like a pet's feedings (decision 0110).
 DAILY_KEYS = ("when", "per", "amount", "unit", "entry", "what", "verb", "add", "sheet", "caveat", "repeat", "group")
@@ -172,7 +181,7 @@ WATCH_KEYS = ("running_low", "expiring", "supply", "gaps")
 GAP_KEYS = ("missing", "missing_all", "none", "where", "message")
 COLUMN_KEYS = ("type", "required", "required_when", "default", "min", "max", "unit", "choices", "help", "sensitive",
                "to", "on_delete", "not_before", "travels", "travels_when", "travels_fixed", "with_place",
-               "default_from", "link_rule", "guard", "guard_when", "retired")
+               "default_from", "link_rule", "guard", "guard_when", "retired", "goes_with")
 RETIRED_KEYS = ("replaced_by", "note_to", "label")  # decision 0141: where a retired value may go; its old name
 LABEL_TABLE_KEYS = ("title", "columns", "form", "list", "empty", "home", "actions", "add_button", "under",
                     "takes_over")
@@ -242,6 +251,9 @@ class Column:
     # Decision 0141: a column kept in the database for data already saved, never shown, sent, printed or exported
     # until a person tidies it: {"replaced_by": column, "note_to": column}. Kept in Table.retired, not columns.
     retired: dict | None = None
+    # Decision 0165: another column of this table that is filled in together with this one or not at all, like a
+    # repeat's number and its weeks or months. Checked on every save that touches either of them.
+    goes_with: str | None = None
 
 
 @dataclass
@@ -453,6 +465,26 @@ def _check_travels_when(file: str, table: Table, problems: list[str]) -> None:
             column.travels, column.travels_when, column.travels_reviewed = "never", {}, False
 
 
+def _check_goes_with(file: str, table: Table, problems: list[str]) -> None:
+    """A goes_with pair (decision 0165) is two optional columns of the same table that are filled in together or
+    not at all; each column is in one pair at most."""
+    paired: dict[str, str] = {}
+    for column in table.columns.values():
+        if column.goes_with is None:
+            continue
+        other = table.columns.get(column.goes_with)
+        if paired.get(column.name) == column.goes_with:
+            continue  # the same pair, said from its other side
+        if other is None or other is column or column.required or other.required or column.required_when \
+                or other.required_when or column.type == "links" or other.type == "links" \
+                or other.goes_with not in (None, column.name) or column.name in paired or other.name in paired:
+            problems.append(f"In {file}, table '{table.name}', column '{column.name}': goes_with must name one other "
+                            f"optional column of this table, and each column can be in one pair only.")
+            column.goes_with = None
+            continue
+        paired[column.name], paired[other.name] = other.name, column.name
+
+
 def _check_retired(where: str, retired: dict[str, Column], columns: dict[str, Column], problems: list[str]) -> None:
     """A retired column's value may be tidied into a guarded column of the same table (decision 0141)."""
     for name, column in retired.items():
@@ -495,7 +527,10 @@ def _parse_column(file: str, table: str, name: str, raw, problems: list[str]) ->
                     to=raw.get("to"), on_delete=raw.get("on_delete", "restrict"),
                     required_when=raw.get("required_when") if isinstance(raw.get("required_when"), dict) else {},
                     not_before=raw.get("not_before"), with_place=raw.get("with_place"),
-                    default_from=raw.get("default_from"))
+                    default_from=raw.get("default_from"),
+                    goes_with=raw.get("goes_with") if isinstance(raw.get("goes_with"), str) else None)
+    if "goes_with" in raw and not isinstance(raw["goes_with"], str):
+        problems.append(f"{where}: goes_with names one other column of this table, like goes_with = \"repeat_unit\".")
     if "required_when" in raw and (not isinstance(raw["required_when"], dict) or len(raw["required_when"]) != 1):
         problems.append(f"{where}: required_when names one choice column and a value, like {{ category = \"water\" }}.")
     _parse_travels(where, raw, column, problems)
@@ -524,10 +559,11 @@ def _parse_column(file: str, table: str, name: str, raw, problems: list[str]) ->
         problems.append(f"{where}: 'choices' only applies to columns of type 'choice'.")
     if "default_from" in raw:
         wanted = HOUSEHOLD_CHOICES.get(raw["default_from"]) if isinstance(raw["default_from"], str) else None
-        if kind != "choice" or wanted is None or not set(wanted) <= {c.key for c in column.choices} \
-                or "default" in raw:
+        # A 'default' beside it (decision 0165) is only what a save with no value means away from the household's
+        # own form, such as a helper or a file written before the choice existed, like a weight in kg.
+        if kind != "choice" or wanted is None or not set(wanted) <= {c.key for c in column.choices}:
             problems.append(f"{where}: 'default_from' names a household choice ({', '.join(HOUSEHOLD_CHOICES)}) "
-                            f"for a choice column that offers all of its choices, instead of 'default'.")
+                            f"for a choice column that offers all of its choices.")
             column.default_from = None
     if kind in ("link", "links"):
         if not column.to:
@@ -1038,7 +1074,18 @@ def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[di
         if not isinstance(key, str) or not CHOICE_KEY.match(key) or key in keys:
             problems.append(f"{where}: each check needs its own 'key', lower-case letters and underscores.")
         if when not in CONFIRM_WHEN:
-            problems.append(f"{where}: 'when' must be \"lower\" or \"different\", not {when!r}.")
+            problems.append(f"{where}: 'when' must be \"lower\", \"different\" or \"linked\", not {when!r}.")
+        if when == "linked":
+            if len(problems) == before:
+                _check_confirm_linked(where, table, rule, problems)
+            if len(problems) > before:
+                continue
+            keys.add(key)
+            checks.append({k: rule.get(k) for k in CONFIRM_KEYS})
+            continue
+        for extra in CONFIRM_LINKED_ONLY:
+            if extra in rule:
+                problems.append(f"{where}: '{extra}' only applies to a \"linked\" check.")
         column, per, order = (table.columns.get(rule.get(k)) if isinstance(rule.get(k), str) else None
                               for k in ("column", "per", "order"))
         if column is None or column.sensitive or (when == "lower" and column.type not in NUMERIC_TYPES):
@@ -1064,6 +1111,30 @@ def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[di
         keys.add(key)
         checks.append({k: rule.get(k) for k in CONFIRM_KEYS})
     return checks
+
+
+def _check_confirm_linked(where: str, table: Table, rule: dict, problems: list[str]) -> None:
+    """A "linked" check (decision 0165): `column` is a choice column of this table and `values` some of its choices;
+    `link` a single link of this table; `reads` and `match` a choice column of the linked list and some of its
+    choices, checked once that list's module is loaded. Nothing is compared over time, so no per, order or later."""
+    column = table.columns.get(rule.get("column")) if isinstance(rule.get("column"), str) else None
+    link = table.columns.get(rule.get("link")) if isinstance(rule.get("link"), str) else None
+    values, match = rule.get("values"), rule.get("match")
+    if column is None or column.type != "choice" or column.sensitive or not isinstance(values, list) or not values \
+            or not set(values) <= {c.key for c in column.choices}:
+        problems.append(f"{where}: a \"linked\" check's 'column' must name a choice column of this table that is "
+                        f"not private, and 'values' some of its choices.")
+    if link is None or link.type != "link" or link.sensitive or link.optional:
+        problems.append(f"{where}: a \"linked\" check's 'link' must name a single link column of this table.")
+    if not isinstance(rule.get("reads"), str) or not isinstance(match, list) or not match \
+            or not all(isinstance(m, str) for m in match):
+        problems.append(f"{where}: a \"linked\" check's 'reads' names a choice column of the linked list, and "
+                        f"'match' some of its choices.")
+    for extra in ("per", "order", "among", "later"):
+        if extra in rule:
+            problems.append(f"{where}: '{extra}' does not apply to a \"linked\" check.")
+    if not (isinstance(rule.get("message"), str) and rule["message"].strip()):
+        problems.append(f"{where}: 'message' must be the sentence shown before saving.")
 
 
 def _check_daily(file: str, table: Table, raw, problems: list[str]) -> dict:
@@ -1554,9 +1625,33 @@ def _check_compare(file: str, module: str, table: Table, tables: dict[str, Table
             "confirm": dict(confirm), **{k: raw[k].strip() for k in COMPARE_WORDS}}
 
 
+def _cross_module_confirm_problems(module: Module, by_name: dict[str, Module]) -> list[str]:
+    """Check a "linked" confirm (decision 0165) once the linked list's module is loaded: `reads` is a choice column
+    there that is not private and `match` some of its choices. The linked list's own `parent`, if any, is kept on
+    the rule so the check can read the nearest record it is inside."""
+    problems = []
+    for table in module.tables.values():
+        for rule in table.confirm:
+            if rule.get("when") != "linked":
+                continue
+            where = f"In tables.toml, table '{table.name}', confirm '{rule['key']}'"
+            other, dot, other_table = _full_target(module.name, table.columns[rule["link"]]).partition(".")
+            owner = by_name.get(other)
+            target = owner.tables.get(other_table) if owner is not None else None
+            reads = target.columns.get(rule["reads"]) if target is not None else None
+            if reads is None or reads.type != "choice" or reads.sensitive \
+                    or not set(rule["match"]) <= {c.key for c in reads.choices}:
+                problems.append(f"{where}: 'reads' must name a choice column of the linked list that is not "
+                                f"private, and 'match' some of its choices.")
+                continue
+            rule["inside"] = target.parent
+    return problems
+
+
 def _cross_module_compare_problems(module: Module, by_name: dict[str, Module]) -> list[str]:
     """Check `compare`'s `with` (decision 0151) once its module is loaded: that list has a dots chart of the same
-    subject, in one fixed unit (a weight in kg), and is not private."""
+    subject, in one fixed unit (a weight in kg) or with each reading's unit in a required choice column (kg or lb,
+    decision 0165), and is not private."""
     problems = []
     for table in module.tables.values():
         rule = table.compare
@@ -1572,13 +1667,22 @@ def _cross_module_compare_problems(module: Module, by_name: dict[str, Module]) -
         if target is None:
             problems.append(f"{where}: 'with' names '{rule['with']}', which is not a list of a module this one "
                             f"requires.")
-        elif not chart or target.private or chart.get("unit") or not target.columns[chart["y"]].unit \
+        elif not chart or target.private or not _compare_unit_ok(target, chart) \
                 or _full_target(owner.name, target.columns[chart["per"]]) != mine:
             problems.append(f"{where}: '{rule['with']}' must have a dots chart of the same subject, in one fixed "
-                            f"unit (a number column with its own unit, like kg), and not be private.")
+                            f"unit (a number column with its own unit, like kg) or with a required choice column "
+                            f"saying each reading's unit, and not be private.")
         elif dot and other != module.name and not _needs(by_name, module.name, other):
             problems.append(f"{where}: 'with' names the '{other}' module, which this module must require.")
     return problems
+
+
+def _compare_unit_ok(target: Table, chart: dict) -> bool:
+    """A compared reading's unit is known: fixed on its number column, or a required choice column for each one."""
+    if chart.get("unit"):
+        column = target.columns.get(chart["unit"])
+        return column is not None and column.type == "choice" and column.required
+    return bool(target.columns[chart["y"]].unit)
 
 
 def _check_timeline(file: str, module: str, table: Table, tables: dict[str, Table], raw,
@@ -1859,6 +1963,7 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                                         f"on other pages.")
     for table in tables.values():
         _check_travels_when(file, table, problems)
+        _check_goes_with(file, table, problems)
         for column in table.columns.values():
             for other, value in column.required_when.items():
                 col = table.columns.get(other)
@@ -2781,7 +2886,40 @@ def _check_ledger(file: str, table: Table, tables: dict[str, Table], raw, proble
         ok = _check_ledger_budgets(file, tables, rule, raw["budgets"], problems) and ok
     if raw.get("money_back") is not None:
         ok = _check_ledger_money_back(file, tables, rule, raw["money_back"], problems) and ok
+    rule["costs"] = []
+    if raw.get("costs") is not None:
+        ok = _check_ledger_costs(file, table, rule, raw["costs"], problems) and ok
     return rule if ok else {}
+
+
+def _check_ledger_costs(file: str, table: Table, rule: dict, raw, problems: list[str]) -> bool:
+    """Check a ledger's optional `costs` (decision 0166): up to three optional, non-private link columns of the
+    transactions, each with a short title, so My views can add up one linked record's Money out by category."""
+    example = 'costs = [{ per = "vehicle", title = "Running costs" }]'
+    if not isinstance(raw, list) or not 1 <= len(raw) <= LEDGER_MAX_COSTS:
+        problems.append(f"In {file}, ledger: 'costs' lists 1 to {LEDGER_MAX_COSTS} links, like {example}.")
+        return False
+    ok, seen = True, set()
+    for item in raw:
+        if not isinstance(item, dict) or set(item) != {"per", "title"}:
+            problems.append(f"In {file}, ledger: each of 'costs' names 'per' and 'title', like {example}.")
+            ok = False
+            continue
+        column = table.columns.get(item["per"]) if isinstance(item["per"], str) else None
+        if column is None or column.type != "link" or column.required or column.sensitive or item["per"] in seen:
+            problems.append(f"In {file}, ledger, costs: 'per' must name an optional link column of '{table.name}' "
+                            f"that is not private, once each.")
+            ok = False
+            continue
+        title = item["title"]
+        if not isinstance(title, str) or not title.strip() or len(title) > LEDGER_COST_TITLE:
+            problems.append(f"In {file}, ledger, costs: 'title' must be a few words, at most {LEDGER_COST_TITLE} "
+                            f"letters, such as \"Running costs\".")
+            ok = False
+            continue
+        seen.add(item["per"])
+        rule["costs"].append({"per": item["per"], "title": title.strip()})
+    return ok
 
 
 def _check_ledger_money_back(file: str, tables: dict[str, Table], rule: dict, name, problems: list[str]) -> bool:
@@ -3237,6 +3375,7 @@ def dependency_order(modules: list[Module], failures: dict[str, list[str]]) -> l
         problems = _cross_module_gap_problems(module, by_name) + _cross_module_sheet_problems(module, by_name)
         problems += _cross_module_timeline_problems(module, by_name)
         problems += _cross_module_compare_problems(module, by_name)
+        problems += _cross_module_confirm_problems(module, by_name)
         problems += _link_rule_problems(module, by_name)
         problems += _takes_over_problems(module, {n: m for n, m in by_name.items() if state.get(n) == "done"})
         if module.prompts is not None:

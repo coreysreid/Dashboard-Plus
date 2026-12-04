@@ -124,12 +124,23 @@ def _missing(found: compare.Comparison) -> list[str]:
         weeks = gate.span_days // 7
         words.append(f"The weigh-ins need to cover at least {compare.MIN_SPAN_DAYS // 7} weeks from first to last; "
                      f"these cover {weeks} week{'' if weeks == 1 else 's'}.")
+    words += _left_out(found)
     if gate.overlap and gate.start is not None and gate.readings >= 2:
         if not gate.first_third:
             words.append("There is no weigh-in near the start of the complete weeks (their first third).")
         if not gate.last_third:
             words.append("There is no weigh-in near the end of the complete weeks (their last third).")
     return words
+
+
+def _left_out(found: compare.Comparison) -> list[str]:
+    """Weigh-ins in another unit than the latest one's (decision 0165): named and counted, never converted."""
+    if not found.weight_left_out:
+        return []
+    parts = [f"{count} in {unit}" for unit, count in sorted(found.weight_left_out.items())]
+    total = sum(found.weight_left_out.values())
+    return [f"Only weigh-ins in {found.weight_unit}, the unit of the latest one, are compared. "
+            f"{' and '.join(parts).capitalize()} {'is' if total == 1 else 'are'} left out; nothing is converted."]
 
 
 def _summary(found: compare.Comparison, name: str, rule: dict, style: str) -> list[str]:
@@ -152,6 +163,7 @@ def _summary(found: compare.Comparison, name: str, rule: dict, style: str) -> li
         words.append(f"{partial} week{' is' if partial == 1 else 's are'} partial and not compared.")
     if any(w.entries and w.start > gate.end for w in found.weeks):
         words.append("Food entries continue after the last weight; there is no later weight to compare them with.")
+    words += _left_out(found)
     words.append(_fill(rule["closing"], name))
     words.append(f"Based on {len(used)} complete weeks and {len(within)} weigh-ins.")
     return words
@@ -197,7 +209,9 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
             complete = "Not checked yet"
         used = ("Yes" if week.used else USED_WORDS.get(week.status) or (
             "Not yet: not enough records to compare" if not found.gate.met else "No: outside the dates with weigh-ins"))
-        weights = "; ".join(f"{_weight(r['_value'], found.weight_unit)} on {dates.show(r['_day'], style)}"
+        weights = "; ".join(f"{_weight(r['_value'], r.get('_label') or found.weight_unit)} on "
+                            f"{dates.show(r['_day'], style)}" + (" (another unit, not compared)" if r.get("_left_out")
+                                                                 else "")
                             for r in week.readings) or "No weigh-in recorded"
         rows.append({"id": row_id, "week": _week_words(week, style), "start": week.start.isoformat(),
                      "entries": entries, "food": food, "more": " · ".join(more), "complete": complete,
@@ -243,7 +257,9 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
         "words": _summary(found, name, rule, style) if found.gate.met else _missing(found),
         "food_chart": food_chart, "weight_chart": weight_chart, "rows": rows,
         "food_label": f"{bars_rule['title']} ({unit})" if unit else bars_rule["title"],
-        "weight_label": f"Weigh-in date and weight ({found.weight_unit})" if found.weight_unit else "Weigh-in",
+        # with weigh-ins in two units, each cell says its own (decision 0165)
+        "weight_label": ("Weigh-in" if not found.weight_unit else "Weigh-in date and weight" if found.weight_left_out
+                         else f"Weigh-in date and weight ({found.weight_unit})"),
         "entries_label": f"{bars_rule['entry'][1][:1].upper()}{bars_rule['entry'][1][1:]}",
         "span_links": [{"words": SPAN_WORDS[s], "current": s == span,
                         "href": _link(info, subject_id, weeks=s, end=keep["end"], unit=unit or None)}

@@ -174,7 +174,9 @@ TOOLS = [
          "Read one of this helper's own suggestion batches: each suggestion's status (waiting, accepted or "
          "rejected), once accepted the new record's id, and any warnings to tell the person about. Count accepted "
          "and waiting from here before you report back. This cannot accept or reject anything; only a person "
-         "can, on the Review page.",
+         "can, on the Review page. A person can undo an acceptance or a rejection on Review: the suggestion is "
+         "then waiting again, and an undone acceptance's record is deleted, so read the status again before you "
+         "report.",
          {"type": "object", "properties": {"batch_id": {"type": "integer", "minimum": 1}},
           "required": ["batch_id"], "additionalProperties": False},
          "GET", lambda a: f"/batches/{_seg(a['batch_id'])}"),
