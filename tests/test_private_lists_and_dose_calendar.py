@@ -138,7 +138,7 @@ class DoseCalendarTests(PrivateDoseCase):
         self.assertIn("2 doses recorded", text)
         self.assertIn(f'action="{CAL}"', text)
         self.assert_nothing_private(text, "person page")
-        self.assertNotIn("6:30 pm", text)
+        self.assertNotIn("6:30 pm · dose", text)  # the dose's time; History shows the real clock (decision 0148)
         self.assertNotIn("Dose calendar", self.page(f"/t/people__people/{self.maria}", self.web))  # no medicine
         self.assertIn("Dose calendar", self.page(f"/t/people__people/{self.sofia}", self.web))  # has one
         chooser = self.page(f"{CAL}?month=2026-11", self.web)
