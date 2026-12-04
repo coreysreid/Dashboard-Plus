@@ -38,8 +38,8 @@
   <form method="post" action="/views/{{ view.id }}/edit" class="record">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div{% if problem %} class="has-error"{% endif %}><label for="view-name">Name</label>
-      <input type="text" id="view-name" name="name" maxlength="60" required autocomplete="off" value="{{ typed }}"{% if problem %} aria-invalid="true" aria-describedby="name-problem"{% endif %}>
-      <p class="help">Never a code, password or full card or account number.</p></div>
+      <input type="text" id="view-name" name="name" maxlength="60"{% if not private_title %} required{% endif %} autocomplete="off" value="{{ typed }}"{% if problem %} aria-invalid="true" aria-describedby="name-problem"{% endif %}>
+      <p class="help">{% if private_title %}This private view's saved name stays hidden here and on print. Leave this blank to keep it, or type a new name.{% else %}Never a code, password or full card or account number.{% endif %}</p></div>
     <div><label style="font-weight:400"><input type="checkbox" name="on_home" value="1"{% if view.on_home %} checked{% endif %}> Show a card for it on Home</label></div>
     <div class="actions" style="margin:0"><button type="submit">Save</button></div>
   </form>

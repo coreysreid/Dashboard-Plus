@@ -35,7 +35,7 @@ ORDER_WORDS = {"dmy": "DD/MM/YYYY", "mdy": "MM/DD/YYYY", "ymd": "YYYY-MM-DD"}
 SIGNS = ("minus_out", "minus_in")
 SIGN_WORDS = {"minus_out": "A minus means money out", "minus_in": "A minus means money in"}
 MONTH_NAMES = {name[:3].lower(): number for number, name in enumerate(dates.MONTHS, start=1)}
-LEFT_OUT_HEADING = "A column whose heading held a long number"
+LEFT_OUT_HEADING = "A column of account or other private details was left out"
 
 # Column headings a bank file uses, after `words` (lower case, no brackets, underscores as spaces).
 DATE_WORDS = ("date", "transaction date", "trans date", "posted date", "posting date", "date posted", "value date",
@@ -97,14 +97,17 @@ class Sheet:
             raw = json.loads(text)
             headers = [str(h) for h in raw["h"]]
             rows = [(int(n), [str(c) for c in cells]) for n, cells in raw["r"]]
-            left_out = [str(h) for h in raw.get("l", [])]
+            left_out = raw.get("l", [])
+            if not isinstance(left_out, list) or len(left_out) > 32 or any(
+                    h != LEFT_OUT_HEADING for h in left_out):
+                raise ValueError("unsafe excluded heading")
             masked = [int(n) for n in raw.get("m", [])]
         except (ValueError, TypeError, KeyError):
             raise FileProblem("That page had expired. Choose the file again.") from None
         if len(rows) > MAX_ROWS:
             raise FileProblem(too_many_rows())
         sheet = screen(headers, rows, bool(raw.get("n")))
-        sheet.left_out = list(dict.fromkeys(left_out + sheet.left_out))
+        sheet.left_out = left_out + sheet.left_out
         sheet.masked = sorted(set(masked) | set(sheet.masked))
         return sheet
 
@@ -227,10 +230,8 @@ def screen(headers: list[str], rows: list[tuple[int, list[str]]], no_headings: b
     for i, heading in enumerate(headers):
         masked, changed = fraud_guard.mask_for_import(heading)
         cells = [cells[i] if i < len(cells) else "" for _n, cells in rows]
-        if changed:
+        if changed or _never_kept(heading, cells):
             left_out.append(LEFT_OUT_HEADING)
-        elif _never_kept(heading, cells):
-            left_out.append(heading)
         else:
             keep.append(i)
     kept_rows, masked_rows = [], []

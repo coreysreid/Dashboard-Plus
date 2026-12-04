@@ -239,6 +239,34 @@ class PanelKindTests(ViewsTestCase):
 
 
 class PrivacyTests(ViewsTestCase):
+    def test_private_view_uses_neutral_saved_title_on_every_read_page_and_print(self):
+        hidden = "Example Child doses"
+        view = self.make(hidden, on_home=True)
+        self.table(view, columns=("recipient", "medication"), table=DOSES, sort="id|1")
+        for path in ("/", "/views", f"/views/{view}", f"/views/{view}?show=1", f"/views/{view}/edit",
+                     f"/views/{view}/add", "/?mode=arrange"):
+            page = self.page(path, self.web)
+            self.assertNotIn(hidden, page, path)
+            self.assertIn("Private view", page, path)
+        shown = self.post(f"/views/{view}/show", status=200).get_data(as_text=True)
+        self.assertNotIn(hidden, shown)
+        self.assertIn("Printed Private view", shown)
+        self.post(f"/views/{view}/edit", {"name": "", "on_home": "1"})
+        self.assertEqual(my_views.get(self.conn, view)["name"], hidden)
+        self.assertNotIn(hidden, self.page(f"/views/{view}", self.web))
+        self.conn.execute("UPDATE core__modules SET enabled = 0 WHERE name = 'medicine_doses'")
+        for path in ("/", "/views", f"/views/{view}"):
+            self.assertNotIn(hidden, self.page(path, self.web), path)
+        self.conn.execute("UPDATE core__views SET version = 99 WHERE id = ?", (view,))
+        for path in ("/", "/views", f"/views/{view}"):
+            self.assertNotIn(hidden, self.page(path, self.web), path)
+
+    def test_public_view_still_uses_its_name(self):
+        view = self.make("Example garden", on_home=True)
+        self.chart(view)
+        for path in ("/", "/views", f"/views/{view}", f"/views/{view}/edit"):
+            self.assertIn("Example garden", self.page(path, self.web), path)
+
     def test_a_private_column_is_a_show_button_and_never_in_the_page(self):
         view = self.make()
         self.table(view, columns=("person", "kind", "detail"), table=INFO, sort="id|1")

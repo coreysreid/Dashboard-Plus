@@ -292,6 +292,16 @@ class PageTests(PlanCase):
         self.assertIn("This shows only transactions recorded in Money.", today)
         self.assertIn("It does not move or reserve money.", today)
 
+    def test_each_plan_value_keeps_its_column_name_on_a_phone_and_paper_drops_the_buttons(self):
+        self.plan("group:groceries", "400.00")
+        page = self.client().get("/ledger/money/plan", base_url=BASE).get_data(as_text=True)
+        for label in ("Planned", "Money out recorded", "Left in this plan"):
+            self.assertIn(f'<td data-label="{label}">', page)
+        table = page.split("data-plan-table", 1)[1].split("</table>", 1)[0]
+        self.assertNotIn("<td>", table)  # a value without its column name would start with a bare colon
+        self.assertIn('class="actions plan-tools"', page)  # Show amounts is screen-only
+        self.assertIn("header, .plan-tools, .cal-nav { display: none; }", page)
+
     def test_an_empty_month_offers_a_plan(self):
         page = self.client().get("/ledger/money/plan?month=2026-01", base_url=BASE).get_data(as_text=True)
         self.assertIn("No plans cover January 2026", page)

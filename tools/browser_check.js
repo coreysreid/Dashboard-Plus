@@ -1210,8 +1210,10 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await submit('button[type=submit]:has-text("Read the file")');
     const preview = await text('#preview');
     expect(preview.includes(`${b.rows} transactions ticked to bring in`), `The bank file preview should say "${b.rows} transactions ticked to bring in"; it says "${preview}".`);
-    expect((await text('[data-masked]')).includes('only the last 4 digits are kept'), 'The preview should say plainly that a card number was masked.');
-    expect((await text('[data-left-out]')).includes('BSB'), 'The preview should say the BSB column is not brought in.');
+    expect((await text('[data-masked]')).includes('longer numbers may show only the last 4'), 'The preview should say plainly that a card number was masked.');
+    const leftOut = await text('[data-left-out]');
+    expect(leftOut.includes('1 column of account, card or branch numbers'), `The preview should say one column of account numbers is not brought in; it says "${leftOut}".`);
+    expect(!leftOut.includes('BSB'), 'The preview should never repeat a left-out column\'s heading (0159).');
     const shown = await html();
     expect(!shown.includes(b.card) && !shown.includes(b.bsb), 'The preview showed a full card number or a BSB.');
     expect(shown.includes(b.payee), 'The preview should show each description as it will be saved.');
@@ -1282,6 +1284,9 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect(await page.locator('figure.chart svg').count() === 1, 'After Show the Money plan page should draw one bar chart beside its table.');
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(wide <= 321, `The Money plan page is ${wide} pixels wide on a 320-pixel screen after Show.`);
+      const labels = await page.evaluate(() => [...document.querySelectorAll('[data-plan-table] tbody td')]
+        .map((td) => getComputedStyle(td, '::before').content).filter((c) => c !== 'none'));
+      expect(labels.length > 0 && labels.every((c) => /^"[A-Z]/.test(c)), `On a phone each plan value should start with its column name, not a bare colon; they start ${labels.join(', ')}.`);
     } finally {
       await page.setViewportSize({ width: 1280, height: 900 });
     }

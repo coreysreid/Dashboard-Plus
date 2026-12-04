@@ -27,12 +27,30 @@ def _today():
     return current_app.config["TODAY"]()
 
 
+def _private_title(view: dict, registry: dict) -> bool:
+    """Treat a view with a private or unavailable source as private even while that source is off."""
+    if view["version"] > my_views.VERSION or not isinstance(view["panels"], list):
+        return True
+    for panel in view["panels"]:
+        if not isinstance(panel, dict):
+            return True
+        source = registry.get(panel.get("table"))
+        if source is None or source.table.private:
+            return True
+    return False
+
+
+def _public_view(view: dict, registry: dict) -> dict:
+    return dict(view, name="Private view") if _private_title(view, registry) else view
+
+
 def _view(store, view_id) -> dict:
     view = my_views.get(store.conn, view_id)
     if view is None:
         abort(404)
     if view["version"] > my_views.VERSION:
-        abort(make_response(render_template("my_view.html", title=view["name"], view=view, cards=[],
+        public = _public_view(view, store.registry)
+        abort(make_response(render_template("my_view.html", title=public["name"], view=public, cards=[],
                                             newer=my_views.NEWER, can_show=False, shown=False), 200))
     return view
 
@@ -50,16 +68,18 @@ def home_cards(conn, registry: dict, loaded) -> list[dict]:
     """The views pinned on Home (decision 0155): each one's name, its panels' source titles and Open view. A private
     panel is named only "Private view"; nothing of any record is read here but a subject's name."""
     store, known = records.Records(conn, registry), panels.known_tables(loaded)
-    return [{"name": v["name"], "href": f"/views/{v['id']}", "id": v["id"],
-             "panels": [panels.title(store, p, known) for p in v["panels"]]}
-            for v in my_views.views(conn, home_only=True)]
+    found = [{"name": _public_view(v, registry)["name"], "href": f"/views/{v['id']}", "id": v["id"],
+              "panels": [panels.title(store, p, known) for p in v["panels"]]}
+             for v in my_views.views(conn, home_only=True)]
+    return sorted(found, key=lambda v: (v["name"].casefold(), v["id"]))
 
 
 @my_views_pages.get("/views")
 def views_page():
     store, known = _store(), _known()
-    found = [dict(v, titles=[panels.title(store, p, known) for p in v["panels"]])
+    found = [dict(_public_view(v, store.registry), titles=[panels.title(store, p, known) for p in v["panels"]])
              for v in my_views.views(store.conn)]
+    found.sort(key=lambda v: (v["name"].casefold(), v["id"]))
     return render_template("my_views.html", title="My views", views=found, notice=_notice(),
                            max_panels=my_views.MAX_PANELS, typed="", problem=None)
 
@@ -72,8 +92,9 @@ def new_view():
     except my_views.ViewProblem as problem:
         name = my_views.check_name(request.form.get("name", ""))[0]  # "" when refused: never echoed (0141)
         known = _known()
-        found = [dict(v, titles=[panels.title(store, p, known) for p in v["panels"]])
+        found = [dict(_public_view(v, store.registry), titles=[panels.title(store, p, known) for p in v["panels"]])
                  for v in my_views.views(store.conn)]
+        found.sort(key=lambda v: (v["name"].casefold(), v["id"]))
         return render_template("my_views.html", title="My views", views=found, notice=None,
                                max_panels=my_views.MAX_PANELS, typed=name, problem=str(problem)), 400
     return redirect(f"/views/{view_id}/add?made=1")
@@ -85,7 +106,8 @@ def _render_view(view_id, show: bool):
     cards = [dict(panels.render(store, p, known, _today(), show=show), index=i, id=f"panel-{i + 1}")
              for i, p in enumerate(view["panels"])]
     can_show = any(c["kind"] == "table" and (c.get("closed") or c.get("shown")) for c in cards)
-    response = make_response(render_template("my_view.html", title=view["name"], view=view, cards=cards,
+    public = _public_view(view, store.registry)
+    response = make_response(render_template("my_view.html", title=public["name"], view=public, cards=cards,
                                              newer=None, can_show=can_show and not show, shown=show))
     if show:
         response.headers["Cache-Control"] = "no-store"
@@ -117,9 +139,12 @@ def _edit(view_id, problem=None, typed=None, status=200):
         source, why = panels.check(store, p, known)
         listed.append({"index": i, "title": panels.title(store, p, known), "problem": why,
                        "period": panels.period_words(source, p) if source else ""})
-    return render_template("my_view_edit.html", title=f"Change {view['name']}", view=view, panels=listed,
+    private_title = _private_title(view, store.registry)
+    public = _public_view(view, store.registry)
+    return render_template("my_view_edit.html", title=f"Change {public['name']}", view=public, panels=listed,
                            notice=None if problem else _notice(view_id), problem=problem,
-                           typed=view["name"] if typed is None else typed, max_panels=my_views.MAX_PANELS), status
+                           typed="" if private_title else view["name"] if typed is None else typed,
+                           private_title=private_title, max_panels=my_views.MAX_PANELS), status
 
 
 @my_views_pages.get("/views/<int:view_id>/edit")
@@ -132,7 +157,10 @@ def save_view(view_id):
     store = _store()
     view = _view(store, view_id)
     try:
-        op = my_views.change(store.conn, view["id"], name=request.form.get("name", ""),
+        name = request.form.get("name", "")
+        if _private_title(view, store.registry) and not name.strip():
+            name = None  # a blank private edit means keep the hidden name, not rename it
+        op = my_views.change(store.conn, view["id"], name=name,
                              on_home=bool(request.form.get("on_home")))
     except my_views.ViewProblem as problem:
         name = my_views.check_name(request.form.get("name", ""))[0]  # "" when refused: never echoed (0141)
@@ -189,7 +217,8 @@ def add_page(view_id, problem=None, status=200):
     if index is None and len(view["panels"]) >= my_views.MAX_PANELS:
         return redirect(f"/views/{view_id}/edit")
     step = _choice(store, view, index)
-    return render_template("my_view_add.html", title=f"Add a panel to {view['name']}", view=view, index=index,
+    public = _public_view(view, store.registry)
+    return render_template("my_view_add.html", title=f"Add a panel to {public['name']}", view=public, index=index,
                            made=bool(request.args.get("made")), problem=problem, **step), status
 
 

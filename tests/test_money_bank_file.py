@@ -54,7 +54,7 @@ class ReadingTests(BankCase):
     def test_au_signed_amount_day_first_with_the_account_number_column_left_out(self):
         found = sheet(AU)
         self.assertEqual(found.headers, ["Date", "Description", "Amount"])
-        self.assertEqual(found.left_out, ["Account number"])
+        self.assertEqual(found.left_out, [bank.LEFT_OUT_HEADING])
         layout = bank.guess(found, "Australia")
         self.assertEqual((layout.date, layout.description, layout.amounts, layout.amount, layout.order),
                          (0, 1, "one", 2, "dmy"))
@@ -64,7 +64,7 @@ class ReadingTests(BankCase):
 
     def test_us_separate_debit_and_credit_month_first(self):
         found = sheet(US)
-        self.assertEqual(found.left_out, ["Routing Number"])
+        self.assertEqual(found.left_out, [bank.LEFT_OUT_HEADING])
         layout = bank.guess(found, "Australia")  # the file's own dates say month first (11/13), whatever the country
         self.assertEqual((layout.amounts, layout.money_in, layout.money_out, layout.order), ("two", 3, 2, "mdy"))
         rows = self.plan(US, layout).rows
@@ -187,6 +187,30 @@ class ScreeningTests(BankCase):
         for kept in ("SAMPLE BUS FARE", "03/11/2026", "2026-11-03", "-1,250.00", "12345678.00"):
             self.assertEqual(fraud_guard.mask_for_import(kept), (kept, False))
 
+    def test_short_labelled_numbers_hide_every_digit_and_keep_ordinary_cells(self):
+        for value in ("Account number 7314567", "AcCoUnT No 731 4567", "Policy no 731-4567",
+                      "Member no 123", "PIN 1234",
+                      "Account 731,4567", "Account 731:4567", "Account 731 (4567)"):
+            masked, changed = fraud_guard.mask_for_import(value)
+            self.assertTrue(changed)
+            self.assertNotIn("731", masked)
+            self.assertNotIn("4567", masked)
+            self.assertNotIn("123", masked)
+            self.assertEqual(masked, fraud_guard.DETAILS_LEFT_OUT)
+        for value in ("20/05/27", "20 / 05 / 27", "12.50", "3 tins"):
+            self.assertEqual(fraud_guard.mask_for_import(value), (value, False))
+
+    def test_excluded_heading_and_forged_carried_heading_never_reach_preview(self):
+        found = bank.read(b"Date,Description,Amount,Account number (7314567)\n20/05/27,Shop,-12.50,7314567\n")
+        self.assertEqual(found.left_out, [bank.LEFT_OUT_HEADING])
+        self.assertNotIn("7314567", found.carried())
+        carried = bank.Sheet.from_carried(found.carried())
+        self.assertEqual(carried.left_out, [bank.LEFT_OUT_HEADING])
+        forged = found.carried().replace(bank.LEFT_OUT_HEADING, "Account number 7314567")
+        with self.assertRaises(bank.FileProblem) as caught:
+            bank.Sheet.from_carried(forged)
+        self.assertNotIn("7314567", str(caught.exception))
+
     def test_a_full_card_number_in_a_description_keeps_only_its_last_4_digits(self):
         found = sheet(AU)
         self.assertEqual(found.masked, [2, 8])
@@ -204,7 +228,7 @@ class ScreeningTests(BankCase):
         found = bank.Sheet.from_carried('{"h":["Date","Description","Amount","BSB"],"r":[[2,["01/11/2026",'
                                         '"CARD 4111111111111111","-1.00","062-000"]]]}')
         self.assertEqual(found.headers, ["Date", "Description", "Amount"])
-        self.assertEqual(found.left_out, ["BSB"])
+        self.assertEqual(found.left_out, [bank.LEFT_OUT_HEADING])
         self.assertEqual(found.rows[0][1][1], "CARD ••••1111")
 
 
@@ -373,6 +397,29 @@ class PageTests(BankCase):
             fields[name] = chosen.group(1) if chosen else ""
         return fields
 
+    def test_short_account_details_never_reach_preview_or_carried_page(self):
+        client = self.client()
+        url = f"/ledger/money/account/{self.everyday}/bring-in"
+        client.post(url + "/show", base_url=BASE, data={"_csrf": client.csrf})
+        contents = (b"Date,Description,Amount,Account number (7314567)\n"
+                    b"20/11/26,Account number 731 4567 sample shop,-12.50,7314567\n")
+        response = client.post(url + "/read", base_url=BASE, content_type="multipart/form-data", data={
+            "_csrf": client.csrf, "shown": "1", "file": (io.BytesIO(contents), "example.csv")})
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        for secret in ("7314567", "731 4567"):
+            self.assertNotIn(secret, page)
+        fields = self.form_of(page)
+        carried = base64.b64decode(fields["data"]).decode("utf-8")
+        self.assertNotIn("7314567", carried)
+        self.assertNotIn("731 4567", carried)
+        done = client.post(url + "/add", base_url=BASE, data=fields)
+        self.assertEqual(done.status_code, 302)
+        stored = "\n".join(str(tuple(row)) for table in (MONEY, "core__audit")
+                           for row in self.conn.execute(f"SELECT * FROM {table}"))
+        self.assertNotIn("7314567", stored)
+        self.assertNotIn("731 4567", stored)
+
     def test_show_first_then_upload_preview_bring_in_and_undo(self):
         client = self.client()
         url = f"/ledger/money/account/{self.everyday}/bring-in"
@@ -385,8 +432,9 @@ class PageTests(BankCase):
         response = self.upload(client, AU)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         page = response.get_data(as_text=True)
-        self.assertIn("Not brought in: “<bdi>Account number</bdi>”", page)
-        self.assertIn("only the last 4 digits are kept, like ••••1234: rows 2, 8", page)
+        self.assertIn("Not brought in: 1 column of account, card or branch numbers or other private details.", page)
+        self.assertNotIn("Account number", page.split("data-left-out", 1)[1].split("</p>", 1)[0])
+        self.assertIn("longer numbers may show only the last 4, like ••••1234: rows 2, 8", page)
         self.assertIn("7 transactions ticked to bring in", page)
         for secret in (FULL_CARD, "4111 1111 1111 1111", FULL_ACCOUNT, "4321"):
             self.assertNotIn(secret, page)
