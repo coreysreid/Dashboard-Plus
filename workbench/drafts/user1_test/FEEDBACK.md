@@ -1,19 +1,19 @@
 # What happened in your hour?
 
-Keep this short. **Use only the invented trial records.** Do not paste real names, phone numbers, addresses, medical details, account or card numbers, helper keys, private paths, or screenshots containing them. Do not attach the CSV files you used unless you have checked that every row is invented. For each task, mark **Worked / Problem / Did not reach it** and add the exact screen words that made you hesitate. If you got stuck, say where and move on.
+Use **only the invented trial records**. Do not paste real names, phone numbers, addresses, medical details, account or card numbers, helper keys, private paths or identifying screenshots. For each task mark **Worked / Problem / Did not reach it**. Add the exact screen words that made you hesitate. If you got stuck, say where and move on.
 
 | Task in [RUN.md](RUN.md) | Result | One thing to record |
 |---|---|---|
 | 1. Download and open | Worked / Problem / Did not reach it | Which download, warning or folder step was unclear? What did Windows say? |
-| 2. Fresh setup | Worked / Problem / Did not reach it | Did Home show the lists you chose, including Money? Which setup choice was hard to understand? |
-| 3. Pet and Money accounts | Worked / Problem / Did not reach it | Could you find the new pet and both accounts again? Did any box invite a full card or bank number? |
-| 4. Sharing choices | Worked / Problem / Did not reach it | Which health lists asked first? Did **Keep them here**, **Share them** and **Undo** say what would happen? Nothing is sent to a second computer yet. |
-| 5. Tidy sensitive details | Worked / Problem / Did not reach it | Did the fresh trial say there was nothing to tidy? Could you understand what this page would do for older saved details? Do not type a code or ID to create a test case. |
-| 6. Bring in earlier entries | Worked / Problem / Did not reach it | Did the invented weight CSV show the right pet, date and amount before Bring in? Did both invented rows appear before save and on Demo pet after Bring in? If you read the file again, were the rows marked as possible repeats rather than added twice? |
-| 7. Read-first pet page, layout and visuals | Worked / Problem / Did not reach it | Could you find the latest weight, weight chart and equal table, feeding calendar and Edit without searching past a long form? Did **Arrange this page** move or hide a card as you expected? |
-| 8. Money by hand | Worked / Problem / Did not reach it | Did the two balances match your typed entries? Did **Show amounts** require a press? Did the move stay out of **Money in and out this month**, and did money back read clearly? |
-| 9. Bring in from a bank file | Worked / Problem / Did not reach it | With the **invented** CSV only, were the account, date order, sign, preview and **Undo** understandable? If a possible-repeat choice appeared, what did it say? Did the two imported transactions disappear after Undo? Do not use a real bank file. |
-| 10. Save and exit | Worked / Problem / Did not reach it | What did the last screen say? Did you know when it was safe to close the window or unplug a USB stick? |
+| 2. Fresh setup | Worked / Problem / Did not reach it | Did Home show the chosen areas, including Money? Which setup choice was hard to understand? |
+| 3. Pet and Money accounts | Worked / Problem / Did not reach it | Could you find Demo pet and both accounts? Did a box invite a full bank or card number? |
+| 4. Arrange Home | Worked / Problem / Did not reach it | Did moving, width, hide/show and reset behave as expected? At a narrow width, what clipped or scrolled sideways first? |
+| 5. Pet weights and food | Worked / Problem / Did not reach it | Did both invented weights and the one food-put-out entry save? Did the food wording imply eaten when it meant put out? |
+| 6. Food and weight, pet page | Worked / Problem / Did not reach it | Did the page say why a comparison was not ready and offer separate charts? At 200% zoom, which text or control was hidden? |
+| 7. Money entries | Worked / Problem / Did not reach it | Did the invented balances and December totals match? Did Show protect amounts until pressed? Was the move left out of in/out? |
+| 8. Money plan | Worked / Problem / Did not reach it | Did All of Groceries show 20.00 planned, 12.50 recorded and 7.50 left? Did the plan words avoid suggesting money was moved or reserved? |
+| 9. My views and fit | Worked / Problem / Did not reach it | Could you add a panel and find the Home card? At narrow width or 200% zoom, what did not fit or remain reachable? |
+| 10. Save and exit | Worked / Problem / Did not reach it | What did the last screen say? Did you know when it was safe to close or unplug a USB stick? |
 
 Which **one** point slowed you most? Task number: ___. I expected: ___. The screen said or showed: ___. What happened instead: ___. My suggested wording or change: ___.
 
