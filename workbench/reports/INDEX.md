@@ -85,3 +85,4 @@ expected, actual, severity (blocker, important, minor), suggested change.
 | 2026-12-05-money-import-privacy-recheck.md | Decision 0159 re-check with invented Money bank-file paths, worst first and locations only. | closing remaining import privacy gaps |
 | 2026-12-05-record-summary-rewalk.md | Three-household Pets, People and Vehicles re-walk after decision 0157, with two remaining due-date gaps. | reviewing record summary priority |
 | record_summary_2026_12_05/ | Eighteen-row measurement matrix and two invented Chromium captures. | reproducing the item 157 findings |
+| 2026-12-05-helper-money-recheck.md | Decision 0158 helper Money access, exact refusals and two minor guide word gaps. | reviewing helper permissions and guide text |
