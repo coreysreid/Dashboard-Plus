@@ -8,3 +8,5 @@
 | PRINT_SHEET.svg | Black-and-white single-page A4 print source | checking paper output |
 | captures/ | Rendered contact sheet and print PDF | checking visual evidence |
 | DRAWN.md | Plain-words symbol notes and rendering evidence | deciding what to promote |
+| PLACEMENT.md | Home heading, future menu, forced-colours and print placement proposal with acceptance checks | reviewing batch 27 item 161 |
+| PLACEMENT_MOCKUP.html | Screenshot-referenced phone, desktop, future menu and paper layout with inline original SVGs | inspecting the placement concept |
