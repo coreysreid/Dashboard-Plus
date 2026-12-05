@@ -1,4 +1,4 @@
-# money_refunds/ (summary: proposed person-confirmed links between Money back, Money out and optional Stock money back)
+# money_refunds/ (summary: linked Money back proposal and decision 0161 implementation handoff)
 
 | Entry | What it is | Open it when |
 |---|---|---|
@@ -6,3 +6,4 @@
 | FLOW.md | Household screens, Review words, Undo and corrections. | designing the user journey |
 | ACCEPTANCE.md | Invented full, partial, late and privacy cases. | accepting the refund link |
 | NOTES.md | Core gaps and decisions before promotion. | implementing Money refunds |
+| BUILD_HANDOFF_0161.md | Shipped first-build map, exact declarations, remaining decisions and focused tests. | reviewing batch 27 item 159 |
