@@ -83,3 +83,5 @@ expected, actual, severity (blocker, important, minor), suggested change.
 | 2026-11-30-privacy-decisions-0145-0155.md | Locations for Money import number leaks and the known My views title gap, with screenshot OCR coverage. | fixing new-code privacy gaps |
 | 2026-12-01-current-app-intent-review.md | Current app against Vision, Roadmap and household journeys, with ranked gaps. | choosing the next useful product work |
 | 2026-12-05-money-import-privacy-recheck.md | Decision 0159 re-check with invented Money bank-file paths, worst first and locations only. | closing remaining import privacy gaps |
+| 2026-12-05-record-summary-rewalk.md | Three-household Pets, People and Vehicles re-walk after decision 0157, with two remaining due-date gaps. | reviewing record summary priority |
+| record_summary_2026_12_05/ | Eighteen-row measurement matrix and two invented Chromium captures. | reproducing the item 157 findings |
