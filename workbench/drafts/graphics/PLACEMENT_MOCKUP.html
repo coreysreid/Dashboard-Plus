@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module pictogram placement — workbench mock-up</title>
+<style>
+:root{font:16px/1.45 system-ui,sans-serif;color:#17221d;background:#f5f6f3}*{box-sizing:border-box}body{margin:0;padding:20px}h1{font-size:1.6rem;line-height:1.2}h2{font-size:1.25rem}h3{font-size:1.05rem}p{max-width:70ch}.note{color:#4c5b52}.study{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin:22px 0 38px}.frame{border:1px solid #9eaaa1;background:white;border-radius:10px;overflow:hidden}.frame-label{font-weight:700;margin:0 0 8px}.phone{width:min(320px,100%)}.source-phone{height:990px;overflow:hidden}.source-phone img{width:320px;max-width:none;display:block;transform:translateY(-2290px)}.proposed-phone{padding:16px}.desktop{width:640px}.source-desktop{height:500px;overflow:hidden}.source-desktop img{width:1280px;max-width:none;display:block;transform:scale(.5) translateY(-1000px);transform-origin:top left}.proposed-desktop{width:min(100%,1240px);padding:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:start}.proposed-desktop .card:nth-child(4){grid-column:1/-1}.card{border:1px solid #cbd3cc;border-radius:9px;background:#fff;padding:14px;margin:0 0 12px}.proposed-desktop .card{margin:0}.area-title{display:flex;align-items:flex-start;gap:.5rem;margin:0 0 12px;color:#17221d;font-size:1.15rem;line-height:1.35}.area-title svg{width:24px;height:24px;flex:none;color:inherit}.row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e3e8e3;padding:8px 0}.row a{color:#225f47;text-decoration:underline}.muted{color:#5a655f}.button{border:1px solid #aebbb1;border-radius:5px;padding:2px 8px;color:#225f47}.future{max-width:420px;padding:16px}.menu-row{display:flex;align-items:center;gap:9px;min-height:42px;border-bottom:1px solid #d7dfd8;color:#225f47;text-decoration:underline}.menu-row svg{width:20px;height:20px;flex:none}.menu-row[aria-current]{font-weight:700;border-left:4px solid currentColor;padding-left:8px}.menu-row:focus-visible{outline:3px solid Highlight;outline-offset:2px}.paper{max-width:500px;padding:16px;filter:grayscale(1)}.paper .card{border-color:#999}.paper .row a{color:#000}.grid-meta{font-size:.88rem;color:#4c5b52}
+@media (max-width:700px){body{padding:12px}.study{gap:16px}.study>div{width:100%;min-width:0}.desktop{max-width:100%}.source-desktop{display:none}.proposed-desktop{display:block}.proposed-desktop .card{margin-bottom:12px}}
+@media (forced-colors:active){.frame,.card,.future,.paper{border-color:CanvasText;background:Canvas;color:CanvasText}.area-title,.area-title svg,.menu-row svg{color:CanvasText}.row a,.menu-row{color:LinkText}.button{border-color:CanvasText;color:LinkText}}
+@media print{body{background:white;color:black;padding:0}.screen-only{display:none}.paper{filter:none;max-width:100%;border:0}.paper .area-title svg{color:black}.paper .card{break-inside:avoid}}
+</style>
+<body>
+<h1>Module pictograms beside names</h1><p class="note">Design mock-up, not shipped UI. The unmodified reference crops come from the invented Smith Home screenshots captured 29 November 2026, at 320px and 1280px. They may differ from current main. Proposed cards are shortened HTML placement sketches using the original workbench SVGs. Their rows and actions are illustrative, not a match for the live cards; no household record or status icon changes. This mock-up does not reproduce the live section and heading semantics or verify screen-reader behavior.</p>
+<section class="screen-only"><h2>Phone Home, 320px</h2><div class="study"><div><p class="frame-label">Reference crop, no icons</p><div class="frame phone source-phone"><img src="../../reports/arrange_home_2026_11_29/smith/smith-320.png" alt="Unmodified invented Smith Home phone screenshot crop, showing area cards without pictograms"></div></div><div><p class="frame-label">Proposed area headings, 24px</p><div class="frame phone proposed-phone">
+<div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <circle cx="9" cy="8" r="2.5"/>
+  <path d="M3.5 19v-2c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4v2z"/>
+  <path d="M16 10.5a2.5 2.5 0 1 0-1-4.8M17.5 13.2c1.9.5 3 1.8 3 3.8v2h-3"/>
+</svg><span>People</span></h3><div class="row"><a href="#">People</a><span class="muted">14 records</span></div><div class="row"><a href="#">Important details</a><span class="button">Add</span></div></div>
+<div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M6 5h12v3l1.5 2v9.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V10L6 8z"/>
+  <path d="M5 5V3h14v2"/>
+  <path d="M8 14.5h8"/>
+</svg><span>Household stock</span></h3><div class="row"><a href="#">Stock items</a><span class="muted">28 records</span></div><div class="row"><a href="#">Stock in</a><span class="button">Add</span></div></div>
+<div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M3.5 4.5h8v7h-8zM12.5 12.5h8v7h-8zM11.5 8h4v4.5M15.5 8h5v3.5"/>
+  <path d="M3.5 15v4.5h6v-4.5M10.5 12.5v2.5"/>
+</svg><span>Home layout</span></h3><div class="row"><a href="#">Ways out</a><span class="muted">2 records</span></div><div class="row"><a href="#">Shut-offs and power board</a><span class="button">Add</span></div></div>
+</div></div></div></section>
+<section class="screen-only"><h2>Desktop Home, source 1280px shown at half scale</h2><p class="note">The proposed frame below uses the first-row three-column order at near full size. These shortened cards illustrate icon placement; other card content is abbreviated.</p><div class="study"><div><p class="frame-label">Reference crop, no icons</p><div class="frame desktop source-desktop"><img src="../../reports/arrange_home_2026_11_29/smith/smith-1280.png" alt="Unmodified invented Smith Home desktop screenshot crop, showing area cards without pictograms"></div></div><div><p class="frame-label">Proposed area headings, 24px</p><div class="frame desktop proposed-desktop"><div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <circle cx="9" cy="8" r="2.5"/>
+  <path d="M3.5 19v-2c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4v2z"/>
+  <path d="M16 10.5a2.5 2.5 0 1 0-1-4.8M17.5 13.2c1.9.5 3 1.8 3 3.8v2h-3"/>
+</svg><span>People</span></h3><p class="grid-meta">People · 14 records</p></div><div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M6 5h12v3l1.5 2v9.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V10L6 8z"/>
+  <path d="M5 5V3h14v2"/>
+  <path d="M8 14.5h8"/>
+</svg><span>Household stock</span></h3><p class="grid-meta">Stock items · 28 records</p></div><div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M3.5 4.5h8v7h-8zM12.5 12.5h8v7h-8zM11.5 8h4v4.5M15.5 8h5v3.5"/>
+  <path d="M3.5 15v4.5h6v-4.5M10.5 12.5v2.5"/>
+</svg><span>Home layout</span></h3><p class="grid-meta">Ways out · 2 records</p></div><div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M7.6 14.1c1.2-.5 1.9-1.8 4.4-1.8s3.2 1.3 4.4 1.8c1.4.6 2.1 1.8 1.7 3.1-.4 1.4-1.8 2.3-3.3 2.1-1.3-.2-1.7-.9-2.8-.9s-1.5.7-2.8.9c-1.5.2-2.9-.7-3.3-2.1-.4-1.3.3-2.5 1.7-3.1z"/>
+  <path d="M4.9 10.9c-.8-.4-1.2-1.6-.9-2.5.3-1 1.2-1.4 2-1 .8.4 1.2 1.6.9 2.5-.3 1-1.2 1.4-2 1zM9.4 8.9c-.9-.1-1.6-1.1-1.5-2.1.1-1 .8-1.7 1.7-1.6.9.1 1.6 1.1 1.5 2.1-.1 1-.8 1.7-1.7 1.6zM14.6 8.9c.9-.1 1.6-1.1 1.5-2.1-.1-1-.8-1.7-1.7-1.6-.9.1-1.6 1.1-1.5 2.1.1 1 .8 1.7 1.7 1.6zM19.1 10.9c.8-.4 1.2-1.6.9-2.5-.3-1-1.2-1.4-2-1-.8.4-1.2 1.6-.9 2.5.3 1 1.2 1.4 2 1z"/>
+</svg><span>Pets</span></h3><p class="grid-meta">Pets · 2 records</p></div></div></div></div></section>
+<section class="screen-only"><h2>Future module menu concept</h2><p class="note">The current top navigation has no module menu. This separate idea would use one text-labelled link per module, a decorative 20px outline, and one keyboard stop per row. It is not a screenshot of current UI.</p><nav class="frame future" aria-label="Future module menu concept"><a class="menu-row" href="#" aria-current="page"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <circle cx="9" cy="8" r="2.5"/>
+  <path d="M3.5 19v-2c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4v2z"/>
+  <path d="M16 10.5a2.5 2.5 0 1 0-1-4.8M17.5 13.2c1.9.5 3 1.8 3 3.8v2h-3"/>
+</svg><span>People</span></a><a class="menu-row" href="#"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M6 5h12v3l1.5 2v9.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V10L6 8z"/>
+  <path d="M5 5V3h14v2"/>
+  <path d="M8 14.5h8"/>
+</svg><span>Household stock</span></a><a class="menu-row" href="#"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M7.6 14.1c1.2-.5 1.9-1.8 4.4-1.8s3.2 1.3 4.4 1.8c1.4.6 2.1 1.8 1.7 3.1-.4 1.4-1.8 2.3-3.3 2.1-1.3-.2-1.7-.9-2.8-.9s-1.5.7-2.8.9c-1.5.2-2.9-.7-3.3-2.1-.4-1.3.3-2.5 1.7-3.1z"/>
+  <path d="M4.9 10.9c-.8-.4-1.2-1.6-.9-2.5.3-1 1.2-1.4 2-1 .8.4 1.2 1.6.9 2.5-.3 1-1.2 1.4-2 1zM9.4 8.9c-.9-.1-1.6-1.1-1.5-2.1.1-1 .8-1.7 1.7-1.6.9.1 1.6 1.1 1.5 2.1-.1 1-.8 1.7-1.7 1.6zM14.6 8.9c.9-.1 1.6-1.1 1.5-2.1-.1-1-.8-1.7-1.7-1.6-.9.1-1.6 1.1-1.5 2.1.1 1 .8 1.7 1.7 1.6zM19.1 10.9c.8-.4 1.2-1.6.9-2.5-.3-1-1.2-1.4-2-1-.8.4-1.2 1.6-.9 2.5.3 1 1.2 1.4 2 1z"/>
+</svg><span>Pets</span></a><a class="menu-row" href="#"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M3 13.5h2l2-4.8a2 2 0 0 1 1.9-1.2h6.2a2 2 0 0 1 1.9 1.2l2 4.8h2v4.8h-2.7M5.7 18.3H3v-4.8M9 18.3h6"/>
+  <path d="M5 13.5h14M8 10h8"/>
+  <circle cx="7.4" cy="18.1" r="1.8"/>
+  <circle cx="16.8" cy="18.1" r="1.8"/>
+</svg><span>Vehicles</span></a></nav></section>
+<section><h2>Paper treatment</h2><p class="note screen-only">A4/Letter concept: one-column cards, black outlines, written names retained. If icons fail print or forced-colours tests, omit them while keeping the names.</p><div class="frame paper"><div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <circle cx="9" cy="8" r="2.5"/>
+  <path d="M3.5 19v-2c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4v2z"/>
+  <path d="M16 10.5a2.5 2.5 0 1 0-1-4.8M17.5 13.2c1.9.5 3 1.8 3 3.8v2h-3"/>
+</svg><span>People</span></h3><div class="row"><a href="#">People</a><span>14 records</span></div></div><div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M6 5h12v3l1.5 2v9.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V10L6 8z"/>
+  <path d="M5 5V3h14v2"/>
+  <path d="M8 14.5h8"/>
+</svg><span>Household stock</span></h3><div class="row"><a href="#">Stock items</a><span>28 records</span></div></div><div class="card"><h3 class="area-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M7.6 14.1c1.2-.5 1.9-1.8 4.4-1.8s3.2 1.3 4.4 1.8c1.4.6 2.1 1.8 1.7 3.1-.4 1.4-1.8 2.3-3.3 2.1-1.3-.2-1.7-.9-2.8-.9s-1.5.7-2.8.9c-1.5.2-2.9-.7-3.3-2.1-.4-1.3.3-2.5 1.7-3.1z"/>
+  <path d="M4.9 10.9c-.8-.4-1.2-1.6-.9-2.5.3-1 1.2-1.4 2-1 .8.4 1.2 1.6.9 2.5-.3 1-1.2 1.4-2 1zM9.4 8.9c-.9-.1-1.6-1.1-1.5-2.1.1-1 .8-1.7 1.7-1.6.9.1 1.6 1.1 1.5 2.1-.1 1-.8 1.7-1.7 1.6zM14.6 8.9c.9-.1 1.6-1.1 1.5-2.1-.1-1-.8-1.7-1.7-1.6-.9.1-1.6 1.1-1.5 2.1.1 1 .8 1.7 1.7 1.6zM19.1 10.9c.8-.4 1.2-1.6.9-2.5-.3-1-1.2-1.4-2-1-.8.4-1.2 1.6-.9 2.5.3 1 1.2 1.4 2 1z"/>
+</svg><span>Pets</span></h3><div class="row"><a href="#">Pets</a><span>2 records</span></div></div></div></section>
+</body></html>

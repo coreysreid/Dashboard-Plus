@@ -338,16 +338,27 @@ def _replace_runs(text: str, pattern: re.Pattern, keep: int, at_least: int = 0) 
 
 # A labelled short account/policy/ID run is sensitive even when it is below the general eight-digit threshold.
 # Leave the whole cell out: retaining four digits, or an unmatched grouped suffix, could reveal most of it.
+# The label may reach its number through punctuation or a hyphen ("Acct-No.", "Account-number") and up to two
+# words before its number word ("Account reference number"), and may end in "is" ("Account no is"): decision 0167.
+_JOIN = r"[\s:#=._/-]"
 _LABELLED_NUMBER = re.compile(
-    r"\b(?:account|acct|acc|card|policy|member|membership|customer|passport|licen[sc]e|id|bsb|routing|sort\s+code|tfn|ssn|medicare|nhs|pin|cvv|cvc)"
-    r"(?:\s+(?:number|no\.?|num))?\b[\s:#=.-]*"
+    r"\b(?:account|acct|acc|card|policy|member|membership|customer|passport|licen[sc]e|id|bsb|routing|sort\s+code|tfn|ssn|medicare|nhs|pin|cvv|cvc)\b"
+    rf"(?:(?:{_JOIN}+[A-Za-z]+){{0,2}}?{_JOIN}*\b(?:numbers?|nos?|num|nbr|nr)\b\.?)?"
+    rf"(?:{_JOIN}*\b(?:is|was)\b)?{_JOIN}*"
     r"(\d(?:[ ./_-]?\d){2,})(?![0-9A-Za-z])", re.IGNORECASE)
+# A piece of an IBAN after its word ("IBAN DE89 3704"): even when it is too short to pass the IBAN check, it is
+# part of a bank account, so the whole cell is left out (decision 0167).
+_LABELLED_IBAN = re.compile(rf"\biban\b(?:{_JOIN}*\b(?:numbers?|nos?|num|is)\b\.?)*{_JOIN}*[A-Za-z0-9]*\d",
+                            re.IGNORECASE)
 
 
 def _mask_labelled_short(text: str) -> str:
     # A partial match may precede another grouped fragment ("Account 731,4567"). Leaving the rest of the
     # cell would reveal it, so a short labelled fragment means the entire cell is left out.
-    for match in _LABELLED_NUMBER.finditer(_plain(text)):
+    plain = _plain(text)
+    if _LABELLED_IBAN.search(plain):
+        return DETAILS_LEFT_OUT
+    for match in _LABELLED_NUMBER.finditer(plain):
         if len(re.sub(r"\D", "", match.group(1))) < 8:
             return DETAILS_LEFT_OUT
     return text

@@ -83,7 +83,9 @@ US = {"household": "garcia", "locale": "en-US", "timezone": "America/Los_Angeles
       "bringIn": {"person": "Rosa Garcia", "secret": "Metformin 500 mg", "typed": "Metformin",
                   "text": "Date,Time,Given to,Medicine,Amount,Unit\n02/13/26,8:00 am,Rosa Garcia,Metformin,1,tablet\n,8:00 pm,Rosa Garcia,Metformin,1,tablet\n"},
       # Record pages read first on a wide grid (decision 0148): Luna's latest weight and its change in the summary.
-      "grid": {"pet": "Luna", "weight": "3.8 kg on", "change": "(down 0.3 kg)", "breed": "Siamese mix (checked)"},
+      # Decision 0168: Luna's treatment due today is fully on the first 320x640 screen.
+      "grid": {"pet": "Luna", "weight": "3.8 kg on", "change": "(down 0.3 kg)", "breed": "Siamese mix (checked)",
+               "dueToday": "Kidney support tablets: due today"},
       # Arrange Home (decision 0153): Needs attention moved earlier and widened, the first card hidden, put back.
       "arrangeHome": True}
 UK = {"household": "taylor", "locale": "en-GB", "timezone": "Europe/London",

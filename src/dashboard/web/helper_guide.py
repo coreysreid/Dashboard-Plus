@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from dashboard.connector import tools
 from dashboard.connector.tools import NEVER_STORE
 from dashboard.core import dates, helpers, receipts, records, schema
 from dashboard.web import api, display, helper_examples
@@ -39,12 +40,17 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
         "",
     ]
     if not allowed:
-        lines += ["This helper has not been given any part of the records yet. Ask the person to tick the parts it "
-                  "may use in Settings, Helpers."]
+        lines.append(_nothing_to_use(full_registry, helper))
+        lines += _never_lines()
         return "\n".join(lines)
+    takes = any(api.table_spec(info, store, True, set())["can_suggest"] for info in allowed.values())
     lines.append("WHAT THIS HELPER MAY DO")
-    lines.append("- Look at the lists below and suggest new records in them." if helper.may_suggest else
-                 "- Look at the lists below only. It cannot suggest anything; ask the person if you need that.")
+    if not helper.may_suggest:
+        lines.append("- Look at the lists below only. It cannot suggest anything; ask the person if you need that.")
+    elif takes:
+        lines.append(f"- Look at the lists below. {tools.SUGGEST_WHERE}")
+    else:
+        lines.append(f"- Look at the lists below only. {tools.NONE_TAKE_SUGGESTIONS}")
     lines.append("")
     lines.append("LISTS YOU MAY USE (send values by the field name before the colon)")
     links_to: dict[str, str] = {}
@@ -142,6 +148,21 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
                      "rejection on Review: the suggestion is then waiting again, and an undone acceptance's record is "
                      "deleted, so read the status again before you report.")
     return "\n".join(lines)
+
+
+def _nothing_to_use(full_registry: dict, helper: helpers.Helper) -> str:
+    """Why a helper has no list to use (decision 0167): never given a part, or given parts that are switched off now,
+    or given parts that have no list a helper may use. It names no part, so it tells nothing about what is kept."""
+    if not helper.modules:
+        return ("This helper has not been given any part of the records yet. Ask the person to tick the parts it may "
+                "use in Settings, Helpers.")
+    switched_on = {info.module.name for info in full_registry.values()}
+    if not set(helper.modules) & switched_on:
+        return ("The parts of the records this helper was given are switched off at the moment, so it has no lists to "
+                "use. Ask the person: they can switch a part back on in Settings, or tick other parts in Settings, "
+                "Helpers.")
+    return ("The parts of the records this helper was given have no lists a helper may use. Ask the person if they "
+            "want to tick other parts in Settings, Helpers.")
 
 
 def _date_order_line(conn) -> str:

@@ -473,6 +473,16 @@ class Records:
         if problems:
             raise ValidationError(problems)
 
+    def _check_linked_stock_in(self, info: TableInfo, cleaned: dict, current: dict, record_id: int) -> None:
+        """A priced Stock in whose money back is linked to Money keeps its price and currency (decision 0167)."""
+        if not info.table.price:
+            return
+        from dashboard.core import records_ledger_money_back as money_back
+        problems = money_back.check_stock_in(self.conn, self.registry, info, dict(current, **cleaned), current,
+                                             record_id)
+        if problems:
+            raise ValidationError(problems)
+
     def _ledger_part(self, info: TableInfo) -> bool:
         """True for a table that is part of a money ledger (decision 0147)."""
         return any(other.table.ledger and other.module.name == info.module.name for other in self.registry.values())
@@ -1143,6 +1153,7 @@ class Records:
         self._check_ledger(info, cleaned, current, record_id)
         self._check_price(info, cleaned, current)
         self._check_refund(info, cleaned, current, record_id)
+        self._check_linked_stock_in(info, cleaned, current, record_id)
         self._check_required_when(info, dict(current, **cleaned), current)
         self._check_goes_with(info, dict(current, **cleaned), {k for k, v in cleaned.items() if current.get(k) != v})
         self._check_guard_when(info, dict(current, **cleaned),

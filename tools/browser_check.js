@@ -128,6 +128,43 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`setup wizard saves; Home shows ${areas.length} area cards`);
   }
 
+  async function checkHomeIcons() {  // each area's outline beside its name (decision 0169), at 320px, forced colours and print
+    const read = () => page.evaluate(() => [...document.querySelectorAll('#home-cards > section.area h2')].map((h) => {
+      const svg = h.querySelector('svg.area-icon');
+      const box = svg ? svg.getBoundingClientRect() : null;
+      const name = h.querySelector('span');
+      return { words: h.textContent.trim(), name: name ? name.textContent.trim() : '', hidden: svg ? svg.getAttribute('aria-hidden') : null,
+               width: box ? box.width : 0, height: box ? box.height : 0, text: getComputedStyle(h).color,
+               stroke: svg ? getComputedStyle(svg.querySelector('*')).stroke : '' };
+    }));
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await goto('/');
+    let areas = await read();
+    const drawn = areas.filter((a) => a.width);
+    expect(drawn.length >= 2, `At 320px Home should show an outline beside its area names; it showed ${drawn.length}.`);
+    for (const a of areas) {
+      expect(a.words && a.words === a.name, `An area heading should read its name alone, but read "${a.words}".`);
+      if (!a.width) continue;
+      expect(a.width === 24 && a.height === 24, `The outline beside ${a.name} should be 24px; it is ${a.width}x${a.height}.`);
+      expect(a.hidden === 'true', `The outline beside ${a.name} should be hidden from screen readers.`);
+      expect(a.stroke === a.text, `The outline beside ${a.name} should be drawn in the heading's colour (${a.text}), not ${a.stroke}.`);
+    }
+    expect(await sideways() <= 0, 'At 320px Home with its area outlines scrolls sideways.');
+    await page.emulateMedia({ forcedColors: 'active' });  // as Windows High Contrast does
+    await goto('/');
+    areas = (await read()).filter((a) => a.width);
+    expect(areas.length === drawn.length, `With forced colours Home showed ${areas.length} outlines, not ${drawn.length}.`);
+    for (const a of areas) expect(a.stroke === a.text, `With forced colours the outline beside ${a.name} should follow the text colour ${a.text}, not ${a.stroke}.`);
+    expect(await sideways() <= 0, 'At 320px with forced colours Home scrolls sideways.');
+    await page.emulateMedia({ forcedColors: 'none', media: 'print' });
+    areas = (await read()).filter((a) => a.width);
+    for (const a of areas) expect(a.stroke === 'rgb(0, 0, 0)', `In print the outline beside ${a.name} should be black, not ${a.stroke}.`);
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    ok(`Home: ${drawn.length} area outlines at 24px beside unchanged names, hidden from screen readers, at 320px, with forced colours and in print`);
+  }
+
   async function checkDates() {
     const d = plan.dates;
     await goto('/t/stock__items/new');
@@ -977,12 +1014,21 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
         const fact = box('#sec-summary dl.facts > div');
         return { summary: box('#sec-summary').top, fact: fact ? fact.bottom : 9999, edit: box('#edit-record').bottom,
                  more: box('.tools-more > summary'), skip: box('#skip-to').height,
-                 weight: box('#sec-summary [data-measure]'), own: box('#sec-summary [data-fact]'), page: document.documentElement.clientHeight };
+                 weight: box('#sec-summary [data-measure]'), own: box('#sec-summary [data-fact]'), page: document.documentElement.clientHeight,
+                 watched: box('#sec-summary [data-watched]'), coming: box('#sec-summary .coming li'),
+                 comingText: (document.querySelector('#sec-summary .coming li') || {}).textContent || '' };
       });
       // The latest weight is the summary's first line, fully on the first screen without scrolling (decision 0157).
       expect(phone.weight && phone.weight.top >= 0 && phone.weight.bottom <= phone.page,
              `At 320x640 ${g.pet}'s latest weight should be fully on the first screen; it ends at ${phone.weight ? Math.round(phone.weight.bottom) : 'nowhere'}px of ${phone.page}px.`);
       expect(!phone.own || phone.own.top >= phone.weight.bottom - 1, `${g.pet}'s latest weight should come before the list's own facts in the summary.`);
+      // Something due today is read without scrolling: the first linked date ends on the first screen, after the
+      // latest weight and the pet's own watched date (decision 0168).
+      expect(phone.comingText.includes(g.dueToday), `${g.pet}'s first Coming up line should be "${g.dueToday}"; it is "${phone.comingText.trim()}".`);
+      expect(phone.coming && phone.coming.top >= 0 && phone.coming.bottom <= phone.page,
+             `At 320x640 "${g.dueToday}" should be fully on the first screen; it ends at ${phone.coming ? Math.round(phone.coming.bottom) : 'nowhere'}px of ${phone.page}px.`);
+      expect(phone.watched && phone.watched.top >= phone.weight.bottom - 1 && phone.coming.top >= phone.watched.bottom - 1,
+             `${g.pet}'s summary should read latest weight, then its own due date, then Coming up (decisions 0157 and 0168).`);
       expect(phone.summary < 640 && phone.fact <= 640,
              `At 320x640 ${g.pet}'s summary should start, with its first fact, on the first screen; it starts at ${Math.round(phone.summary)}px and the first fact ends at ${Math.round(phone.fact)}px.`);
       expect(phone.edit < phone.summary && phone.more && phone.more.height > 0 && phone.more.bottom < phone.summary,
@@ -994,6 +1040,20 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect((await page.evaluate(() => document.querySelector('#skip-to').getBoundingClientRect().height)) > 1,
              'At 320px Skip to should show when it has the keyboard.');
       ok(`record page at 320x640 (0156): ${g.pet}'s summary starts at ${Math.round(phone.summary)}px with its first fact by ${Math.round(phone.fact)}px and its latest weight by ${Math.round(phone.weight.bottom)}px (0157); Edit and More above it, Skip to shown on focus`);
+      // Each vehicle's first linked date ends on the first screen too (decision 0168).
+      await goto('/t/vehicles__vehicles');
+      const vehicles = await page.$$eval('a[aria-label^="Open "]', (links) => links.map((a) => a.getAttribute('href')));
+      expect(vehicles.length > 0, 'The example household should have a vehicle to check at 320x640.');
+      const ends = [];
+      for (const href of vehicles) {
+        await goto(href);
+        const first = await page.evaluate(() => { const e = document.querySelector('#sec-summary .coming li'); return e ? e.getBoundingClientRect().bottom : null; });
+        if (first === null) continue;
+        expect(first <= 640, `At 320x640 the first Coming up line on ${href} ends at ${Math.round(first)}px; it should end on the first screen.`);
+        ends.push(Math.round(first));
+      }
+      expect(ends.length > 0, 'At least one example vehicle should have something coming up to check at 320x640.');
+      ok(`record page at 320x640 (0168): "${g.dueToday}" ends at ${Math.round(phone.coming.bottom)}px, after the weight and own date; vehicles' first linked dates end by ${Math.max(...ends)}px`);
       // No blank grid cell in the first row at common screen widths.
       const rows = [];
       for (const width of [1280, 1440, 1600, 1920]) {
@@ -1374,6 +1434,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
   try {
     if (plan.phase === 'setup') {
       await checkSetup();
+      await checkHomeIcons();
     } else {
       await goto(plan.launch);
       await checkDates();

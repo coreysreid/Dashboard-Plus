@@ -1101,6 +1101,47 @@ branches `lane-b/batch27-itemNNN` from the latest `main`.
      for Arrange Home, Money plans, My views, food and weight and the
      fit-the-screen pages, with invented data to paste.
 
+### Batch 29: checking 0162 to 0166, a security baseline, and getting ready for accounts (M3) — after batch 27
+
+Batches 27 and 28 are merged. Lane A has shipped 0162 (older records keep their meaning),
+0163 (Stock unit history, completion evidence), 0164 (Undo on Review, checks inside the
+save), 0165 (review leftovers: whole repeats, kit places, pet weights in kg or lb) and
+0166 (My views: a car's running costs, due in one month). Lane A is now building fixes
+from items 156 to 159 and 157. Check each once it is on `main`. Workbench only, one pull
+request per item, branches `lane-b/batch29-itemNNN` from the latest `main`.
+
+171. **Re-walk 0162 and 0164 on Review.** With a suggest helper: a lower odometer reading,
+     Accept all, Undo, Undo again, Undo after an edit, a rejected row put back. Every
+     word on screen, and anything that could lose or double a record.
+172. **Re-walk 0163 Change unit and "not confirmed".** Convert and count again in three
+     households at 320px and 1280px, exports before and after, Undo, and the
+     "not confirmed" words in Home care and Routines. Do the words read calmly?
+173. **Re-walk 0165 and 0166.** Pet weights in lb then kg, the food-and-weight compare,
+     Bring in with units; the Running costs and Due in one month panels before and after
+     Show, in print, with a module switched off. Anything private before Show?
+174. **A threat model draft.** In `workbench/drafts/security/THREAT_MODEL.md`: what
+     Dashboard Plus protects (the household's records on one computer), from whom (another
+     website, another local user, a lost backup, a helper, a stolen helper key), what it
+     deliberately does not protect against (someone with the computer unlocked), and
+     where each protection lives today, with decision numbers. Plain words first.
+175. **The OpenSSF Best Practices checklist.** Go through the passing-level criteria for
+     this repository and mark each met, not met or not applicable, with the evidence path.
+     A short list of the cheapest gaps first. No signing keys or accounts are created.
+176. **Data at rest, options.** Whether to encrypt the database on disk: what it would
+     protect, what it costs a household (a passphrase to remember, recovery, backups),
+     the options (SQLCipher, OS-level encryption guidance, encrypted backups only), and a
+     recommendation with risks. Questions for User 1.
+177. **Signed builds, a plan.** What Windows (code signing) and Mac (Developer ID and
+     notarisation) signing would need in CI, what secrets are involved and how they would
+     be kept, and rough yearly costs. No secrets or accounts are created; questions only.
+178. **Accounts stage 1, sized for build.** From items 165 to 170: the smallest first
+     build once User 1 agrees the plan (for example individual accounts on one computer and
+     the ledger, with no joint votes yet), its tables and screens, the migration, and the
+     tests. Mark which open questions block it.
+179. **Windows one-hour test for 0162 to 0166.** Add tasks to `workbench/drafts/user1_test/`
+     for Undo on Review, Change unit, pet weights in lb and the two new My views panels,
+     with invented values to paste.
+
 ## Brief for Lane B, batch 3 (done)
 
 > You are Lane B, the checker and drafter. You have full internet access for

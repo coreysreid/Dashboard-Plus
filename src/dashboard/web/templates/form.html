@@ -124,6 +124,7 @@
   {% if summary.coming %}
   <h3>Coming up</h3>
   <ul class="coming">{% for c in summary.coming %}<li><a href="{{ c.href }}">{{ c.name }}</a>: {{ c.detail }}</li>{% endfor %}</ul>
+  {% if summary.more %}<p class="muted coming-more" data-coming-more>and {{ summary.more }} more</p>{% endif %}{# decision 0168 #}
   {% endif %}
   {% if summary.facts or line_total %}
   {% if summary.measures or summary.watched or summary.coming %}<h3>About {{ record_name }}</h3>{% endif %}

@@ -9,6 +9,7 @@ from dashboard.web import display
 
 EDIT = "edit"  # ?mode=edit opens the form; every other address reads first
 ARRANGE = "arrange"  # ?mode=arrange adds Arrange this page's buttons to every card (decision 0149)
+COMING = 3  # linked dates the summary lists by name; the rest are counted, "and 6 more" (decision 0168)
 
 
 def _plain_cell(store: Records, info: TableInfo, formatter: display.Formatter, column, record: dict) -> dict:
@@ -27,7 +28,9 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
 
     - `measures`: the latest value of each dots chart that links here ("Weight: 3.8 kg on 29/10/26 (down 0.3 kg)").
     - `watched`: the record's own watched date, such as Vaccinations due by, saying how far off it is.
-    - `coming`: the soonest dates of records that link here, such as a pet's next flea treatment.
+    - `coming`: the soonest dates of records that link here, such as a pet's next flea treatment, at most COMING;
+      `more` counts the rest. The record's own date is picked from every date, so linked ones never crowd it out
+      (decision 0168).
     - `facts`: the list's own columns (labels.toml `list`, the same ones the grid shows), filled in ones only.
     - `details`: every other filled-in detail, short ones first and notes last; `missing` names the empty ones."""
     from dashboard.web.chart_pages import latest_fact
@@ -37,8 +40,9 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
     off = store.off_links(info)
     shown = [c for c in display.list_columns(info) if c.name not in skip]
     rest = [c for c in display.form_columns(info) if c.name not in skip and c not in shown]
-    due = watch.coming_up(store.conn, store.registry, info, record["id"], today, limit=10)
+    due = watch.coming_up(store.conn, store.registry, info, record["id"], today, limit=None)
     own = {i.record_id: i for i in due if i.table == info.name}
+    linked = [i for i in due if i.table != info.name]  # soonest first, so the most urgent is always listed
     rule = info.table.watch.get("expiring")
     facts, watched, missing = [], [], []
     unbacked = evidence.check(store, info, record)  # a Last done no entry backs (decision 0163)
@@ -73,10 +77,9 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
         fact = latest_fact(store, chart["info"], record["id"])
         if fact:
             measures.append(dict(fact, href=f"#sec-chart-{index}"))
-    coming = [{"name": i.name, "detail": i.detail, "href": f"/t/{i.table}/{i.record_id}"}
-              for i in due if i.table != info.name][:3]
-    return {"measures": measures, "watched": watched, "coming": coming, "facts": facts, "details": details,
-            "missing": missing}
+    coming = [{"name": i.name, "detail": i.detail, "href": f"/t/{i.table}/{i.record_id}"} for i in linked[:COMING]]
+    return {"measures": measures, "watched": watched, "coming": coming, "more": len(linked) - len(coming),
+            "facts": facts, "details": details, "missing": missing}
 
 
 def cards(batches: list, count_href, charts: list, feeding: list, calendars: list, bars: list, what_happened,

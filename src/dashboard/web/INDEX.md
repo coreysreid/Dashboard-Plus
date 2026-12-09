@@ -18,6 +18,8 @@
 | exit_*.py | Our way-out sketch: its pages, with the drawing's text version, the few facts it asks for and the printable sheet (exit_sketch), and the SVG drawing on the server, room boxes by floor, labelled lines, doors out and the meeting place, split into pages (exit_drawing) | changing the way-out sketch pages, forms, or how the sketch is drawn or split into pages |
 | sheets.py | One-page printable sheets declared by modules, such as the emergency sheet. | changing printable sheets |
 | display.py | Turn declared tables and stored values into friendly labels, form fields and text. | changing how values look |
+| module_icons.py | Each area's small outline beside its name on Home (decision 0169): one trusted SVG per module, shown inline and hidden from screen readers. | adding or changing an area's outline, or letting a module go without one |
+| icons/ | The 24px area outlines, one `<module>.svg` each, drawn for this project (decision 0169) | drawing or replacing an outline |
 | static/ | The program's own browser scripts (no inline scripts anywhere, decision 0139) | changing what a page does in the browser |
 | templates/ | The HTML pages | changing what a page looks like |
 | api.py | The helper API (/api/v1): programs the household gave a key to can look at records and suggest new ones. | changing what helpers can read or send |

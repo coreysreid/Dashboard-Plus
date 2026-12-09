@@ -53,6 +53,12 @@
     .history li { margin-bottom: .4rem; }
     .cards > .area { padding: 1rem 1.25rem; }  /* Home's areas sit on the one card grid (decision 0153) */
     .area h2 { margin: 0 0 .5rem; }
+    /* Each area's outline beside its name (decision 0169): 24px, drawn in the text colour so it follows dark mode,
+       forced colours and print; decorative only, the name wraps beside it and stays the words that count. */
+    .area-name { display: flex; align-items: flex-start; gap: .5rem; }
+    .area-name > span { min-width: 0; overflow-wrap: anywhere; }
+    .area-icon { flex: 0 0 24px; width: 24px; height: 24px; margin-top: calc((1.5em - 24px) / 2); color: inherit; }
+    @media print { .area-icon { color: #000; } }
     .area ul { list-style: none; margin: 0; padding: 0; }
     .main-lists li { display: flex; gap: .6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: .35rem 0; }
     .main-lists li > span { flex: 1 1 9rem; }
@@ -209,6 +215,14 @@
     dl.facts dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
     dl.facts .long { grid-column: 1 / -1; } dl.facts .long dd { white-space: pre-line; font-weight: normal; }
     .coming { margin: .3rem 0 0; padding-left: 1.2rem; } .coming li { margin: .2rem 0; overflow-wrap: anywhere; }
+    .coming-more { margin: .2rem 0 0; }
+    /* On a phone the summary's headings and the space around it are tighter, so the first linked date, such as a
+       treatment due today, ends on the first 320x640 screen (decision 0168). */
+    @media (max-width: 30rem) {
+      .record-tools { margin: .5rem 0; } .record-tools + #skip-to + .cards, .record-tools + .cards { margin-top: .5rem; }
+      #sec-summary h3 { font-size: 1rem; margin: .6rem 0 .1rem; } #sec-summary .coming { margin-top: 0; }
+      #sec-summary dl.facts { gap: .35rem 1.5rem; } #sec-summary dl.facts dt { line-height: 1.3; }
+    }
     .inline-form { display: inline; margin: 0; }
     .record-tools .add-fold { margin: 0; }
     /* On a phone, Add and Arrange fold under More and Skip to shows when it has the keyboard, so the summary is on
