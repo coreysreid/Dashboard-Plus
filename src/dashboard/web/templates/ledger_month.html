@@ -36,6 +36,7 @@
 {% endif %}
 </div>{% endif %}
 {% endif %}
+<p class="muted"><a href="/ledger/{{ led.module }}/year?year={{ month[:4] }}&amp;currency={{ currency }}">A year in Money</a>: {{ month[:4] }} by category, with a list for tax time.</p>
 {% if plan_link %}<p class="muted"><a href="{{ plan_link }}">Money plan for {{ heading }}</a>: your plans beside the Money out recorded.</p>{% endif %}
 {% if show %}
 {% for p in pictures %}<figure class="chart">{{ p.svg }}</figure>{% endfor %}
