@@ -687,7 +687,8 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       const card = page.locator('section[data-card^="compare:"]');
       expect(await card.count() === 1, `${c.pet}'s page should have one Food and weight card.`);
       const said = await card.innerText();
-      expect(said.includes('Food put out is not food eaten.') && said.includes(`cannot tell why ${c.pet}'s weight changed`), 'The Food and weight card should say plainly that food put out is not food eaten and the chart cannot tell why the weight changed.');
+      const whose = c.pet.endsWith('s') ? `${c.pet}'` : `${c.pet}'s`;  // "Whiskers' weight", as the card says it
+      expect(said.includes('Food put out is not food eaten.') && said.includes(`cannot tell why ${whose} weight changed`), 'The Food and weight card should say plainly that food put out is not food eaten and the chart cannot tell why the weight changed.');
       expect(said.includes('not feeding or medical advice'), 'The Food and weight card should say it is not feeding or medical advice.');
       expect(await card.locator('svg.chart-svg').count() === 2, `With enough checked weeks and weigh-ins, ${c.pet}'s card should draw two charts.`);
       expect(await card.locator('svg.chart-svg').first().isVisible(), 'The food chart should be visible at 320px.');
@@ -707,7 +708,37 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await fits('the Food and weight page after checking a week');
       await Promise.all([page.waitForNavigation(), page.click(`tr[id="${row}"] button[data-uncheck-week]`)]);
       expect((await text('main')).includes('Taken back'), 'Pressing Take back should say the week is no longer checked.');
-      ok(`food and weight at 320px: ${c.pet}'s card says food put out is not food eaten and draws two charts, the page lists ${rows} weeks with no entries and partial weeks in words, and a week is checked and taken back (0151)`);
+      ok(`food and weight at 320px: ${whose} card says food put out is not food eaten and draws two charts, the page lists ${rows} weeks with no entries and partial weeks in words, and a week is checked and taken back (0151)`);
+      // Do you know why? (decision 0171): the change noticed in complete weeks, answered Yes with a note, on the
+      // timeline, undone; then "That doesn't look right" goes to the weeks, and is undone there. All at 320px.
+      await goto('/t/pets__pets');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.pet}"]`)]);
+      const asked = page.locator('section[data-card^="compare:"] [data-question]');
+      expect(await asked.count() === 1, `${c.pet}'s Food and weight card should ask "Do you know why?" about the change in the Smiths' records.`);
+      const question = await asked.innerText();
+      expect(question.includes('Noticed in the records') && question.includes('This does not say why'), 'The question should show the records and say it does not say why.');
+      expect(!/because|caused|correlat/i.test(question), 'The question should never claim a cause.');
+      expect(await asked.locator('[data-no-secrets]').count() === 1, 'The note box should carry the calm line about passwords and ID numbers (decision 0146).');
+      await fits(`${c.pet}'s page asking "Do you know why?"`);
+      await asked.locator('input[name="answer"][value="yes"]').check();
+      await asked.locator('input[name="note"]').fill('Browser check: a made-up change of food');
+      await Promise.all([page.waitForNavigation(), asked.locator('button[data-question-save]').click()]);
+      let answered = await text('main');
+      expect(answered.includes('Saved your answer: Yes.'), 'Saving Yes with a note should say so.');
+      expect(answered.includes('Do you know why? Yes · Browser check: a made-up change of food'), `The answer should be on ${c.pet}'s timeline.`);
+      expect(await page.locator('[data-question]').count() === 0, 'Once answered, the same weeks should not be asked about again.');
+      await fits(`${c.pet}'s page with a remembered answer`);
+      await Promise.all([page.waitForNavigation(), page.click('button[data-question-undo]')]);
+      answered = await text('main');
+      expect(answered.includes('Undone.') && await page.locator('[data-question]').count() === 1, 'Undo should take the answer off and ask again.');
+      await page.locator('[data-question] input[name="answer"][value="looks_wrong"]').check();
+      await Promise.all([page.waitForNavigation(), page.click('button[data-question-save]')]);
+      expect(page.url().includes('/compare/') && page.url().endsWith('-weeks'), 'That doesn\'t look right should go to the weeks, to check them.');
+      expect((await text('main')).includes('Check the weeks below'), 'That doesn\'t look right should say how to check the weeks.');
+      await fits('the Food and weight page after "That doesn\'t look right"');
+      await Promise.all([page.waitForNavigation(), page.click('button[data-question-undo]')]);
+      expect(await page.locator('[data-question]').count() === 1, 'Undo of "That doesn\'t look right" should ask again.');
+      ok(`do you know why at 320px: ${whose} card noticed a change in complete weeks, Yes with a note went to the timeline and was undone, and "That doesn't look right" (looks_wrong) went to the weeks and was undone (0171)`);
     } finally {
       await page.setViewportSize({ width: 1280, height: 720 });
     }
