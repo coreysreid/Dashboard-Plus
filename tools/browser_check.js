@@ -1435,6 +1435,26 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`money plan at 320px: ${m.name} named, amounts hidden until Show pressed with the keyboard, then a bar chart and the same facts in a table (0154)`);
   }
 
+  async function checkInventorySheet() {  // Home inventory (decision 0175): every belonging under its full place path, at 320px
+    const inv = plan.inventory;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/sheet/home_inventory/claim_list');
+      const body = await text('.sheet');
+      expect(body.includes(inv.count), `The Home inventory sheet should say "${inv.count}".`);
+      expect(body.includes(inv.path), `The Home inventory sheet should group by the full place path "${inv.path}".`);
+      expect(body.includes(inv.item), `The Home inventory sheet should list "${inv.item}".`);
+      for (const secret of inv.private) expect(!body.includes(secret), `The Home inventory sheet must not print "${secret}".`);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 321, `The Home inventory sheet is ${wide} pixels wide on a 320-pixel screen.`);
+      const heading = await page.locator('.sheet tr.group-row th').first().boundingBox();
+      expect(heading && heading.x >= 0 && heading.x + heading.width <= 321, 'At 320px each place heading should stay on the screen.');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok(`Home inventory sheet at 320px: ${inv.count} under full place paths such as "${inv.path}", no private details, fits the screen (0175)`);
+  }
+
   async function checkMoneyYear() {
     // A year in Money (decision 0172) at 320px with the keyboard: only a count before Show (an address never opens
     // it), then the totals, a tax time list from the first category offered, one entry removed and the list cleared.
@@ -1540,6 +1560,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await checkDates();
       if (plan.stock) { await checkStockIn(); await checkStocktake(); }
       if (plan.loan) await checkMarkReturned();
+      if (plan.inventory) await checkInventorySheet();
       if (plan.job) await checkMarkDone();
       if (plan.routine) await checkThingsToDo();
       if (plan.csv) await checkImport();

@@ -5,6 +5,7 @@
 | documents.svg | Important documents: two offset pages | changing that area's outline |
 | garden.svg | Vegetable garden: sprout on a soil line | changing that area's outline |
 | home_care.svg | Home care: roof above a tool mark | changing that area's outline |
+| home_inventory.svg | Home inventory: house with two list lines | changing that area's outline |
 | home_layout.svg | Home layout: two joined spaces | changing that area's outline |
 | lent_out.svg | Things lent out: box with an outward arrow | changing that area's outline |
 | medical.svg | Medical readiness: first-aid kit | changing that area's outline |

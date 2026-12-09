@@ -318,6 +318,8 @@ tables are printed only if a section lists them explicitly, and the page says
 they are included. A section's `where` filters still use this module's tables
 only.
 
+A section prints at most 200 rows and says how many are left out, unless it says `complete = true`, which prints every row (decision 0175). `group_by = "<link column>"` (a printed link column) groups and sorts the rows by the text that column shows, such as "Kitchen › Pantry › Shelf 3", with a blank last; each group is its own table so a printed page break repeats the group's heading. `count = ["belonging", "belongings"]` prints the true total, such as "201 belongings". Home inventory uses all three.
+
 ### 5.3 Records that change a count (stock in and out)
 
 A table may declare that each of its records adds to or takes from a number on a
@@ -1234,6 +1236,7 @@ number and the core can load both for a transition period.
   ordinary fields: a helper granted Wine reads them and the spreadsheet export
   includes them, and the forms say so. No drinking, storage, buying, health or
   value advice is stored or worked out.
+- **Home inventory** (declarative; requires Household stock; shipped, decision 0175). One table, Belongings: name, a Stock place, how many, make or model, bought on, and private serial, paid, receipt place, photo place and notes (Only on this computer, never in the sheet, list, a helper's view or the ordinary export). The **Home inventory** sheet prints every belonging (no row cap), grouped by full place path with the heading repeated on each printed page, with a count and the printed date. A private printed version is a question for User 1.
 - **Pet feeding log** (declarative; requires Pets; shipped, decision 0110).
   One table, Food given: each bowl, refill or treat with its time, food,
   optional bowl and an optional amount with its unit (food put out, not
@@ -2215,6 +2218,7 @@ Open a module's own INDEX.md before its files.
 | garden/ | Vegetable garden; the worked example module (files only) | learning to build a module |
 | stock/ | Pantry, emergency water, tools and hardware, receipts (files only) | changing stock, reorder or supply-cover behaviour |
 | wine/ | Wine collection (files only; compact module; shipped, decision 0095) | changing wine tables |
+| home_inventory/ | Home inventory (files only; links Household stock places; shipped, decision 0175) | changing belongings |
 | bills_insurance/ | Bills and insurance (files only; links People, and Vehicles and Household stock optionally; takes over Vehicle insurance reminders by choice; shipped, decision 0117) | changing bills or policies |
 | utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115) | changing utility records |
 | graphing/ | Charts over any table | changing chart behaviour |

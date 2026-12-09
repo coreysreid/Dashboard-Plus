@@ -2710,7 +2710,7 @@ def _check_under(where: str, raw, table: Table, problems: list[str]) -> None:
 
 
 SHEET_KEYS = ("name", "title", "intro", "section")
-SECTION_KEYS = ("title", "table", "where", "columns", "order_by")
+SECTION_KEYS = ("title", "table", "where", "columns", "order_by", "group_by", "complete", "count")
 
 
 def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> list[dict]:
@@ -2802,9 +2802,24 @@ def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> 
             if order_by != "id" and order_by not in columns:
                 problems.append(f"{s_where}: 'order_by' names a column '{order_by}' that does not exist."
                                 f"{_suggest(order_by, list(columns))}")
+            group_by = section.get("group_by")
+            if group_by is not None and (group_by not in columns or columns[group_by].type != "link"
+                                         or group_by not in chosen):
+                problems.append(f"{s_where}: 'group_by' must be one of the printed link columns (decision 0175).")
+                group_by = None
+            complete = section.get("complete", False)
+            if not isinstance(complete, bool):
+                problems.append(f"{s_where}: 'complete' must be true or false.")
+                complete = False
+            count = section.get("count")
+            if count is not None and (not isinstance(count, list) or len(count) != 2
+                                      or not all(isinstance(w, str) and w for w in count)):
+                problems.append(f"{s_where}: 'count' must be two words, like [\"belonging\", \"belongings\"].")
+                count = None
             sections.append({"title": str(section.get("title", tables[table].title)), "table": table,
                              "where": dict(filters), "columns": [c for c in chosen if c not in bad],
-                             "order_by": order_by})
+                             "order_by": order_by, "group_by": group_by, "complete": complete,
+                             "count": list(count) if count else None})
         sheets.append({"name": name, "title": str(raw.get("title", name)), "intro": raw.get("intro"),
                        "sections": sections})
     return sheets

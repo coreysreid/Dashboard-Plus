@@ -1,0 +1,13 @@
+[[sheet]]
+name = "claim_list"
+title = "Home inventory"
+intro = "Every belonging you have recorded, grouped by where it is kept. Serial numbers, what you paid and where receipts or photos are kept are private and are not printed here."
+
+[[sheet.section]]
+title = "Belongings by place"
+table = "belongings"
+columns = ["room", "name", "quantity", "make_model", "bought_on"]
+group_by = "room"
+complete = true
+count = ["belonging", "belongings"]
+order_by = "name"

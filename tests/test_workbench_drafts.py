@@ -32,6 +32,8 @@ class WorkbenchDraftTests(TempDirTestCase):
         if not folders:
             raise unittest.SkipTest("no draft modules yet")
         for folder in folders:
+            if (ROOT / "modules" / folder.name).is_dir():
+                continue  # already promoted: the shipped module replaces the draft until its folder is removed
             with self.subTest(draft=folder.name):
                 target = self.tmp / folder.name
                 for shipped in (ROOT / "modules").iterdir():

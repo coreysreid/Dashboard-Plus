@@ -11,6 +11,7 @@ from dashboard.web import display
 
 sheet_pages = Blueprint("sheets", __name__)
 ROW_LIMIT = 200
+NO_PLACE = "No place chosen"
 
 
 def available_sheets(registry: dict) -> list[dict]:
@@ -70,9 +71,11 @@ def show_sheet(module, name):
         clause += reminder_moves.silent_clause(info.name)  # one date per reminder: never its earlier record (0117)
         params = [_where_value(v) for v in section["where"].values()]
         total = conn.execute(f"SELECT COUNT(*) FROM {info.name} WHERE deleted_at IS NULL{clause}", params).fetchone()[0]
+        # A complete section prints every row (decision 0175); any other stops at ROW_LIMIT and says so.
+        limit = "" if section.get("complete") else f" LIMIT {ROW_LIMIT}"
         rows = conn.execute(
             f"SELECT * FROM {info.name} WHERE deleted_at IS NULL{clause} "
-            f"ORDER BY {section['order_by']} IS NULL, {section['order_by']}, id LIMIT {ROW_LIMIT}",  # blanks last
+            f"ORDER BY {section['order_by']} IS NULL, {section['order_by']}, id{limit}",  # blanks last
             [_where_value(v) for v in section["where"].values()]).fetchall()
         linked: dict[tuple[str, int], dict] = {}
 
@@ -95,10 +98,33 @@ def show_sheet(module, name):
                 return ""
             return formatter.text(owner, column, dict(target_row).get(field_name))
 
-        sections.append({"title": section["title"], "headings": [c[0] for c in columns],
-                         "rows": [[value(dict(r), c) for c in columns] for r in rows],
-                         # never silently cut short: say how many are not printed (decision 0117)
-                         "more": max(0, total - len(rows)), "total": total})
+        printed_rows = [dict(r) for r in rows]
+        entry = {"title": section["title"], "headings": [c[0] for c in columns],
+                 # never silently cut short: say how many are not printed (decision 0117)
+                 "more": max(0, total - len(rows)), "total": total, "groups": None, "count": None}
+        if section.get("count"):
+            entry["count"] = f"{total} {section['count'][0] if total == 1 else section['count'][1]}"
+        group = next((c for c in columns if c[1] == section.get("group_by") and c[2] is None), None)
+        if group is not None:
+            # Grouped by what the group column shows, such as "Kitchen › Pantry › Shelf 3": a parent place comes
+            # before the places inside it, a blank last. A repeated heading carries over each printed page.
+            keyed = [(value(r, group), r) for r in printed_rows]
+            keyed.sort(key=lambda kr: (kr[0] == "", [part.casefold() for part in kr[0].split(display.PATH_SEPARATOR)]))
+            others = [c for c in columns if c is not group]
+            entry["headings"] = [c[0] for c in others]
+            entry["group_heading"] = group[0]
+            groups: list[dict] = []
+            for text, r in keyed:
+                if not groups or groups[-1]["title"] != (text or NO_PLACE):
+                    groups.append({"title": text or NO_PLACE, "rows": []})
+                groups[-1]["rows"].append([value(r, c) for c in others])
+            for g in groups:
+                g["count"] = len(g["rows"])
+            entry["groups"] = groups
+            entry["rows"] = printed_rows
+        else:
+            entry["rows"] = [[value(r, c) for c in columns] for r in printed_rows]
+        sections.append(entry)
     if private and request.method != "POST":
         # A sheet with private details opens only by choice (decision 0071): the button POSTs, so no
         # address, bookmark or shared link can open it, and ?show=1 does nothing.

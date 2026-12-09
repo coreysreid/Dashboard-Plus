@@ -16,7 +16,7 @@ home_type = "house"
 storeys = 2
 mobility_needs = false
 hazards = ["bushfire", "heat", "storm"]
-modules = ["bills_insurance", "documents", "garden", "home_care", "home_layout", "lent_out", "medical", "money", "people", "pet_feeding", "pets", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles", "wine"]
+modules = ["bills_insurance", "documents", "garden", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "money", "people", "pet_feeding", "pets", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles", "wine"]
 
 # ---- People -----------------------------------------------------------------
 
@@ -1621,3 +1621,31 @@ panels = [
   { kind = "costs", source = "money.transactions", key = "vehicle", subject = "Family car", period = "3" },
   { kind = "due", period = "this" },
 ]
+
+# ---- Home inventory -----------------------------------------------------------
+# Belongings by place. The serial, price and where the receipt is kept are private details.
+
+[[home_inventory.belongings]]
+name = "Family laptop"
+room = "Study"
+quantity = 1
+make_model = "ExampleBook 14"
+serial = "DEMO-SMITH-LAPTOP-01"
+bought_on = "today-500"
+paid = 820
+receipt_kept = "Household paperwork folder"
+photos_kept = "Household backup folder"
+
+[[home_inventory.belongings]]
+name = "Stand mixer"
+room = "Shelf 3"
+quantity = 1
+make_model = "Example Mix 5"
+bought_on = "today-900"
+paid = 340
+
+[[home_inventory.belongings]]
+name = "Blue sofa"
+room = "Main bedroom"
+quantity = 1
+paid = 650

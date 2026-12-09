@@ -16,7 +16,7 @@ home_type = "apartment"
 storeys = 1
 mobility_needs = true
 hazards = ["earthquake", "heat", "power"]
-modules = ["bills_insurance", "documents", "garden", "home_care", "home_layout", "lent_out", "medical", "medicine_doses", "people", "pet_feeding", "pets", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles"]
+modules = ["bills_insurance", "documents", "garden", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "medicine_doses", "people", "pet_feeding", "pets", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles"]
 
 # ---- People -----------------------------------------------------------------
 
@@ -916,3 +916,21 @@ started_on = "today-5"
 practised_on = "today-5"
 review_on = "today+180"
 status = "practised"
+
+# ---- Home inventory -----------------------------------------------------------
+
+[[home_inventory.belongings]]
+name = "Apartment laptop"
+room = "Main bedroom"
+quantity = 1
+make_model = "ExampleBook Air"
+serial = "DEMO-GARCIA-LAPTOP-01"
+bought_on = "today-400"
+paid = 760
+receipt_kept = "Paperwork folder"
+
+[[home_inventory.belongings]]
+name = "Rice cooker"
+room = "Kitchen cabinets"
+quantity = 1
+make_model = "Example Cook 3"
