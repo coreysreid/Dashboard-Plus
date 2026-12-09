@@ -1,0 +1,55 @@
+{# "Do you know why?" (decision 0171), inside the Food and weight card and page: what was just done with Undo, the change noticed with its records and limits, one question with four answers, and the answers already given with Change and Delete. Needs `cv` (its `ask`) and `level`. Nothing here shows when the records are not enough or nothing changed, and there are no answers yet. #}
+{% from "_no_secrets.html" import no_secrets %}{% set q = cv.ask %}
+<div class="compare-ask" id="{{ cv.id }}-notes">
+{% if q.said %}<div class="notice" role="status" data-question-said><p>{{ q.said }}</p>
+{% if q.undo %}<form method="post" action="{{ q.action }}/undo" class="inline-form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="subject" value="{{ q.subject_id }}">
+  <input type="hidden" name="note" value="{{ q.undo.note }}">
+  <input type="hidden" name="what" value="{{ q.undo.what }}">
+  <input type="hidden" name="back" value="{{ q.back }}">
+  <button type="submit" data-question-undo>Undo</button>
+</form>{% endif %}</div>{% endif %}
+{% if q.words %}
+<div id="{{ q.id }}" data-question>
+<h{{ level or 3 }}>Do you know why?</h{{ level or 3 }}>
+<p><strong data-question-noticed>{{ q.words[0] }}</strong></p>
+<p class="muted">{{ q.words[1] }}</p>
+<form method="post" action="{{ q.action }}/answer" data-question-form>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="subject" value="{{ q.subject_id }}">
+  <input type="hidden" name="from" value="{{ q.start }}">
+  <input type="hidden" name="to" value="{{ q.end }}">
+  <input type="hidden" name="back" value="{{ q.back }}">
+  <fieldset>
+    <legend>Do you know why the records changed?</legend>
+    <label class="answer"><input type="radio" name="answer" value="yes" required> Yes</label>
+    <div class="answer-note">
+      <label for="{{ q.id }}-note">If yes, what happened? A few words</label>
+      <input type="text" id="{{ q.id }}-note" name="note" maxlength="{{ q.limit }}" aria-describedby="{{ q.id }}-note-help {{ q.id }}-nosecrets">
+      <p class="help muted" id="{{ q.id }}-note-help">Your account, such as a new food or time away. It is kept as a note on {{ q.name }}'s timeline and stays on this computer until you choose to share it.</p>
+      {{ no_secrets(q.id ~ "-nosecrets") }}
+    </div>
+    <label class="answer"><input type="radio" name="answer" value="no"> No</label>
+    <label class="answer"><input type="radio" name="answer" value="not_sure"> Not sure</label>
+    <label class="answer"><input type="radio" name="answer" value="looks_wrong"> That doesn't look right <span class="muted">(then check the weeks)</span></label>
+  </fieldset>
+  <p><button type="submit" data-question-save>Save answer</button> <a href="{{ q.weeks_href }}#{{ cv.id }}-weeks">See the weeks</a></p>
+</form>
+</div>
+{% endif %}
+{% if q.notes %}
+<h{{ level or 3 }}>Your answers about {{ cv.title | lower }}</h{{ level or 3 }}>
+<ul class="compare-notes">
+{% for n in q.notes %}<li data-question-answer><strong>{{ n.answer }}{% if n.note %}:{% endif %}</strong>{% if n.note %} {{ n.note }}{% endif %} <span class="muted">· answered {{ n.on }} about the weeks from {{ n.weeks }}</span>
+  <a href="{{ n.edit }}" aria-label="Change your answer of {{ n.on }}">Change</a>
+  <form method="post" action="{{ q.action }}/forget" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="subject" value="{{ q.subject_id }}">
+    <input type="hidden" name="note" value="{{ n.id }}">
+    <input type="hidden" name="back" value="{{ q.back }}">
+    <button type="submit" class="quiet" data-question-delete aria-label="Delete your answer of {{ n.on }}">Delete</button>
+  </form></li>
+{% endfor %}</ul>
+{% endif %}
+</div>

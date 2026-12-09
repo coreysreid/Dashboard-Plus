@@ -1,4 +1,4 @@
-{# Compare two things (decision 0151): the permanent words, what is missing or what the records say, the two charts on one week axis (only at or above the minimum) and, on its own page, the same weeks in a table with Check this week. Needs `cv`; `level` is the heading level inside. On a record's page (`cv.full`) the table is on the full page. #}
+{# Compare two things (decision 0151): the permanent words, what is missing or what the records say, the two charts on one week axis (only at or above the minimum) and, on its own page, the same weeks in a table with Check this week, and "Do you know why?" with the answers given (decision 0171, cv.ask). Needs `cv`; `level` is the heading level inside. On a record's page (`cv.full`) the table is on the full page. #}
 <section class="chart-page compare" id="{{ cv.id }}" aria-labelledby="{{ cv.id }}-heading">
 <p class="muted" data-compare-explain>{{ cv.explain }}</p>
 <p id="{{ cv.id }}-heading"><strong data-compare-caption>{{ cv.caption }}</strong></p>
@@ -24,8 +24,9 @@
   <figcaption class="muted">Two charts on the same weeks, each with its own unit and its own scale starting at 0. A striped column is a partial week, not compared; a dashed box is a week with no entries, not zero. The weight line breaks where weigh-ins are more than six weeks apart. Choose a column or a dot to go to its row.</figcaption>
 </figure>
 {% endif %}
+{% if cv.ask %}{% include "_compare_ask.html" %}{% endif %}
 {% if not cv.full %}
-<h{{ level or 3 }}>{{ cv.heading }}</h{{ level or 3 }}>
+<h{{ level or 3 }} id="{{ cv.id }}-weeks">{{ cv.heading }}</h{{ level or 3 }}>
 <p class="muted">A week is compared only once someone in the household checks that every time food was put out that week is written down. Seven entries are not the same as a complete week, so nothing is checked for you.</p>
 <table class="grid chart-table compare-table">
   <thead><tr><th scope="col">Week starting</th><th scope="col">{{ cv.entries_label }}</th><th scope="col">{{ cv.food_label }}</th><th scope="col">Food log complete?</th><th scope="col">{{ cv.weight_label }}</th><th scope="col">Used in comparison?</th></tr></thead>

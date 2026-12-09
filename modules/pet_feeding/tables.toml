@@ -80,6 +80,9 @@ title = "Food and weight"
 bars = "food"
 with = "pets.weigh_ins"
 confirm = { table = "complete_weeks", per = "pet", week = "week_of" }
+# "Do you know why?" (decision 0171): asked once about a run of complete weeks in which the records changed, answered
+# only by a person and kept in Food and weight notes (below).
+ask = { table = "compare_notes", per = "pet", from = "from_week", to = "to_week", answer = "answer", note = "note", noticed = "noticed", on = "answered_on" }
 explain = "Food put out is what you recorded placing in a bowl or giving as a treat. It does not say what {name} ate."
 caption = "These records happened in the same period. Food put out is not food eaten. This chart cannot tell why {name}'s weight changed."
 closing = "The records moved in the same period; they do not tell us what {name} ate or why {name}'s weight changed."
@@ -95,3 +98,28 @@ record_name = "{pet}: week of {week_of}"
 suggestions = false
 columns.pet = { type = "link", to = "pets.pets", required = true, on_delete = "cascade" }
 columns.week_of = { type = "date", required = true, default = "today" }
+
+# The household's answers to "Do you know why?" about Food and weight (decision 0171): once there are enough complete
+# weeks and weigh-ins and the records changed, the comparison asks once about those weeks. Only a person answers, so
+# no helper or spreadsheet adds these. An answer may say something about a pet's health, so like Pets' vet visits the
+# list stays on this computer until the household chooses (decision 0145). Each answer is on the pet's timeline.
+[tables.compare_notes]
+title = "Food and weight notes"
+description = "Your answers to \"Do you know why?\" about a pet's food put out and recorded weight, for the weeks asked about."
+record_name = "{pet}: {answer}"
+suggestions = false
+health = true  # decision 0145: an answer about why a weight changed may be about the pet's health
+columns.pet = { type = "link", to = "pets.pets", required = true, on_delete = "cascade" }
+columns.answered_on = { type = "date", required = true, default = "today" }
+columns.answer = { type = "choice", required = true, choices = [{ key = "yes", label = "Yes" }, { key = "no", label = "No" }, { key = "not_sure", label = "Not sure" }, { key = "looks_wrong", label = "That doesn't look right" }] }
+columns.note = { type = "text", required_when = { answer = "yes" } }
+columns.from_week = { type = "date", required = true }
+columns.to_week = { type = "date", required = true, not_before = "from_week" }
+columns.noticed = { type = "text" }
+
+[tables.compare_notes.timeline]
+when = "answered_on"
+per = "pet"
+entry = ["food and weight note", "food and weight notes"]
+words = "Do you know why? {answer} · {note}"
+look = "recorded"

@@ -308,6 +308,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(bar_pages)
     from dashboard.web.bar_compare_pages import compare_pages  # compare two things: food and weight (decision 0151)
     app.register_blueprint(compare_pages)
+    from dashboard.web.bar_question_pages import question_pages  # "Do you know why?" on food and weight (0171)
+    app.register_blueprint(question_pages)
     from dashboard.web.timeline_pages import timeline_pages  # one record's timeline (decision 0126)
     app.register_blueprint(timeline_pages)
     from dashboard.web.bring_in import bring_in_pages  # earlier entries from a spreadsheet (decision 0137)
