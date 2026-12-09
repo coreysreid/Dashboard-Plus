@@ -234,6 +234,13 @@ def _message(args) -> tuple[str, str] | None:
         n = count("count")
         return "notice", (f"Sent {n} row{'' if n == 1 else 's'} from your spreadsheet to Review. Nothing is added to "
                           f"{title} until you accept {'it' if n == 1 else 'them'}.")
+    if done == "receipt_sent":  # Bring in a receipt (decision 0170)
+        rows, lines = count("count"), count("lines")
+        parts = [f"{rows} row{'' if rows == 1 else 's'} to check"] if rows else []
+        if lines:
+            parts.append(f"{lines} line{'' if lines == 1 else 's'} to choose an item for")
+        return "notice", (f"Your receipt is on Review: {' and '.join(parts) or 'nothing to check'}. Nothing is added "
+                          f"to your Stock until you accept it.")
     if done == "line_added":
         words = _line_added_words(args.get("line", 0, type=int))
         if words:
@@ -377,7 +384,10 @@ def _repeat_view(conn, store: records.Records, batch: dict, style: str, on_revie
     if found is None:
         return None
     earlier, items = found["batch"], found["items"]
-    if earlier["kind"] == "import":
+    if proposals.typed_receipt(earlier["kind"], earlier["source_name"]):
+        shop = (json.loads(earlier["receipt_json"]) or {}).get("shop_label")
+        who = "from a receipt you typed" + (f" ({shop})" if shop else "")
+    elif earlier["kind"] == "import":
         who = f"from your spreadsheet import '{earlier['source_name']}'"
     else:
         who = f"by {earlier['helper_name'] or 'a helper'}"
@@ -439,6 +449,7 @@ def review():
     on_review = {b["id"] for b in batches}
     for batch in batches:
         batch["when"] = dates.show(batch["created_at"][:10], style)
+        batch["bought"] = dates.show(batch["receipt"]["purchase_date"], style) if batch["receipt"] else None
         batch["why"] = visible(batch["why"])
         waiting = {item["position"]: item for item in batch["proposals"]}
         twice = move_in.count_twice(store.registry, batch["records"])  # a starting amount counted twice (0112)
@@ -675,7 +686,7 @@ def earlier(batch_id):
                 state = "Added, then undone: it has since been deleted."
         rows.append({"what": f"{text['table']}: " + " · ".join(f"{label}: {t}" if label else t
                                                               for label, t in text["parts"]), "state": state})
-    who = f"Import '{batch['source_name']}'" if batch["kind"] == "import" else (batch["helper_name"] or "A helper")
+    who = proposals.author(batch["kind"], batch["source_name"], batch["helper_name"])
     return render_template("review_batch.html", rows=rows, who=visible(who),
                            when=dates.show(batch["created_at"][:10], style),
                            bought=dates.show(json.loads(batch["receipt_json"])["purchase_date"], style))

@@ -38,6 +38,7 @@
 | helper_connect.html | "Connect an AI assistant": settings to paste into an assistant's app (pointing at the address file), with a placeholder for the key, and Connection details | changing the assistant set-up words |
 | helper_start_message.html | "Starting message for your assistant": the guide for one helper to paste into its chat, with a Copy button | changing the starting message box |
 | review.html | Review: each helper's waiting suggestions with Accept and Reject | changing the Review page |
+| receipt_intake.html | Bring in a receipt: the box for typed or pasted lines, then each line as read with its choice and amount (decision 0170) | changing the Bring in a receipt screens |
 | review_line.html | Choose item for a receipt line the helper could not match: pick or make the item, confirm amount and date | changing the Choose item screens |
 | review_batch.html | Open earlier receipt: what became of each row of a receipt, read only | changing the earlier receipt page |
 | export.html | Settings, Export my records: what is in the export and the download button | changing the Export page |

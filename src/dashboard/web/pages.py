@@ -119,8 +119,10 @@ def grid(table):
     columns = [{"name": c.name, "label": display.column_label(info, c), "sortable": c.name not in off}
                for c in display.list_columns(info)]
     from dashboard.web import moves_pages  # one reminder per policy: the household's choice (decision 0117)
+    from dashboard.web.receipt_pages import offered as receipt_offered  # Bring in a receipt (decision 0170)
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
                            total=total, next_offset=len(rows) if len(rows) < total else None,
+                           receipt_link=receipt_offered(store.registry, info),
                            sort=sort, desc=desc, moves_choice=moves_pages.choice_box(store, info),
                            moves_review=moves_pages.review_link(store, info), see_also=_see_also(store, info),
                            guided=guided(store, info))

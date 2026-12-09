@@ -1208,6 +1208,37 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok('private medical sheet asks first (a ?show=1 link does not skip it), then shows');
   }
 
+  async function checkReceiptIntake() {  // Bring in a receipt (decision 0170): typed at 320px, card lines left out, sent to Review
+    const r = plan.receiptIntake;
+    await page.setViewportSize({ width: 320, height: 800 });
+    const wide = async (what) => {
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(sideways <= 0, `At 320px wide, ${what} scrolls sideways by ${sideways}px.`);
+    };
+    await goto('/t/stock__items');
+    await Promise.all([page.waitForNavigation(), page.click('[data-receipt-link]')]);
+    expect((await text('h1')).includes('Bring in a receipt'), 'The Stock items list should link to Bring in a receipt.');
+    expect(await page.locator('[data-no-secrets]').count() === 1, 'Bring in a receipt should show the one line about what never to keep (decision 0146).');
+    await wide('Bring in a receipt');
+    await page.fill('#receipt-shop', r.shop);
+    await page.fill('#receipt-lines', r.text);
+    await submit('button:has-text("Check the lines")');
+    await wide('the receipt check page');
+    const body = await html();
+    expect(!body.includes(r.card) && !body.includes(r.approval), 'The check page should never show a card or approval line.');
+    expect((await text('[data-left-out]')).includes(`${r.leftOut} payment, card or total lines were left out`), `The check page should say ${r.leftOut} payment lines were left out.`);
+    expect((await page.inputValue('#choice-1')).startsWith('item:'), `${r.existing} should be matched by its name.`);
+    expect(await page.inputValue('#amount-1') === r.amount, `The count on the line should fill the amount with ${r.amount}.`);
+    expect(await page.inputValue('#choice-2') === 'review', 'A line that matches no Stock item should wait for a choice on Review.');
+    await Promise.all([page.waitForNavigation(), page.click('[data-send-receipt]')]);
+    expect(new URL(page.url()).pathname === '/review', `Send to Review should open Review, not ${page.url()}.`);
+    expect((await text('[data-typed-receipt]')).includes(r.shop), 'Review should say the household typed this receipt, with its shop.');
+    expect((await text('[role=status]')).includes('Your receipt is on Review: 1 row to check and 1 line to choose an item for.'), 'Review should say what the receipt put there.');
+    await wide('Review with a typed receipt');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    ok(`Bring in a receipt at 320px: ${r.existing} matched by name, ${r.leftOut} payment lines left out unseen, sent to Review as one receipt`);
+  }
+
   async function checkWidths() {  // a 320px sweep (decision 0127): the main pages, found by following links from Home, never wider than the phone
     await page.setViewportSize({ width: 320, height: 800 });
     const skip = /^\/(close|export|restore|helpers\/|static)|\.(zip|csv|json|ics)$|\/print|\/(accept|reject|delete|undo|new)$/;
@@ -1463,6 +1494,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.private) { await checkPrivateDetail(); await checkPrivateSheet(); }
       if (plan.grid) await checkRecordGrid();
       if (plan.arrangeHome) await checkArrangeHome();
+      if (plan.receiptIntake) await checkReceiptIntake();
       if (plan.widths) await checkWidths();
       await checkClose();
     }

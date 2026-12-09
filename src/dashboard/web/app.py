@@ -312,6 +312,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(timeline_pages)
     from dashboard.web.bring_in import bring_in_pages  # earlier entries from a spreadsheet (decision 0137)
     app.register_blueprint(bring_in_pages)
+    from dashboard.web.receipt_pages import receipt_pages  # Bring in a receipt, typed or pasted (decision 0170)
+    app.register_blueprint(receipt_pages)
     from dashboard.web.ledger_pages import ledger_pages  # Money: accounts, balances and a month (decision 0147)
     app.register_blueprint(ledger_pages)
     from dashboard.web.ledger_import import ledger_import_pages  # Money: bring in a bank file (decision 0150)

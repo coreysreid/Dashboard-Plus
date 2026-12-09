@@ -329,8 +329,9 @@ class ChangeUnitAtPhoneWidth(TempDirTestCase):
         data = self.tmp / "data"
         load_example.load("taylor", data)
         pages = browser_check.phone_pages(data)
-        self.assertEqual(len(pages), 1)
+        self.assertEqual(len(pages), 2)
         self.assertRegex(pages[0], r"^/t/stock__items/\d+/unit$")
+        self.assertEqual(pages[1], "/receipt")  # Bring in a receipt at 320px too (decision 0170)
         driver = (ROOT / "tools" / "browser_check.js").read_text(encoding="utf-8")
         self.assertIn("plan.widthPages", driver)
         self.assertIn("The 320px sweep should have opened", driver)

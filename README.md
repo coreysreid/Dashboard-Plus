@@ -286,6 +286,13 @@ anything important somewhere else too. See
   Accept ticked or a Reject, one **Undo** takes off what that press added and
   puts the suggestions back as waiting; it changes nothing once something it
   added was edited or used since.
+- **Bring in a receipt:** on Stock items or Stock in and out, type or paste
+  the lines of one shopping receipt with the shop and date. You see how each
+  line was read and matched (only an item with the same name is matched;
+  close items and common goods are offered), then it goes to Review as one
+  receipt, with the same repeat check and Undo. Card, payment and total lines
+  are left out first, the price is for checking only, and photos of receipts
+  are not read yet (decision 0170).
 - **Starting message for your assistant:** each helper in Settings, Helpers
   has a message to copy into the assistant's chat. It lists the lists that
   helper may use, their fields, what is private, how stock amounts work and
