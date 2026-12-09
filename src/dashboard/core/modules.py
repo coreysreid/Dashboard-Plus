@@ -197,7 +197,8 @@ UNDER_KEYS = ("link", "title", "intro", "columns", "order", "reveal")
 LABEL_ACTION_KEYS = ("label", "done", "title", "intro", "undo")  # new words for an action's button, form, notice
 HOME_PLACES = ("main", "more")  # where a table sits on the home page: shown large, or in the line of links
 LABEL_COLUMN_KEYS = ("label", "help", "show_when", "suggest_from", "fills", "answers", "blank", "optional", "mismatch",
-                     "reworded", "reworded_keep")  # 0162: a link_rule's shown words changed while records show them
+                     "reworded", "reworded_keep", "more")  # 0162: a link_rule's shown words changed while records show them;
+# `more` (decision 0176): the field sits under "More details" on the form, closed until opened
 # The household words for a link into a module listed under optional_requires (decision 0115): the sentence
 # beside a hidden picker, a link kept while that module is off (on the form, and short for lists and sheets),
 # no link, and a saved link whose record is no longer there (short, and on the form with what to do).
@@ -2692,6 +2693,12 @@ def _check_labels(data: dict, tables: dict[str, Table], problems: list[str]) -> 
                     elif rule.get("link") != cname or not rule.get("belongs_to"):
                         problems.append(f"{where}, column '{cname}': blank only applies to the batch link of a "
                                         f"table whose 'adjusts' has 'belongs_to'.")
+                if "more" in craw:  # decision 0176: a field kept behind "More details" on the add and change form
+                    if craw["more"] is not True:
+                        problems.append(f"{where}, column '{cname}': write more = true, or leave it out.")
+                    elif known[cname].required or "show_when" in craw:
+                        problems.append(f"{where}, column '{cname}': a field that is always required, or shown only "
+                                        f"for one choice, can't sit behind More details.")
                 if "show_when" in craw:
                     shown = craw["show_when"]
                     if not isinstance(shown, dict) or len(shown) != 1:

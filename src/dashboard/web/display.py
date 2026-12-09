@@ -267,6 +267,7 @@ class Field:
     blank_follows: str | None = None  # the choice field (Reason) that the blank words depend on
     blank_words: dict | None = None  # with `blank_follows`: the blank words for each of its choices
     only_when_blank: str | None = None  # shown only while this link field (Which batch) is left blank
+    more: bool = False  # kept under "More details" on the form, closed until opened (labels.toml `more`, decision 0176)
 
     kept_private: bool = False  # a saved private value, not sent until the person chooses Show
     # A link with `shows` in its link_rule (decision 0120): where to fetch the chosen record's private detail when
@@ -504,6 +505,7 @@ def build_fields(records: Records, info: TableInfo, values: dict, errors: dict, 
                       (info.table.name, column.name) in info.module.catalogues, add_new, search,
                       _labels(info).get("columns", {}).get(column.name, {}).get("answers"),
                       formatter.date_style if column.type == "date" else None, follows, owners)
+        field.more = bool(_labels(info).get("columns", {}).get(column.name, {}).get("more"))
         if gone:
             field.note = optional_words(info, column, "missing")
         if column.type in ("link", "links") and not options and not follows:
