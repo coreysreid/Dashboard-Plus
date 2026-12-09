@@ -13,7 +13,7 @@ import sqlite3
 from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 
-from dashboard.core import confirm, db, fraud_guard, helpers, move_in, proposals_undo, receipts
+from dashboard.core import confirm, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts
 from dashboard.core.records import Records, ValidationError
 from dashboard.core.schema import target_table
 from dashboard.errors import PlainError
@@ -487,6 +487,8 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
     if not helper.may_suggest:
         raise ProposalError(403, "look_only", "This helper may look but not suggest changes. "
                                               "Ask the household to change its access in Settings.")
+    if proposals_change.is_change_request(body):  # a change to a record already there (decision 0173)
+        return proposals_change.submit_changes(conn, registry, helper, body, queue_limit)
     key, why, entries, sources, context = _read_body(body)
     digest = _body_hash(why, entries, sources, context)
     stored = conn.execute("SELECT id, body_hash FROM core__helper_batches WHERE helper_id = ? AND request_key = ?",
@@ -604,6 +606,8 @@ def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, 
         item = {"id": r["id"], "position": r["position"], "table": r["table_name"], "status": r["status"]}
         if r["entry_kind"] == "receipt_line":  # decision 0105: accepted means a person added a Stock in for it
             item["kind"] = UNMATCHED_LINE
+        elif r["entry_kind"] == "change":  # decision 0173: a change to the record named here
+            item.update(kind="change", record=r["record_id"])
         depends = sorted(set(refs_in(json.loads(r["values_json"])).values()))
         if depends:
             item["depends_on"] = depends
@@ -773,6 +777,8 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
     and `made` maps the position of each row already accepted to its new record's id. `records` holds every
     record row of the batch, decided or not, for the move-in checks on Review (decision 0112).
 
+    `changes` holds the batch's waiting changes to records already there (decision 0173).
+
     `lines` holds the batch's receipt lines the helper could not match (decision 0105), waiting or decided: a
     batch with any stays here until the person presses "Finish receipt review", so a skip can be undone."""
     batches = conn.execute(
@@ -792,6 +798,7 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
                       "helper_off": not imported and b["helper_revoked_at"] is not None,
                       "why": b["why"], "created_at": b["created_at"], "total": len(every),
                       "proposals": rows, "groups": _groups(rows),
+                      "changes": [_row_dict(r) for r in every if r["status"] == "pending" and r["entry_kind"] == "change"],
                       "lines": [_row_dict(r) for r in every if r["entry_kind"] == "receipt_line"],
                       "receipt": json.loads(b["receipt_json"]) if b["receipt_json"] else None,
                       "decided": {"accepted": sum(1 for r in every if r["status"] == "accepted"),
@@ -844,7 +851,7 @@ def _load(conn, proposal_id: int):
         raise PlainError("That suggestion could not be found.")
     if row["status"] != "pending":
         raise PlainError("That suggestion has already been decided.")
-    if row["entry_kind"] != "record":
+    if row["entry_kind"] == "receipt_line":
         raise PlainError("That is a receipt line the helper could not match: choose an item for it or skip it.")
     return row
 
@@ -967,6 +974,9 @@ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
     check is made inside the same transaction as the add, under the write lock, so two windows accepting at once
     cannot both slip past it (decision 0164). `undo`, if given, receives the id one Undo press takes back."""
     row = _load(conn, proposal_id)
+    if row["entry_kind"] == "change":  # a change to a record already there (decision 0173)
+        table, record_id = proposals_change.accept_change(conn, registry, proposal_id, confirmed, undo)
+        return table, record_id, 0
     chain, made = _needed_first(conn, registry, row)
     plan = []
     for needed in chain:
@@ -1066,15 +1076,16 @@ def reject_counted(conn: sqlite3.Connection, proposal_id: int, decided: list | N
 
 
 def _waiting_ids(conn, batch_id: int) -> list[int]:
-    """The batch's waiting suggested records. Receipt lines are never rejected with them: each is skipped by hand."""
+    """The batch's waiting suggested records and changes. Receipt lines are never rejected with them: each is skipped
+    by hand."""
     return [r["id"] for r in conn.execute(
-        "SELECT id FROM core__proposals WHERE batch_id = ? AND status = 'pending' AND entry_kind = 'record' "
+        "SELECT id FROM core__proposals WHERE batch_id = ? AND status = 'pending' AND entry_kind IN ('record', 'change') "
         "ORDER BY position", (batch_id,))]
 
 
-def _still_waiting(conn, proposal_id: int):
-    return conn.execute("SELECT * FROM core__proposals WHERE id = ? AND status = 'pending' AND entry_kind = 'record'",
-                        (proposal_id,)).fetchone()
+def _still_waiting(conn, proposal_id: int, kinds: tuple = ("record",)):
+    row = conn.execute("SELECT * FROM core__proposals WHERE id = ? AND status = 'pending'", (proposal_id,)).fetchone()
+    return row if row is not None and row["entry_kind"] in kinds else None
 
 
 IN_GROUP_FAILED = ("This is added together with the rows in its group, and one of them cannot be added yet: see "
@@ -1187,17 +1198,31 @@ def groups_of(conn: sqlite3.Connection, batch_id: int) -> list[set[int]]:
 
 
 def accept_batch(conn: sqlite3.Connection, registry: dict, batch_id: int,
-                 tally: dict | None = None, undo: list | None = None) -> tuple[int, list[str]]:
+                 tally: dict | None = None, undo: list | None = None, counts: dict | None = None) -> tuple[int, list[str]]:
     """Accept every waiting row of a batch, group by group, earliest first. Returns (added, [reasons for the rest]).
 
     Each group (a row and the rows it points at or that point at it) is one transaction: if any row of it cannot
     be added, none of the group is, and the reason stays on it. Other groups still go through (decision 0101).
-    Receipt lines the helper could not match are never part of it: they wait for the person's choice (0105)."""
+    Receipt lines the helper could not match are never part of it: they wait for the person's choice (0105). Changes
+    to records already there (decision 0173) are applied one by one; `counts` says how many, and how many were
+    skipped because their record changed since the helper read it."""
     added, failed = 0, []
     for group in groups_of(conn, batch_id):
         done, reasons = accept_group(conn, registry, group, batch_id, tally, undo)
         added, failed = added + done, failed + reasons
-    return added, failed
+    return added, failed + _changes(conn, registry, proposals_change.waiting_ids(conn, batch_id), undo, counts)
+
+
+def _changes(conn, registry: dict, ids: list[int], undo: list | None, counts: dict | None) -> list[str]:
+    """Accept waiting changes one by one (decision 0173): `counts` gets how many were applied and how many were
+    skipped because their record changed since. Returns the reasons of the rest that stay waiting."""
+    if not ids:
+        return []
+    result = proposals_change.accept_many(conn, registry, ids, undo)
+    if counts is not None:
+        counts["changed"] = counts.get("changed", 0) + result["changed"]
+        counts["stale"] = counts.get("stale", 0) + result["stale"]
+    return result["left"]
 
 
 def _ticked_groups(conn, proposal_ids) -> list[tuple[int, set[int]]]:
@@ -1214,13 +1239,15 @@ def _ticked_groups(conn, proposal_ids) -> list[tuple[int, set[int]]]:
 
 
 def accept_ticked(conn: sqlite3.Connection, registry: dict, proposal_ids,
-                  tally: dict | None = None, undo: list | None = None) -> tuple[int, list[str]]:
-    """Accept the ticked rows, each with the whole group it belongs to; each group is all or nothing."""
+                  tally: dict | None = None, undo: list | None = None, counts: dict | None = None) -> tuple[int, list[str]]:
+    """Accept the ticked rows, each with the whole group it belongs to; each group is all or nothing. Ticked changes
+    are applied one by one, skipping any whose record changed since (decision 0173), counted in `counts`."""
     added, failed = 0, []
     for batch_id, group in _ticked_groups(conn, proposal_ids):
         done, reasons = accept_group(conn, registry, group, batch_id, tally, undo)
         added, failed = added + done, failed + reasons
-    return added, failed
+    return added, failed + _changes(conn, registry, proposals_change.waiting_ids(conn, among=proposal_ids), undo,
+                                    counts)
 
 
 def reject_ticked(conn: sqlite3.Connection, proposal_ids, decided: list | None = None) -> int:
@@ -1231,6 +1258,8 @@ def reject_ticked(conn: sqlite3.Connection, proposal_ids, decided: list | None =
         for position in sorted(group):
             if _still_waiting(conn, rows[position]["id"]) is not None:  # not already rejected with one it needed
                 count += 1 + reject_counted(conn, rows[position]["id"], decided)[1]
+    for proposal_id in proposals_change.waiting_ids(conn, among=proposal_ids):  # ticked changes (decision 0173)
+        count += 1 + reject_counted(conn, proposal_id, decided)[1]
     return count
 
 
@@ -1238,6 +1267,6 @@ def reject_batch(conn: sqlite3.Connection, batch_id: int, decided: list | None =
     """Reject every waiting row of a batch. Returns how many."""
     count = 0
     for proposal_id in _waiting_ids(conn, batch_id):
-        if _still_waiting(conn, proposal_id) is not None:  # not already rejected with a row it needed
+        if _still_waiting(conn, proposal_id, ("record", "change")) is not None:  # not already rejected with one it needed
             count += 1 + reject_counted(conn, proposal_id, decided)[1]
     return count

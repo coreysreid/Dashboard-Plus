@@ -1,4 +1,4 @@
-"""The helper API (/api/v1): programs the household gave a key to can look at records and suggest new ones."""
+"""The helper API (/api/v1): programs the household gave a key to can look at records and suggest new ones or changes."""
 from __future__ import annotations
 
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import Blueprint, Response, current_app, g, request
 
 from dashboard import __version__
-from dashboard.core import fraud_guard, hello, helpers, proposals, records, schema, watch
+from dashboard.core import fraud_guard, hello, helpers, proposals, proposals_change, records, schema, watch
 from dashboard.core.proposals import MAX_ENTRIES, MAX_WAITING, ProposalError
 from dashboard.web import display
 
@@ -162,12 +162,16 @@ def _out(column, value):
     return fraud_guard.mask_cards(value)  # a card number saved before decision 0141 is sent only as ••••1234
 
 
-def record_out(info: records.TableInfo, row: dict, hidden: set[str]) -> dict:
+def record_out(info: records.TableInfo, row: dict, hidden: set[str], revision: int | None = None) -> dict:
     """One record for a helper: its ordinary fields, never private ones, links it may not follow, or the
-    program's own bookkeeping."""
-    return {"id": row["id"], "created_at": row["created_at"], "updated_at": row["updated_at"], "source": row["source"],
-            "values": {c.name: _out(c, row.get(c.name)) for c in info.table.columns.values()
-                       if not c.sensitive and c.name not in hidden}}
+    program's own bookkeeping. `revision` is what a suggested change sends back to say which version it read
+    (decision 0173): how many history lines the record has, so it says nothing a helper could not count itself."""
+    found = {"id": row["id"], "created_at": row["created_at"], "updated_at": row["updated_at"], "source": row["source"],
+             "values": {c.name: _out(c, row.get(c.name)) for c in info.table.columns.values()
+                        if not c.sensitive and c.name not in hidden}}
+    if revision is not None:
+        found["revision"] = revision
+    return found
 
 
 def table_spec(info: records.TableInfo, store: records.Records, may_suggest: bool, hidden: set[str]) -> dict:
@@ -185,7 +189,8 @@ def table_spec(info: records.TableInfo, store: records.Records, may_suggest: boo
         item = {"name": column.name, "label": display.column_label(info, column), "type": column.type,
                 "required": column.required, "help": display.column_help(info, column), "unit": column.unit,
                 "min": column.min, "max": column.max,
-                "can_suggest": column.type != "file" and (column.name not in worked_out or column.name in starts)}
+                "can_suggest": column.type != "file" and (column.name not in worked_out or column.name in starts),
+                "can_change": may_suggest and column.type != "file" and column.name not in worked_out}
         if column.type in ("link", "links"):
             item["to"] = schema.target_table(info.module.name, column)
         if column.type == "choice":
@@ -212,6 +217,11 @@ def table_spec(info: records.TableInfo, store: records.Records, may_suggest: boo
                           else helpers.NEEDS_HIDDEN_LINK)
     elif not may_suggest:
         spec["reason"] = "This helper may look but not suggest."
+    # Changes to records already there (decision 0173): wherever new records may be suggested, except an entry that
+    # moves an amount in or out, or a batch. Deleting is never suggested.
+    spec["can_suggest_changes"] = bool(spec["can_suggest"] and proposals_change.can_change(store, info))
+    for item in columns:
+        item["can_change"] = item["can_change"] and spec["can_suggest_changes"]
     return spec
 
 
@@ -274,10 +284,12 @@ def table_records(table):
     if refusal:
         return refusal
     limit = _int_arg("limit", DEFAULT_PAGE, 1, MAX_PAGE)
-    rows = _store().after(table, _int_arg("after", 0, 0, 2 ** 62), limit)
+    store = _store()
+    rows = store.after(table, _int_arg("after", 0, 0, 2 ** 62), limit)
     info = _full()[table]
     hidden = _hidden(info)
-    return reply({"table": table, "records": [record_out(info, r, hidden) for r in rows],
+    revisions = proposals_change.revisions(store.conn, table, [r["id"] for r in rows])
+    return reply({"table": table, "records": [record_out(info, r, hidden, revisions[r["id"]]) for r in rows],
                   "next_after": rows[-1]["id"] if len(rows) == limit else None})
 
 
@@ -286,12 +298,14 @@ def one_record(table, record_id):
     refusal = _grant_refusal(table)
     if refusal:
         return refusal
+    store = _store()
     try:
-        row = _store().get(table, record_id)
+        row = store.get(table, record_id)
     except records.RecordNotFound:
         return api_error(404, "not_found", NOT_FOUND)
     info = _full()[table]
-    return reply({"table": table, "record": record_out(info, row, _hidden(info))})
+    return reply({"table": table, "record": record_out(info, row, _hidden(info),
+                                                       proposals_change.revision(store.conn, table, record_id))})
 
 
 def _plain(items) -> list[dict]:

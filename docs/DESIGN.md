@@ -1503,7 +1503,8 @@ a Stock in leaves its new item waiting. Imports never carry either.
 
 ### Rules
 
-- Suggestions are **new records only**. `request_key` is required; the same key
+- Suggestions add new records, or change records already there (0173, below);
+  a helper never deletes. `request_key` is required; the same key
   and body returns the original batch, a different body is refused (409).
 - At most **50 entries per call** and **200 suggested rows per helper per day** (the household can press "Allow 200 more today", decision 0101);
   body at most 64 KB; JSON only.
@@ -1544,10 +1545,43 @@ a Stock in leaves its new item waiting. Imports never carry either.
   at `/api/v1/openapi.json` behind the same key as every route. A contract test
   (`tests/test_api_contract.py`) fails when a route, method, error code or reply
   shape in the code is missing from it, or the reverse (0084).
-- Deferred: suggested changes and deletions, amend and undo, a private-details
-  grant, per-table scope, a command-line tool, forgetting request keys, refs
-  across requests, editing a suggestion on Review, and a receipt batch with
-  "Choose item" and "Skip line" for lines a helper could not match.
+- Deferred: suggested deletions (never planned), a helper amending or
+  withdrawing its own waiting suggestion, a private-details grant, per-table
+  scope, a command-line tool, forgetting request keys, refs across requests, and
+  editing a suggestion on Review ("Change then accept").
+
+### Suggesting a change to a record already there (0173)
+
+Every record a helper reads carries `revision`: how many history lines it has
+(every create, change, delete and restore writes exactly one, and history is
+never shortened), so any later write by anyone raises it. An entry
+`{"kind": "change", "table", "id", "revision", "set"}` names one record, the
+revision read and only the fields to change. Changes go in a request of their
+own (one per record, never with new records or receipt lines). Before anything
+is kept, `core/proposals_change.py` refuses, in the same words as a new record:
+an ungranted list or a missing or deleted record (404 `not_found`, the same
+answer), a private field (403 `private_detail`), a link into a part not given
+(403 `not_allowed`), and as 422 `invalid` a retired, file, worked-out or unknown
+field, a field already at that value, a list a helper may only look at, and an
+entry that moves an amount in or out or a batch (their side effects reach other
+records). A revision that is no longer current is 409 `record_changed`. The
+real edit path runs as a dry run, then the row is kept as `entry_kind`
+`change` with the record id, `target_revision` and the fields' values then
+(`before_json`, core migration 0014). `/tables` adds `can_suggest_changes` and
+each column's `can_change`; the guide has a CHANGES section and the connector
+a tenth tool, `dashboard_suggest_changes`.
+
+Review shows each change as the helper's name, the record and, per field, "Was"
+and "Suggested" (and "now" when the record changed since). Accept applies it in
+one transaction only while the record still has that revision and those values
+(compare and set under the write lock); otherwise Review says the record changed
+since, shows **Look again** instead of Accept, and Reject still works. The edit
+form's gentle checks (an odometer reading lower than another, a different unit)
+are asked the same way, with Save as entered. Accept all and Accept ticked apply
+changes one by one, skip stale ones and say how many. History names the helper
+as the writer and the person as the one who accepted. Undo (0164) puts the
+earlier values back through the normal edit path, only while the record has no
+history line since; the suggestion then waits against the new revision.
 
 ### What a helper can fill and what it never can (0138)
 
@@ -1584,10 +1618,11 @@ answers a helper key (only the launcher's ping, which shows no record).
 `python -m dashboard.connector` is a small local program an assistant's app
 starts (decision 0083). It speaks MCP over stdio (JSON-RPC 2.0, one message
 per line, protocol `2025-06-18`), opens no port, and uses no library beyond
-Python's own. Its nine tools map one to one to the routes above:
+Python's own. Its ten tools map to the routes above, two of them to
+`POST /proposals` (new records, and changes, 0173):
 `dashboard_how_to_help`, `dashboard_me`, `dashboard_tables`, `dashboard_list_records`,
 `dashboard_get_record`, `dashboard_attention`,
-`dashboard_suggest_new_records`, `dashboard_list_suggestion_batches`,
+`dashboard_suggest_new_records`, `dashboard_suggest_changes`, `dashboard_list_suggestion_batches`,
 `dashboard_get_suggestion_batch`. It can do nothing the key does not allow.
 
 - Where Dashboard is comes from `DASHBOARD_PLUS_ADDRESS_FILE` (the

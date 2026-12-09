@@ -1,12 +1,12 @@
-"""The Review screen: helpers' suggested new records and imported rows, waiting for a person to accept or reject each one."""
+"""The Review screen: helpers' suggested new records and changes, and imported rows, waiting for a person to accept or reject each one."""
 from __future__ import annotations
 
 import json
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import confirm, csv_import, daily, dates, helpers, move_in, proposals, proposals_undo, receipts, \
-    records, receipt_prices
+from dashboard.core import confirm, csv_import, daily, dates, helpers, move_in, proposals, proposals_change, \
+    proposals_undo, receipts, records, receipt_prices
 from dashboard.core.proposals import HIDDEN_CHARACTERS
 from dashboard.core.units import unit_for
 from dashboard.errors import PlainError
@@ -160,12 +160,61 @@ def _new_above(store: records.Records, info, field: str, row: dict | None) -> st
     return "the new record suggested above"
 
 
+BLANK = "(blank)"  # how an empty value reads beside Was or Suggested on a change (decision 0173)
+
+
+def change_view(store: records.Records, item: dict, who: str) -> dict:
+    """One suggested change to a record already there (decision 0173), as Review shows it: the record, and for each
+    field what it was when the helper read it and what the helper suggests ("Was" and "Suggested"), plus what it is
+    now if the record changed since. A change that can no longer be applied says so and offers nothing to apply."""
+    info = store.registry.get(item["table_name"])
+    kind = proposals_change.state(store.conn, store.registry, item)
+    view = {"id": item["id"], "kind": kind, "stale": proposals_change.stale_words(kind, who), "fields": [],
+            "checks": [], "reason": item["reason"], "off": info is None, "url": None}
+    if info is None:
+        view.update(module=_module_title(item["table_name"]), table=_module_title(item["table_name"]), name="")
+        return view
+    record = store.get(info.name, item["record_id"], include_deleted=True)
+    formatter = display.Formatter(store)
+
+    def words(column, value) -> str:
+        if value in (None, "", []):
+            return BLANK
+        try:
+            return visible(formatter.text(info, column, value)) or BLANK
+        except Exception:  # noqa: BLE001 - a value that cannot be shown nicely is shown as typed
+            return visible(str(value))
+
+    try:
+        suggested = store.clean(info, item["values"], creating=False)  # read only: nothing is saved
+    except records.ValidationError:
+        suggested = {}
+    before = json.loads(item["before_json"] or "{}")
+    for field, sent in item["values"].items():
+        column = info.table.columns.get(field)
+        if column is None:
+            continue
+        now = record.get(field)
+        view["fields"].append({"label": display.column_label(info, column), "was": words(column, before.get(field)),
+                               "suggested": words(column, suggested[field]) if field in suggested
+                               else visible(str(sent)),
+                               "now": words(column, now) if kind == "changed" and now != before.get(field) else None})
+    view.update(name=visible(display.display_name(info, record, store)), table=display.table_title(info),
+                url=f"/t/{info.name}/{item['record_id']}" if kind != "gone" else None)
+    if kind == "ready":
+        view["checks"] = proposals_change.checks(store, info, item,
+                                                 lambda column, value: formatter.text(info, column, value))
+    return view
+
+
 MESSAGES = {"stale": "This row was already accepted or rejected.",
             "nothing": "Nothing is waiting on Review.",
             "none_ticked": "Nothing was ticked. Tick the rows you want first, then press Accept ticked or Reject ticked.",
             "held": receipts.HELD,
             "check": "Nothing was added. Read the check on the suggestion below, then press Save as entered if it "
                      "is right, or Reject.",
+            "change_stale": "Nothing was changed: the record changed since the helper read it. Look at the record "
+                            "again, then reject the suggestion or make the change yourself.",
             "line_skipped": "Skipped this line. No Stock amount changed.",
             "line_unskipped": "This line is waiting again. Nothing was added.",
             "line_stale": "This receipt line was already decided. Nothing more was added.",
@@ -211,19 +260,34 @@ def _message(args) -> tuple[str, str] | None:
         return "notice", f"Rejected. Nothing was added to {title}." + (
             f" {also} row{' that needed it was' if also == 1 else 's that needed it were'} rejected too." if also else "")
     if done == "added_many":
-        left = count("left")
-        text = _added_words(args, registry) or f"Added {_plural(count('added'), 'record')}."
-        if not count("added"):
-            text = "Nothing was added."
+        left, changed, skipped = count("left"), count("changed"), count("skipped")
+        parts = []
+        if count("added"):
+            parts.append(_added_words(args, registry) or f"Added {_plural(count('added'), 'record')}.")
+        if changed:  # changes to records already there (decision 0173)
+            parts.append(f"Changed {_plural(changed, 'record')}.")
+        text = " ".join(parts) or ("Nothing was changed." if skipped else "Nothing was added.")
+        if skipped:
+            text += (f" {_plural(skipped, 'change')} {'was' if skipped == 1 else 'were'} skipped because the record "
+                     f"changed since the helper read it. {'It is' if skipped == 1 else 'They are'} still waiting: "
+                     f"look at the record again, then reject {'it' if skipped == 1 else 'them'} or make the change "
+                     f"yourself.")
         if left:
             text += f" {left} could not be added and {'is' if left == 1 else 'are'} still waiting: see the reasons below."
-        return ("problem" if left else "notice"), text
+        return ("problem" if left or skipped else "notice"), text
+    if done == "changed":
+        return "notice", _changed_words(args, registry)
     if done == "rejected_many":
         n = count("count")
         return "notice", f"Rejected {n} row{'' if n == 1 else 's'}. Nothing was added."
-    if done in ("undone_accepted", "undone_rejected"):
+    if done in ("undone_accepted", "undone_rejected", "undone_changed", "undone_accepted_changed"):
         n = count("count")
         rows = f"{n} suggestion{' is' if n == 1 else 's are'}"
+        if done == "undone_changed":  # decision 0173
+            return "notice", f"Undone. {rows} waiting on Review again, and the earlier values are back (kept in history)."
+        if done == "undone_accepted_changed":
+            return "notice", (f"Undone. {rows} waiting on Review again: what was added was taken off and the earlier "
+                              f"values are back (kept in history).")
         if done == "undone_accepted":
             return "notice", f"Undone. {rows} waiting on Review again, and what {'it' if n == 1 else 'they'} added " \
                              f"was taken off (kept in history)."
@@ -260,9 +324,23 @@ def _message(args) -> tuple[str, str] | None:
         return "problem", helper_settings.ALLOW_MESSAGES[args["allow"]]
     if done == "cannot":
         return "problem", "That suggestion could not be added. The reason is shown on it below."
-    if done in ("held", "not_kept", "line_stale", "check", "undo_gone", "undo_decided"):
+    if done in ("held", "not_kept", "line_stale", "check", "undo_gone", "undo_decided", "change_stale"):
         return "problem", MESSAGES[done]
     return ("notice", MESSAGES[done]) if done in MESSAGES else None
+
+
+def _changed_words(args, registry) -> str:
+    """"Changed Black beans in Stock items.", read from the records by the table and id in the address."""
+    info = registry.get(args.get("table", ""))
+    if info is not None:
+        store = _store()
+        try:
+            record = store.get(info.name, args.get("record", 0, type=int), include_deleted=True)
+        except PlainError:
+            record = None
+        if record is not None:
+            return f"Changed {visible(display.display_name(info, record, store))} in {display.table_title(info)}."
+    return "Changed the record."
 
 
 def _line_added_words(line_id: int) -> str | None:
@@ -469,6 +547,7 @@ def review():
             item["needed_by"] = _needing(batch["proposals"], item["position"])
         for item in batch["proposals"]:
             item["needs_nouns"] = [waiting[ref]["text"]["noun"] for ref in item["needs"]]
+        batch["changes"] = [change_view(store, item, batch["helper"] or "the helper") for item in batch["changes"]]
         batch["adds"] = _adds(batch["proposals"])
         batch["twice"] = sum(1 for item in batch["proposals"] if item["twice"])
         batch["lines"] = [_line_view(store, line, style) for line in batch["lines"]]
@@ -486,9 +565,12 @@ def review():
             for item in group:
                 number += 1
                 item["number"] = number
+        for item in batch["changes"]:
+            number += 1
+            item["number"] = number
     return render_template("review.html", batches=batches, message=_message(request.args),
                            undo=_undo_offer(store, request.args),
-                           waiting=sum(len(b["proposals"]) for b in batches),
+                           waiting=sum(len(b["proposals"]) + len(b["changes"]) for b in batches),
                            limits=helper_settings.near_limits(conn), allow_more=proposals.ALLOW_MORE,
                            day_limit=proposals.MAX_PER_DAY)
 
@@ -497,7 +579,7 @@ def _back(**args):
     return redirect(url_for("review.review", **args))
 
 
-UNDO_DONE = ("added", "added_many", "rejected", "rejected_many", "copy_rejected")
+UNDO_DONE = ("added", "added_many", "rejected", "rejected_many", "copy_rejected", "changed")
 
 
 def _undo_ids(values) -> list[int]:
@@ -517,6 +599,11 @@ def _with_undo(ids: list, **args):
     return _back(**args, **({"u": ids} if ids else {}))
 
 
+def _change_args(counts: dict) -> dict:
+    """How many changes were applied and how many skipped because their record changed since (decision 0173)."""
+    return {k: v for k, v in (("changed", counts.get("changed", 0)), ("skipped", counts.get("stale", 0))) if v}
+
+
 def _tally_args(tally: dict) -> dict:
     return {"n": [f"{table}:{n}" for table, n in tally.items()]} if tally else {}
 
@@ -526,19 +613,25 @@ def accept(proposal_id):
     conn, registry = current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]()
     price = receipt_prices.typed(request.form)  # "Save a price with this Stock in?" (decision 0133)
     undo: list = []
+    change = conn.execute("SELECT 1 FROM core__proposals WHERE id = ? AND entry_kind = 'change'",
+                          (proposal_id,)).fetchone() is not None
     try:
         if price:
             receipt_prices.check(conn, registry, proposal_id, price)  # a mistake is kept as the row's reason
-        table, _record, also = proposals.accept_counted(conn, registry, proposal_id, price or None,
+        table, record_id, also = proposals.accept_counted(conn, registry, proposal_id, price or None,
                                                         request.form.getlist("_confirm"), undo)
     except proposals.ConfirmHeld:  # a gentle check, such as a lower odometer reading, not answered yet (0162)
         return _back(done="check")
+    except proposals_change.ChangeStale:  # the record changed since the helper read it (decision 0173)
+        return _back(done="change_stale")
     except receipts.RepeatHeld:
         return _back(done="held")
     except PlainError as error:
         # A reason worth keeping is already written on the suggestion; otherwise explain here.
         return _back(done="stale" if "already been decided" in str(error) or "could not be found" in str(error)
                      else "cannot")
+    if change:
+        return _with_undo(undo, done="changed", table=table, record=record_id)
     return _with_undo(undo, done="added", table=table, **({"also": also} if also else {}))
 
 
@@ -560,10 +653,12 @@ def accept_all(batch_id):
         return _back(done="held")
     tally: dict = {}
     undo: list = []
-    added, failed = proposals.accept_batch(conn, registry, batch_id, tally, undo)
-    if not added and not failed:
+    counts: dict = {}
+    added, failed = proposals.accept_batch(conn, registry, batch_id, tally, undo, counts)
+    if not added and not failed and not any(counts.values()):
         return _back(done="nothing")
-    return _with_undo(undo, done="added_many", added=added, left=len(failed), **_tally_args(tally))
+    return _with_undo(undo, done="added_many", added=added, left=len(failed), **_tally_args(tally),
+                      **_change_args(counts))
 
 
 @review_pages.post("/review/batch/<int:batch_id>/reject-all")
@@ -588,10 +683,12 @@ def accept_ticked():
     conn, registry = current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]()
     tally: dict = {}
     undo: list = []
-    added, failed = proposals.accept_ticked(conn, registry, ids, tally, undo)
-    if not added and not failed:
+    counts: dict = {}
+    added, failed = proposals.accept_ticked(conn, registry, ids, tally, undo, counts)
+    if not added and not failed and not any(counts.values()):
         return _back(done="stale")
-    return _with_undo(undo, done="added_many", added=added, left=len(failed), **_tally_args(tally))
+    return _with_undo(undo, done="added_many", added=added, left=len(failed), **_tally_args(tally),
+                      **_change_args(counts))
 
 
 @review_pages.post("/review/ticked/reject")

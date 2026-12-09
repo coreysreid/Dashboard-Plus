@@ -16,3 +16,4 @@ Add a new file with the next number instead of changing an old one.
 | 0011_sharing_choices.sql | What your other computers get: the household's sharing choice for a list or one of its details, only where it differs from the module's rule (decision 0140) | checking how sharing choices are stored |
 | 0012_page_layouts.sql | Arrange this page: the household's order, hidden cards and widths for one kind of page, by card key only (decision 0149) | checking how an arranged page is stored |
 | 0013_my_views.sql | My views: the pages a household builds, each a name, whether it is on Home, and up to three panels as a definition only, never a value (decision 0155) | checking how a saved view is stored |
+| 0014_change_suggestions.sql | A waiting row can be a helper's suggested change to a record already there: the record, the revision the helper read and the values it replaces (decision 0173) | checking how a suggested change is stored |

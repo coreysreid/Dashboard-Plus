@@ -460,6 +460,32 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await checkReceiptLine(r);
   }
 
+  async function checkChange() {  // a helper's suggested change on Review at 320px, accepted, then undone (0173)
+    const c = plan.change;
+    await page.setViewportSize({ width: 320, height: 640 });
+    await goto('/review');
+    const row = page.locator('[data-change]');
+    expect(await row.count() === 1, `Review should show ${c.helper}'s one suggested change; found ${await row.count()}.`);
+    const words = (await row.first().innerText()).replace(/\s+/g, ' ');
+    for (const want of [`${c.helper} suggests changing ${c.item} in ${c.table}`, c.field, `Was ${c.was}`, `Suggested ${c.suggested}`, 'Nothing is deleted.']) {
+      expect(words.includes(want), `The suggested change should say "${want}"; it says "${words}".`);
+    }
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(sideways <= 0, `At 320px wide, Review with a suggested change scrolls sideways by ${sideways}px.`);
+    expect(await row.first().locator('[data-reject]').count() === 1, 'A suggested change should offer Reject.');
+    await submit('[data-change] [data-accept]');
+    const said = await text('[role=status]');
+    expect(said.includes(`Changed ${c.item} in ${c.table}.`), `Accept should say what it changed; Review says "${said}".`);
+    await submit('[data-review-undo] button');
+    const undone = await text('[role=status]');
+    expect(undone.includes('the earlier values are back'), `Undo should put the earlier value back; Review says "${undone}".`);
+    expect(await page.locator('[data-change]').count() === 1, 'After Undo, the change should be waiting on Review again.');
+    const after = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(after <= 0, `At 320px wide, Review after Undo scrolls sideways by ${after}px.`);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    ok(`a suggested change (0173): ${c.helper}'s "${c.field}: Was ${c.was}, Suggested ${c.suggested}" for ${c.item} on Review at 320px with no sideways scroll, accepted, then undone so it waits again`);
+  }
+
   async function checkQuestions() {  // Have you thought about…? (decision 0104): a record offered, a person answers
     const q = plan.questions;
     await goto('/questions/readiness');
@@ -1565,6 +1591,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.grid) await checkRecordGrid();
       if (plan.arrangeHome) await checkArrangeHome();
       if (plan.receiptIntake) await checkReceiptIntake();
+      if (plan.change) await checkChange();
       if (plan.widths) await checkWidths();
       await checkClose();
     }

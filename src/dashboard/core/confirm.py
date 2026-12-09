@@ -121,7 +121,27 @@ def for_suggestion(store, info: TableInfo, values: dict, words=lambda column, va
         cleaned = store.clean(info, values, creating=True)
     except (ValidationError, TypeError, ValueError):
         return []
-    found = warnings(store.conn, info, cleaned, None, words)
+    return _on_review(store, info, cleaned, None, warnings(store.conn, info, cleaned, None, words))
+
+
+def for_change(store, info: TableInfo, record_id: int, values: dict,
+               words=lambda column, value: str(value)) -> list[Warning]:
+    """The same gentle checks for a helper's suggested change to a record already there (decision 0173): the record
+    as it would be saved, compared with its neighbours but never with itself, exactly as the person's own edit form
+    compares it. Nothing that cannot be read as it is is asked here; it is checked again when accepted."""
+    if not info.table.confirm:
+        return []
+    from dashboard.errors import PlainError  # a ValidationError, or a record that is gone
+    try:
+        current = store.get(info.name, record_id)
+        record = dict(current, **store.clean(info, values, creating=False))
+    except (PlainError, TypeError, ValueError):
+        return []
+    return _on_review(store, info, record, record_id, warnings(store.conn, info, record, record_id, words))
+
+
+def _on_review(store, info: TableInfo, cleaned: dict, record_id: int | None, found: list[Warning]) -> list[Warning]:
+    """Warnings with tokens for Save as entered on Review."""
     if not found:
         return []
     # Save as entered on Review answers these readings as they are now (from Lane B's helper_review proposal): the
@@ -133,7 +153,7 @@ def for_suggestion(store, info: TableInfo, values: dict, words=lambda column, va
             continue
         if any(cleaned.get(k) in (None, "") for k in (rule["column"], rule["per"], rule["order"])):
             continue
-        rows = [_neighbour(store.conn, info, rule, cleaned, None, after=later) for later in (False, True)]
+        rows = [_neighbour(store.conn, info, rule, cleaned, record_id, after=later) for later in (False, True)]
         context.append([rule["key"], [[r.get(k) for k in ("id", "updated_at", rule["order"], rule["column"])]
                                       if r else None for r in rows]])
     seen = json.dumps(context, sort_keys=True, default=str)

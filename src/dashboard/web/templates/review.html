@@ -34,6 +34,10 @@
   details.confirm-all > summary::-webkit-details-marker { display: none; }
   details.confirm-all[open] > summary { outline: 2px solid var(--accent); outline-offset: 2px; }
   .confirm-box { border: 2px solid var(--accent); border-radius: 10px; padding: .6rem .9rem; margin-top: .6rem; }
+  /* A suggested change (decision 0173): each field on its own line, Was then Suggested, wrapping at any width. */
+  .change-fields { margin: .3rem 0 0; padding: 0; list-style: none; }
+  .change-fields li { margin: .15rem 0; overflow-wrap: anywhere; }
+  .change-fields .was { text-decoration: line-through; text-decoration-thickness: 1px; }
   .keys kbd { font: inherit; font-size: .9rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
               padding: 0 .3rem; background: var(--card); }
   @media (max-width: 40rem) {
@@ -48,7 +52,7 @@
   }
 </style>
 <h1>Review</h1>
-<p class="lead">Helpers can suggest new records, and you can <a href="/settings/import">import rows from a spreadsheet</a>. Nothing is added to your records until you accept it.</p>
+<p class="lead">Helpers can suggest new records or changes to records you have, and you can <a href="/settings/import">import rows from a spreadsheet</a>. Nothing is added or changed in your records until you accept it.</p>
 {% if message %}<div class="{{ message[0] }}" role="status">{{ message[1] }}{% if undo %}{# one press takes it back (decision 0164) #}
   <form method="post" action="/review/undo" style="display:inline;margin-left:.5rem" data-once data-review-undo>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for i in undo.ids %}<input type="hidden" name="u" value="{{ i }}">{% endfor %}
@@ -73,7 +77,7 @@
 <form id="ticked" method="post" action="/review/ticked/accept"><input type="hidden" name="_csrf" value="{{ csrf_token }}"></form>
 {% endif %}
 {% for b in batches %}
-{% set ready = b.proposals | length %}
+{% set ready = b.proposals | length + b.changes | length %}
 <section class="card review-batch" aria-labelledby="batch-{{ b.id }}">
   {% if b.typed %}{# a receipt the household typed or pasted itself (decision 0170) #}
   <h2 id="batch-{{ b.id }}" style="margin-top:0">{{ b.helper }} · {{ ready }} row{{ "" if ready == 1 else "s" }} waiting{% if b.lines %} · {{ b.lines | length }} receipt line{{ "" if b.lines | length == 1 else "s" }}{% endif %}</h2>
@@ -126,7 +130,11 @@
     <details class="confirm-all">
       <summary class="button" role="button">{% if b.lines_waiting %}Accept {{ ready }} ready row{{ "" if ready == 1 else "s" }}; {{ b.lines_waiting }} line{{ " still needs" if b.lines_waiting == 1 else "s still need" }} your choice{% else %}Accept all {{ ready }}{% endif %}</summary>
       <div class="confirm-box" role="group" aria-label="Accept all {{ ready }}: check first">
+        {% if b.changes %}{# changes to records already there (decision 0173) #}
+        <p style="margin:0">This changes {{ ready }} record{{ "" if ready == 1 else "s" }} as {{ b.helper }} suggested, one at a time. A change whose record has changed since {{ b.helper }} read it is skipped and stays waiting, and you are told how many. A change with a check to answer stays waiting until you press Save as entered on it.</p>
+        {% else %}
         <p style="margin:0">This adds {{ ready }} new record{{ "" if ready == 1 else "s" }}: {{ b.adds }}. Rows marked "Added together" go in together. If one of them cannot be added, its whole group stays waiting with the reason shown, and the others still go in.{% if b.twice %} <strong>{{ b.twice }} Stock in{{ "" if b.twice == 1 else "s" }} below may count a new item's starting amount twice: check {{ "it" if b.twice == 1 else "them" }} first, and reject {{ "it" if b.twice == 1 else "them" }} if the starting amount is already what is on hand.</strong>{% endif %}{% if b.lines_waiting %} The {{ b.lines_waiting }} receipt line{{ "" if b.lines_waiting == 1 else "s" }} that need{{ "s" if b.lines_waiting == 1 else "" }} your choice stay{{ "s" if b.lines_waiting == 1 else "" }} waiting; nothing is added for {{ "it" if b.lines_waiting == 1 else "them" }}.{% endif %}</p>
+        {% endif %}
         <form method="post" action="/review/batch/{{ b.id }}/accept-all" class="actions" style="margin:.6rem 0 0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit">Yes, accept {{ "these" if b.lines_waiting else "all" }} {{ ready }}</button></form>
       </div>
     </details>
@@ -223,6 +231,39 @@
   {% endfor %}
   {% if together %}</ul></li>{% endif %}
   {% endif %}
+  {% endfor %}
+  {% for c in b.changes %}{# a change to a record already there (decision 0173): Was and Suggested for each field #}
+    <li class="review-row" data-row data-change="{{ c.kind }}" id="row-{{ c.id }}" tabindex="-1">
+      <div class="tick"><input type="checkbox" name="ids" value="{{ c.id }}" form="ticked" id="tick-{{ c.id }}" aria-label="Tick row {{ c.number }}"></div>
+      <div class="what">
+      {% if c.off %}
+      <p>This change is for {{ c.module }}, which is switched off.</p>
+      {% else %}
+      <p>{{ b.helper }} suggests changing <strong><bdi>{{ c.name }}</bdi></strong> in {{ c.table }}:</p>
+      <ul class="change-fields helper-text">
+        {% for f in c.fields %}<li>{{ f.label }}: <span class="hidden-words">was </span><span class="muted" aria-hidden="true">Was </span><bdi class="was">{{ f.was }}</bdi> <span aria-hidden="true">→</span> <span class="hidden-words">, suggested </span><span class="muted" aria-hidden="true">Suggested </span><strong><bdi>{{ f.suggested }}</bdi></strong>{% if f.now is not none %} <span class="muted">· now <bdi>{{ f.now }}</bdi></span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if c.stale %}<p class="problem" role="status" data-change-stale style="margin:.4rem 0">{{ c.stale }}</p>
+      {% elif not c.off %}<p class="muted more">Only these fields change, and only when you accept. Nothing is deleted.</p>{% endif %}
+      {% if c.checks %}<div class="problem" role="status" data-gentle-check style="margin:.4rem 0">{% for w in c.checks %}<p style="margin:0">{{ w.message }}</p>{% endfor %}
+        <p style="margin:.2rem 0 0">If it is right, such as a new odometer or a corrected record, press Save as entered. Otherwise reject it.</p></div>{% endif %}
+      {% if c.reason and not c.stale %}<p class="problem" role="alert" style="margin:.4rem 0">{{ c.reason }}</p>{% endif %}
+      </div>
+      <div class="decide">
+        {% if c.off %}
+        <button type="button" disabled title="Its part is switched off, so it can only be rejected.">Accept</button>
+        {% elif c.stale %}
+        {% if c.url %}<a class="button quiet" href="{{ c.url }}" data-look-again>Look again</a>{% else %}<button type="button" disabled title="The record has been deleted, so this can only be rejected.">Accept</button>{% endif %}
+        {% elif c.checks %}
+        <form method="post" action="/review/{{ c.id }}/accept" id="accept-{{ c.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for w in c.checks %}<input type="hidden" name="_confirm" value="{{ w.token }}">{% endfor %}<button type="submit" data-save-as-entered>Save as entered</button></form>
+        {% else %}
+        <form method="post" action="/review/{{ c.id }}/accept" id="accept-{{ c.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" data-accept>Accept<span class="hidden-words"> change to {{ c.name }}</span></button></form>
+        {% endif %}
+        <form method="post" action="/review/{{ c.id }}/reject"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" data-reject>Reject</button></form>
+      </div>
+    </li>
   {% endfor %}
   </ul>
   {% if b.finishing %}
