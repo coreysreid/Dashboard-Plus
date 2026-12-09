@@ -172,7 +172,7 @@ class FixedTests(SharingTestCase):
         self.assertEqual(ignored.status_code, 303)  # a retired column is no choice at all: nothing is kept (0141)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__sharing_choices").fetchone()[0], 0)
         self.fill()
-        self.assertNotIn("4321", str(self.lines()))
+        self.assertNotIn("Invented code 4321", str(self.lines()))  # the whole value: record ids are random and can hold "4321"
 
     def test_a_module_can_only_fix_a_value_that_never_travels(self):
         problems = []
