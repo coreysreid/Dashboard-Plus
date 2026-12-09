@@ -224,6 +224,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0170](0170-bring-in-a-receipt.md) | Bring in a receipt: a household types or pastes one receipt with its shop and date; each line read into name, count or measure and price without working anything out, an unreadable line kept to fix, send or leave out; matched to a Stock item only by the same name, close items and catalogue goods offered, never chosen; sent as one receipt batch (`/typed-receipt`) through Review with its group rules, Choose item, repeat hold and Undo; payment, card and approval lines left out and long numbers masked (0141, 0150); the price shown for checking only and no Money entry made (a gap, noted); photos later | Accepted |
 | [0171](0171-do-you-know-why-food-and-weight.md) | The first slice of the question loop, on Food and weight: above 0151's minimum, in checked complete weeks and one unit each, a change of 10% in average weekly food or 5% in weight is noticed with its records and limits, never a cause; one question, "Do you know why?" (Yes with a short note, No, Not sure, That doesn't look right to check the weeks); the answer kept as a dated Food and weight note (declared `ask`, Pet feeding migration 0003, `health = true`, `suggestions = false`) on the pet's timeline, card and page, with Change, Delete and Undo; answered weeks are not asked again; outcomes later | Accepted |
 | [0172](0172-a-year-in-money.md) | A year in Money: a calendar year, a year from a month the household chooses (no country default) or its own dates, one currency; a count until Show, then Money out and Money in by category and by month, moves, pre-start, unsorted, unknown and other-direction entries named, linked money back kept in Money in; a temporary tax time list held only in the page, in Lane B's exact words, never labelled deductible; print as other Money pages; no export until User 1 answers five questions; Vision's phone and sync non-goals reworded to today's local-only release and the accepted member direction | Accepted |
+| [0174](0174-collections-promoted.md) | Collections switched on: groups and items with condition, optional Stock place and status; bought for, your value now, sold for and notes private and Only on this computer; Sold needs a date, a blank sale price is fine; a sold item put back to Owned asks to clear or keep the sale, history keeps both; no value total (open question for User 1) | changing Collections or the reverted gentle check |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -292,7 +293,7 @@ Stock amounts are what is on hand today, after the `[[stock.movements]]` rows, w
 A `[[my_views]]` row is a saved view (decision 0155): its name, `on_home` and up to three panels, each naming its `source` list ("pets.weigh_ins") and the record it is about. Load one with: `python tools/load_example.py smith --data <an empty folder>`.
 | Entry | What it is | Open it when |
 |---|---|---|
-| smith.toml | The Smith family: two parents, two children, a dog and a cat (with months of feedings, checked weeks and weigh-ins for Food and weight, and one saved view on Home); Australia | showing a busy family |
+| smith.toml | The Smith family: two parents, two children, a dog and a cat (with months of feedings, checked weeks and weigh-ins for Food and weight, and one saved view on Home, a building-set collection with one sold item); Australia | showing a busy family |
 | garcia.toml | The Garcia household: three generations, care needs, medication with two recorded doses, a cat; United States | showing care needs |
 | taylor.toml | Sam Taylor: one person just starting, with gaps to fill; United Kingdom | showing a first week |
 
@@ -320,7 +321,7 @@ numbered migrations. See docs/DESIGN.md section 6 for the module contract.
 | utilities/ | Utilities and accounts: each service, its provider, fault contact (from People) and meter (from Home layout, if it is on), a private account reference; a Utility contacts sheet | changing utility records |
 | vehicle_running/ | Vehicle running log: dated odometer readings per vehicle and dealer or independent estimates for a Vehicles service, amounts private | changing readings or estimates |
 | vehicles/ | Each vehicle, who to call if it breaks down, registration, insurance and service dates; a Vehicles sheet | changing vehicle records |
-| wine/ | Wine collection: wines, bottle counts you type, a free-text place, tasting notes; a Wine collection sheet | changing wine records |
+| [cw]*/ | collections/: what you collect and each item with condition, place and whether you still have it, money and notes private, a Collection list sheet; wine/: wines, bottle counts you type, a free-text place, tasting notes, a Wine collection sheet | changing collection or wine records |
 
 ## modules/bills_insurance/  (summary: the Bills and insurance module, files only; built on Lane B's draft, beside Utilities)
 | Entry | What it is | Open it when |
@@ -338,6 +339,22 @@ Generate the next one with: python tools/make_migration.py bills_insurance --nam
 |---|---|---|
 | 0001_initial.sql | The commitments table and its link and date indexes, generated from tables.toml (optional links without a database rule) | checking how bills and policies are stored |
 | 0002_last_four_digits.sql | Adds "Last 4 digits of the account or policy"; the old full reference is kept, unseen, until tidied (decision 0141) | checking the upgrade |
+
+## modules/collections/  (summary: the Collections module, files only; built on Lane B's draft, linking to Household stock places)
+| Entry | What it is | Open it when |
+|---|---|---|
+| module.toml | Name, version, description; requires Household stock (for places) | changing the module's details |
+| tables.toml | Collections and items; money and notes are private and stay on this computer; Sold needs a date; a sale reversal question | adding a field or a check |
+| labels.toml | Friendly labels, help text, form and list order | changing wording or order |
+| sheets.toml | Collection list sheet: name, condition, place and status, never money or notes | changing what prints |
+| migrations/ | Numbered database changes | after changing tables.toml |
+
+## modules/collections/migrations/  (summary: this module's numbered database changes; never edit a released one)
+Generate the next one with: python tools/make_migration.py collections --name <what_changed>
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
 
 ## modules/documents/  (summary: the Important documents module, files only; built on Lane B's draft, linking to People and Household stock)
 | Entry | What it is | Open it when |
@@ -786,6 +803,7 @@ Add a new file with the next number instead of changing an old one.
 | Entry | What it is | Open it when |
 |---|---|---|
 | bills_insurance.svg | Bills and insurance: page with short marks | changing that area's outline |
+| collections.svg | Collections: a grid of boxes, one with a line | changing that area's outline |
 | documents.svg | Important documents: two offset pages | changing that area's outline |
 | garden.svg | Vegetable garden: sprout on a soil line | changing that area's outline |
 | home_care.svg | Home care: roof above a tool mark | changing that area's outline |
@@ -994,7 +1012,7 @@ Add a new file with the next number instead of changing an old one.
 | load_example.py | Load a made-up example household into an empty data folder, for demos, screenshots and testing. | demonstrating or testing with realistic data |
 | make_screenshots.py | Make the example screenshots: run each example household through every stage of using the dashboard. | the screens changed and the gallery needs remaking |
 | screenshots.js | Browser steps for make_screenshots.py (Node and Playwright) | changing how screenshots are taken |
-| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
+| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
 | browser_check.js | Browser steps for browser_check.py (Node and Playwright): what is clicked and checked | changing what the browser check clicks |
 | time_pages.py | Time the pages on a synthetic household with years of records, and report each page's speed and SQL query count (decision 0136). Not part of check_all.py: it takes about a minute. | checking the app stays quick, or after changing how a page reads its records |
 | make_project_map.py | Build PROJECT_MAP.md from every INDEX.md in the repository. | changing the map format |

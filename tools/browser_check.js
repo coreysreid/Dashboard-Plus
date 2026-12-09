@@ -289,6 +289,38 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`Mark returned: one press on "${name}" saves it as back today, says so, the button goes, and Undo puts it back`);
   }
 
+  async function checkCollections() {  // Collections (decision 0174): a sale put back to Owned asks to clear or keep, at 320px
+    const c = plan.collections;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/t/collections__items');
+      expect(!(await html()).includes(c.private), 'The Collection items list sent a private amount before Show was pressed.');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.item}"]`)]);
+      const recordUrl = new URL(page.url()).pathname;
+      expect(!(await html()).includes(c.private), 'An item opened with its private amount in the page before Show was pressed.');
+      await editRecord();
+      expect(await formValue('#f-status') === 'sold', `"${c.item}" should start as sold.`);
+      await page.selectOption('#f-status', 'owned');
+      await Promise.all([page.waitForNavigation(), page.click('button[type=submit]:has-text("Save changes")')]);
+      const asked = await text('#confirm-box');
+      expect(asked.includes('Nothing is saved yet.') && asked.includes('Clear the sale date and price') && asked.includes('Keep them saved'),
+             `Putting a sold item back to Owned should ask whether to clear or keep the sale; it says "${asked}".`);
+      expect(!(await html()).includes(c.private), 'The question about the sale sent the private amount.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px the sale question is ${wide}px wide; it should not scroll sideways.`);
+      await goto(recordUrl + '?mode=edit');
+      expect(await formValue('#f-status') === 'sold', 'Nothing should have been saved before the question was answered.');
+      await page.selectOption('#f-status', 'owned');
+      await Promise.all([page.waitForNavigation(), page.click('button[type=submit]:has-text("Save changes")')]);
+      await submit('#confirm-box button[data-clear]');
+      await goto(recordUrl + '?mode=edit');
+      expect(await formValue('#f-status') === 'owned' && await formValue('#f-sold_on') === '', 'Clearing should save Owned with no sale date.');
+      ok(`Collections: "${c.item}" put back to Owned asks to clear or keep its sale at 320px, saves nothing until answered, and Clear leaves no sale date`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   async function checkMarkDone() {  // an action with a small form that adds Work done, saved once, with Undo (decision 0091)
     const job = plan.job;
     await goto('/t/home_care__jobs');
@@ -1541,6 +1573,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.stock) { await checkStockIn(); await checkStocktake(); }
       if (plan.loan) await checkMarkReturned();
       if (plan.job) await checkMarkDone();
+      if (plan.collections) await checkCollections();
       if (plan.routine) await checkThingsToDo();
       if (plan.csv) await checkImport();
       if (plan.review) await checkReview();
