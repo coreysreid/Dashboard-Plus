@@ -46,6 +46,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app = Flask(__name__)
     from dashboard.web.csv_import import UploadRequest
     app.request_class = UploadRequest  # import uploads stay in memory; other requests are unchanged
+    from dashboard.web.module_icons import module_icon
+    app.jinja_env.globals["module_icon"] = module_icon  # each area's outline beside its name on Home (decision 0169)
     app.config["PORT"] = None  # set by the server once it knows its port
     app.config["SESSION_KEY"] = session_key or secrets.token_urlsafe(32)
     app.config["CSRF_TOKEN"] = secrets.token_urlsafe(32)

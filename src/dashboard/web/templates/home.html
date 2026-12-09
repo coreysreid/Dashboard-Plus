@@ -94,7 +94,7 @@
     {% for item in attention.expiring[:each] %}<p class="muted" style="margin:.2rem 0">Coming up: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
     {% for gap in attention.gaps[:each] %}<p class="muted" style="margin:.2rem 0">{{ gap.message }}</p>{% endfor %}
 {% elif card.kind == "area" %}{% set g = item %}
-    <h2 id="{{ name_id }}">{{ g.title }}</h2>
+    <h2 id="{{ name_id }}" class="area-name">{{ module_icon(g.name) }}<span>{{ g.title }}</span></h2>
     {% if g.main %}
     <ul class="main-lists">
       {% for t in g.main %}

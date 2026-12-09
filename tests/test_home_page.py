@@ -92,7 +92,8 @@ class HomePageTests(TempDirTestCase):
         return response.get_data(as_text=True)
 
     def test_one_heading_per_area_household_first_then_a_to_z(self):
-        headings = re.findall(r'<h2 id="area-[a-z_]+">([^<]+)</h2>', self.page())
+        headings = re.findall(r'<h2 id="area-[a-z_]+" class="area-name">(?:<svg .*?</svg>)?<span>([^<]+)</span></h2>',
+                              self.page(), re.S)
         self.assertEqual(headings, ["People", "Household stock", "Home layout", "Medical readiness", "Pets",
                                     "Aardvark notes", "Garden"])
 

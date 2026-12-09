@@ -128,6 +128,43 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`setup wizard saves; Home shows ${areas.length} area cards`);
   }
 
+  async function checkHomeIcons() {  // each area's outline beside its name (decision 0169), at 320px, forced colours and print
+    const read = () => page.evaluate(() => [...document.querySelectorAll('#home-cards > section.area h2')].map((h) => {
+      const svg = h.querySelector('svg.area-icon');
+      const box = svg ? svg.getBoundingClientRect() : null;
+      const name = h.querySelector('span');
+      return { words: h.textContent.trim(), name: name ? name.textContent.trim() : '', hidden: svg ? svg.getAttribute('aria-hidden') : null,
+               width: box ? box.width : 0, height: box ? box.height : 0, text: getComputedStyle(h).color,
+               stroke: svg ? getComputedStyle(svg.querySelector('*')).stroke : '' };
+    }));
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await goto('/');
+    let areas = await read();
+    const drawn = areas.filter((a) => a.width);
+    expect(drawn.length >= 2, `At 320px Home should show an outline beside its area names; it showed ${drawn.length}.`);
+    for (const a of areas) {
+      expect(a.words && a.words === a.name, `An area heading should read its name alone, but read "${a.words}".`);
+      if (!a.width) continue;
+      expect(a.width === 24 && a.height === 24, `The outline beside ${a.name} should be 24px; it is ${a.width}x${a.height}.`);
+      expect(a.hidden === 'true', `The outline beside ${a.name} should be hidden from screen readers.`);
+      expect(a.stroke === a.text, `The outline beside ${a.name} should be drawn in the heading's colour (${a.text}), not ${a.stroke}.`);
+    }
+    expect(await sideways() <= 0, 'At 320px Home with its area outlines scrolls sideways.');
+    await page.emulateMedia({ forcedColors: 'active' });  // as Windows High Contrast does
+    await goto('/');
+    areas = (await read()).filter((a) => a.width);
+    expect(areas.length === drawn.length, `With forced colours Home showed ${areas.length} outlines, not ${drawn.length}.`);
+    for (const a of areas) expect(a.stroke === a.text, `With forced colours the outline beside ${a.name} should follow the text colour ${a.text}, not ${a.stroke}.`);
+    expect(await sideways() <= 0, 'At 320px with forced colours Home scrolls sideways.');
+    await page.emulateMedia({ forcedColors: 'none', media: 'print' });
+    areas = (await read()).filter((a) => a.width);
+    for (const a of areas) expect(a.stroke === 'rgb(0, 0, 0)', `In print the outline beside ${a.name} should be black, not ${a.stroke}.`);
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    ok(`Home: ${drawn.length} area outlines at 24px beside unchanged names, hidden from screen readers, at 320px, with forced colours and in print`);
+  }
+
   async function checkDates() {
     const d = plan.dates;
     await goto('/t/stock__items/new');
@@ -1397,6 +1434,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
   try {
     if (plan.phase === 'setup') {
       await checkSetup();
+      await checkHomeIcons();
     } else {
       await goto(plan.launch);
       await checkDates();
