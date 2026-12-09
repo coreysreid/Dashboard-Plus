@@ -1282,7 +1282,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     // Pages reached only by a click, named by browser_check.py (decision 0165), such as Stock's Change unit (0163).
     const named = plan.widthPages || [];
     queue.push(...named);
-    if (plan.locale === 'en-AU') queue.push('/ledger/money', '/ledger/money/account/1', '/ledger/money/month', '/ledger/money/plan', '/ledger/money/plan/irregular');
+    if (plan.locale === 'en-AU') queue.push('/ledger/money', '/ledger/money/account/1', '/ledger/money/month', '/ledger/money/plan', '/ledger/money/plan/irregular', '/ledger/money/year');
     const wide = [];
     const repeated = [];
     const opened = new Set();
@@ -1435,6 +1435,44 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`money plan at 320px: ${m.name} named, amounts hidden until Show pressed with the keyboard, then a bar chart and the same facts in a table (0154)`);
   }
 
+  async function checkMoneyYear() {
+    // A year in Money (decision 0172) at 320px with the keyboard: only a count before Show (an address never opens
+    // it), then the totals, a tax time list from the first category offered, one entry removed and the list cleared.
+    const y = plan.moneyYear;
+    const fits = async (where) => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 321, `A year in Money (${where}) is ${wide} pixels wide on a 320-pixel screen.`);
+    };
+    const pressed = async (selector) => { await page.focus(selector); await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]); };
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto(`/ledger/money/year?period=own&first=${y.first}&last=${y.last}&show=1`);
+      const closed = await html();
+      expect((await text('[data-year-count]')).includes('recorded in this period'), 'Before Show, A year in Money should say how many entries were recorded.');
+      const leak = (closed.match(/.{0,60}(Money out recorded|\d\.\d\d AUD|data-tax-time).{0,20}/) || [''])[0];
+      expect(!leak, `Before Show, A year in Money should give only a count: no amounts, categories or tax time list; it has "${leak}".`);
+      await fits('before Show');
+      await pressed('button[data-show-amounts]');
+      expect((await text('[data-year-totals]')).includes('Money out recorded:'), 'After Show, A year in Money should say Money out recorded.');
+      await fits('after Show');
+      await page.locator('[data-tax-time] input[name=pick]').first().check();
+      await pressed('button[data-review-chosen]');
+      const review = await text('[data-tax-review]');
+      expect(review.includes('of entries chosen to review') && review.includes('Entries outside these choices are not in this list.'),
+             'Review chosen entries should give the chosen subtotal and say entries outside the choices are left out.');
+      expect(!/deductible|tax owed|claim total/i.test(review), 'The tax time list must never call anything deductible or claimable.');
+      await fits('tax time list');
+      await pressed('[data-tax-list] button[name=remove]');
+      expect((await text('[data-tax-removed]')).includes('removed from this list'), 'Removing an entry should say it was removed from this list only.');
+      await fits('after removing an entry');
+      await pressed('button[data-clear-tax-list]');
+      expect(!(await html()).includes('data-tax-review'), 'Clear this list should empty the tax time list.');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok('a year in Money at 320px: a count until Show pressed with the keyboard, then totals, a tax time list, one entry removed and the list cleared (0172)');
+  }
+
   async function checkMoneyBack() {
     // Linked money back (decision 0161) at 320px with the keyboard: closed before Show, Undo the Smiths' one link,
     // then link the same refund again through the picker and Review, each step with no sideways scroll.
@@ -1518,6 +1556,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.bankFile) await checkBankFile();
       if (plan.moneyPlan) await checkMoneyPlan();
       if (plan.moneyBack) await checkMoneyBack();
+      if (plan.moneyYear) await checkMoneyYear();
       if (plan.running) await checkRunning();
       if (plan.drills) await checkDrills();
       if (plan.bills) await checkBills();

@@ -239,7 +239,13 @@ anything important somewhere else too. See
   save it; nothing is ever linked for you. The month page then names linked
   money back as part of Money in, in the month it came back; the purchase
   keeps its own month and amount, and a plan's Left never changes. One
-  **Undo link** removes only the link. A helper you tick Money for sees names, dates and categories only,
+  **Undo link** removes only the link. **A year in Money** adds up a calendar
+  year, a 12-month year from a month you choose, or your own dates, one
+  currency at a time: only a count until **Show**, then Money out and Money in
+  by category and by month, with moves left out and money back kept in Money
+  in. You can tick categories to look through for tax time and take single
+  entries off that list; it is never saved, never calls anything deductible,
+  and there is no download yet. A helper you tick Money for sees names, dates and categories only,
   never an amount, a balance, who was paid, a note or a bank file layout, and
   it can never add anything to Money.
 - **Have you thought about…?** (Readiness) 49 calm questions about fire,
