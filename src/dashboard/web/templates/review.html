@@ -75,7 +75,11 @@
 {% for b in batches %}
 {% set ready = b.proposals | length %}
 <section class="card review-batch" aria-labelledby="batch-{{ b.id }}">
-  {% if b.kind == "import" %}
+  {% if b.typed %}{# a receipt the household typed or pasted itself (decision 0170) #}
+  <h2 id="batch-{{ b.id }}" style="margin-top:0">{{ b.helper }} · {{ ready }} row{{ "" if ready == 1 else "s" }} waiting{% if b.lines %} · {{ b.lines | length }} receipt line{{ "" if b.lines | length == 1 else "s" }}{% endif %}</h2>
+  <p class="muted" style="margin:.2rem 0" data-typed-receipt>You typed this receipt{% if b.receipt.shop_label %} from <bdi>{{ b.receipt.shop_label }}</bdi>{% endif %}, bought on {{ b.bought }}, and sent it here on {{ b.when }}. Check each row before you accept: nothing is added to your Stock until you do.</p>
+  {% if b.lines_waiting %}<p style="margin:.4rem 0"><strong>{{ ready }} row{{ " is" if ready == 1 else "s are" }} ready to check; {{ b.lines_waiting }} line{{ " needs" if b.lines_waiting == 1 else "s need" }} your choice. Nothing has been added.</strong></p>{% endif %}
+  {% elif b.kind == "import" %}
   <h2 id="batch-{{ b.id }}" style="margin-top:0">{{ b.helper }} · {{ ready }} row{{ "" if ready == 1 else "s" }} waiting</h2>
   <p class="muted" style="margin:.2rem 0">You imported these rows from the spreadsheet <bdi>{{ b.source_name }}</bdi> on {{ b.when }}{% if b.receipt %}, as one receipt{% endif %}. Check them before you accept: each is added as a new record.</p>
   {% else %}
@@ -149,6 +153,7 @@
       {% if l.hints %}<p class="muted helper-text more">{% for h in l.hints %}<bdi>{{ h }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
       {% if l.status == "waiting" %}
       {% if l.off %}<p class="muted more">This is for {{ l.module }}, which is switched off. Skip it, or switch it on in Settings first.</p>
+      {% elif b.typed %}<p class="muted more">This line did not match one of your Stock items. No Stock amount will change until you choose an item and confirm the amount. Shown for checking only, not saved in your records.</p>
       {% else %}<p class="muted more">{{ b.helper }} could not tell which good this is. No Stock amount will change until you choose an item and confirm the amount. As {{ b.helper }} read it; shown for checking only, not saved in your records.</p>{% endif %}
       {% elif l.status == "added" %}
       <p class="more"><bdi>{{ l.added }}</bdi>{% if l.now %} <bdi>{{ l.now }}</bdi>{% endif %}</p>
@@ -177,10 +182,10 @@
       {% if p.text.off %}
       <p>This is for {{ p.text.module }}, which is switched off.</p>
       {% else %}
-      <p>{% if b.kind == "import" %}Row {{ p.source_row }} would add to{% else %}{{ b.helper }} suggests adding to{% endif %} <strong>{{ p.text.table }}</strong>: <span class="helper-text">{% for label, text in p.text.parts %}{% if label %}{{ label }}: {% endif %}<bdi>{{ text }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</span></p>
+      <p>{% if b.typed %}Line {{ p.source_row }} would add to{% elif b.kind == "import" %}Row {{ p.source_row }} would add to{% else %}{{ b.helper }} suggests adding to{% endif %} <strong>{{ p.text.table }}</strong>: <span class="helper-text">{% for label, text in p.text.parts %}{% if label %}{{ label }}: {% endif %}<bdi>{{ text }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</span></p>
       {% endif %}
       {% if p.text.notes or (p.source and p.source.line) %}{{ no_secrets() }}{% endif %}{# beside a helper's notes or other free text, once (decisions 0146, 0152) #}
-      {% if p.source %}<p class="muted helper-text more">From the receipt or paper, as {{ b.helper }} read it:{% if p.source.line %} <q><bdi>{{ p.source.line }}</bdi></q>{% endif %}{% if p.source.price %} · Price: <bdi>{{ p.source.price }}</bdi>{% endif %}. Shown for checking only; it is not saved in your records.</p>{% endif %}
+      {% if p.source %}<p class="muted helper-text more">{% if b.typed %}As you typed it:{% else %}From the receipt or paper, as {{ b.helper }} read it:{% endif %}{% if p.source.line %} <q><bdi>{{ p.source.line }}</bdi></q>{% endif %}{% if p.source.price %} · Price: <bdi>{{ p.source.price }}</bdi>{% endif %}. Shown for checking only; it is not saved in your records.</p>{% endif %}
       {% if p.price_offer %}{# a price only a person can type, saved with the press of Accept (decision 0133) #}
       <details class="price-offer" data-price-offer style="margin:.4rem 0"><summary>Save a price with this Stock in?</summary>
         <p class="muted" style="margin:.3rem 0">Optional. Type what you paid, from the paper or what you remember.{% if p.source and p.source.price %} The paper shows <bdi>{{ p.source.price }}</bdi>, for checking: it is never copied in for you.{% endif %} It is saved only when you press Accept, stays on this computer and is shown only after Show. Leave it blank to save no price.</p>

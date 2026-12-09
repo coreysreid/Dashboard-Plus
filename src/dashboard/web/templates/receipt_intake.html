@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Bring in a receipt · Dashboard Plus{% endblock %}
+{% block body %}{% from "_no_secrets.html" import no_secrets %}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ owner_name }}">{{ owner }}</a></p>
+<h1>Bring in a receipt</h1>
+<p class="lead">Type or paste the lines of one shopping receipt. You check how each line was read, then it goes to Review. Nothing is added to your Stock until you accept it there.</p>
+<p class="notice" role="note" data-receipt-promise>Card, payment, approval and total lines are left out before anything is shown or kept, and a long number keeps only its last 4 digits. The text in the box is never saved: only the lines you send go to Review.</p>
+
+{% if step == "start" %}
+{% if error %}<p class="problem" role="alert">{{ error }}</p>{% endif %}
+<form class="record" method="post" action="/receipt/check">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {{ no_secrets("receipt-no-secrets") }}
+  <div><label for="receipt-shop">Shop (optional)</label>
+    <input type="text" id="receipt-shop" name="shop" value="{{ shop }}" maxlength="80" autocomplete="off"></div>
+  <div><label for="receipt-date">Date on the receipt</label>
+    <input type="text" id="receipt-date" name="purchase_date" value="{{ typed_date }}" autocomplete="off" aria-describedby="receipt-date-help">
+    <p class="help" id="receipt-date-help">{{ hint }}.</p></div>
+  <div><label for="receipt-lines">Receipt lines</label>
+    <textarea id="receipt-lines" name="lines" rows="10" spellcheck="false" aria-describedby="receipt-lines-help receipt-no-secrets">{{ text }}</textarea>
+    <p class="help" id="receipt-lines-help">One good on each line, as the receipt shows it: “Kidney beans 400g x3 2.40” or “Rice 2kg 4.50”. Up to {{ max_lines }} lines. A price is shown for checking only; it is not saved.</p></div>
+  <div class="actions"><button type="submit">Check the lines</button><a href="/t/{{ owner_name }}">Cancel</a></div>
+</form>
+<p class="muted" data-no-photos>Photos of receipts can't be read yet. Type the lines, or copy them from a receipt you were emailed.</p>
+
+{% elif step == "check" %}
+<p data-receipt-summary><strong>{{ counts.lines }} line{{ "" if counts.lines == 1 else "s" }} read{% if shop %} from <bdi>{{ shop }}</bdi>{% endif %}, bought on {{ day }}.</strong> {{ counts.matched }} matched one of your {{ owner }} by name{% if counts.unread %}; {{ counts.unread }} could not be read{% endif %}. Nothing has been added.</p>
+{% if left_out %}<p class="muted" data-left-out>{{ left_out }} payment, card or total line{{ " was" if left_out == 1 else "s were" }} left out and {{ "is" if left_out == 1 else "are" }} not shown.</p>{% endif %}
+{% if masked %}<p class="muted" data-masked>{{ masked }} line{{ " has" if masked == 1 else "s have" }} a long number cut to its last 4 digits.</p>{% endif %}
+{% if too_many %}<p class="problem" role="status">Only the first {{ max_lines }} lines were read. Send the rest as a second receipt.</p>{% endif %}
+{% if general %}<p class="problem" role="alert">{{ general }}</p>
+{% elif problems %}<p class="problem" role="alert">Some lines need another look before sending: see below.</p>{% endif %}
+{% if earlier %}<p class="problem" role="status" data-receipt-earlier>These lines look like a receipt put on Review on {{ earlier }}. If it is the same receipt, there is no need to send it again. If you send it, Review asks before adding it twice.</p>{% endif %}
+{{ no_secrets() }}
+
+<form method="post" action="/receipt/send">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <textarea name="lines" hidden tabindex="-1" aria-hidden="true">{{ text }}</textarea>
+  <input type="hidden" name="shop" value="{{ shop }}">
+  <input type="hidden" name="purchase_date" value="{{ typed_date }}">
+  <input type="hidden" name="left_out" value="{{ left_out }}">
+  <input type="hidden" name="masked" value="{{ masked }}">
+  <ol class="receipt-lines" style="list-style:none;padding:0;margin:0">
+  {% for l in lines %}
+    <li class="card" id="line-{{ l.number }}" data-receipt-line="{{ 'read' if l.readable else 'unread' }}" style="margin:.8rem 0;padding:.9rem">
+      <p style="margin:0">Line {{ l.number }}: <q><bdi style="overflow-wrap:anywhere">{{ l.text }}</bdi></q></p>
+      {% if l.readable %}<p class="muted" style="margin:.2rem 0">Read as: <bdi>{{ l.words }}</bdi></p>
+      {% else %}<p class="muted" style="margin:.2rem 0">This line could not be read as a good: there is no name in it, or it is too long. Change it below and check again, send it to Review as it is, or leave it out.</p>{% endif %}
+      {% if l.problem %}<p class="problem" role="alert" style="margin:.4rem 0">{{ l.problem }}</p>{% endif %}
+      <div class="receipt-choice" style="display:grid;gap:.5rem;margin-top:.5rem">
+        <div><label for="choice-{{ l.number }}" style="font-weight:600;display:block">What is it?</label>
+          <select id="choice-{{ l.number }}" name="choice_{{ l.number }}" style="max-width:100%">{% for value, label in l.options %}<option value="{{ value }}"{% if value == l.choice %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        {% if l.readable %}<div><label for="amount-{{ l.number }}" style="font-weight:600;display:block">How much you brought home</label>
+          <input type="text" id="amount-{{ l.number }}" name="amount_{{ l.number }}" value="{{ l.amount }}" inputmode="decimal" autocomplete="off" size="6" style="max-width:8rem"{% if l.note %} aria-describedby="amount-note-{{ l.number }}"{% endif %}>
+          <p class="muted" style="margin:.2rem 0;font-size:.9rem"{% if l.note %} id="amount-note-{{ l.number }}"{% endif %}>{{ l.note or "In the item's own unit. Used when you choose an item." }}</p></div>{% endif %}
+      </div>
+    </li>
+  {% endfor %}
+  </ol>
+  <div class="actions"><button type="submit" data-send-receipt>Send to Review</button><a href="/receipt">Start again</a></div>
+</form>
+
+<details style="margin:1rem 0"><summary>Change the lines</summary>
+<form class="record" method="post" action="/receipt/check" style="margin-top:.6rem">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="receipt-shop">Shop (optional)</label>
+    <input type="text" id="receipt-shop" name="shop" value="{{ shop }}" maxlength="80" autocomplete="off"></div>
+  <div><label for="receipt-date">Date on the receipt</label>
+    <input type="text" id="receipt-date" name="purchase_date" value="{{ typed_date }}" autocomplete="off" aria-describedby="receipt-date-help">
+    <p class="help" id="receipt-date-help">{{ hint }}.</p></div>
+  <div><label for="receipt-lines">Receipt lines</label>
+    <textarea id="receipt-lines" name="lines" rows="10" spellcheck="false">{{ text }}</textarea>
+    <p class="help">Your choices above are read again from the start.</p></div>
+  <div class="actions"><button type="submit" class="quiet">Check again</button></div>
+</form>
+</details>
+{% endif %}
+{% endblock %}

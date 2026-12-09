@@ -687,7 +687,8 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       const card = page.locator('section[data-card^="compare:"]');
       expect(await card.count() === 1, `${c.pet}'s page should have one Food and weight card.`);
       const said = await card.innerText();
-      expect(said.includes('Food put out is not food eaten.') && said.includes(`cannot tell why ${c.pet}'s weight changed`), 'The Food and weight card should say plainly that food put out is not food eaten and the chart cannot tell why the weight changed.');
+      const whose = c.pet.endsWith('s') ? `${c.pet}'` : `${c.pet}'s`;  // "Whiskers' weight", as the card says it
+      expect(said.includes('Food put out is not food eaten.') && said.includes(`cannot tell why ${whose} weight changed`), 'The Food and weight card should say plainly that food put out is not food eaten and the chart cannot tell why the weight changed.');
       expect(said.includes('not feeding or medical advice'), 'The Food and weight card should say it is not feeding or medical advice.');
       expect(await card.locator('svg.chart-svg').count() === 2, `With enough checked weeks and weigh-ins, ${c.pet}'s card should draw two charts.`);
       expect(await card.locator('svg.chart-svg').first().isVisible(), 'The food chart should be visible at 320px.');
@@ -707,7 +708,37 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await fits('the Food and weight page after checking a week');
       await Promise.all([page.waitForNavigation(), page.click(`tr[id="${row}"] button[data-uncheck-week]`)]);
       expect((await text('main')).includes('Taken back'), 'Pressing Take back should say the week is no longer checked.');
-      ok(`food and weight at 320px: ${c.pet}'s card says food put out is not food eaten and draws two charts, the page lists ${rows} weeks with no entries and partial weeks in words, and a week is checked and taken back (0151)`);
+      ok(`food and weight at 320px: ${whose} card says food put out is not food eaten and draws two charts, the page lists ${rows} weeks with no entries and partial weeks in words, and a week is checked and taken back (0151)`);
+      // Do you know why? (decision 0171): the change noticed in complete weeks, answered Yes with a note, on the
+      // timeline, undone; then "That doesn't look right" goes to the weeks, and is undone there. All at 320px.
+      await goto('/t/pets__pets');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.pet}"]`)]);
+      const asked = page.locator('section[data-card^="compare:"] [data-question]');
+      expect(await asked.count() === 1, `${c.pet}'s Food and weight card should ask "Do you know why?" about the change in the Smiths' records.`);
+      const question = await asked.innerText();
+      expect(question.includes('Noticed in the records') && question.includes('This does not say why'), 'The question should show the records and say it does not say why.');
+      expect(!/because|caused|correlat/i.test(question), 'The question should never claim a cause.');
+      expect(await asked.locator('[data-no-secrets]').count() === 1, 'The note box should carry the calm line about passwords and ID numbers (decision 0146).');
+      await fits(`${c.pet}'s page asking "Do you know why?"`);
+      await asked.locator('input[name="answer"][value="yes"]').check();
+      await asked.locator('input[name="note"]').fill('Browser check: a made-up change of food');
+      await Promise.all([page.waitForNavigation(), asked.locator('button[data-question-save]').click()]);
+      let answered = await text('main');
+      expect(answered.includes('Saved your answer: Yes.'), 'Saving Yes with a note should say so.');
+      expect(answered.includes('Do you know why? Yes · Browser check: a made-up change of food'), `The answer should be on ${c.pet}'s timeline.`);
+      expect(await page.locator('[data-question]').count() === 0, 'Once answered, the same weeks should not be asked about again.');
+      await fits(`${c.pet}'s page with a remembered answer`);
+      await Promise.all([page.waitForNavigation(), page.click('button[data-question-undo]')]);
+      answered = await text('main');
+      expect(answered.includes('Undone.') && await page.locator('[data-question]').count() === 1, 'Undo should take the answer off and ask again.');
+      await page.locator('[data-question] input[name="answer"][value="looks_wrong"]').check();
+      await Promise.all([page.waitForNavigation(), page.click('button[data-question-save]')]);
+      expect(page.url().includes('/compare/') && page.url().endsWith('-weeks'), 'That doesn\'t look right should go to the weeks, to check them.');
+      expect((await text('main')).includes('Check the weeks below'), 'That doesn\'t look right should say how to check the weeks.');
+      await fits('the Food and weight page after "That doesn\'t look right"');
+      await Promise.all([page.waitForNavigation(), page.click('button[data-question-undo]')]);
+      expect(await page.locator('[data-question]').count() === 1, 'Undo of "That doesn\'t look right" should ask again.');
+      ok(`do you know why at 320px: ${whose} card noticed a change in complete weeks, Yes with a note went to the timeline and was undone, and "That doesn't look right" (looks_wrong) went to the weeks and was undone (0171)`);
     } finally {
       await page.setViewportSize({ width: 1280, height: 720 });
     }
@@ -1208,6 +1239,37 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok('private medical sheet asks first (a ?show=1 link does not skip it), then shows');
   }
 
+  async function checkReceiptIntake() {  // Bring in a receipt (decision 0170): typed at 320px, card lines left out, sent to Review
+    const r = plan.receiptIntake;
+    await page.setViewportSize({ width: 320, height: 800 });
+    const wide = async (what) => {
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(sideways <= 0, `At 320px wide, ${what} scrolls sideways by ${sideways}px.`);
+    };
+    await goto('/t/stock__items');
+    await Promise.all([page.waitForNavigation(), page.click('[data-receipt-link]')]);
+    expect((await text('h1')).includes('Bring in a receipt'), 'The Stock items list should link to Bring in a receipt.');
+    expect(await page.locator('[data-no-secrets]').count() === 1, 'Bring in a receipt should show the one line about what never to keep (decision 0146).');
+    await wide('Bring in a receipt');
+    await page.fill('#receipt-shop', r.shop);
+    await page.fill('#receipt-lines', r.text);
+    await submit('button:has-text("Check the lines")');
+    await wide('the receipt check page');
+    const body = await html();
+    expect(!body.includes(r.card) && !body.includes(r.approval), 'The check page should never show a card or approval line.');
+    expect((await text('[data-left-out]')).includes(`${r.leftOut} payment, card or total lines were left out`), `The check page should say ${r.leftOut} payment lines were left out.`);
+    expect((await page.inputValue('#choice-1')).startsWith('item:'), `${r.existing} should be matched by its name.`);
+    expect(await page.inputValue('#amount-1') === r.amount, `The count on the line should fill the amount with ${r.amount}.`);
+    expect(await page.inputValue('#choice-2') === 'review', 'A line that matches no Stock item should wait for a choice on Review.');
+    await Promise.all([page.waitForNavigation(), page.click('[data-send-receipt]')]);
+    expect(new URL(page.url()).pathname === '/review', `Send to Review should open Review, not ${page.url()}.`);
+    expect((await text('[data-typed-receipt]')).includes(r.shop), 'Review should say the household typed this receipt, with its shop.');
+    expect((await text('[role=status]')).includes('Your receipt is on Review: 1 row to check and 1 line to choose an item for.'), 'Review should say what the receipt put there.');
+    await wide('Review with a typed receipt');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    ok(`Bring in a receipt at 320px: ${r.existing} matched by name, ${r.leftOut} payment lines left out unseen, sent to Review as one receipt`);
+  }
+
   async function checkWidths() {  // a 320px sweep (decision 0127): the main pages, found by following links from Home, never wider than the phone
     await page.setViewportSize({ width: 320, height: 800 });
     const skip = /^\/(close|export|restore|helpers\/|static)|\.(zip|csv|json|ics)$|\/print|\/(accept|reject|delete|undo|new)$/;
@@ -1220,7 +1282,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     // Pages reached only by a click, named by browser_check.py (decision 0165), such as Stock's Change unit (0163).
     const named = plan.widthPages || [];
     queue.push(...named);
-    if (plan.locale === 'en-AU') queue.push('/ledger/money', '/ledger/money/account/1', '/ledger/money/month', '/ledger/money/plan', '/ledger/money/plan/irregular');
+    if (plan.locale === 'en-AU') queue.push('/ledger/money', '/ledger/money/account/1', '/ledger/money/month', '/ledger/money/plan', '/ledger/money/plan/irregular', '/ledger/money/year');
     const wide = [];
     const repeated = [];
     const opened = new Set();
@@ -1373,6 +1435,44 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`money plan at 320px: ${m.name} named, amounts hidden until Show pressed with the keyboard, then a bar chart and the same facts in a table (0154)`);
   }
 
+  async function checkMoneyYear() {
+    // A year in Money (decision 0172) at 320px with the keyboard: only a count before Show (an address never opens
+    // it), then the totals, a tax time list from the first category offered, one entry removed and the list cleared.
+    const y = plan.moneyYear;
+    const fits = async (where) => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 321, `A year in Money (${where}) is ${wide} pixels wide on a 320-pixel screen.`);
+    };
+    const pressed = async (selector) => { await page.focus(selector); await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]); };
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto(`/ledger/money/year?period=own&first=${y.first}&last=${y.last}&show=1`);
+      const closed = await html();
+      expect((await text('[data-year-count]')).includes('recorded in this period'), 'Before Show, A year in Money should say how many entries were recorded.');
+      const leak = (closed.match(/.{0,60}(Money out recorded|\d\.\d\d AUD|data-tax-time).{0,20}/) || [''])[0];
+      expect(!leak, `Before Show, A year in Money should give only a count: no amounts, categories or tax time list; it has "${leak}".`);
+      await fits('before Show');
+      await pressed('button[data-show-amounts]');
+      expect((await text('[data-year-totals]')).includes('Money out recorded:'), 'After Show, A year in Money should say Money out recorded.');
+      await fits('after Show');
+      await page.locator('[data-tax-time] input[name=pick]').first().check();
+      await pressed('button[data-review-chosen]');
+      const review = await text('[data-tax-review]');
+      expect(review.includes('of entries chosen to review') && review.includes('Entries outside these choices are not in this list.'),
+             'Review chosen entries should give the chosen subtotal and say entries outside the choices are left out.');
+      expect(!/deductible|tax owed|claim total/i.test(review), 'The tax time list must never call anything deductible or claimable.');
+      await fits('tax time list');
+      await pressed('[data-tax-list] button[name=remove]');
+      expect((await text('[data-tax-removed]')).includes('removed from this list'), 'Removing an entry should say it was removed from this list only.');
+      await fits('after removing an entry');
+      await pressed('button[data-clear-tax-list]');
+      expect(!(await html()).includes('data-tax-review'), 'Clear this list should empty the tax time list.');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok('a year in Money at 320px: a count until Show pressed with the keyboard, then totals, a tax time list, one entry removed and the list cleared (0172)');
+  }
+
   async function checkMoneyBack() {
     // Linked money back (decision 0161) at 320px with the keyboard: closed before Show, Undo the Smiths' one link,
     // then link the same refund again through the picker and Review, each step with no sideways scroll.
@@ -1456,6 +1556,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.bankFile) await checkBankFile();
       if (plan.moneyPlan) await checkMoneyPlan();
       if (plan.moneyBack) await checkMoneyBack();
+      if (plan.moneyYear) await checkMoneyYear();
       if (plan.running) await checkRunning();
       if (plan.drills) await checkDrills();
       if (plan.bills) await checkBills();
@@ -1463,6 +1564,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.private) { await checkPrivateDetail(); await checkPrivateSheet(); }
       if (plan.grid) await checkRecordGrid();
       if (plan.arrangeHome) await checkArrangeHome();
+      if (plan.receiptIntake) await checkReceiptIntake();
       if (plan.widths) await checkWidths();
       await checkClose();
     }

@@ -308,10 +308,14 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(bar_pages)
     from dashboard.web.bar_compare_pages import compare_pages  # compare two things: food and weight (decision 0151)
     app.register_blueprint(compare_pages)
+    from dashboard.web.bar_question_pages import question_pages  # "Do you know why?" on food and weight (0171)
+    app.register_blueprint(question_pages)
     from dashboard.web.timeline_pages import timeline_pages  # one record's timeline (decision 0126)
     app.register_blueprint(timeline_pages)
     from dashboard.web.bring_in import bring_in_pages  # earlier entries from a spreadsheet (decision 0137)
     app.register_blueprint(bring_in_pages)
+    from dashboard.web.receipt_pages import receipt_pages  # Bring in a receipt, typed or pasted (decision 0170)
+    app.register_blueprint(receipt_pages)
     from dashboard.web.ledger_pages import ledger_pages  # Money: accounts, balances and a month (decision 0147)
     app.register_blueprint(ledger_pages)
     from dashboard.web.ledger_import import ledger_import_pages  # Money: bring in a bank file (decision 0150)
@@ -320,6 +324,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(ledger_plan_pages)
     from dashboard.web.ledger_money_back import ledger_money_back_pages  # Money: linked money back (decision 0161)
     app.register_blueprint(ledger_money_back_pages)
+    from dashboard.web.ledger_year import ledger_year_pages  # Money: a year in Money (decision 0172)
+    app.register_blueprint(ledger_year_pages)
     from dashboard.web.drills import drill_pages
     app.register_blueprint(drill_pages)
     from dashboard.web.exit_sketch import exit_pages

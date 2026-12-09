@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{# A year in Money (decision 0172): the period and currency, a count until a pressed Show, then Money in and out recorded by category, moves left out, and a temporary list of entries chosen to look through for tax time. Paper keeps what is on screen, never the buttons. #}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% macro keep() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for k, v in hidden_fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endmacro %}
+{% macro entries(n) %}{{ n }} entr{{ "y" if n == 1 else "ies" }}{% endmacro %}
+{% block body %}
+<p class="muted year-tools"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/month">Money in and out this month</a></p>
+<h1>A year in Money</h1>
+<p class="lead" data-year-period>{{ heading }}{% if currency %}, in {{ currency }}{% endif %}</p>
+<p data-year-intro>{{ intro }}</p>
+<form method="get" action="/ledger/{{ led.module }}/year" class="year-tools year-choose" data-year-choose>
+  <fieldset><legend>Which period?</legend>
+  {% for key, words in periods.items() %}<label class="year-pick"><input type="radio" name="period" value="{{ key }}"{% if key == kind %} checked{% endif %}> {{ words }}</label>{% endfor %}
+  <p><label>Year <select name="year">{% for y in years %}<option value="{{ y }}"{% if y == year_value %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+  <label>Starts in <select name="starts">{% for m in months %}<option value="{{ loop.index }}"{% if loop.index == starts %} selected{% endif %}>{{ m }}</option>{% endfor %}</select></label></p>
+  <p class="muted">"Starts in" is only for a year starting in the month you choose: it runs 12 months from the first of that month. Dashboard Plus does not decide which year counts for tax.</p>
+  <p><label>First day <input type="text" name="first" value="{{ first_typed }}" inputmode="numeric" size="10" aria-describedby="year-date-hint"></label>
+  <label>Last day <input type="text" name="last" value="{{ last_typed }}" inputmode="numeric" size="10" aria-describedby="year-date-hint"></label></p>
+  <p class="muted" id="year-date-hint">For your own dates: {{ date_hint }}. Both days are included.</p>
+  </fieldset>
+  {% if currencies | length > 1 %}<p><label>Currency <select name="currency">{% for c in currencies %}<option{% if c == currency %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label> <span class="muted">Each currency is shown on its own, never added together or converted.</span></p>
+  {% elif currency %}<input type="hidden" name="currency" value="{{ currency }}">{% endif %}
+  <button type="submit" class="quiet">Choose this period</button>
+</form>
+{% if problem %}<p class="problem" role="alert" data-year-problem>{{ problem }}</p>{% endif %}
+{% if not currency %}
+<div class="card"><p><strong>No accounts yet.</strong> Add an account first, then record its money in and out.</p>
+<p><a class="button" href="/t/{{ led.table('accounts') }}/new">Add an account</a></p></div>
+{% elif not count %}
+<div class="card"><p class="chart-empty" role="status" data-year-empty><strong>{{ empty }}</strong></p></div>
+{% elif not show %}
+<p data-year-count>{{ entries(count) }} recorded in this period.</p>
+<form method="post" action="/ledger/{{ led.module }}/year" class="actions year-tools">
+  {{ keep() }}
+  <button type="submit" class="quiet" data-show-amounts>Show amounts</button> <span class="muted">Shows the amounts, the categories and the tax time list, on this page only.</span>
+</form>
+{% else %}
+{% if not_over %}<p class="muted" data-year-not-over>This period has not ended yet. Entries recorded up to {{ today_words }} are included.</p>{% endif %}
+<p class="year-tools"><a class="button quiet" href="/ledger/{{ led.module }}/year?period={{ hidden_fields.period }}&amp;year={{ hidden_fields.year }}&amp;starts={{ hidden_fields.starts }}{% if kind == 'own' %}&amp;first={{ hidden_fields.first }}&amp;last={{ hidden_fields.last }}{% endif %}&amp;currency={{ currency }}" data-hide-details>Hide amounts</a></p>
+<ul data-year-totals>
+  <li><strong>Money out recorded: {{ money(view["out"].total, currency) }}</strong>, {{ entries(view["out"].count) }}</li>
+  <li><strong>Money in recorded: {{ money(view["in"].total, currency) }}</strong>, {{ entries(view["in"].count) }}</li>
+  <li>Moves between your accounts left out: {{ view.moves }}</li>
+  {% if view.early_count %}<li data-year-early>{{ early }} {{ entries(view.early_count) }}, {{ money(view.early, currency) }}.</li>{% endif %}
+  {% if view.unsorted %}<li>{{ entries(view.unsorted) }} not sorted yet, still counted in its direction.</li>{% endif %}
+  {% if view.needs_review %}<li>{{ entries(view.needs_review) }} with a category Money no longer knows: listed under {{ needs_review }}, still counted.</li>{% endif %}
+  {% if view.outside %}<li>{{ entries(view.outside) }} with a category from the other direction's groups: still counted in its own direction. Check its category.</li>{% endif %}
+</ul>
+<p class="muted" data-year-summary>{{ summary }}</p>
+{% if view["in"].count %}<p class="muted" data-money-back>{% if linked and linked.count %}Of Money in, {{ linked.total }} is money back you linked to a purchase. It stays Money in and is not taken off Money out, which stays {{ linked.out }}.{% else %}Money back stays in Money in and is never taken off Money out.{% endif %}</p>{% endif %}
+<p class="muted">The yearly totals add up what was recorded. They are not a balance, savings or an amount available, and your monthly plans keep their own figures.</p>
+{% for side, words in (("out", "Money out"), ("in", "Money in")) %}{% if view[side].groups %}
+<h2>{{ words }} by category</h2>
+<div class="scroll">
+<table class="grid chart-table" data-year-table="{{ side }}">
+  <caption class="muted">{{ words }} recorded, {{ heading }}, in {{ currency }}.</caption>
+  <thead><tr><th scope="col">Group</th><th scope="col">Category</th><th scope="col">Entries</th><th scope="col">Amount</th></tr></thead>
+  <tbody>
+  {% for g in view[side].groups %}
+  <tr><th scope="row">{{ g.name }}</th><td data-label="Category">In all</td><td data-label="Entries">{{ g.count }}</td><td data-label="Amount"><strong>{{ money(g.total, currency) }}</strong></td></tr>
+  {% for c in g.categories %}<tr><td></td><td data-label="Category">{{ c.name }}{% if c.put_away %} <span class="muted">({{ put_away }})</span>{% endif %}{% if g.key == review_key %} <span class="muted">({{ c.key }})</span>{% endif %}</td><td data-label="Entries">{{ c.count }}</td><td data-label="Amount">{{ money(c.total, currency) }}</td></tr>{% endfor %}
+  {% endfor %}
+  <tr><th scope="row">{{ words }} recorded</th><td data-label="Category">Every category</td><td data-label="Entries">{{ view[side].count }}</td><td data-label="Amount"><strong>{{ money(view[side].total, currency) }}</strong></td></tr>
+  </tbody>
+</table>
+</div>
+{% endif %}{% endfor %}
+<h2>By month</h2>
+<div class="scroll">
+<table class="grid chart-table" data-year-months>
+  <caption class="muted">Each month's Money in and Money out recorded, in {{ currency }}. They add up to the totals above.</caption>
+  <thead><tr><th scope="col">Month</th><th scope="col">Money in</th><th scope="col">Money out</th></tr></thead>
+  <tbody>{% for m in view.months %}<tr><th scope="row">{{ month_name(m.first) }}</th><td data-label="Money in">{{ money(m["in"], currency) }}</td><td data-label="Money out">{{ money(m["out"], currency) }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+<section class="tax-time" data-tax-time>
+<h2>{{ tax_heading }}</h2>
+<p>{{ tax_words }}</p>
+<form method="post" action="/ledger/{{ led.module }}/year" class="year-tools">
+  {{ keep() }}<input type="hidden" name="step" value="review">
+  {% for side, words in (("out", "Money out"), ("in", "Money in")) %}{% if choose[side] %}
+  <fieldset><legend>{{ words }}</legend>
+  {% for i in choose[side] %}<label class="year-pick"><input type="checkbox" name="pick" value="{{ i.value }}"{% if i.value in picks %} checked{% endif %}> {% if i.unsorted %}Not sorted yet ({{ words }}){% else %}{{ i.group }} › {{ i.name }}{% if i.put_away %} ({{ put_away }}){% endif %}{% endif %} <span class="muted">· {{ entries(i.count) }}</span></label>{% endfor %}
+  </fieldset>
+  {% endif %}{% endfor %}
+  {% if view.needs_review %}<p class="muted">Entries under {{ needs_review }} cannot be chosen until their category is corrected.</p>{% endif %}
+  <button type="submit" data-review-chosen>Review chosen entries</button>
+</form>
+{% if review %}
+<div data-tax-review>
+<h3>Entries chosen to review</h3>
+{% if review.changed %}<p class="problem" role="alert" data-year-changed>{{ changed_words }}</p>{% endif %}
+<p>{% if review.counts.out %}Money out: <strong>{{ review.totals_words.out }} of entries chosen to review</strong>, {{ entries(review.counts.out) }}.{% endif %}
+{% if review.counts["in"] %}Money in: <strong>{{ review.totals_words["in"] }} of entries chosen to review</strong>, {{ entries(review.counts["in"]) }}.{% endif %}
+{% if not review.entries %}No entries are left on this list.{% endif %}</p>
+<p class="muted">{{ outside_choices }} {{ review_aid }} Money out recorded for the whole period stays {{ money(view["out"].total, currency) }}.</p>
+<form method="post" action="/ledger/{{ led.module }}/year">
+  {{ keep() }}<input type="hidden" name="step" value="remove"><input type="hidden" name="seen" value="{{ review.mark }}">
+  {% for p in picks | sort %}<input type="hidden" name="pick" value="{{ p }}">{% endfor %}
+  {% for r in review.removed_ids %}<input type="hidden" name="removed" value="{{ r }}">{% endfor %}
+  {% if review.entries %}
+  <div class="scroll">
+  <table class="grid chart-table" data-tax-list>
+    <caption class="muted">In date order, {{ heading }}, in {{ currency }}.</caption>
+    <thead><tr><th scope="col">Day</th><th scope="col">Direction</th><th scope="col">Category</th><th scope="col">Who or what</th><th scope="col">Amount</th><th scope="col"><span class="vh">Remove</span></th></tr></thead>
+    <tbody>{% for r in review.rows %}<tr>
+      <th scope="row"><a href="{{ r.href }}">{{ r.day }}</a></th><td data-label="Direction">{{ r.direction }}</td><td data-label="Category">{{ r.category }}</td><td data-label="Who or what">{{ r.payee }}</td><td data-label="Amount">{{ r.amount }}</td>
+      <td class="year-tools"><button type="submit" name="remove" value="{{ r.id }}" class="quiet">Remove this entry from this list</button></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+</form>
+{% if review.removed %}<p class="muted" data-tax-removed>{{ entries(review.removed | length) }} removed from this list. The Money entries themselves are unchanged.</p>{% endif %}
+<form method="post" action="/ledger/{{ led.module }}/year" class="year-tools">
+  {{ keep() }}<input type="hidden" name="step" value="clear">
+  <button type="submit" class="quiet" data-clear-tax-list>Clear this list</button> <span class="muted">This list is not saved anywhere. Leaving or hiding this page clears it too.</span>
+</form>
+</div>
+{% endif %}
+</section>
+{% endif %}
+<style>
+  .year-choose fieldset { border: 1px solid var(--line); padding: .5rem; margin: 0 0 .6rem; min-width: 0; }
+  .year-pick { display: block; margin: .2rem 0; overflow-wrap: anywhere; }
+  .year-choose label { margin-right: .6rem; }
+  .tax-time fieldset { border: 1px solid var(--line); padding: .5rem; margin: 0 0 .6rem; min-width: 0; }
+  /* Paper keeps the shown figures and their words, never the controls (decisions 0159 and 0167). */
+  @media print { header, .year-tools { display: none; } h2 { break-after: avoid; } }
+</style>
+{% endblock %}

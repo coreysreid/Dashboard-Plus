@@ -42,7 +42,9 @@ def links(registry: dict, module: str | None = None) -> list[dict]:
             found += [{"href": f"/ledger/{led.module}", "words": "Accounts and balances",
                        "note": "Balances after Show", "table": led.table("accounts")},
                       {"href": f"/ledger/{led.module}/month", "words": "Money in and out this month",
-                       "note": "By category, moves left out", "table": led.table("accounts")}]
+                       "note": "By category, moves left out", "table": led.table("accounts")},
+                      {"href": f"/ledger/{led.module}/year", "words": "A year in Money",
+                       "note": "A year or your own dates, after Show", "table": led.table("accounts")}]
             if led.rule.get("budgets"):  # decision 0154
                 found.append({"href": f"/ledger/{led.module}/plan", "words": "Money plan this month",
                               "note": "Your plans beside Money out", "table": led.table("accounts")})

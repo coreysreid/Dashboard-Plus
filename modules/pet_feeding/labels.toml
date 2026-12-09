@@ -17,3 +17,15 @@ form = ["pet", "week_of"]
 list = ["week_of", "pet"]
 columns.pet = { label = "Pet" }
 columns.week_of = { label = "Week that includes", help = "Any day of that week. Check a week only when every time food was put out is written down. Delete this to take it back." }
+
+[tables.compare_notes]
+empty = "Answer \"Do you know why?\" on a pet's Food and weight card when it asks."
+form = ["answer", "note", "answered_on", "pet", "from_week", "to_week", "noticed"]
+list = ["answered_on", "pet", "answer", "note", "from_week", "to_week"]
+columns.pet = { label = "Pet" }
+columns.answered_on = { label = "Answered on" }
+columns.answer = { label = "Do you know why?" }
+columns.note = { label = "Your note", help = "A few words about what happened, such as a new food or time away. It is your account, not a cause the program worked out." }
+columns.from_week = { label = "Weeks from", help = "The first day of the first complete week asked about." }
+columns.to_week = { label = "Weeks to", help = "The last day of the last complete week asked about." }
+columns.noticed = { label = "What was noticed", help = "The records as they were said when the question was asked." }

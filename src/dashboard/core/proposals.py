@@ -701,6 +701,63 @@ def stage_import(conn: sqlite3.Connection, source_name: str, rows: list[tuple[in
     return batch_id
 
 
+# ----- a receipt the household typed or pasted itself (decision 0170) ---------------------------------------
+
+# The source name of a typed receipt's batch. A file's name never starts with "/" (source_label drops folders), so
+# no spreadsheet can be taken for one. Its rows are the household's own: their history names "You".
+TYPED_RECEIPT = "/typed-receipt"
+
+
+def typed_receipt(kind: str | None, source_name: str | None) -> bool:
+    """True for a batch the household typed or pasted itself on Bring in a receipt (decision 0170)."""
+    return kind == "import" and source_name == TYPED_RECEIPT
+
+
+def author(kind: str | None, source_name: str | None, helper_name: str | None, fallback: str | None = "A helper"):
+    """Who put a batch on Review, in plain words: a helper's name, "Import 'pantry.csv'" or "Your receipt"."""
+    if typed_receipt(kind, source_name):
+        return "Your receipt"
+    if kind == "import":
+        return f"Import '{source_name}'"
+    return helper_name or fallback
+
+
+def stage_receipt(conn: sqlite3.Connection, entries: list[dict], receipt: dict) -> int:
+    """Keep a typed receipt waiting for Review as one batch, and return its id. Nothing in the records changes.
+
+    Each entry is {"kind": "record" or "line", "table", "values", "source", "number"}, already checked by the caller
+    (receipt_intake.build). A record is a row to accept, as an import's is; a line waits for Choose item or Skip
+    line exactly as a helper's unmatched line does (decision 0105). `receipt` is {"purchase_date", "shop_label"?},
+    so the possible-repeat check compares it with earlier receipts. Source lines are kept only to show on Review."""
+    if not entries:
+        raise PlainError("There are no lines to send.")
+    context = _read_context(receipt)
+    shown = [(e["table"] if e["kind"] == "record" else None, e["values"]) for e in entries]
+    why = (f"{len(entries)} line{'' if len(entries) == 1 else 's'} from a receipt you typed"
+           + (f" ({context['shop_label']})" if context.get("shop_label") else "") + ".")
+    now = _now()
+    with db.transaction(conn):
+        batch_id = conn.execute(
+            "INSERT INTO core__helper_batches (kind, helper_id, source_name, request_key, body_hash, why, created_at, "
+            "receipt_json) VALUES ('import', NULL, ?, ?, ?, ?, ?, ?)",
+            (TYPED_RECEIPT, f"receipt-{secrets.token_hex(8)}",
+             _body_hash(why, shown, [e.get("source") for e in entries], context), why, now,
+             json.dumps(context, sort_keys=True))).lastrowid
+        for position, entry in enumerate(entries):
+            source = entry.get("source")
+            proposal_id = conn.execute(
+                "INSERT INTO core__proposals (batch_id, position, table_name, values_json, created_at, source_json, "
+                "source_row, entry_kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (batch_id, position, entry["table"], json.dumps(entry["values"], sort_keys=True), now,
+                 json.dumps(source, sort_keys=True) if source else None, entry["number"],
+                 "record" if entry["kind"] == "record" else "receipt_line")).lastrowid
+            conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after, batch_id) "
+                         "VALUES (?, 'person', 'propose', 'core__proposals', ?, NULL, ?, ?)",
+                         (now, proposal_id, json.dumps({"table": entry["table"], "batch": batch_id,
+                                                        "line": entry["number"]}), batch_id))
+    return batch_id
+
+
 # ----- the household's side: Review -------------------------------------------------------------------
 
 def pending_count(conn: sqlite3.Connection) -> int:
@@ -730,7 +787,8 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
         rows = [_row_dict(r) for r in every if r["status"] == "pending" and r["entry_kind"] == "record"]
         imported = b["kind"] == "import"
         found.append({"id": b["id"], "kind": b["kind"], "source_name": b["source_name"],
-                      "helper": f"Import '{b['source_name']}'" if imported else b["helper_name"],
+                      "helper": author(b["kind"], b["source_name"], b["helper_name"], None),
+                      "typed": typed_receipt(b["kind"], b["source_name"]),
                       "helper_off": not imported and b["helper_revoked_at"] is not None,
                       "why": b["why"], "created_at": b["created_at"], "total": len(every),
                       "proposals": rows, "groups": _groups(rows),
@@ -839,7 +897,9 @@ def _ready(conn, registry: dict, row) -> tuple:
         _keep_reason(conn, row["id"], f"This is for {module}, which is switched off. Reject it, or switch it on "
                                       f"in Settings first.")
     values = json.loads(row["values_json"])
-    if row["kind"] == "import":  # a person's own file: no helper limits apply, and the person decides here
+    if typed_receipt(row["kind"], row["source_name"]):  # the household's own typed receipt (decision 0170)
+        actor = "person"
+    elif row["kind"] == "import":  # a person's own file: no helper limits apply, and the person decides here
         actor = import_actor(row["source_name"])
     else:
         actor = f"agent:{row['slug']}"

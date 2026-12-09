@@ -11,6 +11,7 @@ from dashboard.core import bars_compare as compare, dates, records
 from dashboard.core.checklist import week_start
 from dashboard.web import charts, display
 from dashboard.web.bar_pages import _amount, _and, _store, today_for
+from dashboard.web.bar_question_pages import question_part
 
 compare_pages = Blueprint("compare_pages", __name__)
 
@@ -170,9 +171,10 @@ def _summary(found: compare.Comparison, name: str, rule: dict, style: str) -> li
 
 
 def compare_view(store: records.Records, info, subject_id: int, span: int | None = None, end: date | None = None,
-                 unit: str | None = None, panel: bool = False) -> dict | None:
+                 unit: str | None = None, panel: bool = False, back: str | None = None) -> dict | None:
     """Everything one comparison shows for one subject: the plain words, what is missing or what the records say,
-    the two charts (only once the minimum is met), and the same weeks in a table."""
+    the two charts (only once the minimum is met), and the same weeks in a table. With `back` (the page it is on),
+    it also asks "Do you know why?" about a change and lists the answers given (decision 0171)."""
     rule = info.table.compare
     _rule, bars_rule, other, checks = compare.parts(store.registry, info)
     span = span if span in compare.SPANS else compare.SPANS[0]
@@ -273,13 +275,16 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
         "weights_href": f"/charts/{other.name}?" + urlencode({"subject": subject_id}),
         "full": _link(info, subject_id) if panel else None,
         "action": f"/compare/{info.name}/{rule['key']}", "keep": keep,
+        "ask": question_part(store, info, subject_id, name, whose, chart_id, back, _link(info, subject_id))
+        if back and rule.get("ask") else None,
     }
     return view
 
 
 def record_panels(store: records.Records, subject_info, record: dict) -> list[dict]:
     """On a subject's own page: each comparison about it, as a card that links to its full page."""
-    return [compare_view(store, info, record["id"], panel=True) for info in compare_rules(store.registry, subject_info)]
+    return [compare_view(store, info, record["id"], panel=True, back=f"/t/{subject_info.name}/{record['id']}")
+            for info in compare_rules(store.registry, subject_info)]
 
 
 def _end(text: str | None) -> date | None:
@@ -315,7 +320,7 @@ def compare_page(table, key):
     wanted = request.args.get("subject", type=int)
     chosen = next((s for s in subjects if s["id"] == wanted), subjects[0])
     view = compare_view(store, info, chosen["id"], _span(request.args.get("weeks")), _end(request.args.get("end")),
-                        request.args.get("unit"))
+                        request.args.get("unit"), back=_link(info, chosen["id"]))
     done = request.args.get("done")
     week = _end(request.args.get("week"))
     notice = DONE_WORDS[done].format(week=f"the week from {dates.show(week, dates.household_style(store.conn))}") \

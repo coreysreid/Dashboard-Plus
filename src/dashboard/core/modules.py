@@ -85,7 +85,10 @@ BARS_MEASURES = ("count", "sum")
 # Compare two things (decision 0151): one subject's weekly sum from this table's `bars` beside another list's dots
 # chart of the same subject, a week counted only once a person checks it complete (`confirm`). `explain`, `caption`,
 # `closing` and `advice` are the plain words around it, with {name} for the subject's name.
-COMPARE_KEYS = ("key", "title", "bars", "with", "confirm", "explain", "caption", "closing", "advice")
+COMPARE_KEYS = ("key", "title", "bars", "with", "confirm", "ask", "explain", "caption", "closing", "advice")
+# "Do you know why?" (decision 0171): the four answers a household may give, and the columns `ask` names.
+COMPARE_ANSWERS = ("yes", "no", "not_sure", "looks_wrong")
+COMPARE_ASK_KEYS = ("table", "per", "from", "to", "answer", "note", "noticed", "on")
 COMPARE_WORDS = ("explain", "caption", "closing", "advice")
 BARS_BY = ("day", "week", "month")
 # One timeline on a record's page (decision 0126): "What happened, newest first", every dated entry of every table
@@ -1609,6 +1612,7 @@ def _check_compare(file: str, module: str, table: Table, tables: dict[str, Table
         if holder.suggestions or holder.private:
             problems.append(f"{where}: '{holder.name}' must say suggestions = false and not be private: only a "
                             f"person can say a week is complete, never a helper or a spreadsheet.")
+    ask = _check_compare_ask(where, module, table, tables, rule, raw.get("ask"), problems) if "ask" in raw else None
     for key in COMPARE_WORDS:
         words = raw.get(key)
         fields = []
@@ -1622,7 +1626,47 @@ def _check_compare(file: str, module: str, table: Table, tables: dict[str, Table
     if len(problems) > before:
         return {}
     return {"key": raw["key"], "title": raw["title"].strip(), "bars": rule["key"], "with": other,
-            "confirm": dict(confirm), **{k: raw[k].strip() for k in COMPARE_WORDS}}
+            "confirm": dict(confirm), "ask": ask, **{k: raw[k].strip() for k in COMPARE_WORDS}}
+
+
+def _check_compare_ask(where: str, module: str, table: Table, tables: dict[str, Table], rule: dict | None, raw,
+                       problems: list[str]) -> dict | None:
+    """Check `compare`'s `ask` (decision 0171): this module's list of the household's answers to "Do you know why?",
+    with a required link to the same subject, the first and last day of the weeks asked about, the answer (a
+    required choice of exactly yes, no, not_sure and looks_wrong), a text note, the words that were noticed and the
+    day it was answered. Only a person answers, so it says suggestions = false, and it is never private: the answer
+    shows on the subject's page."""
+    example = ('ask = { table = "compare_notes", per = "pet", from = "from_week", to = "to_week", answer = "answer", '
+               'note = "note", noticed = "noticed", on = "answered_on" }')
+    holder = tables.get(raw.get("table")) if isinstance(raw, dict) and isinstance(raw.get("table"), str) else None
+    if holder is None or set(raw) != set(COMPARE_ASK_KEYS) or not all(isinstance(v, str) for v in raw.values()):
+        problems.append(f"{where}: 'ask' must name this module's list of answers and its columns, like {example}.")
+        return None
+    before = len(problems)
+    column = lambda key: holder.columns.get(raw[key])  # noqa: E731
+    per, mine = column("per"), table.columns.get(rule["per"]) if rule else None
+    if per is None or per.type != "link" or not per.required or per.sensitive or (
+            mine is not None and _full_target(module, per) != _full_target(module, mine)):
+        problems.append(f"{where}: ask 'per' must name a required link column of '{holder.name}' that points at the "
+                        f"same list as the bars' 'per'.")
+    for key in ("from", "to", "on"):
+        found = column(key)
+        if found is None or found.type != "date" or not found.required or found.sensitive:
+            problems.append(f"{where}: ask '{key}' must name a required date column of '{holder.name}' that is not "
+                            f"private.")
+    answer = column("answer")
+    if answer is None or answer.type != "choice" or not answer.required or answer.sensitive \
+            or sorted(c.key for c in answer.choices) != sorted(COMPARE_ANSWERS):
+        problems.append(f"{where}: ask 'answer' must name a required choice column of '{holder.name}' with exactly "
+                        f"the choices {', '.join(COMPARE_ANSWERS)}.")
+    for key in ("note", "noticed"):
+        found = column(key)
+        if found is None or found.type != "text" or found.sensitive:
+            problems.append(f"{where}: ask '{key}' must name a text column of '{holder.name}' that is not private.")
+    if holder.suggestions or holder.private:
+        problems.append(f"{where}: '{holder.name}' must say suggestions = false and not be private: only a person "
+                        f"answers, never a helper or a spreadsheet.")
+    return dict(raw) if len(problems) == before else None
 
 
 def _cross_module_confirm_problems(module: Module, by_name: dict[str, Module]) -> list[str]:

@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import actions, dates, receipts, records, receipt_prices
+from dashboard.core import actions, dates, proposals, receipts, records, receipt_prices
 from dashboard.core.units import unit_for
 from dashboard.errors import PlainError
 from dashboard.web import display, review
@@ -36,8 +36,9 @@ def _line(store: records.Records, line_id: int) -> dict:
         raise PlainError("off")
     hints = json.loads(row["values_json"])
     source = json.loads(row["source_json"]) if row["source_json"] else {}
-    who = f"Import '{row['source_name']}'" if row["batch_kind"] == "import" else (row["helper_name"] or "The helper")
+    who = proposals.author(row["batch_kind"], row["source_name"], row["helper_name"], "The helper")
     return {"row": row, "info": info, "owner": owner, "hints": hints, "who": visible(who),
+            "typed": proposals.typed_receipt(row["batch_kind"], row["source_name"]),
             "source": {k: visible(v) for k, v in source.items()}, "style": dates.household_style(store.conn)}
 
 
@@ -76,7 +77,8 @@ def _amount_hint(ctx: dict, unit: str | None, name: str) -> tuple[str, str | Non
     if receipts.units_fit(hinted, unit):
         return quantity, None
     counted = f"counted in {unit}" if unit else "counted without a unit"
-    return "", visible(f"The helper read the amount as {quantity} {hinted}, but {name} is {counted}. Type how much "
+    said = "The line says" if ctx.get("typed") else "The helper read the amount as"
+    return "", visible(f"{said} {quantity} {hinted}, but {name} is {counted}. Type how much "
                        f"you brought home in the item's own unit. Nothing is worked out for you.")
 
 
