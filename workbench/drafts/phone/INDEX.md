@@ -8,3 +8,4 @@
 | READ_ONLY_FIRST.md | Small online-only Needs attention phone journey | sizing item 154 |
 | WEB_CONTRACT.md | Network, pairing, data and no-storage boundary | sizing item 154 |
 | READ_ONLY_ACCEPTANCE.md | Invented read-only phone checks | accepting item 154 |
+| SECURITY_REVIEW_PREP.md | Ranked phone-view threats and independent review questions | reviewing item 162 before build |
