@@ -224,6 +224,10 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0170](0170-bring-in-a-receipt.md) | Bring in a receipt: a household types or pastes one receipt with its shop and date; each line read into name, count or measure and price without working anything out, an unreadable line kept to fix, send or leave out; matched to a Stock item only by the same name, close items and catalogue goods offered, never chosen; sent as one receipt batch (`/typed-receipt`) through Review with its group rules, Choose item, repeat hold and Undo; payment, card and approval lines left out and long numbers masked (0141, 0150); the price shown for checking only and no Money entry made (a gap, noted); photos later | Accepted |
 | [0171](0171-do-you-know-why-food-and-weight.md) | The first slice of the question loop, on Food and weight: above 0151's minimum, in checked complete weeks and one unit each, a change of 10% in average weekly food or 5% in weight is noticed with its records and limits, never a cause; one question, "Do you know why?" (Yes with a short note, No, Not sure, That doesn't look right to check the weeks); the answer kept as a dated Food and weight note (declared `ask`, Pet feeding migration 0003, `health = true`, `suggestions = false`) on the pet's timeline, card and page, with Change, Delete and Undo; answered weeks are not asked again; outcomes later | Accepted |
 | [0172](0172-a-year-in-money.md) | A year in Money: a calendar year, a year from a month the household chooses (no country default) or its own dates, one currency; a count until Show, then Money out and Money in by category and by month, moves, pre-start, unsorted, unknown and other-direction entries named, linked money back kept in Money in; a temporary tax time list held only in the page, in Lane B's exact words, never labelled deductible; print as other Money pages; no export until User 1 answers five questions; Vision's phone and sync non-goals reworded to today's local-only release and the accepted member direction | Accepted |
+| [0173](0173-helpers-suggest-changes.md) | Helpers suggest changes to records already there: one record per entry (`kind` "change", id, `revision` = its count of history lines, only the fields to change), a request of changes only; private, retired, file, worked-out, hidden-link and unknown fields, look-only lists, movements and batches refused before anything is kept, a stale revision 409 `record_changed`; Review shows Was and Suggested, applies it in one compare-and-set transaction only while the record is unchanged, otherwise Look again and Reject; the edit form's gentle checks with Save as entered; Accept all skips stale changes and says how many; Undo puts the earlier values back while nothing changed since; never deleting; a tenth connector tool; Change then accept, amend and withdraw left for later | Accepted |
+| [0174](0174-collections-promoted.md) | Collections switched on: groups and items with condition, optional Stock place and status; bought for, your value now, sold for and notes private and Only on this computer; Sold needs a date, a blank sale price is fine; a sold item put back to Owned asks to clear or keep the sale, history keeps both; no value total (open question for User 1) | changing Collections or the reverted gentle check |
+| [0175](0175-home-inventory-promoted.md) | Home inventory switched on: belongings placed at Household stock places; a complete sheet (no 200-row cap, grouped and sorted by full place path with the heading repeated per printed page, a count and the printed date) through new optional sheet section settings; serial, paid, evidence places and notes private, Only on this computer, and off the sheet, list, helper and ordinary export; private printed version and full private export left as questions for User 1 | Accepted |
+| [0176](0176-site-plans-stage-a.md) | Site plans, stage (a): a new optional module of static records (things to keep working with a name only, situations, supplies, dependencies, chosen use rates, ways to get more, follow-ups), Stock and People links optional, every list Only on this computer, no safe, ready or covered words; a small general `more = true` label option puts optional fields behind a closed More details; calculation, dependency views and custom fields are later stages | planning stages b to e, or folding a form |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -292,13 +296,12 @@ Stock amounts are what is on hand today, after the `[[stock.movements]]` rows, w
 A `[[my_views]]` row is a saved view (decision 0155): its name, `on_home` and up to three panels, each naming its `source` list ("pets.weigh_ins") and the record it is about. Load one with: `python tools/load_example.py smith --data <an empty folder>`.
 | Entry | What it is | Open it when |
 |---|---|---|
-| smith.toml | The Smith family: two parents, two children, a dog and a cat (with months of feedings, checked weeks and weigh-ins for Food and weight, and one saved view on Home); Australia | showing a busy family |
+| smith.toml | The Smith family: two parents, two children, a dog and a cat (with months of feedings, checked weeks and weigh-ins for Food and weight, and one saved view on Home, a building-set collection with one sold item); Australia | showing a busy family |
 | garcia.toml | The Garcia household: three generations, care needs, medication with two recorded doses, a cat; United States | showing care needs |
 | taylor.toml | Sam Taylor: one person just starting, with gaps to fill; United Kingdom | showing a first week |
 
 ## modules/  (summary: optional features; each folder is one module, made of files only)
-Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and
-numbered migrations. See docs/DESIGN.md section 6 for the module contract.
+Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and numbered migrations. See docs/DESIGN.md section 6 for the module contract.
 
 | Entry | What it is | Open it when |
 |---|---|---|
@@ -306,6 +309,7 @@ numbered migrations. See docs/DESIGN.md section 6 for the module contract.
 | documents/ | Where important papers are kept, whose they are and the review or renewal dates you choose; a review dates sheet | changing document records |
 | garden/ | Vegetable garden: beds at your places, crops, plantings, harvests and jobs with a due date; a Garden plan sheet | changing garden records |
 | home_care/ | Jobs around the home, where each is, who usually does it, last done and do again by; work done; a Home care sheet | changing home care jobs |
+| home_inventory/ | Home inventory: belongings placed at your Household stock places; a complete Home inventory sheet grouped by full place with a count; serial, price and where receipts are kept stay private | changing belongings |
 | home_layout/ | Ways out, shut-offs, smoke alarms and safety equipment, meters, each at one of your places; an Our home sheet | changing home layout records |
 | lent_out/ | Things lent out: what, to whom (one of your People), lent on, due back and returned on; a Things still lent out sheet | changing loans |
 | medical/ | First aid kits and where they are, kit checks, first aid training renewals; a first aid sheet | changing first aid records |
@@ -316,11 +320,11 @@ numbered migrations. See docs/DESIGN.md section 6 for the module contract.
 | pets/ | Pets, their vet, treatments and medicine with due dates, weigh-ins, vet visits; a pet details sheet | changing pets |
 | readiness/ | "Have you thought about…?": 49 questions in seven groups with official sources, the household's answers, and what may already be recorded | changing readiness questions or answers |
 | routines/ | Routines: your own repeating tasks with a repeat you choose (days to years), one next date at a time, and each time done or skipped; shown on Things to do | changing routines |
+| site_capabilities/ | Site plans, stage (a): things to keep working (a name is enough), situations, supporting supplies, dependencies, chosen use rates, ways to get more and follow-ups, each with an optional link to Stock or People; no calculation, no safe or ready answer; an Our site plan sheet | changing site plan records |
 | stock/ | Pantry, water, first aid, tools and hardware, with places (and which rooms connect), minimums and use-by dates | changing stock, running low or days of water |
 | utilities/ | Utilities and accounts: each service, its provider, fault contact (from People) and meter (from Home layout, if it is on), a private account reference; a Utility contacts sheet | changing utility records |
-| vehicle_running/ | Vehicle running log: dated odometer readings per vehicle and dealer or independent estimates for a Vehicles service, amounts private | changing readings or estimates |
-| vehicles/ | Each vehicle, who to call if it breaks down, registration, insurance and service dates; a Vehicles sheet | changing vehicle records |
-| wine/ | Wine collection: wines, bottle counts you type, a free-text place, tasting notes; a Wine collection sheet | changing wine records |
+| vehicle*/ | Vehicles: each vehicle, who to call if it breaks down, registration, insurance and service dates, a Vehicles sheet; and its running log of dated odometer readings and dealer or independent service estimates, amounts private | changing vehicle records, readings or estimates |
+| [cw]*/ | collections/: what you collect and each item with condition, place and whether you still have it, money and notes private, a Collection list sheet; wine/: wines, bottle counts you type, a free-text place, tasting notes, a Wine collection sheet | changing collection or wine records |
 
 ## modules/bills_insurance/  (summary: the Bills and insurance module, files only; built on Lane B's draft, beside Utilities)
 | Entry | What it is | Open it when |
@@ -338,6 +342,22 @@ Generate the next one with: python tools/make_migration.py bills_insurance --nam
 |---|---|---|
 | 0001_initial.sql | The commitments table and its link and date indexes, generated from tables.toml (optional links without a database rule) | checking how bills and policies are stored |
 | 0002_last_four_digits.sql | Adds "Last 4 digits of the account or policy"; the old full reference is kept, unseen, until tidied (decision 0141) | checking the upgrade |
+
+## modules/collections/  (summary: the Collections module, files only; built on Lane B's draft, linking to Household stock places)
+| Entry | What it is | Open it when |
+|---|---|---|
+| module.toml | Name, version, description; requires Household stock (for places) | changing the module's details |
+| tables.toml | Collections and items; money and notes are private and stay on this computer; Sold needs a date; a sale reversal question | adding a field or a check |
+| labels.toml | Friendly labels, help text, form and list order | changing wording or order |
+| sheets.toml | Collection list sheet: name, condition, place and status, never money or notes | changing what prints |
+| migrations/ | Numbered database changes | after changing tables.toml |
+
+## modules/collections/migrations/  (summary: this module's numbered database changes; never edit a released one)
+Generate the next one with: python tools/make_migration.py collections --name <what_changed>
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
 
 ## modules/documents/  (summary: the Important documents module, files only; built on Lane B's draft, linking to People and Household stock)
 | Entry | What it is | Open it when |
@@ -389,6 +409,22 @@ Generate the next one with: python tools/make_migration.py home_care --name <wha
 |---|---|---|
 | 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
 | 0002_repeat_choice.sql | Adds the optional household repeat (every N weeks, months or years) to jobs, unset for every job | checking how the repeat is stored |
+
+## modules/home_inventory/  (summary: the Home inventory module, files only; belongings placed at your Stock places)
+| Entry | What it is | Open it when |
+|---|---|---|
+| module.toml | Name, version, description; needs Household stock for its places | changing the module's details |
+| tables.toml | Belongings: where each is, how many, make or model, bought on; serial, paid, evidence locations and notes are private and start Only on this computer | adding a field or a gap question |
+| labels.toml | Friendly labels, help text (says what a helper or the export can see), form and list order | changing wording or order |
+| sheets.toml | Home inventory sheet: every belonging grouped by full place path, with a count; no private details | changing what prints |
+| migrations/ | Numbered database changes | after changing tables.toml |
+
+## modules/home_inventory/migrations/  (summary: this module's numbered database changes; never edit a released one)
+Generate the next one with: python tools/make_migration.py home_inventory --name <what_changed>
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| 0001_initial.sql | The module's first table, generated from tables.toml | checking how the table is stored |
 
 ## modules/home_layout/  (summary: the Home layout module, files only; built on Lane B's draft, using Household stock's places)
 | Entry | What it is | Open it when |
@@ -559,6 +595,22 @@ Generate the next one with: python tools/make_migration.py routines --name <what
 |---|---|---|
 | 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
 
+## modules/site_capabilities/  (summary: Site plans, stage (a): static records only, no calculation; built on Lane B's draft, decision 0176)
+| Entry | What it is | Open it when |
+|---|---|---|
+| module.toml | Name, version, description; People and Stock are optional | changing the module's details |
+| tables.toml | Eight lists, all Only on this computer to start: things to keep working (a name is enough), situations, what a situation needs, supporting supplies, dependencies, chosen use rates, ways to get more, follow-up work | adding a field or a list |
+| labels.toml | Household words, form and list order; `more = true` puts a field under More details | changing wording or what a first form shows |
+| sheets.toml | Our site plan sheet: things, situations and open follow-ups, no private notes | changing what prints |
+| migrations/ | Numbered database changes | after changing tables.toml |
+
+## modules/site_capabilities/migrations/  (summary: this module's numbered database changes; never edit a released one)
+Generate the next one with: python tools/make_migration.py site_capabilities --name <what_changed>
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| 0001_first_tables.sql | The module's first eight tables, generated from tables.toml | checking how the tables are stored |
+
 ## modules/stock/  (summary: the Household stock module, files only)
 | Entry | What it is | Open it when |
 |---|---|---|
@@ -673,7 +725,7 @@ Generate the next one with: python tools/make_migration.py wine --name <what_cha
 | __init__.py | The connector for AI assistants: a small local program that lets an assistant use the helper API through MCP. | finding your way in |
 | __main__.py | Start the connector: `python -m dashboard.connector [--config FILE]`, launched by an AI assistant's app. | changing how it is started |
 | mcp_server.py | The MCP server over stdio: JSON-RPC 2.0, one message per line, turning tool calls into helper API requests. | changing the protocol, errors or what results say |
-| tools.py | The nine tools an assistant may use, one per helper API route, with their inputs checked before any request. | adding or changing a tool |
+| tools.py | The ten tools an assistant may use, one per helper API route and two ways to suggest, with their inputs checked before any request. | adding or changing a tool |
 | client.py | Call the helper API on this computer: check it is the real Dashboard first, then send the key down that connection only. | changing how requests are sent or answers read |
 | config.py | Where the connector finds Dashboard Plus and its key: environment values or a small file, checked before use. | changing where the address or key come from |
 
@@ -694,7 +746,7 @@ Generate the next one with: python tools/make_migration.py wine --name <what_cha
 | records*.py | Five parts of saving records: "Create, change, delete and read records, checking every value and keeping a history." (records), "Confirmed purchase prices on a Stock in (decision 0128): what a person typed, whether it is the total or the price for each, the line total worked out from it, and its currency." (records_prices), "Money back on a priced Stock in (decision 0133): a refund is linked to that Stock in, always in its currency, and never more than was paid unless the person says so." (records_refunds) and "A money ledger (decision 0147): balances from each account's starting balance, moves between two accounts that are never spending or income, a month's money in and out by category, and the starter categories in the household's own words." (records_ledger) and "Bring in a bank's CSV file into one Money account (decision 0150): read in memory, screened, mapped, previewed with likely repeats, added at once with one Undo." (records_ledger_import) and "Monthly Money plans (decision 0154): an amount planned for one Money out group or category in one currency, compared with the confirmed Money out recorded that month, with unused amounts carried forward when chosen, money back kept separate and moves between accounts never counted." (records_ledger_plans) and "Linked money back (decision 0161): a person links one Money in to the earlier Money out it came back for, and optionally to one matching Stock money back record; nothing is added, moved or taken off Money out." (records_ledger_money_back) and "A year in Money (decision 0172): recorded Money in and Money out over a chosen period in one currency, by group and category, moves left out, pre-start, unsorted and unusual entries named, and the entries a household chose to look through for tax time." (records_ledger_year) | changing how records are saved or checked, how a typed price or money back is checked, Money's balances, moves, month, categories and tags, bringing in a bank file, Money plans, linked money back or A year in Money |
 | drills.py | Think it through: which drills fit the household, what each step may find in its records, and the practice runs kept with their dates. | changing how drills fit, cite sources, save runs or keep own words private |
 | e*.py | Three parts: "Completion evidence (decision 0163): a Last done date that no recorded entry backs is shown as not confirmed." (evidence), "The way-out sketch's facts: rooms by floor, recorded connections and doors to outside, and what still needs checking." (exit_sketch) and "Export my records: one zip with a spreadsheet file for every table, a manifest and a plain-words README." (export) | changing the "not confirmed" words beside Last done, Last checked or a later entry, changing what the way-out sketch reads, its route words or Check together, or changing what the export contains |
-| p*.py | Four parts: "Read and check a module's prompts.toml: "Have you thought about…?" questions, their groups, exact record matches and "Think it through" drills." (prompts), "Suggestions from helpers and rows imported from a spreadsheet: checked, kept waiting, added only when a person accepts." (proposals), "Undo on Review (decision 0164): one press takes off exactly what an acceptance added, or puts rejected rows back." (proposals_undo) and "Arrange this page (decision 0149): a kind of page's card order, hidden cards and widths, saved with a history line." (page_layouts) | changing what prompts.toml may say, helper suggestions, limits, accepting or Undo on Review, or how an arranged page is stored, a new card's place or Put back as it was |
+| p*.py | Five parts: "Read and check a module's prompts.toml: "Have you thought about…?" questions, their groups, exact record matches and "Think it through" drills." (prompts), "Suggestions from helpers and rows imported from a spreadsheet: checked, kept waiting, added only when a person accepts." (proposals), "Suggested changes (decision 0173): a helper proposes new values for a few fields of one record it read; a person accepts them on Review only while that record is unchanged." (proposals_change), "Undo on Review (decision 0164): one press takes off exactly what an acceptance added, or puts rejected rows back." (proposals_undo) and "Arrange this page (decision 0149): a kind of page's card order, hidden cards and widths, saved with a history line." (page_layouts) | changing what prompts.toml may say, helper suggestions, a helper's suggested change to a record already there, limits, accepting or Undo on Review, or how an arranged page is stored, a new card's place or Put back as it was |
 | questions.py | Which "Have you thought about…?" questions fit the household, what may already be recorded, and how many were looked at. | changing how questions fit, match records, come back or are counted |
 | settings.py | Read and write household settings kept in the database (core__settings). | storing a new setting |
 | schema.py | Turn a module's declared tables into SQL, and work out its next migration. | changing how tables are built |
@@ -735,6 +787,7 @@ Add a new file with the next number instead of changing an old one.
 | 0011_sharing_choices.sql | What your other computers get: the household's sharing choice for a list or one of its details, only where it differs from the module's rule (decision 0140) | checking how sharing choices are stored |
 | 0012_page_layouts.sql | Arrange this page: the household's order, hidden cards and widths for one kind of page, by card key only (decision 0149) | checking how an arranged page is stored |
 | 0013_my_views.sql | My views: the pages a household builds, each a name, whether it is on Home, and up to three panels as a definition only, never a value (decision 0155) | checking how a saved view is stored |
+| 0014_change_suggestions.sql | A waiting row can be a helper's suggested change to a record already there: the record, the revision the helper read and the values it replaces (decision 0173) | checking how a suggested change is stored |
 
 ## src/dashboard/web/  (summary: the screens: pages, forms and their protections)
 | Entry | What it is | Open it when |
@@ -760,8 +813,8 @@ Add a new file with the next number instead of changing an old one.
 | icons/ | The 24px area outlines, one `<module>.svg` each, drawn for this project (decision 0169) | drawing or replacing an outline |
 | static/ | The program's own browser scripts (no inline scripts anywhere, decision 0139) | changing what a page does in the browser |
 | templates/ | The HTML pages | changing what a page looks like |
-| api.py | The helper API (/api/v1): programs the household gave a key to can look at records and suggest new ones. | changing what helpers can read or send |
-| review.py | The Review screen: helpers' suggested new records and imported rows, waiting for a person to accept or reject each one. | changing the Review page |
+| api.py | The helper API (/api/v1): programs the household gave a key to can look at records and suggest new ones or changes. | changing what helpers can read or send |
+| review.py | The Review screen: helpers' suggested new records and changes, and imported rows, waiting for a person to accept or reject each one. | changing the Review page, or how a suggested change shows Was and Suggested (decision 0173) |
 | receipt_line.py | Review, a receipt line the helper could not match: choose its Stock item or make a new one, then confirm amount and date. | changing Choose item for a receipt line |
 | receipt_pages.py | Bring in a receipt (decision 0170): type or paste one receipt, check how each line was read and matched, then send it to Review as one receipt. | changing the Bring in a receipt pages |
 | csv_import.py | Settings, Import from a spreadsheet: choose a table, upload a CSV, match its columns, check the rows, send to Review. | changing the import screens |
@@ -786,9 +839,11 @@ Add a new file with the next number instead of changing an old one.
 | Entry | What it is | Open it when |
 |---|---|---|
 | bills_insurance.svg | Bills and insurance: page with short marks | changing that area's outline |
+| collections.svg | Collections: a grid of boxes, one with a line | changing that area's outline |
 | documents.svg | Important documents: two offset pages | changing that area's outline |
 | garden.svg | Vegetable garden: sprout on a soil line | changing that area's outline |
 | home_care.svg | Home care: roof above a tool mark | changing that area's outline |
+| home_inventory.svg | Home inventory: house with two list lines | changing that area's outline |
 | home_layout.svg | Home layout: two joined spaces | changing that area's outline |
 | lent_out.svg | Things lent out: box with an outward arrow | changing that area's outline |
 | medical.svg | Medical readiness: first-aid kit | changing that area's outline |
@@ -803,6 +858,7 @@ Add a new file with the next number instead of changing an old one.
 | utilities.svg | Utilities and accounts: plug | changing that area's outline |
 | vehicle_running.svg | Vehicle running log: gauge arc and needle | changing that area's outline |
 | vehicles.svg | Vehicles: small side vehicle | changing that area's outline |
+| site_capabilities.svg | Site plans: clipboard with two lines | changing that area's outline |
 | wine.svg | Wine collection: plain bottle | changing that area's outline |
 
 ## src/dashboard/web/static/  (summary: the program's own browser scripts, served at /static/; no third-party code)
@@ -941,7 +997,7 @@ Add a new file with the next number instead of changing an old one.
 | test_lock_requirements.py | Tests for the requirements lock generator. | changing how libraries are locked |
 | test_repofiles.py | Tests for the shared list of repository files, including during a merge with conflicts. | a tool counts a file twice |
 | test_repository.py | Tests that this repository passes its own checks. | CI fails on the repo itself |
-| test_helper_*.py | Tests for helpers: keys, suggestions waiting for a person, the /api/v1 door, and the Settings and Review screens | changing helpers, the helper API or Review |
+| test_helper_*.py | Tests for helpers: keys, suggestions waiting for a person, suggested changes to records already there (decision 0173), the /api/v1 door, and the Settings and Review screens | changing helpers, the helper API, suggested changes or Review |
 | test_mcp_connector.py | Tests for the AI-assistant connector (MCP over stdio) against a real local Dashboard: tools, errors and the key. | changing the connector or the helper API routes |
 | test_helper_address.py | Tests for the steady helper address (decision 0092): Dashboard's address file, and the connector reading it each call. | changing how a connector finds Dashboard |
 | test_helper_key_rotation.py | Tests for Make a new key (decision 0093): one press, one new key shown once, the old key stopped, the helper kept. | changing how a helper key is replaced |
@@ -994,7 +1050,7 @@ Add a new file with the next number instead of changing an old one.
 | load_example.py | Load a made-up example household into an empty data folder, for demos, screenshots and testing. | demonstrating or testing with realistic data |
 | make_screenshots.py | Make the example screenshots: run each example household through every stage of using the dashboard. | the screens changed and the gallery needs remaking |
 | screenshots.js | Browser steps for make_screenshots.py (Node and Playwright) | changing how screenshots are taken |
-| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
+| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
 | browser_check.js | Browser steps for browser_check.py (Node and Playwright): what is clicked and checked | changing what the browser check clicks |
 | time_pages.py | Time the pages on a synthetic household with years of records, and report each page's speed and SQL query count (decision 0136). Not part of check_all.py: it takes about a minute. | checking the app stays quick, or after changing how a page reads its records |
 | make_project_map.py | Build PROJECT_MAP.md from every INDEX.md in the repository. | changing the map format |

@@ -25,6 +25,7 @@ class Warning:
     message: str
     token: str  # what was checked; Save as entered carries it, so a changed value is checked again
     keep: str | None = None  # the household's words for Save as entered, such as "Keep this as another dose" (0120)
+    clear: tuple[str, str] | None = None  # (rule key, button words) when the person may clear old details (0174)
 
 
 def _neighbour(conn: sqlite3.Connection, info: TableInfo, rule: dict, record: dict, record_id: int | None,
@@ -72,12 +73,50 @@ def _linked(conn: sqlite3.Connection, info: TableInfo, rule: dict, record: dict)
                    f"{rule['key']}-{hashlib.sha256(checked.encode()).hexdigest()[:16]}")
 
 
+def _saved_choice(conn: sqlite3.Connection, info: TableInfo, rule: dict, record_id: int | None):
+    row = conn.execute(f"SELECT {rule['column']}, updated_at FROM {info.name} WHERE id = ?",
+                       (record_id,)).fetchone() if record_id is not None else None
+    return (row[0], row[1]) if row else (None, None)
+
+
+def _reverted(conn: sqlite3.Connection, info: TableInfo, rule: dict, record: dict, record_id: int | None):
+    """A "reverted" check (decision 0174): the saved choice was in `was`, the new one is in `now`, and a column in
+    `clear` still holds something. Nothing is said when the form already blanked them, and the sentence never
+    names a value. Only an edit of a saved record is asked: a new or suggested record has no earlier state."""
+    saved, stamp = _saved_choice(conn, info, rule, record_id)
+    if saved not in rule["was"] or record.get(rule["column"]) not in rule["now"]:
+        return None
+    if all(record.get(c) in (None, "") for c in rule["clear"]):
+        return None
+    checked = f"{rule['key']}@{record_id}@{stamp}"
+    return Warning(rule["key"], rule["clear"][0], rule["message"],
+                   f"{rule['key']}-{hashlib.sha256(checked.encode()).hexdigest()[:16]}", rule["keep"],
+                   (rule["key"], rule["clear_words"]))
+
+
+def apply_clears(conn: sqlite3.Connection, info: TableInfo, record: dict, values: dict, chosen) -> None:
+    """When the person pressed the Clear button of a "reverted" check, blank its columns in `values`, even a
+    private one they did not open. The saved values stay in the record's history (decision 0174)."""
+    for rule in info.table.confirm:
+        if rule["when"] != "reverted" or rule["key"] not in set(chosen or ()):
+            continue
+        saved, _ = _saved_choice(conn, info, rule, record["id"])
+        if saved in rule["was"] and values.get(rule["column"]) in rule["now"]:
+            for column in rule["clear"]:
+                values[column] = ""
+
+
 def warnings(conn: sqlite3.Connection, info: TableInfo, record: dict, record_id: int | None = None,
              words=lambda column, value: str(value)) -> list[Warning]:
     """The sentences to show before saving `record` (every field, as it would be saved). `words(column, value)`
     turns a stored value into the words a person reads, for a sentence's {before}."""
     found = []
     for rule in info.table.confirm:
+        if rule["when"] == "reverted":
+            warning = _reverted(conn, info, rule, record, record_id)
+            if warning is not None:
+                found.append(warning)
+            continue
         if rule["when"] == "linked":
             if record_id is not None:  # asked when the choice or the link is saved or changed, not on every edit
                 saved = conn.execute(f"SELECT {rule['column']}, {rule['link']} FROM {info.name} WHERE id = ?",
@@ -121,7 +160,27 @@ def for_suggestion(store, info: TableInfo, values: dict, words=lambda column, va
         cleaned = store.clean(info, values, creating=True)
     except (ValidationError, TypeError, ValueError):
         return []
-    found = warnings(store.conn, info, cleaned, None, words)
+    return _on_review(store, info, cleaned, None, warnings(store.conn, info, cleaned, None, words))
+
+
+def for_change(store, info: TableInfo, record_id: int, values: dict,
+               words=lambda column, value: str(value)) -> list[Warning]:
+    """The same gentle checks for a helper's suggested change to a record already there (decision 0173): the record
+    as it would be saved, compared with its neighbours but never with itself, exactly as the person's own edit form
+    compares it. Nothing that cannot be read as it is is asked here; it is checked again when accepted."""
+    if not info.table.confirm:
+        return []
+    from dashboard.errors import PlainError  # a ValidationError, or a record that is gone
+    try:
+        current = store.get(info.name, record_id)
+        record = dict(current, **store.clean(info, values, creating=False))
+    except (PlainError, TypeError, ValueError):
+        return []
+    return _on_review(store, info, record, record_id, warnings(store.conn, info, record, record_id, words))
+
+
+def _on_review(store, info: TableInfo, cleaned: dict, record_id: int | None, found: list[Warning]) -> list[Warning]:
+    """Warnings with tokens for Save as entered on Review."""
     if not found:
         return []
     # Save as entered on Review answers these readings as they are now (from Lane B's helper_review proposal): the
@@ -133,7 +192,7 @@ def for_suggestion(store, info: TableInfo, values: dict, words=lambda column, va
             continue
         if any(cleaned.get(k) in (None, "") for k in (rule["column"], rule["per"], rule["order"])):
             continue
-        rows = [_neighbour(store.conn, info, rule, cleaned, None, after=later) for later in (False, True)]
+        rows = [_neighbour(store.conn, info, rule, cleaned, record_id, after=later) for later in (False, True)]
         context.append([rule["key"], [[r.get(k) for k in ("id", "updated_at", rule["order"], rule["column"])]
                                       if r else None for r in rows]])
     seen = json.dumps(context, sort_keys=True, default=str)

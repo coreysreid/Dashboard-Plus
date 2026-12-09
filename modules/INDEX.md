@@ -1,6 +1,5 @@
 # modules/  (summary: optional features; each folder is one module, made of files only)
-Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and
-numbered migrations. See docs/DESIGN.md section 6 for the module contract.
+Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and numbered migrations. See docs/DESIGN.md section 6 for the module contract.
 
 | Entry | What it is | Open it when |
 |---|---|---|
@@ -8,6 +7,7 @@ numbered migrations. See docs/DESIGN.md section 6 for the module contract.
 | documents/ | Where important papers are kept, whose they are and the review or renewal dates you choose; a review dates sheet | changing document records |
 | garden/ | Vegetable garden: beds at your places, crops, plantings, harvests and jobs with a due date; a Garden plan sheet | changing garden records |
 | home_care/ | Jobs around the home, where each is, who usually does it, last done and do again by; work done; a Home care sheet | changing home care jobs |
+| home_inventory/ | Home inventory: belongings placed at your Household stock places; a complete Home inventory sheet grouped by full place with a count; serial, price and where receipts are kept stay private | changing belongings |
 | home_layout/ | Ways out, shut-offs, smoke alarms and safety equipment, meters, each at one of your places; an Our home sheet | changing home layout records |
 | lent_out/ | Things lent out: what, to whom (one of your People), lent on, due back and returned on; a Things still lent out sheet | changing loans |
 | medical/ | First aid kits and where they are, kit checks, first aid training renewals; a first aid sheet | changing first aid records |
@@ -18,8 +18,8 @@ numbered migrations. See docs/DESIGN.md section 6 for the module contract.
 | pets/ | Pets, their vet, treatments and medicine with due dates, weigh-ins, vet visits; a pet details sheet | changing pets |
 | readiness/ | "Have you thought about…?": 49 questions in seven groups with official sources, the household's answers, and what may already be recorded | changing readiness questions or answers |
 | routines/ | Routines: your own repeating tasks with a repeat you choose (days to years), one next date at a time, and each time done or skipped; shown on Things to do | changing routines |
+| site_capabilities/ | Site plans, stage (a): things to keep working (a name is enough), situations, supporting supplies, dependencies, chosen use rates, ways to get more and follow-ups, each with an optional link to Stock or People; no calculation, no safe or ready answer; an Our site plan sheet | changing site plan records |
 | stock/ | Pantry, water, first aid, tools and hardware, with places (and which rooms connect), minimums and use-by dates | changing stock, running low or days of water |
 | utilities/ | Utilities and accounts: each service, its provider, fault contact (from People) and meter (from Home layout, if it is on), a private account reference; a Utility contacts sheet | changing utility records |
-| vehicle_running/ | Vehicle running log: dated odometer readings per vehicle and dealer or independent estimates for a Vehicles service, amounts private | changing readings or estimates |
-| vehicles/ | Each vehicle, who to call if it breaks down, registration, insurance and service dates; a Vehicles sheet | changing vehicle records |
-| wine/ | Wine collection: wines, bottle counts you type, a free-text place, tasting notes; a Wine collection sheet | changing wine records |
+| vehicle*/ | Vehicles: each vehicle, who to call if it breaks down, registration, insurance and service dates, a Vehicles sheet; and its running log of dated odometer readings and dealer or independent service estimates, amounts private | changing vehicle records, readings or estimates |
+| [cw]*/ | collections/: what you collect and each item with condition, place and whether you still have it, money and notes private, a Collection list sheet; wine/: wines, bottle counts you type, a free-text place, tasting notes, a Wine collection sheet | changing collection or wine records |

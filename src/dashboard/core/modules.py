@@ -138,12 +138,16 @@ TIMELINE_WORD = re.compile(r"\{([^{}]*)\}")
 # A gentle check before a form saves, such as an odometer reading lower than the last one: Go back, or Save as
 # entered. Never a block, and nothing is worked out from it (decision 0111).
 CONFIRM_KEYS = ("key", "when", "column", "per", "order", "among", "message", "later", "values", "link", "reads",
-                "match")
+                "match", "was", "now", "clear", "clear_words", "keep")
 # "linked" (decision 0165) asks when this record's choice (`column` in `values`) disagrees with what the record it
 # links to says (`reads`, a choice column there, in `match`), read from that record or the nearest one it is inside,
 # like a first aid kit "At home" in a place the household left off its home's sketch.
-CONFIRM_WHEN = ("lower", "different", "linked")
+CONFIRM_WHEN = ("lower", "different", "linked", "reverted")
 CONFIRM_LINKED_ONLY = ("values", "link", "reads", "match")
+# "reverted" (decision 0174) asks when a saved choice (`column` in `was`) is changed to one in `now` while the
+# columns in `clear` still hold details of the earlier state, like a sale date and price after Sold goes back to
+# Owned: Clear them (`clear_words`) or Keep them (`keep`). History keeps the earlier values either way.
+CONFIRM_REVERTED_ONLY = ("was", "now", "clear", "clear_words", "keep")
 CHART_KINDS = ("dots",)
 # Daily totals of one subject's timed entries by the household's own day, like a pet's feedings (decision 0110).
 DAILY_KEYS = ("when", "per", "amount", "unit", "entry", "what", "verb", "add", "sheet", "caveat", "repeat", "group")
@@ -193,7 +197,8 @@ UNDER_KEYS = ("link", "title", "intro", "columns", "order", "reveal")
 LABEL_ACTION_KEYS = ("label", "done", "title", "intro", "undo")  # new words for an action's button, form, notice
 HOME_PLACES = ("main", "more")  # where a table sits on the home page: shown large, or in the line of links
 LABEL_COLUMN_KEYS = ("label", "help", "show_when", "suggest_from", "fills", "answers", "blank", "optional", "mismatch",
-                     "reworded", "reworded_keep")  # 0162: a link_rule's shown words changed while records show them
+                     "reworded", "reworded_keep", "more")  # 0162: a link_rule's shown words changed while records show them;
+# `more` (decision 0176): the field sits under "More details" on the form, closed until opened
 # The household words for a link into a module listed under optional_requires (decision 0115): the sentence
 # beside a hidden picker, a link kept while that module is off (on the form, and short for lists and sheets),
 # no link, and a saved link whose record is no longer there (short, and on the form with what to do).
@@ -1077,7 +1082,19 @@ def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[di
         if not isinstance(key, str) or not CHOICE_KEY.match(key) or key in keys:
             problems.append(f"{where}: each check needs its own 'key', lower-case letters and underscores.")
         if when not in CONFIRM_WHEN:
-            problems.append(f"{where}: 'when' must be \"lower\", \"different\" or \"linked\", not {when!r}.")
+            problems.append(f"{where}: 'when' must be \"lower\", \"different\", \"linked\" or \"reverted\", "
+                            f"not {when!r}.")
+        if when == "reverted":
+            if len(problems) == before:
+                _check_confirm_reverted(where, table, rule, problems)
+            if len(problems) > before:
+                continue
+            keys.add(key)
+            checks.append({k: rule.get(k) for k in CONFIRM_KEYS})
+            continue
+        for extra in CONFIRM_REVERTED_ONLY:
+            if extra in rule:
+                problems.append(f"{where}: '{extra}' only applies to a \"reverted\" check.")
         if when == "linked":
             if len(problems) == before:
                 _check_confirm_linked(where, table, rule, problems)
@@ -1114,6 +1131,31 @@ def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[di
         keys.add(key)
         checks.append({k: rule.get(k) for k in CONFIRM_KEYS})
     return checks
+
+
+def _check_confirm_reverted(where: str, table: Table, rule: dict, problems: list[str]) -> None:
+    """A "reverted" check (decision 0174): `column` is a choice column that is not private, `was` and `now` some of
+    its choices, and `clear` optional columns of this table (not links) that still hold the earlier state's details."""
+    column = table.columns.get(rule.get("column")) if isinstance(rule.get("column"), str) else None
+    choices = {c.key for c in column.choices} if column is not None and column.type == "choice" else set()
+    if column is None or column.type != "choice" or column.sensitive:
+        problems.append(f"{where}: a \"reverted\" check's 'column' must name a choice column of this table that is "
+                        f"not private.")
+    for name in ("was", "now"):
+        found = rule.get(name)
+        if not isinstance(found, list) or not found or not set(found) <= choices:
+            problems.append(f"{where}: a \"reverted\" check's '{name}' must list some choices of that column.")
+    clear = rule.get("clear")
+    if not isinstance(clear, list) or not clear or not all(
+            isinstance(c, str) and c in table.columns and c != rule.get("column") and not table.columns[c].required
+            and table.columns[c].type not in ("link", "links") for c in clear):
+        problems.append(f"{where}: a \"reverted\" check's 'clear' must list optional columns of this table.")
+    for extra in ("per", "order", "among", "later", "link", "reads", "match", "values"):
+        if extra in rule:
+            problems.append(f"{where}: '{extra}' does not apply to a \"reverted\" check.")
+    for name in ("message", "clear_words", "keep"):
+        if not (isinstance(rule.get(name), str) and rule[name].strip()):
+            problems.append(f"{where}: a \"reverted\" check needs '{name}' in plain words.")
 
 
 def _check_confirm_linked(where: str, table: Table, rule: dict, problems: list[str]) -> None:
@@ -2651,6 +2693,12 @@ def _check_labels(data: dict, tables: dict[str, Table], problems: list[str]) -> 
                     elif rule.get("link") != cname or not rule.get("belongs_to"):
                         problems.append(f"{where}, column '{cname}': blank only applies to the batch link of a "
                                         f"table whose 'adjusts' has 'belongs_to'.")
+                if "more" in craw:  # decision 0176: a field kept behind "More details" on the add and change form
+                    if craw["more"] is not True:
+                        problems.append(f"{where}, column '{cname}': write more = true, or leave it out.")
+                    elif known[cname].required or "show_when" in craw:
+                        problems.append(f"{where}, column '{cname}': a field that is always required, or shown only "
+                                        f"for one choice, can't sit behind More details.")
                 if "show_when" in craw:
                     shown = craw["show_when"]
                     if not isinstance(shown, dict) or len(shown) != 1:
@@ -2710,7 +2758,7 @@ def _check_under(where: str, raw, table: Table, problems: list[str]) -> None:
 
 
 SHEET_KEYS = ("name", "title", "intro", "section")
-SECTION_KEYS = ("title", "table", "where", "columns", "order_by")
+SECTION_KEYS = ("title", "table", "where", "columns", "order_by", "group_by", "complete", "count")
 
 
 def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> list[dict]:
@@ -2802,9 +2850,24 @@ def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> 
             if order_by != "id" and order_by not in columns:
                 problems.append(f"{s_where}: 'order_by' names a column '{order_by}' that does not exist."
                                 f"{_suggest(order_by, list(columns))}")
+            group_by = section.get("group_by")
+            if group_by is not None and (group_by not in columns or columns[group_by].type != "link"
+                                         or group_by not in chosen):
+                problems.append(f"{s_where}: 'group_by' must be one of the printed link columns (decision 0175).")
+                group_by = None
+            complete = section.get("complete", False)
+            if not isinstance(complete, bool):
+                problems.append(f"{s_where}: 'complete' must be true or false.")
+                complete = False
+            count = section.get("count")
+            if count is not None and (not isinstance(count, list) or len(count) != 2
+                                      or not all(isinstance(w, str) and w for w in count)):
+                problems.append(f"{s_where}: 'count' must be two words, like [\"belonging\", \"belongings\"].")
+                count = None
             sections.append({"title": str(section.get("title", tables[table].title)), "table": table,
                              "where": dict(filters), "columns": [c for c in chosen if c not in bad],
-                             "order_by": order_by})
+                             "order_by": order_by, "group_by": group_by, "complete": complete,
+                             "count": list(count) if count else None})
         sheets.append({"name": name, "title": str(raw.get("title", name)), "intro": raw.get("intro"),
                        "sections": sections})
     return sheets

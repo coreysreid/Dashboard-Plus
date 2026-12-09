@@ -1,4 +1,4 @@
-"""The nine tools an assistant may use, one per helper API route, with their inputs checked before any request."""
+"""The ten tools an assistant may use, one per helper API route and two ways to suggest, with their inputs checked before any request."""
 from __future__ import annotations
 
 import re
@@ -54,6 +54,22 @@ UNMATCHED_LINE = {"type": "object", "additionalProperties": False, "required": [
                       "description": "The amount as printed, like \"1\" or \"0.82\". Leave it out if unsure."},
     "unit_hint": {"type": "string", "minLength": 1, "maxLength": 30,
                   "description": "The unit as printed, like \"tin\" or \"kg\". Leave it out if unsure."}}}
+# A change to a record already there (decision 0173): the record's id and the revision read with it, and only the
+# fields to change. Deleting is never suggested; there is no kind for it.
+CHANGE_ENTRY = {"type": "object", "additionalProperties": False, "required": ["kind", "table", "id", "revision", "set"],
+                "properties": {
+                    "kind": {"type": "string", "enum": ["change"]},
+                    "table": TABLE,
+                    "id": {"type": "integer", "minimum": 1, "description": "The record's id, as read."},
+                    "revision": {"type": "integer", "minimum": 0,
+                                 "description": "The record's revision exactly as dashboard_get_record or "
+                                                "dashboard_list_records gave it, so a record changed since is refused."},
+                    "set": {"type": "object", "minProperties": 1,
+                            "description": "Only the fields to change, by name, with their new values. A field left "
+                                           "out stays as it is; null clears an optional field."}}}
+CHANGES_NOTE = ("Changes are never applied directly: each waits on the Review page beside the value it replaces, and "
+                "a person accepts it only while the record is still as you read it. Records are never deleted by a "
+                "helper.")
 RECEIPT_CONTEXT = {"type": "object", "additionalProperties": False, "required": ["purchase_date"],
                    "description": "Optional, when every entry comes from one receipt: its date and shop. Review then "
                                   "warns the household if the same purchase was sent before.",
@@ -173,6 +189,26 @@ TOOLS = [
              "receipt_context": RECEIPT_CONTEXT},
           "required": ["request_key", "why", "entries"], "additionalProperties": False},
          "POST", lambda a: "/proposals", send_body=True),
+    Tool("dashboard_suggest_changes", "Suggest changes to records",
+         "Suggest new values for some fields of up to 50 records already there, for the household to look at. "
+         + REVIEW_NOTE + " " + CHANGES_NOTE + " " + NEVER_STORE + " " + NO_MONEY + " Read each record first with "
+         "dashboard_get_record or dashboard_list_records and send its id and revision exactly as given, with `set` "
+         "holding only the fields to change. Only lists whose dashboard_tables entry has can_suggest_changes, and "
+         "only fields with can_change: never a private field, a file, an amount worked out from batches, an entry "
+         "that moves an amount in or out, or a link into a part this helper was not given. One change per record "
+         "per call, and changes go in a call of their own, never with new records. If the record changed since "
+         "you read it, the call is refused with record_changed: read it again and check the change still fits. "
+         "Nothing is changed now, so after calling this say the changes are waiting for review, not that they are "
+         "done. Records are never deleted by a helper: to remove one, tell the person. Give a short `why` and a "
+         "`request_key` that is new for each new suggestion and the same if you retry it. Numbers are in the unit "
+         "the field names and money is in whole units like 12.50. An odometer reading changed to below an earlier "
+         "one waits on Review until the person presses Save as entered.",
+         {"type": "object", "properties": {
+             "request_key": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9._:-]+$"},
+             "why": {"type": "string", "minLength": 1, "maxLength": 300},
+             "entries": {"type": "array", "minItems": 1, "maxItems": 50, "items": CHANGE_ENTRY}},
+          "required": ["request_key", "why", "entries"], "additionalProperties": False},
+         "POST", lambda a: "/proposals", send_body=True),
     Tool("dashboard_list_suggestion_batches", "List my suggestions",
          "List this helper's own suggestion batches, newest first, with how many are still waiting, accepted or "
          "rejected. " + REVIEW_NOTE,
@@ -232,6 +268,8 @@ def problems(schema: dict, value, where: str = "arguments") -> list[str]:
             found += problems(schema.get("items", {}), item, f"{where}[{i}]")
     if kind == "object":
         properties = schema.get("properties", {})
+        if len(value) < schema.get("minProperties", 0):
+            found.append(f"{where} must not be empty.")
         for name in schema.get("required", []):
             if name not in value:
                 found.append(f"{where} needs `{name}`.")

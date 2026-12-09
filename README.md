@@ -273,7 +273,10 @@ anything important somewhere else too. See
   each was checked; it never says your home is safe.
 - **Helpers (early):** give an assistant, such as an AI program, a key in
   Settings so it can look at the parts of your records you choose and suggest
-  new ones. Nothing is added until you accept it on the Review page. Private
+  new ones, or changes to ones you have. Nothing is added or changed until you
+  accept it on the Review page, where a change shows each field as it was and as
+  suggested, and can be accepted only while the record is still as the helper
+  read it. A helper can never delete a record. Private
   details (the fields marked private) are never shared with helpers. Do not type
   codes or medicines into ordinary notes. A helper reading a receipt can show
   the line and price each row came from (for checking only, never saved), and

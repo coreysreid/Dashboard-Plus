@@ -656,6 +656,7 @@ def update_record(table, record_id):
         return redirect(led["href"], 303)
     try:
         values = _form_values(info, store, creating=False)
+        confirm.apply_clears(store.conn, info, record, values, request.form.getlist("_clear"))  # decision 0174
         held = _held(info, store, values, record)
         if held:
             return _render_form(info, store, _raw_form(info), {}, True, record=record, confirm_warnings=held,

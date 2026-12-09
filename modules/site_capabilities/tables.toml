@@ -1,0 +1,114 @@
+# A planning record is a household observation, never proof that a place or activity is safe.
+# A single name is enough to start. Every deeper table is optional.
+[tables.capabilities]
+travels = "never"
+suggestions = false
+title = "Things to keep working"
+description = "One household function to remember, such as drinking water or communication."
+columns.name = { type = "text", required = true }
+columns.purpose = { type = "text" }
+columns.importance = { type = "choice", choices = ["essential", "useful", "optional"] }
+columns.place = { type = "link", to = "stock.places", on_delete = "clear" }
+columns.state = { type = "choice", choices = [{ key = "available", label = "I checked it is available" }, { key = "check_needed", label = "Needs a check" }, { key = "unavailable", label = "Not available" }, { key = "unknown", label = "I do not know" }] }
+columns.assessed_on = { type = "date", required_when = { state = "available" } }
+columns.assessed_by = { type = "link", to = "people.people", on_delete = "clear" }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+[tables.scenarios]
+travels = "never"
+suggestions = false
+title = "Situations to plan for"
+description = "A situation and a time to plan for, chosen by your household."
+columns.name = { type = "text", required = true }
+columns.duration_days = { type = "integer", min = 1 }
+columns.owner = { type = "link", to = "people.people", on_delete = "clear" }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+[tables.needs]
+travels = "never"
+suggestions = false
+title = "What a situation needs"
+description = "Which things need to keep working in a situation. A link does not say they will work."
+record_name = "{scenario}: {capability}"
+columns.scenario = { type = "link", to = "scenarios", required = true, on_delete = "restrict" }
+columns.capability = { type = "link", to = "capabilities", required = true, on_delete = "restrict" }
+columns.priority = { type = "choice", choices = ["first", "later"] }
+columns.notes = { type = "text" }
+
+[tables.supports]
+travels = "never"
+suggestions = false
+title = "Supplies that support a plan"
+description = "Supplies that may support one thing, with an optional link to Household stock. Check them before relying on them."
+record_name = "{name}"
+columns.name = { type = "text", required = true }
+columns.capability = { type = "link", to = "capabilities", required = true, on_delete = "restrict" }
+columns.item = { type = "link", to = "stock.items", on_delete = "clear" }
+columns.role = { type = "choice", required = true, choices = [{ key = "main", label = "Usual supply" }, { key = "fallback", label = "Alternative supply" }] }
+columns.observed = { type = "choice", choices = [{ key = "usable", label = "I checked this supply can be used" }, { key = "needs_check", label = "Needs a check" }, { key = "unavailable", label = "Not available" }, { key = "unknown", label = "I do not know" }] }
+columns.checked_on = { type = "date", required_when = { observed = "usable" } }
+columns.notes = { type = "text" }
+
+[tables.dependencies]
+travels = "never"
+suggestions = false
+title = "Things that depend on other things"
+description = "One thing needs another to work. A link is a question to check, not a safety finding."
+record_name = "{capability} needs {depends_on}"
+columns.capability = { type = "link", to = "capabilities", required = true, on_delete = "restrict" }
+columns.depends_on = { type = "link", to = "capabilities", required = true, on_delete = "restrict" }
+columns.notes = { type = "text" }
+
+[tables.demands]
+travels = "never"
+suggestions = false
+title = "Use rates you chose"
+description = "A chosen daily amount for one thing in one situation. It does not calculate days of cover yet."
+record_name = "{scenario}: {capability}, {amount_per_day} {unit} each day"
+columns.scenario = { type = "link", to = "scenarios", required = true, on_delete = "restrict" }
+columns.capability = { type = "link", to = "capabilities", required = true, on_delete = "restrict" }
+columns.amount_per_day = { type = "decimal", required = true, min = 0 }
+columns.unit = { type = "text", required = true }
+columns.reserve = { type = "decimal", min = 0 }
+columns.notes = { type = "text" }
+
+[tables.resupplies]
+travels = "never"
+suggestions = false
+title = "Ways to get more"
+description = "Where you might get more of a supply and how long it may take. No order is sent."
+record_name = "{name}"
+columns.name = { type = "text", required = true }
+columns.item = { type = "link", to = "stock.items", on_delete = "clear" }
+columns.provider = { type = "link", to = "people.people", on_delete = "clear" }
+columns.lead_days = { type = "integer", min = 0 }
+columns.owner = { type = "link", to = "people.people", on_delete = "clear" }
+columns.order_state = { type = "choice", choices = [{ key = "idea", label = "Plan only" }, { key = "ordered", label = "Ordered outside this app" }, { key = "arrived", label = "Arrived; check Stock separately" }] }
+columns.expected_on = { type = "date" }
+columns.notes = { type = "text" }
+
+[tables.followups]
+travels = "never"
+suggestions = false
+title = "Follow-up work"
+description = "Something to check or improve after planning or practice."
+record_name = "{what}"
+columns.scenario = { type = "link", to = "scenarios", on_delete = "clear" }
+columns.capability = { type = "link", to = "capabilities", on_delete = "clear" }
+columns.what = { type = "text", required = true }
+columns.owner = { type = "link", to = "people.people", on_delete = "clear" }
+columns.due_on = { type = "date" }
+columns.status = { type = "choice", required = true, default = "open", choices = [{ key = "open", label = "Still to do" }, { key = "done", label = "Done" }] }
+columns.done_on = { type = "date", required_when = { status = "done" } }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+[[tables.followups.actions]]
+key = "done"
+label = "Mark done"
+show_when = { status = "open" }
+set = { status = "done", done_on = "today" }
+done = "Marked done today. If it was done on another day, change Done on below."
+undo = "Undo Mark done"
+
+[tables.followups.watch]
+expiring = { date = "due_on", warn_days = 7, wording = "due", what = "follow-up", where = { status = "open" } }

@@ -1141,6 +1141,12 @@ request per item, branches `lane-b/batch29-itemNNN` from the latest `main`.
 179. **Windows one-hour test for 0162 to 0166.** Add tasks to `workbench/drafts/user1_test/`
      for Undo on Review, Change unit, pet weights in lb and the two new My views panels,
      with invented values to paste.
+180. **Tidy the drafts that shipped in 0174 to 0176.** Remove `workbench/drafts/collections/`
+     and `workbench/drafts/home_inventory/` and their rows in `workbench/drafts/INDEX.md`
+     (git history keeps them). Keep `workbench/drafts/site_capabilities/` until stages (c)
+     and (d) no longer need its reference calculation, but mark stage (a) as shipped in its
+     NOTES.md. Then walk the three new modules and helper change suggestions (0173) at 320px
+     with invented values and report anything that reads wrong.
 
 ## Brief for Lane B, batch 3 (done)
 

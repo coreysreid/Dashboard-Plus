@@ -1,0 +1,23 @@
+[[sheet]]
+name = "site_plan"
+title = "Our site plan"
+intro = "These are your own recorded plans and checks, not proof that the site is safe or supplied. Check physical items, dates, contacts and local advice before relying on this sheet. Private notes and access details are not printed."
+
+[[sheet.section]]
+title = "Things to keep working"
+table = "capabilities"
+columns = ["name", "purpose", "state", "assessed_on", "place"]
+order_by = "name"
+
+[[sheet.section]]
+title = "Situations"
+table = "scenarios"
+columns = ["name", "duration_days", "owner"]
+order_by = "name"
+
+[[sheet.section]]
+title = "Follow-up work"
+table = "followups"
+where = { status = "open" }
+columns = ["what", "owner", "due_on"]
+order_by = "due_on"

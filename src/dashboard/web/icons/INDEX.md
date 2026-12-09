@@ -2,9 +2,11 @@
 | Entry | What it is | Open it when |
 |---|---|---|
 | bills_insurance.svg | Bills and insurance: page with short marks | changing that area's outline |
+| collections.svg | Collections: a grid of boxes, one with a line | changing that area's outline |
 | documents.svg | Important documents: two offset pages | changing that area's outline |
 | garden.svg | Vegetable garden: sprout on a soil line | changing that area's outline |
 | home_care.svg | Home care: roof above a tool mark | changing that area's outline |
+| home_inventory.svg | Home inventory: house with two list lines | changing that area's outline |
 | home_layout.svg | Home layout: two joined spaces | changing that area's outline |
 | lent_out.svg | Things lent out: box with an outward arrow | changing that area's outline |
 | medical.svg | Medical readiness: first-aid kit | changing that area's outline |
@@ -19,4 +21,5 @@
 | utilities.svg | Utilities and accounts: plug | changing that area's outline |
 | vehicle_running.svg | Vehicle running log: gauge arc and needle | changing that area's outline |
 | vehicles.svg | Vehicles: small side vehicle | changing that area's outline |
+| site_capabilities.svg | Site plans: clipboard with two lines | changing that area's outline |
 | wine.svg | Wine collection: plain bottle | changing that area's outline |

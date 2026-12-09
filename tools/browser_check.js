@@ -289,6 +289,38 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`Mark returned: one press on "${name}" saves it as back today, says so, the button goes, and Undo puts it back`);
   }
 
+  async function checkCollections() {  // Collections (decision 0174): a sale put back to Owned asks to clear or keep, at 320px
+    const c = plan.collections;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/t/collections__items');
+      expect(!(await html()).includes(c.private), 'The Collection items list sent a private amount before Show was pressed.');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.item}"]`)]);
+      const recordUrl = new URL(page.url()).pathname;
+      expect(!(await html()).includes(c.private), 'An item opened with its private amount in the page before Show was pressed.');
+      await editRecord();
+      expect(await formValue('#f-status') === 'sold', `"${c.item}" should start as sold.`);
+      await page.selectOption('#f-status', 'owned');
+      await Promise.all([page.waitForNavigation(), page.click('button[type=submit]:has-text("Save changes")')]);
+      const asked = await text('#confirm-box');
+      expect(asked.includes('Nothing is saved yet.') && asked.includes('Clear the sale date and price') && asked.includes('Keep them saved'),
+             `Putting a sold item back to Owned should ask whether to clear or keep the sale; it says "${asked}".`);
+      expect(!(await html()).includes(c.private), 'The question about the sale sent the private amount.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px the sale question is ${wide}px wide; it should not scroll sideways.`);
+      await goto(recordUrl + '?mode=edit');
+      expect(await formValue('#f-status') === 'sold', 'Nothing should have been saved before the question was answered.');
+      await page.selectOption('#f-status', 'owned');
+      await Promise.all([page.waitForNavigation(), page.click('button[type=submit]:has-text("Save changes")')]);
+      await submit('#confirm-box button[data-clear]');
+      await goto(recordUrl + '?mode=edit');
+      expect(await formValue('#f-status') === 'owned' && await formValue('#f-sold_on') === '', 'Clearing should save Owned with no sale date.');
+      ok(`Collections: "${c.item}" put back to Owned asks to clear or keep its sale at 320px, saves nothing until answered, and Clear leaves no sale date`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   async function checkMarkDone() {  // an action with a small form that adds Work done, saved once, with Undo (decision 0091)
     const job = plan.job;
     await goto('/t/home_care__jobs');
@@ -458,6 +490,32 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect((await text('[role=status]')).includes('Added 1 to Stock items and 1 to Stock in and out.'), `Accept all after Undo should add the group again; Review says "${await text('[role=status]')}".`);
     ok(`Review: Accept and Reject stay in one column at 1280px and 375px; J, K and arrows move, Space ticks a whole group, A accepts, keys in a field do nothing; Accept all asks first, then adds "${r.item}" with its Stock in; Undo puts the group back`);
     await checkReceiptLine(r);
+  }
+
+  async function checkChange() {  // a helper's suggested change on Review at 320px, accepted, then undone (0173)
+    const c = plan.change;
+    await page.setViewportSize({ width: 320, height: 640 });
+    await goto('/review');
+    const row = page.locator('[data-change]');
+    expect(await row.count() === 1, `Review should show ${c.helper}'s one suggested change; found ${await row.count()}.`);
+    const words = (await row.first().innerText()).replace(/\s+/g, ' ');
+    for (const want of [`${c.helper} suggests changing ${c.item} in ${c.table}`, c.field, `Was ${c.was}`, `Suggested ${c.suggested}`, 'Nothing is deleted.']) {
+      expect(words.includes(want), `The suggested change should say "${want}"; it says "${words}".`);
+    }
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(sideways <= 0, `At 320px wide, Review with a suggested change scrolls sideways by ${sideways}px.`);
+    expect(await row.first().locator('[data-reject]').count() === 1, 'A suggested change should offer Reject.');
+    await submit('[data-change] [data-accept]');
+    const said = await text('[role=status]');
+    expect(said.includes(`Changed ${c.item} in ${c.table}.`), `Accept should say what it changed; Review says "${said}".`);
+    await submit('[data-review-undo] button');
+    const undone = await text('[role=status]');
+    expect(undone.includes('the earlier values are back'), `Undo should put the earlier value back; Review says "${undone}".`);
+    expect(await page.locator('[data-change]').count() === 1, 'After Undo, the change should be waiting on Review again.');
+    const after = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(after <= 0, `At 320px wide, Review after Undo scrolls sideways by ${after}px.`);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    ok(`a suggested change (0173): ${c.helper}'s "${c.field}: Was ${c.was}, Suggested ${c.suggested}" for ${c.item} on Review at 320px with no sideways scroll, accepted, then undone so it waits again`);
   }
 
   async function checkQuestions() {  // Have you thought about…? (decision 0104): a record offered, a person answers
@@ -1435,6 +1493,26 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`money plan at 320px: ${m.name} named, amounts hidden until Show pressed with the keyboard, then a bar chart and the same facts in a table (0154)`);
   }
 
+  async function checkInventorySheet() {  // Home inventory (decision 0175): every belonging under its full place path, at 320px
+    const inv = plan.inventory;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/sheet/home_inventory/claim_list');
+      const body = await text('.sheet');
+      expect(body.includes(inv.count), `The Home inventory sheet should say "${inv.count}".`);
+      expect(body.includes(inv.path), `The Home inventory sheet should group by the full place path "${inv.path}".`);
+      expect(body.includes(inv.item), `The Home inventory sheet should list "${inv.item}".`);
+      for (const secret of inv.private) expect(!body.includes(secret), `The Home inventory sheet must not print "${secret}".`);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 321, `The Home inventory sheet is ${wide} pixels wide on a 320-pixel screen.`);
+      const heading = await page.locator('.sheet tr.group-row th').first().boundingBox();
+      expect(heading && heading.x >= 0 && heading.x + heading.width <= 321, 'At 320px each place heading should stay on the screen.');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok(`Home inventory sheet at 320px: ${inv.count} under full place paths such as "${inv.path}", no private details, fits the screen (0175)`);
+  }
+
   async function checkMoneyYear() {
     // A year in Money (decision 0172) at 320px with the keyboard: only a count before Show (an address never opens
     // it), then the totals, a tax time list from the first category offered, one entry removed and the list cleared.
@@ -1523,6 +1601,33 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok('money back at 320px: closed before Show, Undo link asked first and removed only the link, then linked again through the picker and Review with the keyboard (0161)');
   }
 
+  async function checkSitePlans() {  // the short first form: a name saves, the rest sits behind More details (decision 0176), at 320px
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      await goto('/t/site_capabilities__capabilities/new');
+      const fold = page.locator('details#more-details');
+      expect(await fold.count() === 1 && !(await fold.evaluate((d) => d.open)), 'The Site plans form should start with "More details" closed.');
+      expect((await text('details#more-details summary')).includes('More details'), 'The fold should be called More details.');
+      expect(await page.locator('#f-name').isVisible() && await page.locator('#f-purpose').isVisible(), 'The name and why it matters should show at once.');
+      expect(!(await page.locator('#f-importance').isVisible()) && !(await page.locator('#f-notes').isVisible()), 'The other fields should be hidden until More details is opened.');
+      expect(await sideways() <= 0, 'At 320px the closed Site plans form scrolls sideways.');
+      await page.click('details#more-details summary');
+      expect(await page.locator('#f-importance').isVisible() && await page.locator('#f-state').isVisible(), 'Opening More details should show the other fields.');
+      expect(await sideways() <= 0, 'At 320px the open Site plans form scrolls sideways.');
+      await goto('/t/site_capabilities__capabilities/new');
+      await page.fill('#f-name', 'Keeping warm');
+      await submit('button[value=done]');
+      const listed = await text('main');
+      expect(listed.includes('Keeping warm'), 'A thing saved with only a name should be listed.');
+      expect(!/\b(safe|ready|covered)\b/i.test(listed.replace(/Nothing[^.]*\./g, '')), 'The list should not call anything safe, ready or covered.');
+      expect(await sideways() <= 0, 'At 320px the Site plans list scrolls sideways.');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok('Site plans at 320px: the first form shows a name and why it matters, More details starts closed and opens, and a name alone saves');
+  }
+
   async function checkClose() {
     await goto('/close');
     await Promise.all([page.waitForNavigation(), page.click('form button[type=submit]')]);
@@ -1540,7 +1645,9 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await checkDates();
       if (plan.stock) { await checkStockIn(); await checkStocktake(); }
       if (plan.loan) await checkMarkReturned();
+      if (plan.inventory) await checkInventorySheet();
       if (plan.job) await checkMarkDone();
+      if (plan.collections) await checkCollections();
       if (plan.routine) await checkThingsToDo();
       if (plan.csv) await checkImport();
       if (plan.review) await checkReview();
@@ -1558,6 +1665,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.moneyBack) await checkMoneyBack();
       if (plan.moneyYear) await checkMoneyYear();
       if (plan.running) await checkRunning();
+      if (plan.sitePlans) await checkSitePlans();
       if (plan.drills) await checkDrills();
       if (plan.bills) await checkBills();
       if (plan.optional) await checkOptionalLink();
@@ -1565,6 +1673,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.grid) await checkRecordGrid();
       if (plan.arrangeHome) await checkArrangeHome();
       if (plan.receiptIntake) await checkReceiptIntake();
+      if (plan.change) await checkChange();
       if (plan.widths) await checkWidths();
       await checkClose();
     }

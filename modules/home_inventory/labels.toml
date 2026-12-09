@@ -1,0 +1,15 @@
+[tables.belongings]
+home = "main"
+empty = "Add one belonging, starting with a room you know well."
+form = ["name", "room", "quantity", "make_model", "serial", "bought_on", "paid", "receipt_kept", "photos_kept", "notes"]
+list = ["room", "name", "quantity", "make_model"]
+columns.name = { label = "Belonging", help = "Use a name you would recognise later, such as Laptop or Blue sofa. Names can appear on ordinary lists and to helpers you allow to read this module." }
+columns.room = { label = "Where it is", help = "Choose the full room or storage path. Places can appear on ordinary lists and to helpers you allow to read this module." }
+columns.quantity = { label = "How many", help = "Use one row per item when the serial numbers differ." }
+columns.make_model = { label = "Make or model" }
+columns.serial = { label = "Serial number", help = "Optional and private. Copy it from the item; it stays on this computer and is left off the Home inventory sheet, a helper's view and the spreadsheet export." }
+columns.bought_on = { label = "Bought on", help = "Use the date on your receipt if you have it." }
+columns.paid = { label = "What you paid", help = "Optional and private, in your household currency. This is not its current value or an insurer's payment estimate." }
+columns.receipt_kept = { label = "Where the receipt is", help = "Private. Use a broad folder name; do not enter a password, account link or document number." }
+columns.photos_kept = { label = "Where photos are", help = "Private. Use a broad folder name. Photos are not stored in this module." }
+columns.notes = { help = "Private notes for your household. Avoid passwords and full account numbers." }

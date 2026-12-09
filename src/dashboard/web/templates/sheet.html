@@ -7,10 +7,16 @@
   .sheet table { width: 100%; border-collapse: collapse; }
   .sheet th, .sheet td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
   .sheet .empty { color: var(--muted); }
+  .sheet .group-row th { font-size: 1rem; background: var(--line); }
+  .sheet .group-count { font-weight: normal; color: var(--muted); }
+  .sheet .grouped { margin-bottom: .8rem; }
   .sheet td { overflow-wrap: anywhere; }
   @media screen and (max-width: 600px) {
     .sheet table, .sheet tbody, .sheet tr, .sheet td { display: block; width: 100%; }
     .sheet thead { position: absolute; left: -9999px; }
+    .sheet .grouped thead { position: static; display: block; }
+    .sheet .grouped thead tr.col-row { position: absolute; left: -9999px; }
+    .sheet .grouped thead tr.group-row, .sheet .grouped thead th { display: block; width: 100%; }
     .sheet tr { border-bottom: 1px solid var(--line); padding: .4rem 0; }
     .sheet td { border: 0; padding: .1rem 0; }
     .sheet td::before { content: attr(data-label) ": "; color: var(--muted); }
@@ -23,6 +29,9 @@
     .sheet h2 { font-size: 11.5pt; margin: 9pt 0 3pt; }
     .sheet p { margin: 3pt 0; }
     tr { break-inside: avoid; }
+    thead { display: table-header-group; }  /* a group's heading is printed again on each page it runs onto */
+    .sheet .group-row { break-after: avoid; }
+    .sheet .group-row th { background: #e8e8e8; }
     main { padding: 0; max-width: none; }
     .sheet th, .sheet td { border-bottom: 1px solid #999; padding: 2pt 4pt; }
     a { color: #000; text-decoration: none; }
@@ -40,7 +49,18 @@
   {% if private %}<p><strong>This sheet includes private details.</strong> Keep printed copies somewhere sensible.</p>{% endif %}
   {% for section in sections %}
   <h2>{{ section.title }}</h2>
-  {% if section.rows %}
+  {% if section.count %}<p><strong>{{ section.count }}</strong></p>{% endif %}
+  {% if section.rows and section.groups %}
+  {% for group in section.groups %}
+  <table class="grouped">
+    <thead>
+      <tr class="group-row"><th colspan="{{ section.headings | length }}">{{ group.title }} <span class="group-count">({{ group.count }})</span></th></tr>
+      <tr class="col-row">{% for h in section.headings %}<th>{{ h }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>{% for row in group.rows %}<tr>{% for cell in row %}<td data-label="{{ section.headings[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  {% endfor %}
+  {% elif section.rows %}
   <table>
     <thead><tr>{% for h in section.headings %}<th>{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>{% for row in section.rows %}<tr>{% for cell in row %}<td data-label="{{ section.headings[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>

@@ -1,0 +1,40 @@
+[tables.collections]
+title = "Collections"
+description = "A group of things you collect, such as building sets, cards or records."
+travels = "never"
+columns.name = { type = "text", required = true }
+columns.kind = { type = "choice", choices = ["building_sets", "trading_cards", "vinyl", "books", "other"] }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+[tables.items]
+title = "Collection items"
+description = "One set, card, record or other thing in a collection. Values are your own estimates."
+travels = "never"
+columns.collection = { type = "link", to = "collections", required = true, on_delete = "restrict" }
+columns.name = { type = "text", required = true }
+columns.catalogue_number = { type = "text" }
+columns.condition = { type = "choice", choices = ["sealed", "excellent", "good", "fair", "needs_repair"] }
+columns.place = { type = "link", to = "stock.places", on_delete = "clear" }
+columns.bought_for = { type = "money", min = 0, sensitive = true, travels = "never" }
+columns.value_now = { type = "money", min = 0, sensitive = true, travels = "never" }
+columns.status = { type = "choice", required = true, default = "owned", choices = ["owned", "sold", "given_away"] }
+columns.sold_for = { type = "money", min = 0, sensitive = true, travels = "never" }
+columns.sold_on = { type = "date", required_when = { status = "sold" } }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+[tables.items.watch]
+[[tables.items.watch.gaps]]
+missing = "place"
+where = { status = "owned" }
+message = "Where is {name} kept? Add its place so it can be found."
+
+[[tables.items.confirm]]
+key = "sale_reversed"
+when = "reverted"
+column = "status"
+was = ["sold"]
+now = ["owned"]
+clear = ["sold_on", "sold_for"]
+message = "This was sold, and you are saying you have it again. Its sale date and price are still saved. Do you want to clear them or keep them?"
+clear_words = "Clear the sale date and price"
+keep = "Keep them saved"
