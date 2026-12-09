@@ -47,9 +47,11 @@ IN_WORDS = ("money in", "paid in", "credit", "credits", "credit amount", "deposi
 OUT_WORDS = ("money out", "paid out", "debit", "debits", "debit amount", "withdrawal", "withdrawals", "out", "spent")
 BALANCE_WORDS = ("balance", "running balance", "closing balance", "available balance")
 CURRENCY_WORDS = ("currency", "ccy", "currency code")
-# A column this program never keeps at all (decision 0141): a full account, card or branch number.
+# A column this program never keeps at all (decision 0141): a full account, card or branch number. Read on the
+# heading with its dots, colons and slashes as spaces, and ended by anything but a letter or digit, so a heading
+# that ends in "#" ("Account#", "Account #") is one too (decision 0167).
 _NEVER_KEPT = re.compile(r"\b(?:account ?(?:number|num|no|#)|acc ?(?:number|no|#)|acct ?(?:number|no|#)?|bsb|"
-                         r"sort ?code|routing|aba|iban|swift|bic|card ?(?:number|num|no|#)|pan)\b")
+                         r"sort ?code|routing|aba|iban|swift|bic|card ?(?:number|num|no|#)|pan)(?![0-9a-z])")
 _NUMBER_ONLY = re.compile(r"^[\d\s-]{6,}$")
 _NUMERIC_DATE = re.compile(r"^(\d{1,4})\s*[/.\-]\s*(\d{1,2})\s*[/.\-]\s*(\d{1,4})$")
 _WORD_DATE = re.compile(r"^(\d{1,2})[\s\-/.]*([A-Za-z]{3,9})\.?[\s\-/.,]*(\d{2,4})$")
@@ -214,10 +216,17 @@ def _amount_or_none(text: str):
         return None
 
 
+def left_out_heading(heading: str) -> bool:
+    """True for a heading that names a full account, branch or card number, or holds a number or code itself: its
+    column is left out, and the heading is never shown, carried or remembered (decisions 0150 and 0167)."""
+    plain = " ".join(re.sub(r"[.:;,/\\]+", " ", words(heading)).split())
+    return bool(_NEVER_KEPT.search(plain)) or fraud_guard.mask_for_import(str(heading or ""))[1]
+
+
 def _never_kept(heading: str, cells: list[str]) -> bool:
     """A column for a full account, branch or card number: by its heading, or by every cell being a long number
     with no letters, no decimal point and no date in it."""
-    if _NEVER_KEPT.search(words(heading)):
+    if left_out_heading(heading):
         return True
     filled = [c.strip() for c in cells if c.strip()]
     return bool(filled) and all(_NUMBER_ONLY.match(c) and len(re.sub(r"\D", "", c)) >= 6 and not _any_date(c)
@@ -228,9 +237,8 @@ def screen(headers: list[str], rows: list[tuple[int, list[str]]], no_headings: b
     """Every heading and cell through the fraud guard (decision 0141), before anything is shown or carried."""
     keep, left_out = [], []
     for i, heading in enumerate(headers):
-        masked, changed = fraud_guard.mask_for_import(heading)
         cells = [cells[i] if i < len(cells) else "" for _n, cells in rows]
-        if changed or _never_kept(heading, cells):
+        if _never_kept(heading, cells):
             left_out.append(LEFT_OUT_HEADING)
         else:
             keep.append(i)
@@ -368,7 +376,8 @@ class Layout:
 
     def names(self, headers: list[str]) -> dict:
         """The layout as it is remembered: column headings, never positions or anything from a row."""
-        name = lambda i: headers[i] if i is not None else ""  # noqa: E731
+        # A heading that should have been left out is never remembered, whatever page sent it (decision 0167).
+        name = lambda i: headers[i] if i is not None and not left_out_heading(headers[i]) else ""  # noqa: E731
         two = self.amounts == "two"
         return {"date_column": name(self.date), "description_column": name(self.description),
                 "amount_column": "" if two else name(self.amount),

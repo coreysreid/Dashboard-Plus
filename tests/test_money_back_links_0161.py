@@ -313,13 +313,14 @@ class StockTests(LinkCase):
         self.assertEqual(found["stock"]["id"], self.refund)
 
     def test_9_a_stock_record_is_used_once_and_must_match(self):
-        self.link(stock_refund=self.refund)
+        made = self.link(stock_refund=self.refund)
         other = self.spend(self.everyday, "20.00", day="2026-06-09", direction="in")
         self.assertIn("already linked to another Money in",
                       self.link_problems(money_in=other, stock_refund=self.refund)["stock_refund"])
         small = self.spend(self.everyday, "5.00", day="2026-06-09", direction="in")
         second = self.store.create(REFUNDS, {"movement": self.stock_in, "amount": "4.00", "happened_on": "2026-06-02"})
         self.assertEqual(self.link_problems(money_in=small, stock_refund=second)["stock_refund"], money_back.NOT_MATCHING)
+        self.store.delete(LINKS, made)  # a linked Stock in keeps its price until the link is undone (decision 0167)
         self.store.update(STOCK_INS, self.stock_in, {"price": None, "price_basis": None})
         four = self.spend(self.everyday, "4.00", day="2026-06-09", direction="in")
         self.assertIn("no price saved now", self.link_problems(money_in=four, stock_refund=second)["stock_refund"])

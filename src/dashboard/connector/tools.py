@@ -23,6 +23,16 @@ NEVER_STORE = ("Never store or suggest passwords, PINs, ID numbers or copies of 
 # the published API description. Helpers never add to Money (decisions 0147, 0150 and 0154). Tests hold them together.
 NO_MONEY = ("Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, "
             "balances, who was paid, notes, bank file layouts or Money plan amounts.")
+# Where a helper that may suggest can send suggestions (decision 0167), word for word in the guide, the guide and
+# suggest tools and the published API description: only lists marked for suggestions, never every list it may read.
+SUGGEST_WHERE = ("Suggest new records only in the lists marked \"you may suggest new records here\". A list marked "
+                 "look only, such as Money, takes no suggestions.")
+NONE_TAKE_SUGGESTIONS = ("None of the lists this helper was given takes suggestions, so there is nothing to send; "
+                         "each list says why.")
+# What a helper with no list to use is told (decision 0167): the guide still answers, and still says what is never for
+# helpers, whether it was never given a part or the parts it was given are switched off.
+EMPTY_GUIDE = ("A helper with no list to use still gets this guide: it says whether it was never given a part or the "
+               "parts it was given are switched off, and it still lists what is never for helpers.")
 TABLE = {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-z][a-z0-9_]*$",
          "description": "A table name exactly as dashboard_tables lists it, such as pets__weigh_ins."}
 NOTHING = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -87,7 +97,8 @@ TOOLS = [
          "its own ways of working (pet weigh-ins, feedings, vehicle odometer readings, a routine's done or skipped "
          "times, Garden jobs), what is never for helpers (medicines, prices, money back, codes, Money) and that "
          "the person types those in themselves, how units and the household's own day apply, how to send, and today's "
-         "limits. " + REVIEW_NOTE + " " + NEVER_STORE + " " + NO_MONEY + " It holds no records and never the key. Call again before each batch; its limits and "
+         "limits. " + REVIEW_NOTE + " " + NEVER_STORE + " " + NO_MONEY + " " + SUGGEST_WHERE + " " + EMPTY_GUIDE +
+         " It holds no records and never the key. Call again before each batch; its limits and "
          "grants may have changed since a copied guide.",
          NOTHING, "GET", lambda a: "/guide", about=GUIDE_NOTE),
     Tool("dashboard_me", "Who am I",
@@ -120,7 +131,7 @@ TOOLS = [
          NOTHING, "GET", lambda a: "/attention"),
     Tool("dashboard_suggest_new_records", "Suggest new records",
          "Suggest up to 50 new records for the household to look at. " + REVIEW_NOTE + " " + NEVER_STORE + " " + NO_MONEY +
-         " Nothing is added now, "
+         " " + SUGGEST_WHERE + " Nothing is added now, "
          "so after calling this say that the suggestions are waiting for review, not that they are done. Give a "
          "short `why` the household will read, and a `request_key` that is new for each new suggestion and the "
          "same if you retry it, so it can never be added twice. Values use field names from dashboard_tables; "
