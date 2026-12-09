@@ -123,11 +123,11 @@ def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: da
 
 
 def coming_up(conn: sqlite3.Connection, registry: dict[str, TableInfo], info: TableInfo, record_id: int,
-              today: date | None = None, limit: int = 3) -> list[WatchItem]:
+              today: date | None = None, limit: int | None = 3) -> list[WatchItem]:
     """What is next or due for one record, soonest first, for the top of its page (decision 0148): its own watched
     date, such as a pet's vaccinations, and those of the records that link straight to it, such as the pet's flea
     treatment. Any distance ahead counts, not only the Needs attention window. A private list or a private date is
-    never read here: it stays behind its own Show."""
+    never read here: it stays behind its own Show. `limit=None` returns every date (decision 0168)."""
     today = today or date.today()
     style = dates.household_style(conn)
     items = []

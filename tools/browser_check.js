@@ -977,12 +977,21 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
         const fact = box('#sec-summary dl.facts > div');
         return { summary: box('#sec-summary').top, fact: fact ? fact.bottom : 9999, edit: box('#edit-record').bottom,
                  more: box('.tools-more > summary'), skip: box('#skip-to').height,
-                 weight: box('#sec-summary [data-measure]'), own: box('#sec-summary [data-fact]'), page: document.documentElement.clientHeight };
+                 weight: box('#sec-summary [data-measure]'), own: box('#sec-summary [data-fact]'), page: document.documentElement.clientHeight,
+                 watched: box('#sec-summary [data-watched]'), coming: box('#sec-summary .coming li'),
+                 comingText: (document.querySelector('#sec-summary .coming li') || {}).textContent || '' };
       });
       // The latest weight is the summary's first line, fully on the first screen without scrolling (decision 0157).
       expect(phone.weight && phone.weight.top >= 0 && phone.weight.bottom <= phone.page,
              `At 320x640 ${g.pet}'s latest weight should be fully on the first screen; it ends at ${phone.weight ? Math.round(phone.weight.bottom) : 'nowhere'}px of ${phone.page}px.`);
       expect(!phone.own || phone.own.top >= phone.weight.bottom - 1, `${g.pet}'s latest weight should come before the list's own facts in the summary.`);
+      // Something due today is read without scrolling: the first linked date ends on the first screen, after the
+      // latest weight and the pet's own watched date (decision 0168).
+      expect(phone.comingText.includes(g.dueToday), `${g.pet}'s first Coming up line should be "${g.dueToday}"; it is "${phone.comingText.trim()}".`);
+      expect(phone.coming && phone.coming.top >= 0 && phone.coming.bottom <= phone.page,
+             `At 320x640 "${g.dueToday}" should be fully on the first screen; it ends at ${phone.coming ? Math.round(phone.coming.bottom) : 'nowhere'}px of ${phone.page}px.`);
+      expect(phone.watched && phone.watched.top >= phone.weight.bottom - 1 && phone.coming.top >= phone.watched.bottom - 1,
+             `${g.pet}'s summary should read latest weight, then its own due date, then Coming up (decisions 0157 and 0168).`);
       expect(phone.summary < 640 && phone.fact <= 640,
              `At 320x640 ${g.pet}'s summary should start, with its first fact, on the first screen; it starts at ${Math.round(phone.summary)}px and the first fact ends at ${Math.round(phone.fact)}px.`);
       expect(phone.edit < phone.summary && phone.more && phone.more.height > 0 && phone.more.bottom < phone.summary,
@@ -994,6 +1003,20 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect((await page.evaluate(() => document.querySelector('#skip-to').getBoundingClientRect().height)) > 1,
              'At 320px Skip to should show when it has the keyboard.');
       ok(`record page at 320x640 (0156): ${g.pet}'s summary starts at ${Math.round(phone.summary)}px with its first fact by ${Math.round(phone.fact)}px and its latest weight by ${Math.round(phone.weight.bottom)}px (0157); Edit and More above it, Skip to shown on focus`);
+      // Each vehicle's first linked date ends on the first screen too (decision 0168).
+      await goto('/t/vehicles__vehicles');
+      const vehicles = await page.$$eval('a[aria-label^="Open "]', (links) => links.map((a) => a.getAttribute('href')));
+      expect(vehicles.length > 0, 'The example household should have a vehicle to check at 320x640.');
+      const ends = [];
+      for (const href of vehicles) {
+        await goto(href);
+        const first = await page.evaluate(() => { const e = document.querySelector('#sec-summary .coming li'); return e ? e.getBoundingClientRect().bottom : null; });
+        if (first === null) continue;
+        expect(first <= 640, `At 320x640 the first Coming up line on ${href} ends at ${Math.round(first)}px; it should end on the first screen.`);
+        ends.push(Math.round(first));
+      }
+      expect(ends.length > 0, 'At least one example vehicle should have something coming up to check at 320x640.');
+      ok(`record page at 320x640 (0168): "${g.dueToday}" ends at ${Math.round(phone.coming.bottom)}px, after the weight and own date; vehicles' first linked dates end by ${Math.max(...ends)}px`);
       // No blank grid cell in the first row at common screen widths.
       const rows = [];
       for (const width of [1280, 1440, 1600, 1920]) {
