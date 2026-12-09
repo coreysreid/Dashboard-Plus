@@ -411,6 +411,11 @@ columns.name = { suggest_from = "catalogue.csv", fills = { category = "category"
   without a made-up value; ticking it again after unticking needs the field.
 - A field can be shown only when a choice has a particular value
   (`show_when = { category = "water" }` in labels.toml).
+- A field can sit behind a closed **More details** line on the add and change
+  form (`more = true` in labels.toml, decision 0176). It is a plain `<details>`
+  element, so it needs no script; it opens by itself when one of those fields
+  has a problem or a saved value. The loader refuses it on an always-required
+  field or one with `show_when`. Other forms and the list pages are unchanged.
 
 ### 5.6 Records inside records (nested places)
 
@@ -1234,6 +1239,15 @@ number and the core can load both for a transition period.
   ordinary fields: a helper granted Wine reads them and the spreadsheet export
   includes them, and the forms say so. No drinking, storage, buying, health or
   value advice is stored or worked out.
+- **Site plans** (declarative; People and Stock optional; shipped as stage (a),
+  decision 0176). Eight lists of the household's own records, all Only on this
+  computer to start: things to keep working (a name is enough), situations,
+  what a situation needs, supporting supplies (with an optional Stock item),
+  dependencies, use rates the household chose, ways to get more and follow-up
+  work. Optional fields sit behind **More details**. Nothing is calculated or
+  checked and no word says a site is safe, ready or covered; an *Our site plan*
+  sheet prints names, dates and open follow-ups without private notes. Cover
+  arithmetic, dependency views and custom fields are later stages.
 - **Pet feeding log** (declarative; requires Pets; shipped, decision 0110).
   One table, Food given: each bowl, refill or treat with its time, food,
   optional bowl and an optional amount with its unit (food put out, not
@@ -2215,6 +2229,7 @@ Open a module's own INDEX.md before its files.
 | garden/ | Vegetable garden; the worked example module (files only) | learning to build a module |
 | stock/ | Pantry, emergency water, tools and hardware, receipts (files only) | changing stock, reorder or supply-cover behaviour |
 | wine/ | Wine collection (files only; compact module; shipped, decision 0095) | changing wine tables |
+| site_capabilities/ | Site plans, stage (a): static records, People and Stock optional (files only; shipped, decision 0176) | changing site plan tables |
 | bills_insurance/ | Bills and insurance (files only; links People, and Vehicles and Household stock optionally; takes over Vehicle insurance reminders by choice; shipped, decision 0117) | changing bills or policies |
 | utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115) | changing utility records |
 | graphing/ | Charts over any table | changing chart behaviour |

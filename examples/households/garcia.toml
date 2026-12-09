@@ -16,7 +16,7 @@ home_type = "apartment"
 storeys = 1
 mobility_needs = true
 hazards = ["earthquake", "heat", "power"]
-modules = ["bills_insurance", "documents", "garden", "home_care", "home_layout", "lent_out", "medical", "medicine_doses", "people", "pet_feeding", "pets", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles"]
+modules = ["bills_insurance", "documents", "garden", "home_care", "home_layout", "lent_out", "medical", "medicine_doses", "people", "pet_feeding", "pets", "readiness", "routines", "site_capabilities", "stock", "utilities", "vehicle_running", "vehicles"]
 
 # ---- People -----------------------------------------------------------------
 
@@ -874,6 +874,41 @@ frequency = "yearly"
 next_due = "today+42"
 covers = "Broad example contents description; check the policy for limits"
 reference_last4 = "5528"
+
+# ---- Site plans (decision 0176) ---------------------------------------------------
+# Static records only: what the household wants to keep working, written in its own words. Nothing here
+# is checked, calculated or called safe or ready. "Keeping in touch" has only a name, which is enough.
+
+[[site_capabilities.capabilities]]
+name = "Drinking water"
+purpose = "Water to drink if the taps stop."
+importance = "essential"
+place = "Storage locker"
+
+[[site_capabilities.capabilities]]
+name = "Keeping in touch"
+
+[[site_capabilities.scenarios]]
+name = "Power out for three days"
+duration_days = 3
+owner = "Maria Garcia"
+
+[[site_capabilities.needs]]
+scenario = "Power out for three days"
+capability = "Drinking water"
+priority = "first"
+
+[[site_capabilities.supports]]
+name = "Water jugs in the locker"
+capability = "Drinking water"
+item = "Water jugs (1 gallon)"
+role = "main"
+
+[[site_capabilities.followups]]
+what = "Look at the use-by dates on the water jugs"
+capability = "Drinking water"
+owner = "Carlos Garcia"
+due_on = "today+14"
 
 # ---- Readiness ----------------------------------------------------------------
 # Answers to "Have you thought about…?" questions (modules/readiness/prompts.toml). Not yet answers say

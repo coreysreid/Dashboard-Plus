@@ -1523,6 +1523,33 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok('money back at 320px: closed before Show, Undo link asked first and removed only the link, then linked again through the picker and Review with the keyboard (0161)');
   }
 
+  async function checkSitePlans() {  // the short first form: a name saves, the rest sits behind More details (decision 0176), at 320px
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      await goto('/t/site_capabilities__capabilities/new');
+      const fold = page.locator('details#more-details');
+      expect(await fold.count() === 1 && !(await fold.evaluate((d) => d.open)), 'The Site plans form should start with "More details" closed.');
+      expect((await text('details#more-details summary')).includes('More details'), 'The fold should be called More details.');
+      expect(await page.locator('#f-name').isVisible() && await page.locator('#f-purpose').isVisible(), 'The name and why it matters should show at once.');
+      expect(!(await page.locator('#f-importance').isVisible()) && !(await page.locator('#f-notes').isVisible()), 'The other fields should be hidden until More details is opened.');
+      expect(await sideways() <= 0, 'At 320px the closed Site plans form scrolls sideways.');
+      await page.click('details#more-details summary');
+      expect(await page.locator('#f-importance').isVisible() && await page.locator('#f-state').isVisible(), 'Opening More details should show the other fields.');
+      expect(await sideways() <= 0, 'At 320px the open Site plans form scrolls sideways.');
+      await goto('/t/site_capabilities__capabilities/new');
+      await page.fill('#f-name', 'Keeping warm');
+      await submit('button[value=done]');
+      const listed = await text('main');
+      expect(listed.includes('Keeping warm'), 'A thing saved with only a name should be listed.');
+      expect(!/\b(safe|ready|covered)\b/i.test(listed.replace(/Nothing[^.]*\./g, '')), 'The list should not call anything safe, ready or covered.');
+      expect(await sideways() <= 0, 'At 320px the Site plans list scrolls sideways.');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok('Site plans at 320px: the first form shows a name and why it matters, More details starts closed and opens, and a name alone saves');
+  }
+
   async function checkClose() {
     await goto('/close');
     await Promise.all([page.waitForNavigation(), page.click('form button[type=submit]')]);
@@ -1558,6 +1585,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.moneyBack) await checkMoneyBack();
       if (plan.moneyYear) await checkMoneyYear();
       if (plan.running) await checkRunning();
+      if (plan.sitePlans) await checkSitePlans();
       if (plan.drills) await checkDrills();
       if (plan.bills) await checkBills();
       if (plan.optional) await checkOptionalLink();
