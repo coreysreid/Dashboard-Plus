@@ -22,8 +22,8 @@
 | icons/ | The 24px area outlines, one `<module>.svg` each, drawn for this project (decision 0169) | drawing or replacing an outline |
 | static/ | The program's own browser scripts (no inline scripts anywhere, decision 0139) | changing what a page does in the browser |
 | templates/ | The HTML pages | changing what a page looks like |
-| api.py | The helper API (/api/v1): programs the household gave a key to can look at records and suggest new ones. | changing what helpers can read or send |
-| review.py | The Review screen: helpers' suggested new records and imported rows, waiting for a person to accept or reject each one. | changing the Review page |
+| api.py | The helper API (/api/v1): programs the household gave a key to can look at records and suggest new ones or changes. | changing what helpers can read or send |
+| review.py | The Review screen: helpers' suggested new records and changes, and imported rows, waiting for a person to accept or reject each one. | changing the Review page, or how a suggested change shows Was and Suggested (decision 0173) |
 | receipt_line.py | Review, a receipt line the helper could not match: choose its Stock item or make a new one, then confirm amount and date. | changing Choose item for a receipt line |
 | receipt_pages.py | Bring in a receipt (decision 0170): type or paste one receipt, check how each line was read and matched, then send it to Review as one receipt. | changing the Bring in a receipt pages |
 | csv_import.py | Settings, Import from a spreadsheet: choose a table, upload a CSV, match its columns, check the rows, send to Review. | changing the import screens |

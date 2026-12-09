@@ -98,9 +98,9 @@ Garcia example rows and `modules` entry would be taken out with it.
 
 ## Draft folder
 `workbench/drafts/site_capabilities/` is still in place, because the draft's reference
-calculation and tests are the starting point for stages (c) and (d). Its name equals the shipped module's, so
-`tests/test_workbench_drafts.py` cannot copy both: the draft folder must be removed (git history keeps it)
-before the full suite passes.
+calculation and tests are the starting point for stages (c) and (d). `tests/test_workbench_drafts.py`
+skips a draft whose module is already shipped (decision 0175), and Lane B is asked to remove the
+draft folder once the later stages no longer need it.
 
 ## Later work (stages b to e of the draft; none is built here)
 - (b) Fix Stock's date order and unit handling, and the water disagreement

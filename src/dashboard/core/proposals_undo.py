@@ -7,7 +7,11 @@ those records (each kept in history and restorable, as every delete is) and puts
 
 Undo never removes something the person changed afterwards: it is refused, changing nothing, once any created
 record was edited, deleted, linked to or used since (a Stock out that took from its batch writes a history line on
-that batch, and a record pointing at it is a dependant). A rejection is put back the same way, once."""
+that batch, and a record pointing at it is a dependant). A rejection is put back the same way, once.
+
+An accepted change to a record already there (decision 0173) is undone by putting back the values its changed fields
+had before, through the normal record checks, and only while that record has no history line since: Undo never
+writes an old value over something changed afterwards."""
 from __future__ import annotations
 
 import json
@@ -55,12 +59,17 @@ def _write(conn, action: str, after: dict, batch_id: int | None = None) -> int:
         (_now(), action, json.dumps(after, sort_keys=True), batch_id)).lastrowid
 
 
-def note_accepted(conn: sqlite3.Connection, since: int, proposal_ids: list[int], batch_id: int) -> int:
-    """Inside the acceptance's own transaction: name what it decided and every record it created. Returns its id."""
+def note_accepted(conn: sqlite3.Connection, since: int, proposal_ids: list[int], batch_id: int,
+                  changed: list | None = None) -> int:
+    """Inside the acceptance's own transaction: name what it decided and every record it created. Returns its id.
+
+    `changed` names an accepted change instead (decision 0173): [[table, record id, suggestion id]]."""
     created = [[r[0], r[1]] for r in conn.execute(
         "SELECT table_name, record_id FROM core__audit WHERE id > ? AND action = 'create' ORDER BY id", (since,))]
-    return _write(conn, ACCEPTED, {"proposals": list(proposal_ids), "created": created, "upto": mark(conn)},
-                  batch_id)
+    after = {"proposals": list(proposal_ids), "created": created, "upto": mark(conn)}
+    if changed:
+        after["changed"] = [list(c) for c in changed]
+    return _write(conn, ACCEPTED, after, batch_id)
 
 
 def note_rejected(conn: sqlite3.Connection, proposal_ids: list[int]) -> int | None:
@@ -100,6 +109,13 @@ def _changed_records(store: Records, found: list[dict]) -> int:
             later = conn.execute("SELECT 1 FROM core__audit WHERE table_name = ? AND record_id = ? AND id > ? "
                                  "LIMIT 1", (table, record_id, summary["upto"])).fetchone()
             if row is None or row["deleted_at"] or later is not None or _used_by(store, info, record_id, created):
+                changed.add((table, record_id))
+        for table, record_id, _proposal in summary.get("changed", []):  # a change: nothing written to it since
+            row = conn.execute(f"SELECT deleted_at FROM {table} WHERE id = ?", (record_id,)).fetchone() \
+                if table in store.registry else None
+            later = conn.execute("SELECT 1 FROM core__audit WHERE table_name = ? AND record_id = ? AND id > ? "
+                                 "LIMIT 1", (table, record_id, summary["upto"])).fetchone()
+            if row is None or row["deleted_at"] or later is not None:
                 changed.add((table, record_id))
     return len(changed)
 
@@ -152,8 +168,10 @@ def undo(store: Records, ids) -> tuple[str, int]:
     """Undo one or more acceptances, or one or more rejections, all in one transaction or not at all.
 
     An acceptance: every record it created is deleted (newest first, so a Stock in goes before the batch it
-    started), then its suggestions wait on Review again. A rejection: its suggestions wait again. Returns
-    ("accepted" or "rejected", how many suggestions wait again). Refused with UndoRefused, changing nothing."""
+    started), every record it changed gets its earlier values back (decision 0173), then its suggestions wait on
+    Review again. A rejection: its suggestions wait again. Returns ("accepted", "changed", "accepted_changed" or
+    "rejected", how many suggestions wait again): "changed" when every one was a change, "accepted_changed" when
+    both kinds were undone together. Refused with UndoRefused, changing nothing."""
     conn = store.conn
     with db.transaction(conn):
         refused = problem(store, ids)
@@ -166,17 +184,37 @@ def undo(store: Records, ids) -> tuple[str, int]:
                 for table, record_id in reversed(summary.get("created", [])):
                     info = store.registry[table]
                     store._delete(info, record_id, "person", set(), f"{table}:{record_id}")
+                for table, record_id, proposal_id in summary.get("changed", []):
+                    _put_back(store, table, record_id, proposal_id)
         except ValidationError:  # something else still holds on to it: nothing is lost, nothing changed
             raise UndoRefused("undo_changed", changed_words(1), 1) from None
         count = 0
         for summary in found:
             for proposal_id in summary["proposals"]:
                 count += conn.execute(
-                    "UPDATE core__proposals SET status = 'pending', decided_at = NULL, record_id = NULL, reason = NULL "
+                    "UPDATE core__proposals SET status = 'pending', decided_at = NULL, reason = NULL, "
+                    "record_id = CASE WHEN entry_kind = 'change' THEN record_id END "  # a change keeps its record
                     "WHERE id = ? AND status = ?", (proposal_id, "accepted" if accepted else "rejected")).rowcount
                 conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
                              "VALUES (?, 'person', ?, 'core__proposals', ?, NULL, ?)",
                              (_now(), "unaccept" if accepted else "unreject", proposal_id,
                               json.dumps({"undoes": summary["id"]})))
             _write(conn, UNDONE, {"undoes": summary["id"]})
-    return ("accepted" if accepted else "rejected"), count
+    if not accepted:
+        return "rejected", count
+    made = any(f["created"] for f in found)
+    changes = any(f.get("changed") for f in found)
+    return ("accepted_changed" if made and changes else "changed" if changes else "accepted"), count
+
+
+def _put_back(store: Records, table: str, record_id: int, proposal_id: int) -> None:
+    """Inside Undo's transaction: give a changed record the values its changed fields had before (decision 0173).
+
+    The record now matches what the helper read again, so the suggestion waits against its new revision: accepting
+    it again is checked exactly as before."""
+    from dashboard.core import proposals_change  # it imports this file
+    row = store.conn.execute("SELECT before_json FROM core__proposals WHERE id = ?", (proposal_id,)).fetchone()
+    info = store.registry[table]
+    store._update(info, record_id, proposals_change.as_typed(info, json.loads(row["before_json"])), "person")
+    store.conn.execute("UPDATE core__proposals SET target_revision = ? WHERE id = ?",
+                       (proposals_change.revision(store.conn, table, record_id), proposal_id))

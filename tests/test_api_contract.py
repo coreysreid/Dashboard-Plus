@@ -120,7 +120,7 @@ class RouteTests(ApiTestCase):
 
     def test_every_error_code_in_the_code_is_in_the_file_and_the_file_claims_no_other(self):
         used, pairs = set(), set()
-        for name in ("web/api.py", "web/app.py", "core/proposals.py"):
+        for name in ("web/api.py", "web/app.py", "core/proposals.py", "core/proposals_change.py"):
             text = (ROOT / "src" / "dashboard" / name).read_text(encoding="utf-8")
             for status, code in re.findall(r'(?:api_error|ProposalError)\(\s*(\d{3}),\s*"([a-z_]+)"', text):
                 used.add(code)

@@ -3,8 +3,8 @@
   "info": {
     "title": "Dashboard Plus helper API",
     "version": "1.0.0",
-    "summary": "Let a program look at parts of the household's records and suggest new ones.",
-    "description": "The helper API of Dashboard Plus, a local-first household records app. It runs on this computer only (127.0.0.1) and the port changes each time the app opens: Settings, Helpers shows the address. Every route needs `Authorization: Bearer <key>`, a key the household made for one helper, except POST /api/v1/hello, which lets a program check that the address really is the Dashboard Plus that made its key before it sends the key. Helpers can look at the tables they were given and suggest NEW records; nothing is added until a person accepts it on Review. Private details are never shared. Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Requests from web pages are refused. This description is itself served at GET /api/v1/openapi.json and needs the same key. All examples are invented."
+    "summary": "Let a program look at parts of the household's records and suggest new ones or changes.",
+    "description": "The helper API of Dashboard Plus, a local-first household records app. It runs on this computer only (127.0.0.1) and the port changes each time the app opens: Settings, Helpers shows the address. Every route needs `Authorization: Bearer <key>`, a key the household made for one helper, except POST /api/v1/hello, which lets a program check that the address really is the Dashboard Plus that made its key before it sends the key. Helpers can look at the tables they were given and suggest new records, or changes to records already there (decision 0173); nothing is added or changed until a person accepts it on Review. Helpers never delete records. Private details are never shared. Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Requests from web pages are refused. This description is itself served at GET /api/v1/openapi.json and needs the same key. All examples are invented."
   },
   "servers": [
     {
@@ -296,7 +296,8 @@
                           "min": null,
                           "max": null,
                           "can_suggest": true,
-                          "to": "pets__pets"
+                          "to": "pets__pets",
+                          "can_change": true
                         },
                         {
                           "name": "day",
@@ -307,7 +308,8 @@
                           "unit": null,
                           "min": null,
                           "max": null,
-                          "can_suggest": true
+                          "can_suggest": true,
+                          "can_change": true
                         },
                         {
                           "name": "weight",
@@ -318,11 +320,13 @@
                           "unit": "kg",
                           "min": 0,
                           "max": null,
-                          "can_suggest": true
+                          "can_suggest": true,
+                          "can_change": true
                         }
                       ],
                       "worked_out": [],
-                      "private_columns_left_out": 0
+                      "private_columns_left_out": 0,
+                      "can_suggest_changes": true
                     }
                   ]
                 }
@@ -854,8 +858,8 @@
         "tags": [
           "Suggesting"
         ],
-        "summary": "Suggest new records (all or nothing)",
-        "description": "Suggestions only ever ADD records, and only wait on Review until a person accepts or rejects each one. Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Suggest new records only in the lists marked \"you may suggest new records here\". A list marked look only, such as Money, takes no suggestions. Up to 50 entries and 65,536 bytes per request, 200 suggested rows per helper per day (the household's own calendar day; the household can allow 200 more for today, decision 0101), and at most `limits.review_queue_limit` of the helper's suggestions waiting on Review at once. Send the same `request_key` and body again to retry safely: you get the first answer (200) and nothing is added twice. A request that would take the helper over its Review limit is refused whole with `review_queue_full`. An entry may point at an earlier entry of the same request with `{\"ref\": N}` in a `link` field, so a new record and one that needs it arrive together; a ref to a later entry, to itself, or to an entry for a different table than the link points at is refused (422 `invalid`, naming the entry and field). An entry may also carry `source`, the line it was read from, shown on Review only (decision 0097); a source price is not saved as a Stock price or spending total, so do not claim a cost history was recorded. When the entries come from one receipt, `receipt_context` gives its purchase date; Review warns the household if the same purchase was sent before. That check compares receipts, not an old stocktake with a receipt: ask whether the purchase is already in the starting count before suggesting both. A bought product line the helper cannot match may be sent as an `unmatched_product_line` entry: the household chooses its item and amount on Review (decision 0105). A ref may not point at one. A link sent as a name or part of a path (\"Shelf 3\") instead of an id is refused, and the message names the exact full-path matches with their ids; when more than one matches, ask the household. A new item with its starting amount and a Stock in for that same item in one request is kept, with a `may_count_twice` warning in the answer and on Review (decision 0112). A tracker balance is not a purchase: do not send `bought` for it; ask whether the number is stock already on hand, a new purchase or an amount used, and let the person count a batch when the difference is unknown (decision 0116). Some things are never for helpers (decision 0138): anything about medicines taken or given, prices, what was paid, quotes and bill amounts, money back, access codes and account numbers. A suggestion naming a price, money back or another private field is refused with `private_detail` and nothing in it is kept: leave it out, tell the person, and they type it in on their own computer. A table that needs a private detail, or that a person fills in on its own screens (such as readiness answers), shows as look only. A day means the household's own calendar day: a date-time with no offset (2026-11-20T07:15) is the household's local time, and one with an offset is an exact moment counted on the household day it falls in. A number is in the unit its field names (kg, km, g): Never convert between units, and send an amount with its unit. A suggested routine time (Done or skipped) does not move the routine's next date; a Garden job already done takes `done` true and its `done_on` day (leave the day out if unknown). Review marks a possible repeat feeding, and an odometer reading lower than the last or in another unit waits there until the person presses Save as entered, so read the earlier readings first.",
+        "summary": "Suggest new records or changes (all or nothing)",
+        "description": "Suggestions add records or change records already there, and only wait on Review until a person accepts or rejects each one. A helper can never delete a record. Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Suggest new records only in the lists marked \"you may suggest new records here\". A list marked look only, such as Money, takes no suggestions. Up to 50 entries and 65,536 bytes per request, 200 suggested rows per helper per day (the household's own calendar day; the household can allow 200 more for today, decision 0101), and at most `limits.review_queue_limit` of the helper's suggestions waiting on Review at once. Send the same `request_key` and body again to retry safely: you get the first answer (200) and nothing is added twice. A request that would take the helper over its Review limit is refused whole with `review_queue_full`. An entry may point at an earlier entry of the same request with `{\"ref\": N}` in a `link` field, so a new record and one that needs it arrive together; a ref to a later entry, to itself, or to an entry for a different table than the link points at is refused (422 `invalid`, naming the entry and field). An entry may also carry `source`, the line it was read from, shown on Review only (decision 0097); a source price is not saved as a Stock price or spending total, so do not claim a cost history was recorded. When the entries come from one receipt, `receipt_context` gives its purchase date; Review warns the household if the same purchase was sent before. That check compares receipts, not an old stocktake with a receipt: ask whether the purchase is already in the starting count before suggesting both. A bought product line the helper cannot match may be sent as an `unmatched_product_line` entry: the household chooses its item and amount on Review (decision 0105). A ref may not point at one. A link sent as a name or part of a path (\"Shelf 3\") instead of an id is refused, and the message names the exact full-path matches with their ids; when more than one matches, ask the household. A new item with its starting amount and a Stock in for that same item in one request is kept, with a `may_count_twice` warning in the answer and on Review (decision 0112). A tracker balance is not a purchase: do not send `bought` for it; ask whether the number is stock already on hand, a new purchase or an amount used, and let the person count a batch when the difference is unknown (decision 0116). Some things are never for helpers (decision 0138): anything about medicines taken or given, prices, what was paid, quotes and bill amounts, money back, access codes and account numbers. A suggestion naming a price, money back or another private field is refused with `private_detail` and nothing in it is kept: leave it out, tell the person, and they type it in on their own computer. A table that needs a private detail, or that a person fills in on its own screens (such as readiness answers), shows as look only. A day means the household's own calendar day: a date-time with no offset (2026-11-20T07:15) is the household's local time, and one with an offset is an exact moment counted on the household day it falls in. A number is in the unit its field names (kg, km, g): Never convert between units, and send an amount with its unit. A suggested routine time (Done or skipped) does not move the routine's next date; a Garden job already done takes `done` true and its `done_on` day (leave the day out if unknown). Review marks a possible repeat feeding, and an odometer reading lower than the last or in another unit waits there until the person presses Save as entered, so read the earlier readings first. A change to a record already there (decision 0173) is an entry {\"kind\": \"change\", \"table\", \"id\", \"revision\", \"set\"}: the record's id and revision exactly as GET /tables/{table}/records gave them, and in `set` only the fields to change (a field left out stays as it is; null clears an optional field). Changes go in a request of their own, one for each record, never with new records or receipt lines. Only lists whose `can_suggest_changes` is true and fields whose `can_change` is true: never a private field (403 `private_detail`), a link into a part not given (403 `not_allowed`), a retired, file or worked-out field, or an entry that moves an amount in or out (422 `invalid`). A record that changed since the helper read it is refused with 409 `record_changed`: read it again. On Review each field shows what it was and what is suggested; the person can accept it only while the record still has the revision the helper read, and the same gentle checks as their own edit form apply (such as an odometer reading lower than an earlier one).",
         "requestBody": {
           "required": true,
           "content": {
@@ -984,6 +988,24 @@
                       }
                     ]
                   }
+                },
+                "change": {
+                  "summary": "A change to one record already there (decision 0173)",
+                  "value": {
+                    "request_key": "keep-six-2026-12-01",
+                    "why": "The invented pantry note says to keep six tins.",
+                    "entries": [
+                      {
+                        "kind": "change",
+                        "table": "stock__items",
+                        "id": 6,
+                        "revision": 4,
+                        "set": {
+                          "minimum": 6
+                        }
+                      }
+                    ]
+                  }
                 }
               }
             }
@@ -1102,7 +1124,7 @@
                   "payment_detail": {
                     "value": {
                       "error": "payment_detail",
-                      "message": "Entry 0, notes: this looks like a full card number. Dashboard Plus never keeps card numbers. Write only the last 4 digits, e.g. \u2022\u2022\u2022\u20221234, or leave it out."
+                      "message": "Entry 0, notes: this looks like a full card number. Dashboard Plus never keeps card numbers. Write only the last 4 digits, e.g. ••••1234, or leave it out."
                     }
                   },
                   "never_kept": {
@@ -1166,15 +1188,25 @@
             }
           },
           "409": {
-            "description": "The same `request_key` was sent with different suggestions (`request_key_reused`).",
+            "description": "The same `request_key` was sent with different suggestions (`request_key_reused`), or a suggested change's record changed since the helper read it (`record_changed`).",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 },
-                "example": {
-                  "error": "request_key_reused",
-                  "message": "This request key was already used for different suggestions. Check the earlier batch, then use a new key."
+                "examples": {
+                  "request_key_reused": {
+                    "value": {
+                      "error": "request_key_reused",
+                      "message": "This request key was already used for different suggestions. Check the earlier batch, then use a new key."
+                    }
+                  },
+                  "record_changed": {
+                    "value": {
+                      "error": "record_changed",
+                      "message": "Entry 0: this record changed since you read it (its revision is now 5). Read it again with GET /api/v1/tables/stock__items/records/6, check the change still fits, and send it with the new revision. Nothing was saved."
+                    }
+                  }
                 }
               }
             }
@@ -1839,6 +1871,7 @@
               "not_found",
               "method_not_allowed",
               "request_key_reused",
+              "record_changed",
               "too_large",
               "needs_json",
               "invalid",
@@ -1848,7 +1881,7 @@
               "refused",
               "server_error"
             ],
-            "description": "A short code to act on: `no_key`: The key is missing, wrong or turned off. `from_a_web_page`: The request carried an Origin header, so it came from a web page. `forbidden`: The request named a host other than this computer. `bad_request`: The request could not be read, or a field of it is missing or the wrong kind. `looks_like_a_key`: Some text looked like a helper key. It is never kept or repeated. `hidden_characters`: Some text had hidden or text-reversing characters. Line breaks are fine. `payment_detail`: Some text held a number shaped like a payment card number. Leave card, loyalty and account numbers out. `never_kept`: Some text held a code or password after its word, a full bank account or a tax, social security or health card number. Leave it out; the message names the entry and field. `not_allowed`: A field links into a part of the records this helper was not given. `private_detail`: A suggestion named a private detail, which helpers never share. `look_only`: This helper may look but not suggest. `not_found`: No such table, record or batch for this helper. A table in a part the helper was not given answers exactly like one that does not exist. `method_not_allowed`: That address does not accept this method. `request_key_reused`: The request key was already used for different suggestions. `too_large`: The body is over 65,536 bytes. `needs_json`: The body must be JSON with Content-Type application/json. `invalid`: Some values could not be used. Nothing was saved. `problems` names entry, table and field. `daily_limit`: The helper has already sent its suggestions for today (the household's day). Stop and ask the household: only they can allow more, on the Review page. `review_queue_full`: Too many of this helper's suggestions are already waiting on Review. Nothing was saved. No Retry-After: the wait is for a person, not a clock. `too_many_requests`: More requests in a minute than allowed. See the Retry-After header. `refused`: Any other refusal the web server itself makes. `server_error`: Something went wrong. Nothing was changed."
+            "description": "A short code to act on: `no_key`: The key is missing, wrong or turned off. `from_a_web_page`: The request carried an Origin header, so it came from a web page. `forbidden`: The request named a host other than this computer. `bad_request`: The request could not be read, or a field of it is missing or the wrong kind. `looks_like_a_key`: Some text looked like a helper key. It is never kept or repeated. `hidden_characters`: Some text had hidden or text-reversing characters. Line breaks are fine. `payment_detail`: Some text held a number shaped like a payment card number. Leave card, loyalty and account numbers out. `never_kept`: Some text held a code or password after its word, a full bank account or a tax, social security or health card number. Leave it out; the message names the entry and field. `not_allowed`: A field links into a part of the records this helper was not given. `private_detail`: A suggestion named a private detail, which helpers never share. `look_only`: This helper may look but not suggest. `not_found`: No such table, record or batch for this helper. A table in a part the helper was not given answers exactly like one that does not exist. `method_not_allowed`: That address does not accept this method. `request_key_reused`: The request key was already used for different suggestions. `record_changed`: A suggested change's record changed since the helper read it. Read it again and send its new revision. Nothing was saved. `too_large`: The body is over 65,536 bytes. `needs_json`: The body must be JSON with Content-Type application/json. `invalid`: Some values could not be used. Nothing was saved. `problems` names entry, table and field. `daily_limit`: The helper has already sent its suggestions for today (the household's day). Stop and ask the household: only they can allow more, on the Review page. `review_queue_full`: Too many of this helper's suggestions are already waiting on Review. Nothing was saved. No Retry-After: the wait is for a person, not a clock. `too_many_requests`: More requests in a minute than allowed. See the Retry-After header. `refused`: Any other refusal the web server itself makes. `server_error`: Something went wrong. Nothing was changed."
           },
           "message": {
             "type": "string",
@@ -2086,6 +2119,10 @@
           "note": {
             "type": "string",
             "description": "Money columns: send and read whole units, like 12.50. A field that starts a new record's first batch (a Stock item's amount, use-by date and place, decision 0102): send it only when suggesting a new record."
+          },
+          "can_change": {
+            "type": "boolean",
+            "description": "True if a suggested change may set this field (decision 0173). Never a file or a field worked out from batches."
           }
         },
         "required": [
@@ -2097,7 +2134,8 @@
           "unit",
           "min",
           "max",
-          "can_suggest"
+          "can_suggest",
+          "can_change"
         ]
       },
       "TableSpec": {
@@ -2135,6 +2173,10 @@
           "reason": {
             "type": "string",
             "description": "Why `can_suggest` is false, when it is, in the same words a refused send uses (decision 0158): the helper may only look; a person fills the list in on its own screens; Helpers cannot add to Money; or the list needs a private detail, a file, or a link to a part this helper was not given."
+          },
+          "can_suggest_changes": {
+            "type": "boolean",
+            "description": "True if this helper may suggest changes to records already in this list (decision 0173): wherever it may suggest new records, except an entry that moves an amount in or out, or a batch."
           }
         },
         "required": [
@@ -2144,7 +2186,8 @@
           "can_suggest",
           "columns",
           "worked_out",
-          "private_columns_left_out"
+          "private_columns_left_out",
+          "can_suggest_changes"
         ]
       },
       "Tables": {
@@ -2204,6 +2247,10 @@
               "$ref": "#/components/schemas/Value"
             },
             "description": "Column name to value. GET /tables says which names to expect. Private columns and links into parts not given are never here."
+          },
+          "revision": {
+            "type": "integer",
+            "description": "How many history lines this record has; it goes up with every change. Send it back with a suggested change (decision 0173) so a record changed since is refused."
           }
         },
         "required": [
@@ -2416,13 +2463,16 @@
         ]
       },
       "Entry": {
-        "description": "One entry: a suggested record, or a receipt line the helper could not match (decision 0105).",
+        "description": "One entry: a suggested record, a receipt line the helper could not match (decision 0105), or a change to a record already there (decision 0173). A request holds changes only, or no changes.",
         "anyOf": [
           {
             "$ref": "#/components/schemas/RecordEntry"
           },
           {
             "$ref": "#/components/schemas/UnmatchedLine"
+          },
+          {
+            "$ref": "#/components/schemas/ChangeEntry"
           }
         ]
       },
@@ -2551,9 +2601,14 @@
           "kind": {
             "type": "string",
             "enum": [
-              "unmatched_product_line"
+              "unmatched_product_line",
+              "change"
             ],
-            "description": "Present only for a receipt line the helper could not match. `accepted` then means the person added a Stock in for it (record_id is that Stock in) and `rejected` means they skipped it."
+            "description": "Present only for a receipt line the helper could not match. `accepted` then means the person added a Stock in for it (record_id is that Stock in) and `rejected` means they skipped it. `change` for a suggested change to a record already there (decision 0173): `accepted` then means a person applied it."
+          },
+          "record": {
+            "type": "integer",
+            "description": "Present only for a change: the id of the record it changes."
           }
         },
         "required": [
@@ -2612,9 +2667,14 @@
           "kind": {
             "type": "string",
             "enum": [
-              "unmatched_product_line"
+              "unmatched_product_line",
+              "change"
             ],
-            "description": "Present only for a receipt line the helper could not match. `accepted` then means the person added a Stock in for it (record_id is that Stock in) and `rejected` means they skipped it."
+            "description": "Present only for a receipt line the helper could not match. `accepted` then means the person added a Stock in for it (record_id is that Stock in) and `rejected` means they skipped it. `change` for a suggested change to a record already there (decision 0173): `accepted` then means a person applied it."
+          },
+          "record": {
+            "type": "integer",
+            "description": "Present only for a change: the id of the record it changes."
           }
         },
         "required": [
@@ -2885,6 +2945,45 @@
           "code",
           "message"
         ]
+      },
+      "ChangeEntry": {
+        "type": "object",
+        "description": "A change to one record already there (decision 0173). Deleting is never suggested.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "change"
+            ]
+          },
+          "table": {
+            "type": "string",
+            "description": "A table name from GET /tables whose `can_suggest_changes` is true."
+          },
+          "id": {
+            "type": "integer",
+            "description": "The record's id."
+          },
+          "revision": {
+            "type": "integer",
+            "description": "The record's `revision` exactly as it was read."
+          },
+          "set": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Value"
+            },
+            "description": "Only the fields to change, with their new values, as GET /tables describes. Only columns whose `can_change` is true."
+          }
+        },
+        "required": [
+          "kind",
+          "table",
+          "id",
+          "revision",
+          "set"
+        ],
+        "additionalProperties": false
       }
     }
   }

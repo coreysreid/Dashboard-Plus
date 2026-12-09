@@ -351,7 +351,7 @@ class GuideAdditionTests(MoveInCase):
 
     def test_the_remaining_ranked_traps_have_their_guide_words(self):
         text = self.text()
-        for words in ("You can only suggest new records. You cannot change, merge or delete a record",  # trap 11
+        for words in ("You can never delete or merge records",  # trap 11 (changes may be suggested since 0173)
                       "Match by the full path and details (Kitchen › Pantry › Shelf 3",  # trap 2
                       "If the list a link needs is not shown here, stop and ask the household",  # trap 10
                       "a date whose day and month could be either way round (1/2/27)",  # trap 5, check 4

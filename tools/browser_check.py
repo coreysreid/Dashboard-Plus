@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, Site plans' short first form at 320px, the Home inventory sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import load_example  # noqa: E402
 from make_screenshots import wizard_steps  # noqa: E402
-from dashboard.core import db, helpers, modules, proposals, records  # noqa: E402
+from dashboard.core import db, helpers, modules, proposals, proposals_change, records  # noqa: E402
 
 DRIVER = ROOT / "tools" / "browser_check.js"
 TIME_LIMIT = 120  # seconds for one browser run; the whole check normally takes about 20
@@ -98,7 +98,10 @@ US = {"household": "garcia", "locale": "en-US", "timezone": "America/Los_Angeles
       "grid": {"pet": "Luna", "weight": "3.8 kg on", "change": "(down 0.3 kg)", "breed": "Siamese mix (checked)",
                "dueToday": "Kidney support tablets: due today"},
       # Arrange Home (decision 0153): Needs attention moved earlier and widened, the first card hidden, put back.
-      "arrangeHome": True}
+      "arrangeHome": True,
+      # A helper's suggested change (decision 0173): keep at least 10 cans of Black beans instead of 6.
+      "change": {"helper": "Browser check helper", "item": "Black beans", "table": "Stock items",
+                 "field": "Keep at least", "was": "6", "suggested": "10"}}
 UK = {"household": "taylor", "locale": "en-GB", "timezone": "Europe/London",
       "dates": {"item": "Browser check tins", "typed": "20/05/27", "words": "20 May 2027",
                 "wrongOrder": "05/20/27", "hint": "Use DD/MM/YY"}}
@@ -197,6 +200,24 @@ def suggest_receipt(conn, registry: dict, data_dir: Path) -> None:
          "receipt_date": "2026-11-20", "quantity_hint": r["hint"], "unit_hint": "tin"}]})
 
 
+def suggest_change(data_dir: Path) -> None:
+    """Put a made-up helper's change to the Garcias' Black beans on Review, as a helper would send it (0173)."""
+    c = US["change"]
+    conn = db.connect(data_dir / "dashboard.db")
+    try:
+        found, _ = modules.discover(ROOT / "modules")
+        registry = records.build_registry(found)
+        item = conn.execute("SELECT id FROM stock__items WHERE name = ?", (c["item"],)).fetchone()[0]
+        helper, _key = helpers.issue(conn, data_dir, c["helper"], "suggest", ["stock"])
+        change = {"kind": "change", "table": "stock__items", "id": item,
+                  "revision": proposals_change.revision(conn, "stock__items", item),
+                  "set": {"minimum": int(c["suggested"])}}
+        proposals.submit(conn, registry, helper, {"request_key": "browser-check-change", "why": "A made-up change",
+                                                  "entries": [change]})
+    finally:
+        conn.close()
+
+
 def bank_file_plan(today: date) -> dict:
     """A made-up bank CSV for the Smiths' Everyday account (decision 0150): two rows dated this week, a test card
     number in one description and a BSB column, which must never reach the page."""
@@ -268,6 +289,7 @@ def run_us(work: Path, executable: str | None) -> list[str]:
     """United States: the Garcias, loaded directly, type and read dates month first."""
     data_dir = work / "us" / "data"
     load_example.load(US["household"], data_dir)
+    suggest_change(data_dir)
     pages = phone_pages(data_dir)
     process, base, launch = start_server(data_dir, server_env(work))
     closed = False
@@ -275,7 +297,7 @@ def run_us(work: Path, executable: str | None) -> list[str]:
         done = drive({"base": base, "launch": launch, "locale": US["locale"], "timezone": US["timezone"],
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
                       "bills": US["bills"], "doses": US["doses"], "bringIn": US["bringIn"], "grid": US["grid"],
-                      "arrangeHome": US["arrangeHome"], "sitePlans": True, "widths": 60, "widthPages": pages}, work, "main")
+                      "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"], "widths": 60, "widthPages": pages}, work, "main")
         closed = True
     finally:
         stop_server(process, closed)
