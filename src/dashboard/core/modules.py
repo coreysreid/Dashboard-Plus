@@ -138,12 +138,16 @@ TIMELINE_WORD = re.compile(r"\{([^{}]*)\}")
 # A gentle check before a form saves, such as an odometer reading lower than the last one: Go back, or Save as
 # entered. Never a block, and nothing is worked out from it (decision 0111).
 CONFIRM_KEYS = ("key", "when", "column", "per", "order", "among", "message", "later", "values", "link", "reads",
-                "match")
+                "match", "was", "now", "clear", "clear_words", "keep")
 # "linked" (decision 0165) asks when this record's choice (`column` in `values`) disagrees with what the record it
 # links to says (`reads`, a choice column there, in `match`), read from that record or the nearest one it is inside,
 # like a first aid kit "At home" in a place the household left off its home's sketch.
-CONFIRM_WHEN = ("lower", "different", "linked")
+CONFIRM_WHEN = ("lower", "different", "linked", "reverted")
 CONFIRM_LINKED_ONLY = ("values", "link", "reads", "match")
+# "reverted" (decision 0174) asks when a saved choice (`column` in `was`) is changed to one in `now` while the
+# columns in `clear` still hold details of the earlier state, like a sale date and price after Sold goes back to
+# Owned: Clear them (`clear_words`) or Keep them (`keep`). History keeps the earlier values either way.
+CONFIRM_REVERTED_ONLY = ("was", "now", "clear", "clear_words", "keep")
 CHART_KINDS = ("dots",)
 # Daily totals of one subject's timed entries by the household's own day, like a pet's feedings (decision 0110).
 DAILY_KEYS = ("when", "per", "amount", "unit", "entry", "what", "verb", "add", "sheet", "caveat", "repeat", "group")
@@ -1077,7 +1081,19 @@ def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[di
         if not isinstance(key, str) or not CHOICE_KEY.match(key) or key in keys:
             problems.append(f"{where}: each check needs its own 'key', lower-case letters and underscores.")
         if when not in CONFIRM_WHEN:
-            problems.append(f"{where}: 'when' must be \"lower\", \"different\" or \"linked\", not {when!r}.")
+            problems.append(f"{where}: 'when' must be \"lower\", \"different\", \"linked\" or \"reverted\", "
+                            f"not {when!r}.")
+        if when == "reverted":
+            if len(problems) == before:
+                _check_confirm_reverted(where, table, rule, problems)
+            if len(problems) > before:
+                continue
+            keys.add(key)
+            checks.append({k: rule.get(k) for k in CONFIRM_KEYS})
+            continue
+        for extra in CONFIRM_REVERTED_ONLY:
+            if extra in rule:
+                problems.append(f"{where}: '{extra}' only applies to a \"reverted\" check.")
         if when == "linked":
             if len(problems) == before:
                 _check_confirm_linked(where, table, rule, problems)
@@ -1114,6 +1130,31 @@ def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[di
         keys.add(key)
         checks.append({k: rule.get(k) for k in CONFIRM_KEYS})
     return checks
+
+
+def _check_confirm_reverted(where: str, table: Table, rule: dict, problems: list[str]) -> None:
+    """A "reverted" check (decision 0174): `column` is a choice column that is not private, `was` and `now` some of
+    its choices, and `clear` optional columns of this table (not links) that still hold the earlier state's details."""
+    column = table.columns.get(rule.get("column")) if isinstance(rule.get("column"), str) else None
+    choices = {c.key for c in column.choices} if column is not None and column.type == "choice" else set()
+    if column is None or column.type != "choice" or column.sensitive:
+        problems.append(f"{where}: a \"reverted\" check's 'column' must name a choice column of this table that is "
+                        f"not private.")
+    for name in ("was", "now"):
+        found = rule.get(name)
+        if not isinstance(found, list) or not found or not set(found) <= choices:
+            problems.append(f"{where}: a \"reverted\" check's '{name}' must list some choices of that column.")
+    clear = rule.get("clear")
+    if not isinstance(clear, list) or not clear or not all(
+            isinstance(c, str) and c in table.columns and c != rule.get("column") and not table.columns[c].required
+            and table.columns[c].type not in ("link", "links") for c in clear):
+        problems.append(f"{where}: a \"reverted\" check's 'clear' must list optional columns of this table.")
+    for extra in ("per", "order", "among", "later", "link", "reads", "match", "values"):
+        if extra in rule:
+            problems.append(f"{where}: '{extra}' does not apply to a \"reverted\" check.")
+    for name in ("message", "clear_words", "keep"):
+        if not (isinstance(rule.get(name), str) and rule[name].strip()):
+            problems.append(f"{where}: a \"reverted\" check needs '{name}' in plain words.")
 
 
 def _check_confirm_linked(where: str, table: Table, rule: dict, problems: list[str]) -> None:

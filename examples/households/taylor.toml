@@ -17,7 +17,7 @@ home_type = "apartment"
 storeys = 1
 mobility_needs = false
 hazards = ["flood", "snow", "storm"]
-modules = ["bills_insurance", "documents", "garden", "home_care", "home_layout", "lent_out", "medical", "people", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles", "wine"]
+modules = ["bills_insurance", "collections", "documents", "garden", "home_care", "home_layout", "lent_out", "medical", "people", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles", "wine"]
 
 # ---- People -----------------------------------------------------------------
 
@@ -400,6 +400,23 @@ bought_on = "today-8"
 wine = "Weekend Rosé"
 tasted_on = "today-3"
 notes = "Light and easy to remember."
+
+# ---- Collections ----------------------------------------------------------------
+# One invented record; the money is private and stays on this computer.
+
+[[collections.collections]]
+name = "Vinyl records"
+kind = "vinyl"
+
+[[collections.items]]
+collection = "Vinyl records"
+name = "Evening Signals"
+catalogue_number = "DEMO-LP-01"
+condition = "good"
+place = "Hall cupboard"
+bought_for = 15
+value_now = 22
+status = "owned"
 
 # ---- Utilities ----------------------------------------------------------------
 # Invented provider and fault line; the number lives in People, and only the made-up last 4 digits of the account are kept (decision 0141).

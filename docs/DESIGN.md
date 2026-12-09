@@ -688,6 +688,26 @@ under = { link = "service", title = "Cost estimates", intro = "…", columns = [
   the latest 50 are read. `under` lists the latest 50, then links to the list;
   private columns are Show buttons and `reveal` presses all of them.
 
+A third kind of gentle check, `when = "reverted"` (decision 0174), asks when a saved choice goes back and details of the
+earlier state are still saved, such as a sale date and price after Sold goes back to Owned:
+
+```toml
+[[tables.items.confirm]]
+key = "sale_reversed"
+when = "reverted"
+column = "status"            # a choice column that is not private
+was = ["sold"]               # the saved choice
+now = ["owned"]              # the choice being saved
+clear = ["sold_on", "sold_for"]   # optional columns that still hold the earlier state, private ones allowed
+message = "This was sold, and you are saying you have it again. ..."   # never names a value
+clear_words = "Clear the sale date and price"
+keep = "Keep them saved"
+```
+
+- Only an edit of a saved record is asked, and only while a `clear` column still holds something. Nothing is saved
+  until the person presses Clear (the columns are blanked, private ones the person did not open too) or the keep
+  button. History keeps the earlier values either way. Helpers, imports and Review only add records, so they are not asked.
+
 ### 5.11 One reminder per policy (decision 0117)
 
 ```toml
@@ -2218,6 +2238,7 @@ Open a module's own INDEX.md before its files.
 | garden/ | Vegetable garden; the worked example module (files only) | learning to build a module |
 | stock/ | Pantry, emergency water, tools and hardware, receipts (files only) | changing stock, reorder or supply-cover behaviour |
 | wine/ | Wine collection (files only; compact module; shipped, decision 0095) | changing wine tables |
+| collections/ | Collections: groups and items with private money and notes, a sold item needs a date, a sale put back to Owned asks to clear or keep (files only; shipped, decision 0174) | changing collection tables |
 | home_inventory/ | Home inventory (files only; links Household stock places; shipped, decision 0175) | changing belongings |
 | bills_insurance/ | Bills and insurance (files only; links People, and Vehicles and Household stock optionally; takes over Vehicle insurance reminders by choice; shipped, decision 0117) | changing bills or policies |
 | utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115) | changing utility records |

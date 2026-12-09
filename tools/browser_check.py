@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, the Home inventory sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, the Home inventory sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -35,6 +35,7 @@ AU = {"household": "smith", "locale": "en-AU", "timezone": "Australia/Sydney",
       "inventory": {"count": "3 belongings", "path": "Kitchen › Pantry › Shelf 3", "item": "Stand mixer",
                     "private": ["DEMO-SMITH-LAPTOP-01", "Household paperwork folder"]},
       "job": {"name": "Clean the gutters", "next": "20/05/27"},
+      "collections": {"item": "Harbour crane set", "private": "19.00"},  # sold; its price is private (decision 0174)
       "routine": {"name": "Put the bins out"},  # late by three days: shown once as "Due since" (decision 0107)
       # A made-up spreadsheet: a byte order mark, CRLF, a quoted note with a comma and a line break, a bad date.
       "csv": {"file": "browser-check.csv", "ready": 2, "fixing": 1, "item": "Browser import rice",
@@ -247,7 +248,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
         finally:
             conn.close()
         done += drive(dict(plan, dates=AU["dates"], stock=AU["stock"], private=AU["private"], loan=AU["loan"], inventory=AU["inventory"],
-                           job=AU["job"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
+                           job=AU["job"], collections=AU["collections"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
                            receiptIntake=AU["receiptIntake"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
                            compare=AU["compare"], drills=AU["drills"], myViews=AU["myViews"], widths=60,
