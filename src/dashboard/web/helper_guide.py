@@ -138,7 +138,9 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
         lines.append("- Before you finish, read GET /api/v1/batches and the rows in each batch, not your memory. Tell "
                      "the person how many were sent, accepted, still waiting and refused; name each unresolved source "
                      "row and why. If you cannot verify a status, say it is unknown. Sent does not mean accepted or "
-                     "complete; never say the move is complete for them.")
+                     "complete; never say the move is complete for them. A person can undo an acceptance or a "
+                     "rejection on Review: the suggestion is then waiting again, and an undone acceptance's record is "
+                     "deleted, so read the status again before you report.")
     return "\n".join(lines)
 
 

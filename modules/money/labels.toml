@@ -16,7 +16,7 @@ columns.notes = { label = "Private notes", help = "Optional. Never type password
 [tables.transactions]
 home = "main"
 add_button = "Add a transaction"
-form = ["account", "happened_on", "direction", "amount", "payee", "category", "tags", "notes"]
+form = ["account", "happened_on", "direction", "amount", "payee", "category", "tags", "vehicle", "notes"]
 list = ["happened_on", "account", "direction", "category", "tags"]
 columns.account = { label = "Account" }
 columns.happened_on = { label = "Day" }
@@ -25,6 +25,7 @@ columns.amount = { label = "Amount", help = "In the account's own currency, with
 columns.payee = { label = "Who or what it was", help = "A shop, a person or a few words, such as Example Grocer. Never a card or account number." }
 columns.category = { label = "What was this for?", help = "Leave it as Not sorted yet if you are not sure. Changing country changes the words, never what is saved." }
 columns.tags = { label = "Tags", help = "Your own labels, separated by commas, such as Rex, Summer trip. Start typing to pick one you used before; a new word makes a new tag." }
+columns.vehicle = { label = "Vehicle (optional)", help = "The vehicle this was for, such as fuel, a service, registration or insurance. It then counts in that vehicle's running costs on My views." }
 columns.notes = { label = "Private notes", help = "Optional. Never type passwords, PINs, codes or card details." }
 
 [tables.transfers]

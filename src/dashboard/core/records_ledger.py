@@ -399,3 +399,31 @@ def month(conn: sqlite3.Connection, led: Ledger, first: date, currency: str) -> 
         f"AND m.happened_on < ?", (currency, first.isoformat(), last.isoformat())).fetchone()[0]
     return {"first": first, "currency": currency, "in": sides["in"], "out": sides["out"], "moves": moves,
             "unsorted": sum(g["count"] for side in sides.values() for g in side["groups"] if not g["key"])}
+
+
+def costs(conn: sqlite3.Connection, led: Ledger, per: str, record_id: int, first: date, last: date) -> list[dict]:
+    """Running costs (decision 0166): the confirmed Money out linked to one record through the declared link `per`,
+    from `first` to `last`, by category, one block per currency (nothing is converted or added across currencies).
+    Money in, money back and moves between accounts are never taken off or added; every amount is whole cents."""
+    if per not in {c["per"] for c in led.rule.get("costs") or []}:
+        return []
+    names = category_names(conn, led)
+    rows = conn.execute(
+        f"SELECT t.category, t.amount, a.currency FROM {led.table('transactions')} t JOIN {led.table('accounts')} a "
+        f"ON a.id = t.account WHERE t.deleted_at IS NULL AND t.review_status = 'confirmed' AND t.direction = 'out' "
+        f"AND t.{per} = ? AND t.happened_on >= ? AND t.happened_on <= ?",
+        (int(record_id), first.isoformat(), last.isoformat())).fetchall()
+    order = list(led.leaves) + [""]
+    blocks: dict[str, dict] = {}
+    for row in rows:
+        block = blocks.setdefault(row["currency"] or "", {"currency": row["currency"] or "", "total": 0, "count": 0,
+                                                          "categories": {}})
+        key = row["category"] if row["category"] in led.leaves else ""
+        leaf = block["categories"].setdefault(key, {"key": key, "name": category_text(conn, led, key, names),
+                                                    "total": 0, "count": 0})
+        for part in (block, leaf):
+            part["total"] += row["amount"]
+            part["count"] += 1
+    for block in blocks.values():
+        block["categories"] = [block["categories"][k] for k in sorted(block["categories"], key=order.index)]
+    return [blocks[c] for c in sorted(blocks)]

@@ -49,7 +49,12 @@
 </style>
 <h1>Review</h1>
 <p class="lead">Helpers can suggest new records, and you can <a href="/settings/import">import rows from a spreadsheet</a>. Nothing is added to your records until you accept it.</p>
-{% if message %}<p class="{{ message[0] }}" role="status">{{ message[1] }}</p>{% endif %}
+{% if message %}<div class="{{ message[0] }}" role="status">{{ message[1] }}{% if undo %}{# one press takes it back (decision 0164) #}
+  <form method="post" action="/review/undo" style="display:inline;margin-left:.5rem" data-once data-review-undo>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for i in undo.ids %}<input type="hidden" name="u" value="{{ i }}">{% endfor %}
+    <button type="submit" class="quiet">Undo</button>
+  </form>{% endif %}
+</div>{% endif %}
 {% for h in limits %}
 <section class="card" aria-label="Today's limit for {{ h.name }}">
   <p style="margin:0">{{ h.name }} has used {{ h.used }} of its {{ h.limit }} suggestions for today{% if h.left %}, so it has {{ h.left }} left{% else %} and cannot send more today{% endif %}. If you expect more from it today, for example while moving your records in, you can allow more. Tomorrow its limit is back to {{ day_limit }}.</p>

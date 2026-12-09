@@ -413,7 +413,13 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect((await text('details.confirm-all[open]')).includes('1 to Stock items and 1 to Stock in and out'), 'Accept all should say which lists get records.');
     await submit(`button:has-text("Yes, accept these ${r.rows - 1}")`);
     expect((await text('[role=status]')).includes('Added 1 to Stock items and 1 to Stock in and out.'), `Accept all should add the group and name what it added; Review says "${await text('[role=status]')}".`);
-    ok(`Review: Accept and Reject stay in one column at 1280px and 375px; J, K and arrows move, Space ticks a whole group, A accepts, keys in a field do nothing; Accept all asks first, then adds "${r.item}" with its Stock in`);
+    await submit('[data-review-undo] button');  // decision 0164: one Undo takes the group off again
+    expect((await text('[role=status]')).startsWith('Undone. 2 suggestions are waiting on Review again'), `Undo should put the group back; Review says "${await text('[role=status]')}".`);
+    expect(await rows() === r.rows - 1, 'After Undo, the group should be waiting on Review again.');
+    await page.click(`summary:has-text("Accept ${r.rows - 1} ready rows; 1 line still needs your choice")`);
+    await submit(`button:has-text("Yes, accept these ${r.rows - 1}")`);
+    expect((await text('[role=status]')).includes('Added 1 to Stock items and 1 to Stock in and out.'), `Accept all after Undo should add the group again; Review says "${await text('[role=status]')}".`);
+    ok(`Review: Accept and Reject stay in one column at 1280px and 375px; J, K and arrows move, Space ticks a whole group, A accepts, keys in a field do nothing; Accept all asks first, then adds "${r.item}" with its Stock in; Undo puts the group back`);
     await checkReceiptLine(r);
   }
 
@@ -1151,15 +1157,20 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     // and What your other computers get (decision 0140), the longest Settings page, with every list and detail
     // and Money's accounts, one account and its month (decision 0147) in the Smith household, the one with Money on
     const queue = ['/', '/to-do/year', '/calendar/garden__jobs', '/bars/garden__jobs/done', '/settings/sharing'];
+    // Pages reached only by a click, named by browser_check.py (decision 0165), such as Stock's Change unit (0163).
+    const named = plan.widthPages || [];
+    queue.push(...named);
     if (plan.locale === 'en-AU') queue.push('/ledger/money', '/ledger/money/account/1', '/ledger/money/month', '/ledger/money/plan', '/ledger/money/plan/irregular');
     const wide = [];
     const repeated = [];
+    const opened = new Set();
     while (queue.length && seen.size < plan.widths) {
       const path = queue.shift();
       if (seen.has(path)) continue;
       seen.add(path);
       const response = await page.goto(base + path);
       if (!response || !response.ok() || !(response.headers()['content-type'] || '').includes('html')) continue;
+      opened.add(path);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       if (width > 320) wide.push(`${path} (${width}px)`);
       // Decision 0135: a generic link word (Look at this, Fill this in, Open, See this day) must not lead to two places under one name.
@@ -1178,6 +1189,8 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(!wide.length, `At 320px these pages are wider than the screen: ${wide.join(', ')}.`);
     expect(!repeated.length, `The same link words lead to different places (a screen reader hears them alike): ${repeated.join('; ')}.`);
     expect(seen.has('/to-do/year'), 'The 320px sweep should have reached Things to do, This year.');
+    const missed = named.filter((p) => !opened.has(p));
+    expect(!missed.length, `The 320px sweep should have opened ${missed.join(', ')}.`);
     await page.setViewportSize({ width: 1280, height: 900 });
     ok(`${plan.locale}: ${seen.size} pages fit a 320 pixel phone screen`);
   }

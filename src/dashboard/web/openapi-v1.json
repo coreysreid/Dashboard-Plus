@@ -1566,7 +1566,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Each row's state: waiting (pending), accepted or rejected, and once accepted the new record's id. A person can undo an acceptance or a rejection on Review: the suggestion is then waiting again, and an undone acceptance's record is deleted, so read the status again before you report."
       }
     },
     "/api/v1/hello": {
@@ -2537,7 +2538,8 @@
               "pending",
               "accepted",
               "rejected"
-            ]
+            ],
+            "description": "pending means waiting on Review. A person can undo an acceptance or a rejection on Review: the suggestion is then waiting again, and an undone acceptance's record is deleted, so read the status again before you report."
           },
           "depends_on": {
             "type": "array",
@@ -2579,7 +2581,8 @@
               "pending",
               "accepted",
               "rejected"
-            ]
+            ],
+            "description": "pending means waiting on Review. A person can undo an acceptance or a rejection on Review: the suggestion is then waiting again, and an undone acceptance's record is deleted, so read the status again before you report."
           },
           "record_id": {
             "type": [

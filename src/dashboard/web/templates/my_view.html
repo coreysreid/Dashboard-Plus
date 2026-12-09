@@ -40,6 +40,46 @@
 {% with cv = item, level = 3 %}{% include "_compare.html" %}{% endwith %}
 {% elif card.kind == "timeline" %}
 {% with tl = item, level = 3 %}{% include "_timeline.html" %}{% endwith %}
+{% elif card.kind == "costs" %}
+<p class="muted" style="margin:.2rem 0">{{ card.range }}</p>
+{% if card.closed %}
+<p data-private-costs>{% if card.count %}{{ card.count_words }}. Amounts are private — press Show details above to see them. They are not printed.{% else %}No Money out is linked to this in this period.{% endif %}</p>
+{% else %}
+<div class="view-private" data-costs-shown>
+{% for block in card.blocks %}
+<table class="grid chart-table" data-view-table>
+  <caption class="vh">Money out in {{ block.currency }}</caption>
+  <thead><tr><th scope="col">What for</th><th scope="col">Entries</th><th scope="col">Money out</th></tr></thead>
+  <tbody>
+  {% for r in block.rows %}<tr><td data-label="What for">{{ r.name }}</td><td data-label="Entries">{{ r.count }}</td><td data-label="Money out">{{ r.total }}</td></tr>{% endfor %}
+  <tr><th scope="row" data-label="What for">All of these</th><td data-label="Entries">{{ block.count }}</td><td data-label="Money out"><strong>{{ block.total }}</strong></td></tr>
+  </tbody>
+</table>
+{% else %}<p class="muted">No Money out is linked to this in this period.</p>{% endfor %}
+<p class="muted">Money out you recorded and linked here, in each account's own currency. Money back is not taken off, and moves between your accounts are never counted.</p>
+<p class="view-tools"><a href="{{ card.money }}">Open Money</a></p>
+</div>
+<p class="print-only">These amounts are not printed.</p>
+{% endif %}
+{% elif card.kind == "due" %}
+<p class="muted" style="margin:.2rem 0">{{ card.month }} · soonest first</p>
+{% if card.hidden %}<p data-private-due>{{ card.hidden_words }} also due. Private — press Show details above to see them. They are not printed.</p>{% endif %}
+{% if card.rows %}
+<table class="grid chart-table" data-view-table data-due-table>
+  <thead><tr><th scope="col">Due</th><th scope="col">What</th><th scope="col">What is due</th><th scope="col">From</th><th scope="col">Record</th></tr></thead>
+  <tbody>
+  {% for r in card.rows %}
+  <tr{% if r.private %} class="view-private"{% endif %}>
+    <td data-label="Due">{{ r.due }}</td><td data-label="What">{{ r.name }}</td><td data-label="What is due">{{ r.what }}</td><td data-label="From">{{ r["from"] }}</td>
+    <td data-label="Record"><a href="{{ r.href }}" aria-label="Open {{ r.name }}">Open</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if card.more %}<p class="muted">The first {{ card.rows | length }} of {{ card.total }} are shown. <a href="{{ card.list }}">Open Things to do</a> for the rest.</p>{% endif %}
+{% elif not card.hidden %}<p class="muted">Nothing you recorded falls due in {{ card.month }}. This does not mean every household task is done.</p>{% endif %}
+{% if card.late %}<p class="muted">{{ card.late_words }} late from before this month. <a href="{{ card.list }}">Open Things to do</a> to see them.</p>{% endif %}
+{% if card.shown %}<p class="print-only">Private items are not printed.</p>{% endif %}
 {% elif card.kind == "table" %}
 {% if card.closed %}
 <p data-private-table>{{ card.total }} record{{ "" if card.total == 1 else "s" }}. Private list — press Show details above to see it. It is not printed.</p>

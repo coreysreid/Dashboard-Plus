@@ -23,9 +23,10 @@ list = ["given_on", "treatment", "notes"]
 columns.given_on = { label = "Date given", help = "Adding an entry here changes no Give again by date. For the latest time, use Record it given on the treatment." }
 
 [tables.weigh_ins]
-form = ["pet", "day", "weight", "notes"]
-list = ["day", "pet", "weight", "notes"]
+form = ["pet", "day", "weight", "unit", "notes"]
+list = ["day", "pet", "weight", "unit", "notes"]
 columns.day = { label = "Date" }
+columns.unit = { label = "Unit", help = "What the scale showed, kg or lb. It starts with your usual unit from Settings. Each weigh-in keeps its own unit; nothing is converted, and the chart draws one unit at a time." }
 
 [tables.vet_visits]
 form = ["pet", "day", "vet", "reason", "cost", "notes"]

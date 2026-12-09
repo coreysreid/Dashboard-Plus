@@ -151,6 +151,8 @@ def _page(store, info, text, file_name, sheet, mapping, run=None, picks=None, ad
     problems = bring_in.mapping_problems(store, info, mapping) if run is not None or notice else []
     shown_columns = [info.table.columns[m] for m in dict.fromkeys(mapping)
                      if m and not m.endswith(bring_in.TIME)]
+    # A unit no file column says is the household's usual one, shown on every row before anything is added (0165).
+    shown_columns += [info.table.columns[m] for m in bring_in.household_units(store, info, mapping)]
     ready, duplicates, chosen = [], [], []
     if run is not None:
         formatter, names = display.Formatter(store), bring_in.Names(store)
@@ -173,7 +175,8 @@ def _page(store, info, text, file_name, sheet, mapping, run=None, picks=None, ad
         fixes=[(n, [visible(m) for m in messages]) for n, messages in run.problems] if run else [],
         unclear=sorted(run.unclear.items()) if run else [], add=add or set(), dates_ok=dates_ok,
         sending=len(chosen), left_out=run.left_out if run else [],
-        checked=bring_in.fingerprint(info, text, mapping, picks or {}, add or set(), dates_ok) if run else "",
+        checked=bring_in.fingerprint(info, text, mapping, picks or {}, add or set(), dates_ok,
+                                     bring_in.household_units(store, info, mapping)) if run else "",
         operation=new_operation(), hint=dates.HINTS[style]), status
 
 
@@ -213,7 +216,8 @@ def add(table):
     earlier = bring_in.by_operation(store, info, request.form.get("operation", ""))
     if earlier is not None:  # the same page pressed twice: its entries were already added, once
         return redirect(url_for("bring_in.done", table=info.name, audit_id=earlier["id"]))
-    if request.form.get("checked", "") != bring_in.fingerprint(info, text, mapping, picks, chosen_add, dates_ok):
+    if request.form.get("checked", "") != bring_in.fingerprint(info, text, mapping, picks, chosen_add, dates_ok,
+                                                                    bring_in.household_units(store, info, mapping)):
         return _check(store, info, *carried, notice="Your choices changed since the rows were checked. Here is the "
                                                      "new check: look it over, then bring them in.")[1]
     run, page = _check(store, info, *carried)

@@ -22,6 +22,30 @@ next_date = { into = "next_check", question = "When do you want to check it agai
 help = { checked_on = "The day someone looked through this kit.", checked_by = "Choose one of your People if you want to.", notes = "What you found, such as what needs replacing. Update those supplies in Household stock." }
 messages = { stale = "This kit changed while you were recording the check. Check its dates and try again. Nothing was saved.", same_day = "A check is already recorded for this kit on {date}. Add an older kit check if you need another note.", undo_refused = "This kit has changed since that check. Nothing was undone. Check the kit dates and Kit checks before changing them." }
 
+# Where it is kept and its place agree (decision 0165): a gentle question before saving, never a block. A place only
+# says whether it is part of the home through Floor on the way-out sketch (Household stock, decision 0118), read from
+# the place or the room it is inside; a place with no floor chosen says nothing. After Save as entered, the
+# household's answer stands: an At home kit still answers the at-home question.
+[[tables.kits.confirm]]
+key = "home_place"
+when = "linked"
+column = "kept"
+values = ["home"]
+link = "place"
+reads = "floor"
+match = ["off"]
+message = "This place is marked Leave off the sketch, like a car or somewhere away from home. Is this kit really kept at home? Choose where it is usually kept, or save as entered."
+
+[[tables.kits.confirm]]
+key = "away_place"
+when = "linked"
+column = "kept"
+values = ["vehicle", "elsewhere"]
+link = "place"
+reads = "floor"
+match = ["below", "street", "up1", "up2", "up3"]
+message = "This place is a room on your home's way-out sketch. Is this kit really kept in a vehicle or somewhere else? Choose where it is usually kept, or save as entered."
+
 [tables.kits.watch]
 expiring = { date = "next_check", warn_days = 30, wording = "due", what = "kit check" }
 

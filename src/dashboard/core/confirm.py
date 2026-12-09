@@ -3,8 +3,9 @@
 A table declares them as `[[tables.<t>.confirm]]` in tables.toml. Each compares the record being saved with the
 nearest other record of the same subject (`per`) before it in `order`, oldest first with the record number as the
 tie-breaker, and only among records with the same `among` value. "lower" also looks at the nearest record after
-it, so a reading typed in late is checked both ways. Nothing is worked out, changed or refused here: the form
-says the sentence and offers Go back or Save as entered.
+it, so a reading typed in late is checked both ways. "linked" (decision 0165) compares the record's own choice with
+what the record it links to says, or the nearest record that one is inside. Nothing is worked out, changed or
+refused here: the form says the sentence and offers Go back or Save as entered.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ import sqlite3
 from dataclasses import dataclass
 
 from dashboard.core.records import TableInfo
+from dashboard.core.schema import target_table
 
 
 @dataclass
@@ -40,12 +42,52 @@ def _neighbour(conn: sqlite3.Connection, info: TableInfo, rule: dict, record: di
     return dict(row) if row else None
 
 
+def _linked_value(conn: sqlite3.Connection, info: TableInfo, rule: dict, linked_id) -> object:
+    """What the linked record says in `reads`, or else the nearest record it is inside (at most 50 steps up)."""
+    table = target_table(info.module.name, info.table.columns[rule["link"]])
+    seen, current = set(), linked_id
+    while current is not None and current not in seen and len(seen) < 50:
+        seen.add(current)
+        inside = f", {rule['inside']} AS _inside" if rule.get("inside") else ""
+        row = conn.execute(f"SELECT {rule['reads']} AS _reads{inside} FROM {table} WHERE id = ? AND deleted_at IS NULL",
+                           (current,)).fetchone()
+        if row is None:
+            return None
+        if row["_reads"] not in (None, ""):
+            return row["_reads"]
+        current = row["_inside"] if rule.get("inside") else None
+    return None
+
+
+def _linked(conn: sqlite3.Connection, info: TableInfo, rule: dict, record: dict) -> Warning | None:
+    """A "linked" check (decision 0165): this record's choice is one of `values` while what it links to says one of
+    `match`. A blank on either side says nothing."""
+    if record.get(rule["column"]) not in rule["values"] or record.get(rule["link"]) in (None, ""):
+        return None
+    value = _linked_value(conn, info, rule, record[rule["link"]])
+    if value not in rule["match"]:
+        return None
+    checked = f"{record[rule['column']]}@{record[rule['link']]}@{value}"
+    return Warning(rule["key"], rule["column"], rule["message"],
+                   f"{rule['key']}-{hashlib.sha256(checked.encode()).hexdigest()[:16]}")
+
+
 def warnings(conn: sqlite3.Connection, info: TableInfo, record: dict, record_id: int | None = None,
              words=lambda column, value: str(value)) -> list[Warning]:
     """The sentences to show before saving `record` (every field, as it would be saved). `words(column, value)`
     turns a stored value into the words a person reads, for a sentence's {before}."""
     found = []
     for rule in info.table.confirm:
+        if rule["when"] == "linked":
+            if record_id is not None:  # asked when the choice or the link is saved or changed, not on every edit
+                saved = conn.execute(f"SELECT {rule['column']}, {rule['link']} FROM {info.name} WHERE id = ?",
+                                     (record_id,)).fetchone()
+                if saved is not None and all(saved[k] == record.get(k) for k in (rule["column"], rule["link"])):
+                    continue
+            warning = _linked(conn, info, rule, record)
+            if warning is not None:
+                found.append(warning)
+            continue
         name = rule["column"]
         if any(record.get(k) in (None, "") for k in (name, rule["per"], rule["order"])):
             continue
@@ -87,6 +129,8 @@ def for_suggestion(store, info: TableInfo, values: dict, words=lambda column, va
     # after Review was opened, the old choice no longer counts and the person is asked again.
     context = []
     for rule in info.table.confirm:
+        if rule["when"] == "linked":  # its token already names the choice, the linked record and what it says
+            continue
         if any(cleaned.get(k) in (None, "") for k in (rule["column"], rule["per"], rule["order"])):
             continue
         rows = [_neighbour(store.conn, info, rule, cleaned, None, after=later) for later in (False, True)]
