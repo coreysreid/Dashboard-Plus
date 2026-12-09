@@ -131,7 +131,8 @@ class ArrangeHomePagesTests(BarsTestCase):
             self.assertNotIn(old, page)
         for card in re.findall(r'<section class="card[^"]*" id="([^"]+)" data-card="[^"]+" aria-label', page):
             self.assertIn(f'id="{card}"', page)  # each card is a section with a name
-        self.assertIn('<h2 id="area-pets">Pets</h2>', page)  # the ids other pages and checks look for stay
+        self.assertIn('<h2 id="area-pets" class="area-name">', page)
+        self.assertIn('<span>Pets</span></h2>', page)  # the ids other pages and checks look for stay
         self.assertIn('id="to-do"', page)
         self.assertIn('id="my-home"', page)
 

@@ -53,6 +53,12 @@
     .history li { margin-bottom: .4rem; }
     .cards > .area { padding: 1rem 1.25rem; }  /* Home's areas sit on the one card grid (decision 0153) */
     .area h2 { margin: 0 0 .5rem; }
+    /* Each area's outline beside its name (decision 0169): 24px, drawn in the text colour so it follows dark mode,
+       forced colours and print; decorative only, the name wraps beside it and stays the words that count. */
+    .area-name { display: flex; align-items: flex-start; gap: .5rem; }
+    .area-name > span { min-width: 0; overflow-wrap: anywhere; }
+    .area-icon { flex: 0 0 24px; width: 24px; height: 24px; margin-top: calc((1.5em - 24px) / 2); color: inherit; }
+    @media print { .area-icon { color: #000; } }
     .area ul { list-style: none; margin: 0; padding: 0; }
     .main-lists li { display: flex; gap: .6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: .35rem 0; }
     .main-lists li > span { flex: 1 1 9rem; }
