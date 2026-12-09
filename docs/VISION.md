@@ -228,11 +228,13 @@ monthly "difference this made" screen.
 These are choices, not omissions. Requests for them will be politely declined.
 
 - **Multi-user cloud hosting.** There is no server to sign in to.
-- **Mobile apps.** The program runs on a computer. A phone browser on the same
-  home network is not supported either, because it listens on this computer
-  only.
-- **Real-time sync across devices.** One data folder, one computer at a time.
-  Moving it means copying the folder.
+- **Phones and other computers in this release.** It runs on one computer and
+  listens on that computer only, so a phone browser cannot reach it and there
+  is one data folder at a time; moving it means copying the folder. Other
+  computers and phone apps joining as household members are the accepted
+  direction (decisions 0089 and 0100, the roadmap's M3 and M3b), built in
+  stages behind a security review and the household's sharing choices. Opening
+  the program to the home network by a setting is not part of that plan.
 - **Being an authority on safety or medicine.** The program asks questions and
   points to official guidance. It does not give emergency or medical
   instruction, diagnose, or tell anyone they are safe.
