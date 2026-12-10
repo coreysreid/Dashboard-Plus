@@ -105,8 +105,8 @@ class CsvImportTests(TempDirTestCase):
         return self.post("/settings/import/send", self.form(page))
 
     def go(self, page, **extra):
-        """Press Send on a check page after ticking that the dates that could be read either way are right."""
-        return self.post("/settings/import/send", dict(self.form(page), dates_ok="1", **extra))
+        """Press Send on a check page, with any extra choices (a row to add anyway, a date order)."""
+        return self.post("/settings/import/send", dict(self.form(page), **extra))
 
     def count(self, table):
         return self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
@@ -222,9 +222,10 @@ class CsvImportTests(TempDirTestCase):
         text = "name,quantity\n  rice ,1\nKIDNEY  Beans,2\nFlour,3\n"
         _response, page = self.check(text)
         self.assertIn("3 rows ready", plain(page))
-        self.assertIn("Row 2: Rice is already in Stock items. This row would add a second one.", plain(page))
-        self.assertIn("Row 3: Kidney beans is already in Stock items. This row would add a second one.", plain(page))
-        self.assertNotIn("Flour is already", plain(page))
+        self.assertIn("Row 2: Already in your list: Rice — adding this makes a second one.", plain(page))
+        self.assertIn("Row 3: Already in your list: Kidney beans — adding this makes a second one.", plain(page))
+        self.assertNotIn("Flour — adding", plain(page))
+        self.assertIn("This import only adds new records", plain(page))
         self.assertIn("Send 1 row to Review", plain(page))
         self.assertEqual(self.count("core__proposals"), 0)
         response = self.go(page)  # nothing ticked: both repeated names are skipped
@@ -240,10 +241,9 @@ class CsvImportTests(TempDirTestCase):
         self.assertIn("count=2", response.headers["Location"])
         review = plain(self.client.get("/review", base_url=BASE).get_data(as_text=True))
         self.assertIn("Row 3 would add to Stock items", review)
-        self.assertIn("Already exists: Kidney beans is already in Stock items. Accepting this row will make another "
-                      "Kidney beans. To add what you bought, use Stock in; to correct a count, use Count this batch.",
-                      review)
-        self.assertEqual(review.count("Already exists"), 1)
+        self.assertIn("Already in your list: Kidney beans — accepting this makes a second one. To add what you "
+                      "bought, use Stock in; to correct a count, use Count this batch.", review)
+        self.assertEqual(review.count("Already in your list"), 1)
 
     def test_every_row_already_in_the_list_sends_nothing(self):
         self.store.create("stock__items", {"name": "Rice"})
@@ -261,31 +261,100 @@ class CsvImportTests(TempDirTestCase):
         self.assertEqual(sorted(run.same_name), [2])  # only the one under Garage repeats a name
         self.assertEqual(csv_import.SameName(self.store, self.registry["stock__lots"]).find({"notes": "x"}), None)
 
-    def test_a_short_date_that_could_be_read_either_way_is_flagged_and_needs_a_tick(self):
+    def test_an_all_ambiguous_column_asks_once_and_sends_nothing_until_answered(self):
+        text = "name,expires\nA,1/2/27\nB,3/4/27\nC,2027-02-01\n"
+        _response, page = self.check(text)
+        words = plain(page)
+        self.assertIn("Are these day first or month first? (Use by)", words)
+        self.assertEqual(words.count("Are these day first or month first?"), 1)  # once for the column
+        self.assertNotIn("checked", re.findall(r'<input type="radio"[^>]*>', page)[0])  # no answer is guessed
+        self.assertRegex(page, r'<button type="submit" formaction="/settings/import/send" disabled')
+        response = self.post("/settings/import/send", self.form(page))
+        self.assertIn("Say whether the dates are day first or month first", plain(response.get_data(as_text=True)))
+        self.assertEqual(self.count("core__proposals"), 0)
+        # Month first: 3/4/27 is 4 March, and the answer stays on the page.
+        _response, page = self.check(text, {"order_expires": "mdy"})
+        self.assertIn("Use by is read month first, as you said.", plain(page))
+        self.assertNotRegex(page, r'<button type="submit" formaction="/settings/import/send" disabled')
+        self.assertEqual(self.post("/settings/import/send", dict(self.form(page), order_expires="mdy")).status_code, 302)
+        values = [r[0] for r in self.conn.execute("SELECT values_json FROM core__proposals ORDER BY source_row")]
+        self.assertIn("2027-01-02", values[0])
+        self.assertIn("2027-03-04", values[1])
+        # Day first reads the same file the other way.
+        self.conn.execute("DELETE FROM core__proposals")
+        self.conn.execute("DELETE FROM core__helper_batches")
+        self.conn.commit()
+        response = self.post("/settings/import/send", dict(self.form(self.check(text, {"order_expires": "dmy"})[1]),
+                                                           order_expires="dmy"))
+        self.assertEqual(response.status_code, 302)
+        values = [r[0] for r in self.conn.execute("SELECT values_json FROM core__proposals ORDER BY source_row")]
+        self.assertIn("2027-02-01", values[0])
+        self.assertIn("2027-04-03", values[1])
+
+    def test_a_day_over_12_in_the_column_settles_the_order_without_asking(self):
         text = "name,expires\nA,1/2/27\nB,20/05/27\nC,2027-02-01\nD,5/5/27\n"
         _response, page = self.check(text)
         words = plain(page)
-        self.assertIn("4 rows ready", words)
-        self.assertIn("Use by: “1/2/27” could be read either way. Read as 1 February 2027 (day first). "
-                      "Change it in the spreadsheet if that's wrong.", words)
-        self.assertEqual(words.count("could be read either way. Read as"), 1)  # 20/05/27, ISO and 5/5/27 are clear
-        self.assertIn("1 row needs your date choice before it can be sent.", words)  # Lane B, batch 18
-        self.assertRegex(page, r'<button type="submit" formaction="/settings/import/send" disabled')
-        response = self.post("/settings/import/send", self.form(page))  # box not ticked
-        self.assertIn("tick the box", plain(response.get_data(as_text=True)))
-        self.assertEqual(self.count("core__proposals"), 0)
-        self.assertEqual(self.go(page).status_code, 302)
-        self.assertEqual(self.count("core__proposals"), 4)
+        self.assertIn("Use by is read day first, because “20/05/27” can only be written that way.", words)
+        self.assertNotIn("Are these day first or month first?", words)
+        self.assertEqual(self.post("/settings/import/send", self.form(page)).status_code, 302)
+        values = " ".join(r[0] for r in self.conn.execute("SELECT values_json FROM core__proposals"))
+        self.assertIn("2027-02-01", values)  # 1/2/27 is 1 February here, for any household
 
-    def test_clear_dates_need_no_tick(self):
-        _response, page = self.check("name,expires\nA,20/05/27\nB,2027-02-01\n")
-        self.assertNotIn("could be read either way", plain(page))
+    def test_the_column_decides_even_against_the_households_habit(self):
+        settings.put(self.conn, "household.country", "United States")  # month first at home
+        _response, page = self.check("name,expires\nA,1/2/27\nB,20/05/27\n")
+        self.assertIn("Use by is read day first", plain(page))
+        self.assertNotIn("Are these day first or month first?", plain(page))
+        self.assertIn("2 rows ready", plain(page))
+        # And a day-first household with a month-first file.
+        settings.put(self.conn, "household.country", "Australia")
+        _response, page = self.check("name,expires\nA,1/2/27\nB,05/20/27\n")
+        self.assertIn("Use by is read month first, because “05/20/27” can only be written that way.", plain(page))
+        self.assertIn("2 rows ready", plain(page))
+
+    def test_a_column_written_both_ways_is_asked_about_and_the_other_rows_need_fixing(self):
+        _response, page = self.check("name,expires\nA,20/05/27\nB,05/20/27\n", {"order_expires": "dmy"})
+        words = plain(page)
+        self.assertIn("This column is written both ways", words)
+        self.assertIn("1 row ready, 1 needs fixing", words)
+
+    def test_clear_dates_need_no_question(self):
+        _response, page = self.check("name,expires\nA,2027-02-01\nB,5/5/27\n")
+        self.assertNotIn("day first", plain(page))
         self.assertEqual(self.post("/settings/import/send", self.form(page)).status_code, 302)
 
-    def test_a_month_first_household_is_told_so(self):
+    def test_a_month_first_household_with_an_all_ambiguous_column_is_still_asked(self):
         settings.put(self.conn, "household.country", "United States")
         _response, page = self.check("name,expires\nA,1/2/27\n")
-        self.assertIn("Read as January 2, 2027 (month first).", plain(page))
+        self.assertIn("Are these day first or month first?", plain(page))
+
+    # ----- columns that were not brought in (0180) -----
+    def test_unused_columns_are_listed_by_heading_and_the_import_says_it_only_adds(self):
+        text = "name,Colour,Barcode,quantity\nTins,red,123,2\n"
+        _response, page = self.check(text)
+        self.assertIn("Not brought in: Colour, Barcode.", plain(page))
+        self.assertIn("This import only adds new records. It never changes or removes what you already have.", plain(page))
+        _response, page = self.check("name,quantity\nTins,2\n")
+        self.assertNotIn("Not brought in", plain(page))
+
+    def test_a_skipped_column_that_names_a_field_is_listed_too(self):
+        _response, page = self.check("name,place\nTins,Garage › Top shelf\n", {"match_1": ""})
+        self.assertIn("Not brought in: place.", plain(page))
+
+    def test_a_forbidden_heading_is_named_generically_and_never_copied(self):
+        text = "name,Colour,Alarm code,Card number,quantity\nTins,red,SECRETWORD1,1111,2\n"
+        _response, page = self.check(text)
+        words = plain(page)
+        self.assertIn("Not brought in: Colour, and 2 columns that look like private details.", words)
+        for leaked in ("Alarm code", "Card number", "SECRETWORD1", "alarm code"):
+            self.assertNotIn(leaked, page)
+        self.assertIn("A column that looks like a private detail", words)  # the preview names it generically too
+        self.assertNotIn("1111", page)
+        # A private field of the list itself (a spare key's code) is the same.
+        _response, page = self.check("name,code\nFront door spare,1234\n", table="keys__keys")
+        self.assertIn("Not brought in: a column that looks like a private detail.", plain(page))
+        self.assertNotIn("1234", page)  # its values are not echoed either
 
     def test_links_that_match_nothing_are_summed_up_once_at_the_top(self):
         text = "name,place\nTins,Shed › Top\nRope,Loft\nNails,Loft\nFlour,Garage › Top shelf\n"
