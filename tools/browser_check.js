@@ -1344,6 +1344,39 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`Bring in a receipt at 320px: ${r.existing} matched by name, ${r.leftOut} payment lines left out unseen, sent to Review as one receipt`);
   }
 
+  async function checkShopping() {  // the Shopping list (decision 0177): filled, ticked and brought in at 320px
+    const s = plan.shopping;
+    await page.setViewportSize({ width: 320, height: 800 });
+    const wide = async (what) => {
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(sideways <= 0, `At 320px wide, ${what} scrolls sideways by ${sideways}px.`);
+    };
+    await goto('/t/stock__items');
+    await Promise.all([page.waitForNavigation(), page.click('[data-shopping-link]')]);
+    expect((await text('h1')).includes('Shopping list'), 'The Stock items list should link to the Shopping list.');
+    await submit('[data-fill]');
+    const lines = page.locator('[data-shopping-line]');
+    expect(await lines.count() >= 1, 'Add what is running low should put the low Stock items on the list.');
+    expect((await text(`[data-shopping-line]:has-text("${s.low}")`)).includes(s.unit), `${s.low} should be on the list in its own unit, ${s.unit}.`);
+    await wide('the Shopping list');
+    const first = lines.first();
+    await Promise.all([page.waitForNavigation(), first.locator('[data-tick]').click()]);
+    expect((await text('[data-shopping-count]')).startsWith('1 of'), 'Ticking a line should say 1 picked up.');
+    expect(await page.locator('[data-tick][aria-pressed="true"]').count() === 1, 'A ticked line should say so to a screen reader.');
+    await goto('/shopping/print');
+    await wide('the printed Shopping list');
+    await goto('/shopping');
+    await Promise.all([page.waitForNavigation(), page.click('[data-bring-home]')]);
+    expect((await text('[data-shopping-promise]')).includes('Stock has not changed yet.'), 'Bringing in should say Stock has not changed yet.');
+    await wide('Bring in the shopping');
+    await Promise.all([page.waitForNavigation(), page.click('[data-send-list]')]);
+    expect(new URL(page.url()).pathname === '/review', `Send to Review should open Review, not ${page.url()}.`);
+    expect(await page.locator('[data-from-list]').count() === 1, 'Review should say these came from the shopping list.');
+    expect((await text('[role=status]')).includes('Your shopping is on Review'), 'Review should say what the shopping list put there.');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    ok(`Shopping list at 320px: ${s.low} added from its minimum in ${s.unit}, one line ticked, printed, and brought in to Review without changing Stock`);
+  }
+
   async function checkWidths() {  // a 320px sweep (decision 0127): the main pages, found by following links from Home, never wider than the phone
     await page.setViewportSize({ width: 320, height: 800 });
     const skip = /^\/(close|export|restore|helpers\/|static)|\.(zip|csv|json|ics)$|\/print|\/(accept|reject|delete|undo|new)$/;
@@ -1689,6 +1722,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.grid) await checkRecordGrid();
       if (plan.arrangeHome) await checkArrangeHome();
       if (plan.receiptIntake) await checkReceiptIntake();
+      if (plan.shopping) await checkShopping();
       if (plan.change) await checkChange();
       if (plan.widths) await checkWidths();
       await checkClose();

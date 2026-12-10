@@ -27,6 +27,7 @@
 <h2>Running low</h2>
 {% if low %}
 <ul>{% for item in low %}<li><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
+{% if shopping %}<p><a href="/shopping" data-shopping-attention>Make a shopping list</a> <span class="muted">from what is running low.</span></p>{% endif %}
 {% else %}<p class="muted">Nothing is below its minimum.</p>{% endif %}
 
 <h2>Use-by and due dates</h2>

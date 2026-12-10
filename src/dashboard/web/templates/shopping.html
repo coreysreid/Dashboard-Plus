@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}{% if step == "home" %}Bring in the shopping{% else %}Shopping list{% endif %} · Dashboard Plus{% endblock %}
+{% block body %}
+<style>
+  .shop-group { margin: 1rem 0 .3rem; font-size: 1.05rem; }
+  .shop-lines { list-style: none; padding: 0; margin: 0; }
+  .shop-line { border-bottom: 1px solid var(--line); padding: .6rem 0; display: grid; grid-template-columns: auto 1fr; gap: .2rem .7rem; align-items: start; }
+  .shop-line > * { min-width: 0; }
+  .shop-line .what { overflow-wrap: anywhere; }
+  .shop-line.picked .what strong { text-decoration: line-through; }
+  .shop-line .tools { grid-column: 2; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  .shop-line .tools form { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin: 0; }
+  .shop-line .tools input { width: 5.5rem; }
+  .tick-button { min-width: 2.75rem; min-height: 2.75rem; padding: .2rem .5rem; }
+  .shop-add { display: grid; gap: .5rem; }
+  .shop-add > div { min-width: 0; }
+  .shop-add select, .shop-add input[type=text] { max-width: 100%; }
+  .print-list { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 1.5rem; }
+  .print-list li { break-inside: avoid; padding: .15rem 0; overflow-wrap: anywhere; }
+  .print-list .box { display: inline-block; width: .9em; height: .9em; border: 1px solid currentColor; margin-right: .4em; vertical-align: -.1em; }
+  @media (max-width: 30rem) { .print-list { columns: 1; } }
+  @page { margin: 12mm; }
+  @media print {
+    header, footer, .no-print { display: none !important; }
+    body { background: #fff; color: #000; font-size: 10pt; line-height: 1.25; }
+    main { padding: 0; max-width: none; }
+    h1 { font-size: 14pt; margin: 0 0 4pt; }
+    .shop-group { font-size: 11pt; margin: 6pt 0 2pt; break-after: avoid; }
+    .print-list { columns: 2; }
+  }
+</style>
+<p class="muted no-print"><a href="/">Home</a> · <a href="/t/{{ owner_name }}">{{ owner }}</a>{% if step != "list" %} · <a href="/shopping">Shopping list</a>{% endif %}</p>
+
+{% if step == "list" %}
+<h1>Shopping list</h1>
+<p class="lead">Your list for the next shop. Ticking a line, changing it or taking it off changes only the list, never your Stock. When you get home, bring in what you ticked: it goes to Review, and Stock changes only when you accept it there.</p>
+{% if error %}<p class="problem" role="alert">{{ error }}</p>{% endif %}
+{% if notice %}<p class="notice" role="status" data-shopping-notice>{{ notice }}{% if undo %}
+  <form method="post" action="/shopping/{{ undo }}/put-back" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"> <button type="submit" class="quiet" data-put-back>Put it back</button></form>{% endif %}</p>{% endif %}
+
+<div class="actions">
+  <form method="post" action="/shopping/fill" style="margin:0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" data-fill>Add what is running low</button></form>
+  {% if total %}<a class="button quiet" href="/shopping/print" data-print-link>Print the list</a>{% endif %}
+</div>
+<p class="muted">“Add what is running low” adds each Stock item below its Keep at least, with how much would bring it back up, in the item's own unit. It is your own figures, not advice on how much to keep. An item already on the list is not added again.</p>
+
+{% if total %}
+<p data-shopping-count><strong>{{ picked }} of {{ total }} picked up.</strong></p>
+{% for g in groups %}
+<h2 class="shop-group">{{ g.title }}</h2>
+<ul class="shop-lines">
+  {% for l in g.lines %}
+  <li class="shop-line{% if l.picked %} picked{% endif %}" id="line-{{ l.id }}" data-shopping-line="{{ 'picked' if l.picked else 'open' }}">
+    <form method="post" action="/shopping/{{ l.id }}/tick" style="margin:0">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="picked" value="{{ '0' if l.picked else '1' }}">
+      <button type="submit" class="tick-button{% if not l.picked %} quiet{% endif %}" aria-pressed="{{ 'true' if l.picked else 'false' }}" data-tick>{{ "Got it" if l.picked else "Tick" }}<span class="vh">: picked up {{ l.words }}</span></button>
+    </form>
+    <div class="what"><strong><bdi>{{ l.words }}</bdi></strong>{% if l.amount_words %} · {{ l.amount_words }}{% endif %}
+      {% if l.picked %}<span class="muted"> · picked up</span>{% endif %}
+      {% if l.facts %}<br><span class="muted">{{ l.facts }}</span>{% endif %}
+      {% if l.now %}<br><span class="muted" data-shopping-now>{{ l.now }}</span>{% endif %}
+      {% if l.unit_changed %}<br><span class="problem" role="status">{{ l.unit_changed }}</span>{% endif %}
+      {% if l.gone %}<br><span class="muted">This Stock item has been deleted. On Review you can choose another.</span>{% endif %}
+    </div>
+    <div class="tools">
+      <form method="post" action="/shopping/{{ l.id }}/amount">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <label for="amount-{{ l.id }}" class="vh">How much {{ l.words }}</label>
+        <input type="text" id="amount-{{ l.id }}" name="amount" value="{{ l.amount }}" inputmode="decimal" autocomplete="off" size="5">
+        {% if l.unit %}<span class="muted">{{ l.unit }}</span>{% endif %}
+        <button type="submit" class="quiet">Change<span class="vh"> the amount of {{ l.words }}</span></button>
+      </form>
+      <form method="post" action="/shopping/{{ l.id }}/remove">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <button type="submit" class="quiet">Take off<span class="vh"> the list: {{ l.words }}</span></button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endfor %}
+{% if picked %}
+<div class="actions" style="margin-top:1rem">
+  <a class="button" href="/shopping/home" data-bring-home>We're home: bring these in</a>
+  <form method="post" action="/shopping/clear-ticked" style="margin:0" data-confirm="Take the ticked lines off the list without adding them to Stock?"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Take ticked lines off without bringing in</button></form>
+</div>
+<p class="muted">Bringing in sends only the ticked lines to Review. Unticked lines stay on the list.</p>
+{% endif %}
+{% else %}
+<div class="card"><p data-shopping-empty>The list is empty. Add what is running low, or add something below.</p></div>
+{% endif %}
+
+<h2>Add something</h2>
+<form class="record shop-add" method="post" action="/shopping/add">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if items %}<div><label for="shop-item">One of your Stock items</label>
+    <select id="shop-item" name="item"><option value="">Something else (type it below)</option>{% for id, label in items %}<option value="{{ id }}">{{ label }}</option>{% endfor %}</select></div>{% endif %}
+  <div><label for="shop-words">Or type it</label>
+    <input type="text" id="shop-words" name="words" value="{{ typed.words or '' }}" maxlength="{{ max_words }}" autocomplete="off" aria-describedby="shop-words-help">
+    <p class="help" id="shop-words-help">Like “Birthday candles”. If it is the name of one of your Stock items, it is added as that item.</p></div>
+  <div><label for="shop-amount">How much (optional)</label>
+    <input type="text" id="shop-amount" name="amount" value="{{ typed.amount or '' }}" inputmode="decimal" autocomplete="off" size="6" aria-describedby="shop-amount-help">
+    <p class="help" id="shop-amount-help">In the item's own unit. Left blank for a Stock item below its Keep at least, the amount that brings it back up is filled in.</p></div>
+  <div class="actions"><button type="submit" data-shopping-add>Add to the list</button></div>
+</form>
+<p class="muted">The list is kept on this computer only. No prices are kept here.</p>
+
+{% elif step == "print" %}
+<div class="actions no-print">
+  <button type="button" data-print>Print</button>
+  <a href="/shopping">Back to the list</a>
+  <span class="muted">One page for most lists. Works without the internet.</span>
+</div>
+<h1>Shopping list</h1>
+<p class="muted">Printed {{ printed }}. Amounts are in each item's own unit.</p>
+{% if total %}
+{% for g in groups %}
+<h2 class="shop-group">{{ g.title }}</h2>
+<ul class="print-list" data-print-list>
+  {% for l in g.lines %}<li><span class="box" aria-hidden="true"></span><bdi>{{ l.words }}</bdi>{% if l.amount_words %} · {{ l.amount_words }}{% endif %}{% if l.picked %} <span class="muted">(picked up)</span>{% endif %}</li>{% endfor %}
+</ul>
+{% endfor %}
+{% else %}
+<p>The list is empty.</p>
+{% endif %}
+
+{% elif step == "home" %}
+<h1>Bring in the shopping</h1>
+<p class="lead" data-shopping-promise><strong>Check what came home. Stock has not changed yet.</strong> Sending puts the ticked lines on Review as one receipt; Stock changes only when you accept them there, and you can Undo.</p>
+{% if general %}<p class="problem" role="alert">{{ general }}</p>
+{% elif blocked %}<p class="problem" role="alert">Some lines need another look before sending: see below.</p>{% endif %}
+{% if rows %}
+<ul class="shop-lines" data-coming-home>
+  {% for r in rows %}
+  <li class="shop-line" style="grid-template-columns:1fr">
+    <div class="what"><strong><bdi>{{ r.words }}</bdi></strong>{% if r.amount_words %} · {{ r.amount_words }}{% endif %}
+      {% if r.becomes %}<br><span class="muted">On Review this {{ r.becomes }}.</span>{% endif %}
+      {% if r.problem %}<br><span class="problem" role="alert">{{ r.problem }}</span>{% endif %}</div>
+  </li>
+  {% endfor %}
+</ul>
+<p class="muted">To change an amount, go <a href="/shopping">back to the list</a>. A different amount can also be typed on Review.</p>
+<form class="record" method="post" action="/shopping/home" data-once>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="shop-name">Shop (optional)</label>
+    <input type="text" id="shop-name" name="shop" value="{{ shop }}" maxlength="80" autocomplete="off"></div>
+  <div><label for="shop-date">Day you shopped</label>
+    <input type="text" id="shop-date" name="purchase_date" value="{{ typed_date }}" autocomplete="off" aria-describedby="shop-date-help">
+    <p class="help" id="shop-date-help">{{ hint }}.</p></div>
+  <div class="actions"><button type="submit" data-send-list{% if blocked %} disabled{% endif %}>Send to Review</button><a href="/shopping">Back to the list</a></div>
+</form>
+{% else %}
+<div class="card"><p>Nothing is ticked. Tick what you picked up on the list first.</p></div>
+{% endif %}
+{% endif %}
+{% endblock %}

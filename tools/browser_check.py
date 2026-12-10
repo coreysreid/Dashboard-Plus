@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -73,7 +73,9 @@ AU = {"household": "smith", "locale": "en-AU", "timezone": "Australia/Sydney",
       "receiptIntake": {"shop": "Browser check shop", "existing": "Kidney beans", "amount": "2", "leftOut": 3,
                         "card": "4111 1111 1111 1111", "approval": "APPROVED 246810",
                         "text": "Kidney beans 400g x2 2.40\nBrowser check crackers 1.99\nVISA 4111 1111 1111 1111\n"
-                                "APPROVED 246810\nTOTAL 4.39\n"}}
+                                "APPROVED 246810\nTOTAL 4.39\n"},
+      # The Shopping list (decision 0177): an item the Smiths keep below its minimum, in its own unit.
+      "shopping": {"low": "Baked beans", "unit": "tins"}}
 US = {"household": "garcia", "locale": "en-US", "timezone": "America/Los_Angeles",
       "dates": {"item": "Browser check tins", "typed": "05/20/27", "words": "May 20, 2027",
                 "wrongOrder": "20/05/27", "hint": "Use MM/DD/YY"},
@@ -270,7 +272,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
             conn.close()
         done += drive(dict(plan, dates=AU["dates"], stock=AU["stock"], private=AU["private"], loan=AU["loan"], inventory=AU["inventory"],
                            job=AU["job"], collections=AU["collections"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
-                           receiptIntake=AU["receiptIntake"],
+                           receiptIntake=AU["receiptIntake"], shopping=AU["shopping"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
                            compare=AU["compare"], drills=AU["drills"], myViews=AU["myViews"], widths=60,
                            widthPages=phone_pages(data_dir), bankFile=bank_file_plan(date.today()),

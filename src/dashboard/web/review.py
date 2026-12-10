@@ -298,6 +298,13 @@ def _message(args) -> tuple[str, str] | None:
         n = count("count")
         return "notice", (f"Sent {n} row{'' if n == 1 else 's'} from your spreadsheet to Review. Nothing is added to "
                           f"{title} until you accept {'it' if n == 1 else 'them'}.")
+    if done == "list_sent":  # the Shopping list brought in (decision 0177)
+        rows, lines = count("count"), count("lines")
+        parts = [f"{rows} row{'' if rows == 1 else 's'} to check"] if rows else []
+        if lines:
+            parts.append(f"{lines} line{'' if lines == 1 else 's'} to choose an item for")
+        return "notice", (f"Your shopping is on Review: {' and '.join(parts) or 'nothing to check'}. Nothing is added "
+                          f"to your Stock until you accept it.")
     if done == "receipt_sent":  # Bring in a receipt (decision 0170)
         rows, lines = count("count"), count("lines")
         parts = [f"{rows} row{'' if rows == 1 else 's'} to check"] if rows else []
@@ -463,7 +470,8 @@ def _repeat_view(conn, store: records.Records, batch: dict, style: str, on_revie
     earlier, items = found["batch"], found["items"]
     if proposals.typed_receipt(earlier["kind"], earlier["source_name"]):
         shop = (json.loads(earlier["receipt_json"]) or {}).get("shop_label")
-        who = "from a receipt you typed" + (f" ({shop})" if shop else "")
+        who = ("from your shopping list" if proposals.from_list(earlier["kind"], earlier["source_name"])
+               else "from a receipt you typed") + (f" ({shop})" if shop else "")
     elif earlier["kind"] == "import":
         who = f"from your spreadsheet import '{earlier['source_name']}'"
     else:
