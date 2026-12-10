@@ -239,7 +239,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     @app.get("/attention")
     def attention_page():
         conn, tables = connection(), registry()
+        from dashboard.core.shopping import tables as shopping_tables  # the Shopping list (decision 0177)
         return render_template("attention.html", low=watch.running_low(conn, tables),
+                               shopping=shopping_tables(tables)[1] is not None,
                                expiring=watch.expiring(conn, tables), supplies=watch.supplies(conn, tables),
                                gaps=watch.gaps(conn, tables), household=watch.household(conn, tables),
                                asked=questions.next_up(conn, tables, limit=3, today=app.config["TODAY"]()),
@@ -316,6 +318,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(bring_in_pages)
     from dashboard.web.receipt_pages import receipt_pages  # Bring in a receipt, typed or pasted (decision 0170)
     app.register_blueprint(receipt_pages)
+    from dashboard.web.shopping_pages import shopping_pages  # the Shopping list (decision 0177)
+    app.register_blueprint(shopping_pages)
     from dashboard.web.ledger_pages import ledger_pages  # Money: accounts, balances and a month (decision 0147)
     app.register_blueprint(ledger_pages)
     from dashboard.web.ledger_import import ledger_import_pages  # Money: bring in a bank file (decision 0150)

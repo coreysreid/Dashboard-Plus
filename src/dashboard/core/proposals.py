@@ -710,15 +710,26 @@ def stage_import(conn: sqlite3.Connection, source_name: str, rows: list[tuple[in
 # The source name of a typed receipt's batch. A file's name never starts with "/" (source_label drops folders), so
 # no spreadsheet can be taken for one. Its rows are the household's own: their history names "You".
 TYPED_RECEIPT = "/typed-receipt"
+# The source name of the ticked lines of the Shopping list brought in (decision 0177): the household's own, like a
+# typed receipt, so everything said of one holds for the other.
+SHOPPING_LIST = "/shopping-list"
 
 
 def typed_receipt(kind: str | None, source_name: str | None) -> bool:
-    """True for a batch the household typed or pasted itself on Bring in a receipt (decision 0170)."""
-    return kind == "import" and source_name == TYPED_RECEIPT
+    """True for a batch the household typed or pasted itself on Bring in a receipt (decision 0170), or brought in
+    from its Shopping list (decision 0177)."""
+    return kind == "import" and source_name in (TYPED_RECEIPT, SHOPPING_LIST)
+
+
+def from_list(kind: str | None, source_name: str | None) -> bool:
+    """True for a batch brought in from the Shopping list (decision 0177)."""
+    return kind == "import" and source_name == SHOPPING_LIST
 
 
 def author(kind: str | None, source_name: str | None, helper_name: str | None, fallback: str | None = "A helper"):
     """Who put a batch on Review, in plain words: a helper's name, "Import 'pantry.csv'" or "Your receipt"."""
+    if from_list(kind, source_name):
+        return "Your shopping list"
     if typed_receipt(kind, source_name):
         return "Your receipt"
     if kind == "import":
@@ -726,25 +737,32 @@ def author(kind: str | None, source_name: str | None, helper_name: str | None, f
     return helper_name or fallback
 
 
-def stage_receipt(conn: sqlite3.Connection, entries: list[dict], receipt: dict) -> int:
+def stage_receipt(conn: sqlite3.Connection, entries: list[dict], receipt: dict, source_name: str = TYPED_RECEIPT,
+                  then=None) -> int:
     """Keep a typed receipt waiting for Review as one batch, and return its id. Nothing in the records changes.
 
     Each entry is {"kind": "record" or "line", "table", "values", "source", "number"}, already checked by the caller
     (receipt_intake.build). A record is a row to accept, as an import's is; a line waits for Choose item or Skip
     line exactly as a helper's unmatched line does (decision 0105). `receipt` is {"purchase_date", "shop_label"?},
-    so the possible-repeat check compares it with earlier receipts. Source lines are kept only to show on Review."""
+    so the possible-repeat check compares it with earlier receipts. Source lines are kept only to show on Review.
+
+    `source_name` is TYPED_RECEIPT or SHOPPING_LIST; `then(batch_id)`, if given, runs inside the same transaction
+    (the Shopping list marks its lines sent there, so a second press cannot send them twice)."""
+    if source_name not in (TYPED_RECEIPT, SHOPPING_LIST):
+        raise ValueError(source_name)
     if not entries:
         raise PlainError("There are no lines to send.")
     context = _read_context(receipt)
     shown = [(e["table"] if e["kind"] == "record" else None, e["values"]) for e in entries]
-    why = (f"{len(entries)} line{'' if len(entries) == 1 else 's'} from a receipt you typed"
+    why = (f"{len(entries)} line{'' if len(entries) == 1 else 's'} from "
+           + ("your shopping list" if source_name == SHOPPING_LIST else "a receipt you typed")
            + (f" ({context['shop_label']})" if context.get("shop_label") else "") + ".")
     now = _now()
     with db.transaction(conn):
         batch_id = conn.execute(
             "INSERT INTO core__helper_batches (kind, helper_id, source_name, request_key, body_hash, why, created_at, "
             "receipt_json) VALUES ('import', NULL, ?, ?, ?, ?, ?, ?)",
-            (TYPED_RECEIPT, f"receipt-{secrets.token_hex(8)}",
+            (source_name, f"receipt-{secrets.token_hex(8)}",
              _body_hash(why, shown, [e.get("source") for e in entries], context), why, now,
              json.dumps(context, sort_keys=True))).lastrowid
         for position, entry in enumerate(entries):
@@ -759,6 +777,8 @@ def stage_receipt(conn: sqlite3.Connection, entries: list[dict], receipt: dict) 
                          "VALUES (?, 'person', 'propose', 'core__proposals', ?, NULL, ?, ?)",
                          (now, proposal_id, json.dumps({"table": entry["table"], "batch": batch_id,
                                                         "line": entry["number"]}), batch_id))
+        if then is not None:
+            then(batch_id)
     return batch_id
 
 
@@ -795,6 +815,7 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
         found.append({"id": b["id"], "kind": b["kind"], "source_name": b["source_name"],
                       "helper": author(b["kind"], b["source_name"], b["helper_name"], None),
                       "typed": typed_receipt(b["kind"], b["source_name"]),
+                      "from_list": from_list(b["kind"], b["source_name"]),
                       "helper_off": not imported and b["helper_revoked_at"] is not None,
                       "why": b["why"], "created_at": b["created_at"], "total": len(every),
                       "proposals": rows, "groups": _groups(rows),

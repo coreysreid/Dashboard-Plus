@@ -302,6 +302,13 @@ anything important somewhere else too. See
   receipt, with the same repeat check and Undo. Card, payment and total lines
   are left out first, the price is for checking only, and photos of receipts
   are not read yet (decision 0170).
+- **Shopping list:** from Stock items or Needs attention, **Add what is
+  running low** lists each item below its Keep at least with how much brings
+  it back up, in the item's own unit, never twice. Add anything else, change
+  amounts, tick lines off in the shop or print a one-page list; none of this
+  changes Stock. **We're home: bring these in** sends the ticked lines to
+  Review as one receipt, so Stock rises only when you accept, with Undo. The
+  list stays on this computer and keeps no prices (decision 0177).
 - **Starting message for your assistant:** each helper in Settings, Helpers
   has a message to copy into the assistant's chat. It lists the lists that
   helper may use, their fields, what is private, how stock amounts work and

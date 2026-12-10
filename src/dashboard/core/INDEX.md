@@ -37,3 +37,4 @@
 | fraud_guard.py | Keep fraud-grade details out (decision 0141): full card numbers, codes and passwords are refused, never stored. | changing the card check, last 4 digits, where-it-is-kept rule or the fields a module may not declare |
 | tidy.py | Tidy sensitive details (decision 0141): find codes, full numbers and card numbers saved before, and tidy each one. | changing what Tidy sensitive details finds, does, undoes or forgets |
 | my_views.py | My views (decision 0155): a household's own pages of declared displays and simple tables, saved as a definition only, checked against the declarations, with history and Undo. | changing how a view is saved, its name check, Undo, or a simple table's columns, filter and sort |
+| shopping.py | The Shopping list (decision 0177): the household's own list for the next shop, filled from Stock minimums, ticked in the shop and brought in through Review. | changing how the list is filled, kept, ticked or brought in |
