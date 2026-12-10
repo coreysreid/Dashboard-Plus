@@ -13,7 +13,7 @@ import io
 from flask import Blueprint, Request, current_app, redirect, render_template, request, url_for
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from dashboard.core import csv_import, dates, proposals, receipts, records
+from dashboard.core import csv_import, dates, fraud_guard, proposals, receipts, records
 from dashboard.errors import PlainError
 from dashboard.web import display
 from dashboard.web.review import describe, visible
@@ -24,6 +24,7 @@ PREFIX = "/settings/import"
 REQUEST_LIMIT = 3 * csv_import.MAX_BYTES
 PREVIEW_ROWS = 5
 SHOWN_READY = 10
+PRIVATE_HEADING = "A column that looks like a private detail"
 
 
 class UploadRequest(Request):
@@ -138,11 +139,13 @@ def _fingerprint(info, text: str, mapping: list[str]) -> str:
     return hashlib.sha256("\n".join([info.name, text, *mapping]).encode("utf-8")).hexdigest()
 
 
-def _chosen() -> tuple[set[int], bool]:
-    """The rows the person chose to add although their name is already in the list, and whether they ticked the
-    box saying they have looked at the dates that could be read either way. Neither is part of the fingerprint."""
+def _chosen() -> tuple[set[int], dict[str, str]]:
+    """The rows the person chose to add although their name is already in the list, and the order they said each
+    date column is written in (field name to day first or month first). Neither is part of the fingerprint."""
     add = {int(key[4:]) for key in request.form if key.startswith("add_") and key[4:].isdigit()}
-    return add, bool(request.form.get("dates_ok"))
+    orders = {key[6:]: request.form[key] for key in request.form
+              if key.startswith("order_") and request.form[key] in (dates.DAY_FIRST, dates.MONTH_FIRST)}
+    return add, orders
 
 
 def _receipt(store, info, run) -> dict | None:
@@ -169,20 +172,39 @@ def _receipt(store, info, run) -> dict | None:
     return found
 
 
+def _date_notes(run) -> list[dict]:
+    """One line per date column: how its short dates are read and why, or the question the person must answer."""
+    notes = []
+    for name, order in run.date_orders.items():
+        way = {dates.DAY_FIRST: "day first", dates.MONTH_FIRST: "month first"}.get(order.style, "")
+        if order.how == "found":
+            text = (f"{order.label} is read {way}, because “{order.proof}” can only be written that way. "
+                    f"Other dates in this column are read the same way.")
+        elif order.how == "asked":
+            text = f"{order.label} is read {way}, as you said."
+        else:
+            text = ""
+        notes.append({"field": name, "label": order.label, "text": text, "ask": order.style is None, "radios": order.how != "found",
+                      "example": order.proof, "mixed": order.mixed, "chosen": order.style})
+    return notes
+
+
 def _match_page(store, info, text, file_name, sheet, mapping, run=None, notice=None, status=200):
     usable, _private = csv_import.fields(store, info)
     options = [{"name": c.name, "label": display.column_label(info, c), "required": c.required and c.default is None}
                for c in usable]
     private = csv_import.private_headers(store, info, sheet.headers)
-    columns = [{"index": i, "header": visible(h) or f"Column {i + 1} (no heading)", "chosen": mapping[i],
-                "private": private.get(i)} for i, h in enumerate(sheet.headers)]
-    preview = [(n, [visible(cell) for cell in cells]) for n, cells in sheet.rows[:PREVIEW_ROWS]]
+    secret = {i for i, h in enumerate(sheet.headers) if fraud_guard.forbidden_field(h)}  # never copied (decision 0180)
+    columns = [{"index": i, "header": PRIVATE_HEADING if i in secret else visible(h) or f"Column {i + 1} (no heading)",
+                "chosen": mapping[i], "private": private.get(i)} for i, h in enumerate(sheet.headers)]
+    preview = [(n, ["" if i in secret or i in private else visible(cell) for i, cell in enumerate(cells)])
+               for n, cells in sheet.rows[:PREVIEW_ROWS]]
     problems = csv_import.mapping_problems(store, info, mapping) if run is not None or notice else []
     ready = []
     if run is not None:
         for number, values in run.ready[:SHOWN_READY]:
             ready.append({"row": number, "text": describe(store, {"table_name": info.name, "values": values})})
-    add, dates_ok = _chosen() if run is not None else (set(), False)
+    add, _orders = _chosen() if run is not None else (set(), {})
     sending = csv_import.chosen_rows(run, add) if run is not None else []
     return render_template(
         "import.html", step="match", info=info, title=display.table_title(info), file_name=file_name,
@@ -194,8 +216,9 @@ def _match_page(store, info, text, file_name, sheet, mapping, run=None, notice=N
         skipped=[csv_import.skip_text(h, n) for h, n in csv_import.skipped_columns(store, info, sheet, mapping, run)]
         if run is not None else [],
         same_name=[(n, run.same_name[n]) for n, _v in run.ready if n in run.same_name] if run else [],
-        unclear=[(n, run.unclear_dates[n]) for n, _v in run.ready if n in run.unclear_dates] if run else [],
-        add=add, dates_ok=dates_ok, sending=len(sending), receipt=_receipt(store, info, run)), status
+        date_notes=_date_notes(run) if run else [], date_open=csv_import.date_question_open(run) if run else False,
+        not_brought=csv_import.not_brought(store, info, sheet, mapping) if run is not None else None,
+        add=add, sending=len(sending), receipt=_receipt(store, info, run)), status
 
 
 def _check(store, info, text, file_name, sheet, mapping, notice=None):
@@ -203,7 +226,7 @@ def _check(store, info, text, file_name, sheet, mapping, notice=None):
     if problems:
         return None, _match_page(store, info, text, file_name, sheet, mapping, notice=notice or "Check the matches.",
                                  status=400)
-    run = csv_import.dry_run(store, info, sheet, mapping)
+    run = csv_import.dry_run(store, info, sheet, mapping, _chosen()[1])
     return run, _match_page(store, info, text, file_name, sheet, mapping, run=run, notice=notice)
 
 
@@ -237,16 +260,16 @@ def send():
                              "look it over, then send.")[1]
     if not run.ready:
         return page
-    add, dates_ok = _chosen()
+    add, _orders = _chosen()
     rows = csv_import.chosen_rows(run, add)
     if not rows:
         return _check(store, info, text, file_name, sheet, mapping,
                       notice="No rows are chosen to send: every ready row is already in your list. Tick Add anyway "
                              "on any you want a second time.")[1]
-    if any(number in run.unclear_dates for number, _values in rows) and not dates_ok:
+    if csv_import.date_question_open(run):
         return _check(store, info, text, file_name, sheet, mapping,
-                      notice="Some dates could be read either way. Look at how each will be read, then tick the box "
-                             "to say they are right before sending.")[1]
+                      notice="Say whether the dates are day first or month first before sending. Nothing has been "
+                             "sent.")[1]
     receipt = _receipt(store, info, run)
     if receipt and receipt["on"] and receipt["error"]:
         return _check(store, info, text, file_name, sheet, mapping, notice=receipt["error"])[1]

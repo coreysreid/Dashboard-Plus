@@ -16,7 +16,7 @@ home_type = "house"
 storeys = 2
 mobility_needs = false
 hazards = ["bushfire", "heat", "storm"]
-modules = ["bills_insurance", "collections", "documents", "garden", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "money", "people", "pet_feeding", "pets", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles", "wine"]
+modules = ["bills_insurance", "collections", "documents", "garden", "grab_list", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "money", "people", "pet_feeding", "pets", "readiness", "routines", "stock", "utilities", "vehicle_running", "vehicles", "wine"]
 
 # ---- People -----------------------------------------------------------------
 
@@ -1686,3 +1686,37 @@ name = "Blue sofa"
 room = "Main bedroom"
 quantity = 1
 paid = 650
+
+# ---- Grab list ---------------------------------------------------------------
+# What this invented household would take if it had to leave in a hurry. It is their own list, not a standard kit.
+# A paper's private place and the notes stay on this computer; no number or code is ever written.
+
+[[grab_list.things]]
+name = "First aid kit and medicines"
+priority = "first"
+rank = 1
+place = "Front hall"
+item = "First aid kit"
+carrier = "Jane Smith"
+notes = "Invented private note: check the bag has the family's own medicines."
+
+[[grab_list.things]]
+name = "Family passports"
+priority = "first"
+rank = 2
+private_place = "Blue folder in the desk drawer"
+document = "Family passports"
+carrier = "John Smith"
+
+[[grab_list.things]]
+name = "Pet carrier and lead for Rex"
+priority = "next"
+rank = 1
+place = "Car boot"
+carrier = "Emily Smith"
+
+[[grab_list.things]]
+name = "Spare phone chargers"
+priority = "if_time"
+place = "Study"
+carrier = "Jack Smith"

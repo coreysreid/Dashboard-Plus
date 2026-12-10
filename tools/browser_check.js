@@ -371,6 +371,16 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect((await text('[role=status]')).startsWith('Undone.'), `Undo should say "Undone."; it says "${await text('[role=status]')}".`);
     const back = await page.locator('li.todo-row', { hasText: name }).locator('.todo-when').innerText();
     expect(back === when, `After Undo "${name}" should be back as "${when}"; it says "${back}".`);
+    await goto('/');  // This week at a glance (decision 0179): the late routine once on today, a words version, no sideways scroll
+    const glance = page.locator('#week-glance');
+    expect(await glance.count() === 1, 'Home should show This week at a glance while a routine is due.');
+    expect(await glance.locator('ul.week-days a', { hasText: name }).count() === 1, `"${name}" should show once in the days of This week at a glance.`);
+    expect((await glance.locator('.week-today').innerText()).includes('Due since'), 'A late routine should sit on today as "Due since".');
+    expect(await glance.locator('details.week-words').count() === 1, 'This week at a glance should have its words version.');
+    const glanceWide = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(glanceWide <= 320, `Home with This week at a glance should fit a 320 pixel phone screen; it is ${glanceWide} pixels wide.`);
+    const order = await page.evaluate(() => [...document.querySelectorAll('#home-cards > section')].map((s) => s.dataset.card));
+    expect(order.indexOf('week-glance') > order.indexOf('things-to-do'), 'This week at a glance should come after Things to do on Home.');
     await goto('/to-do/year');  // This year's month summary must not widen the page (batch 21 item 98, decision 0113)
     const yearWide = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(yearWide <= 320, `Things to do, This year should fit a 320 pixel phone screen; it is ${yearWide} pixels wide.`);
@@ -417,6 +427,12 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Check the rows")')]);
     const summary = await text('#dry-run');
     expect(summary.includes(`${c.ready} rows ready, ${c.fixing} needs fixing`), `The check should say "${c.ready} rows ready, ${c.fixing} needs fixing"; it says "${summary}".`);
+    const full = await text('section[aria-labelledby="dry-run"]');
+    await page.setViewportSize({ width: 320, height: 800 });  // the unused column is named, the dates are read day first, and nothing scrolls sideways (decision 0180)
+    expect(full.includes('Not brought in: Colour.') && full.includes('only adds new records'), `The check should say "Not brought in: Colour." and that the import only adds; it says "${full}".`);
+    expect(full.includes('Use by is read day first'), `The check should say how Use by is read; it says "${full}".`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 0, 'At 320px the import check scrolls sideways.');
+    await page.setViewportSize({ width: 1280, height: 900 });
     await Promise.all([page.waitForNavigation(), page.click(`button:has-text("Send ${c.ready} rows to Review")`)]);
     expect(new URL(page.url()).pathname === '/review', `Send to Review should open Review, not ${page.url()}.`);
     expect((await html()).includes(`Import &#39;${c.file}&#39;`) || (await html()).includes(`Import '${c.file}'`), 'Review does not show the import by its file name.');
@@ -427,7 +443,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.item}"]`)]);
     const note = await formValue('#f-notes');
     expect(note.replace(/\r\n/g, '\n') === c.note, `The imported note should read "${c.note}"; it reads "${note}".`);
-    ok(`spreadsheet import: ${c.ready} rows ready and ${c.fixing} to fix, sent to Review, accepted; a quoted two-line note kept`);
+    ok(`spreadsheet import: ${c.ready} rows ready and ${c.fixing} to fix, sent to Review, accepted; a quoted two-line note kept; at 320px the unused column is named and dates read day first`);
   }
 
   async function sameColumn(width) {  // Accept and Reject sit in one fixed column on every row, grouped or not
@@ -1328,6 +1344,39 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`Bring in a receipt at 320px: ${r.existing} matched by name, ${r.leftOut} payment lines left out unseen, sent to Review as one receipt`);
   }
 
+  async function checkShopping() {  // the Shopping list (decision 0177): filled, ticked and brought in at 320px
+    const s = plan.shopping;
+    await page.setViewportSize({ width: 320, height: 800 });
+    const wide = async (what) => {
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(sideways <= 0, `At 320px wide, ${what} scrolls sideways by ${sideways}px.`);
+    };
+    await goto('/t/stock__items');
+    await Promise.all([page.waitForNavigation(), page.click('[data-shopping-link]')]);
+    expect((await text('h1')).includes('Shopping list'), 'The Stock items list should link to the Shopping list.');
+    await submit('[data-fill]');
+    const lines = page.locator('[data-shopping-line]');
+    expect(await lines.count() >= 1, 'Add what is running low should put the low Stock items on the list.');
+    expect((await text(`[data-shopping-line]:has-text("${s.low}")`)).includes(s.unit), `${s.low} should be on the list in its own unit, ${s.unit}.`);
+    await wide('the Shopping list');
+    const first = lines.first();
+    await Promise.all([page.waitForNavigation(), first.locator('[data-tick]').click()]);
+    expect((await text('[data-shopping-count]')).startsWith('1 of'), 'Ticking a line should say 1 picked up.');
+    expect(await page.locator('[data-tick][aria-pressed="true"]').count() === 1, 'A ticked line should say so to a screen reader.');
+    await goto('/shopping/print');
+    await wide('the printed Shopping list');
+    await goto('/shopping');
+    await Promise.all([page.waitForNavigation(), page.click('[data-bring-home]')]);
+    expect((await text('[data-shopping-promise]')).includes('Stock has not changed yet.'), 'Bringing in should say Stock has not changed yet.');
+    await wide('Bring in the shopping');
+    await Promise.all([page.waitForNavigation(), page.click('[data-send-list]')]);
+    expect(new URL(page.url()).pathname === '/review', `Send to Review should open Review, not ${page.url()}.`);
+    expect(await page.locator('[data-from-list]').count() === 1, 'Review should say these came from the shopping list.');
+    expect((await text('[role=status]')).includes('Your shopping is on Review'), 'Review should say what the shopping list put there.');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    ok(`Shopping list at 320px: ${s.low} added from its minimum in ${s.unit}, one line ticked, printed, and brought in to Review without changing Stock`);
+  }
+
   async function checkWidths() {  // a 320px sweep (decision 0127): the main pages, found by following links from Home, never wider than the phone
     await page.setViewportSize({ width: 320, height: 800 });
     const skip = /^\/(close|export|restore|helpers\/|static)|\.(zip|csv|json|ics)$|\/print|\/(accept|reject|delete|undo|new)$/;
@@ -1513,6 +1562,22 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`Home inventory sheet at 320px: ${inv.count} under full place paths such as "${inv.path}", no private details, fits the screen (0175)`);
   }
 
+  async function checkGrabList() {  // Grab list (decision 0178): the sheet at 320px, every row, no private place or note
+    const grab = plan.grab;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/sheet/grab_list/grab_list');
+      const body = await text('.sheet');
+      for (const word of [grab.heading, grab.count, grab.item]) expect(body.includes(word), `The Grab list sheet should say "${word}".`);
+      for (const secret of grab.private) expect(!body.includes(secret), `The Grab list sheet must not print "${secret}".`);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 321, `The Grab list sheet is ${wide} pixels wide on a 320-pixel screen.`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok(`Grab list sheet at 320px: "${grab.heading}" with ${grab.count}, no private place or note, fits the screen (0178)`);
+  }
+
   async function checkMoneyYear() {
     // A year in Money (decision 0172) at 320px with the keyboard: only a count before Show (an address never opens
     // it), then the totals, a tax time list from the first category offered, one entry removed and the list cleared.
@@ -1646,6 +1711,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.stock) { await checkStockIn(); await checkStocktake(); }
       if (plan.loan) await checkMarkReturned();
       if (plan.inventory) await checkInventorySheet();
+      if (plan.grab) await checkGrabList();
       if (plan.job) await checkMarkDone();
       if (plan.collections) await checkCollections();
       if (plan.routine) await checkThingsToDo();
@@ -1673,6 +1739,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.grid) await checkRecordGrid();
       if (plan.arrangeHome) await checkArrangeHome();
       if (plan.receiptIntake) await checkReceiptIntake();
+      if (plan.shopping) await checkShopping();
       if (plan.change) await checkChange();
       if (plan.widths) await checkWidths();
       await checkClose();

@@ -93,6 +93,22 @@
     {% for item in attention.low[:each] %}<p class="muted" style="margin:.2rem 0">Running low: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
     {% for item in attention.expiring[:each] %}<p class="muted" style="margin:.2rem 0">Coming up: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
     {% for gap in attention.gaps[:each] %}<p class="muted" style="margin:.2rem 0">{{ gap.message }}</p>{% endfor %}
+{% elif card.kind == "week" %}{% set w = item %}{# This week at a glance (decision 0179): dates already kept, by day; never a private list #}
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">This week at a glance<span class="vh">: </span></span><a href="{{ w.href }}">{{ w.total }} thing{{ "" if w.total == 1 else "s" }} in the next 7 days</a></h2>
+  {% for group in w.groups %}
+  {% if w.groups | length > 1 %}<h3 class="week-group">{{ group.title }}</h3>{% endif %}
+  <ul class="week-days">
+    {% for day in group.days %}<li{% if day.today %} class="week-today"{% endif %}><strong class="week-day">{% if day.today %}Today · {% endif %}{{ day.short }}</strong>
+      {% if day.lines %}<ul>{% for line in day.shown %}<li><a href="{{ line.href }}">{{ line.words }}</a> <span class="muted">· {{ line.when }}</span></li>{% endfor %}</ul>
+      {% if day.more %}<a class="week-more" href="{{ w.href }}">and {{ day.more }} more</a>{% endif %}
+      {% else %}<span class="muted week-none">Nothing due</span>{% endif %}</li>{% endfor %}
+  </ul>
+  {% endfor %}
+  {% if w.private_note %}<p class="muted" style="margin:.2rem 0">{{ w.private_note }}</p>{% endif %}
+  <details class="week-words" data-print-open><summary>This week in words</summary>
+    <ul>{% for day in w.days %}<li><strong>{{ day.long }}{% if day.today %} (today){% endif %}:</strong>
+      {% if day.lines %}{% for line in day.lines %}{{ line.words }}: {{ line.when | lower }}{{ "; " if not loop.last else "." }}{% endfor %}{% else %}nothing due.{% endif %}</li>{% endfor %}</ul>
+  </details>
 {% elif card.kind == "area" %}{% set g = item %}
     <h2 id="{{ name_id }}" class="area-name">{{ module_icon(g.name) }}<span>{{ g.title }}</span></h2>
     {% if g.main %}
@@ -147,6 +163,9 @@
   .asked-actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
   .asked-actions form { margin: 0; }
   .daily-home { list-style: none; padding: 0; margin: .3rem 0; } .daily-home li { margin: .2rem 0; overflow-wrap: anywhere; }
+  .week-days, .week-days ul, .week-words ul { list-style: none; padding: 0; margin: .2rem 0; } .week-days > li { margin: .25rem 0; overflow-wrap: anywhere; }
+  .week-days ul { padding-left: .8rem; } .week-group { font-size: 1rem; margin: .6rem 0 .1rem; } .week-today .week-day { text-decoration: underline; }
+  .week-none { font-size: .9rem; margin-left: .3rem; } .week-more { margin-left: .8rem; } .week-words { margin-top: .4rem; } .week-words li { margin: .25rem 0; overflow-wrap: anywhere; }
 </style>
 {% if arranging %}
 <section class="card" id="arrange-hidden" tabindex="-1" aria-labelledby="arrange-hidden-heading">

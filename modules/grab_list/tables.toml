@@ -1,0 +1,27 @@
+# Your own list, in your own words (decision 0178). A row may point at something you already record (a Stock item, a
+# Place, a Document, a Person who carries it), but the row keeps its own words, so a deleted or switched-off record
+# never breaks it. There is no field for a document number, code or copy of anything (decision 0141): a Document row
+# says where the paper is. A row's private place, and its notes, start Only on this computer.
+[tables.things]
+title = "Things to take"
+description = "One thing, bag or paper your household would take if it had to leave in a hurry, where it is and who would carry it."
+travels = "never"
+suggestions = false
+columns.name = { type = "text", required = true }
+columns.priority = { type = "choice", required = true, default = "next", choices = [
+  { key = "first", label = "Take first" },
+  { key = "next", label = "Take next" },
+  { key = "if_time", label = "Only if there is time" },
+] }
+columns.rank = { type = "integer", min = 1 }
+columns.place = { type = "link", to = "stock.places", on_delete = "clear" }
+columns.private_place = { type = "text", guard = "where_kept", sensitive = true, travels = "never" }
+columns.item = { type = "link", to = "stock.items", on_delete = "clear" }
+columns.document = { type = "link", to = "documents.documents", on_delete = "clear" }
+columns.carrier = { type = "link", to = "people.people", on_delete = "clear" }
+columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+
+[tables.things.watch]
+[[tables.things.watch.gaps]]
+missing = "carrier"
+message = "Who would take {name}? Choose a person, or leave it until your household has decided."

@@ -1,0 +1,10 @@
+name = "grab_list"
+title = "Grab list"
+version = "1.0.0"
+description = "What your household would take if it had to leave in a hurry, where each thing is and who would carry it."
+core_api = "1"
+kind = "declarative"
+requires = ["people", "stock"]
+# A Document link only (decision 0115): a row makes sense as plain words, and Documents may be off.
+optional_requires = ["documents"]
+outbound_hosts = []

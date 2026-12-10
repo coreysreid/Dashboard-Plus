@@ -39,6 +39,7 @@ def _line(store: records.Records, line_id: int) -> dict:
     who = proposals.author(row["batch_kind"], row["source_name"], row["helper_name"], "The helper")
     return {"row": row, "info": info, "owner": owner, "hints": hints, "who": visible(who),
             "typed": proposals.typed_receipt(row["batch_kind"], row["source_name"]),
+            "from_list": proposals.from_list(row["batch_kind"], row["source_name"]),
             "source": {k: visible(v) for k, v in source.items()}, "style": dates.household_style(store.conn)}
 
 

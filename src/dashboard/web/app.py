@@ -199,6 +199,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     def home_context() -> dict:
         """What Home shows, and its cards in today's order (decision 0153); Arrange Home's presses read it too."""
         groups, attention, last_backup, asked, my_home, to_do = [], None, None, [], None, None
+        week = None  # This week at a glance (decision 0179)
         my_views = []
         daily_cards = []  # food put out today, one line per pet (decision 0110)
         to_tidy = 0  # codes and full numbers saved before decision 0141, waiting on Tidy sensitive details
@@ -217,6 +218,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             my_home = summary(conn, registry())
             from dashboard.web.checklist import home_summary
             to_do = home_summary(conn, registry(), app.config["TODAY"]())
+            from dashboard.web.home_week import week_glance
+            week = week_glance(conn, registry(), app.config["TODAY"]())
             from dashboard.web.daily_pages import home_cards
             daily_cards = home_cards(conn, registry(), app.config["NOW"]() if app.config.get("NOW") else None)
             from dashboard.core import tidy
@@ -229,7 +232,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         suggestions = waiting_suggestions()
         cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
                               daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
-                              my_views=my_views)
+                              my_views=my_views, week=week)
         return {"report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
                 "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy}
@@ -239,7 +242,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     @app.get("/attention")
     def attention_page():
         conn, tables = connection(), registry()
+        from dashboard.core.shopping import tables as shopping_tables  # the Shopping list (decision 0177)
         return render_template("attention.html", low=watch.running_low(conn, tables),
+                               shopping=shopping_tables(tables)[1] is not None,
                                expiring=watch.expiring(conn, tables), supplies=watch.supplies(conn, tables),
                                gaps=watch.gaps(conn, tables), household=watch.household(conn, tables),
                                asked=questions.next_up(conn, tables, limit=3, today=app.config["TODAY"]()),
@@ -316,6 +321,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(bring_in_pages)
     from dashboard.web.receipt_pages import receipt_pages  # Bring in a receipt, typed or pasted (decision 0170)
     app.register_blueprint(receipt_pages)
+    from dashboard.web.shopping_pages import shopping_pages  # the Shopping list (decision 0177)
+    app.register_blueprint(shopping_pages)
     from dashboard.web.ledger_pages import ledger_pages  # Money: accounts, balances and a month (decision 0147)
     app.register_blueprint(ledger_pages)
     from dashboard.web.ledger_import import ledger_import_pages  # Money: bring in a bank file (decision 0150)
