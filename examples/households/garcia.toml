@@ -16,7 +16,7 @@ home_type = "apartment"
 storeys = 1
 mobility_needs = true
 hazards = ["earthquake", "heat", "power"]
-modules = ["bills_insurance", "documents", "garden", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "medicine_doses", "people", "pet_feeding", "pets", "readiness", "routines", "site_capabilities", "stock", "utilities", "vehicle_running", "vehicles"]
+modules = ["bills_insurance", "documents", "garden", "grab_list", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "medicine_doses", "people", "pet_feeding", "pets", "readiness", "routines", "site_capabilities", "stock", "utilities", "vehicle_running", "vehicles"]
 
 # ---- People -----------------------------------------------------------------
 
@@ -969,3 +969,38 @@ name = "Rice cooker"
 room = "Kitchen cabinets"
 quantity = 1
 make_model = "Example Cook 3"
+
+# ---- Grab list -----------------------------------------------------------------
+# What this invented household would take if it had to leave in a hurry. Their own list, in their own words.
+
+[[grab_list.things]]
+name = "Earthquake go-bag"
+priority = "first"
+rank = 1
+place = "Hall closet"
+item = "Earthquake go-bag"
+carrier = "Maria Garcia"
+
+[[grab_list.things]]
+name = "Apartment insurance policy"
+priority = "first"
+rank = 2
+private_place = "Green box on the top shelf"
+document = "Apartment insurance policy"
+carrier = "Maria Garcia"
+notes = "Invented private note: the folder is in the top drawer."
+
+[[grab_list.things]]
+name = "Luna and her carrier"
+priority = "next"
+rank = 1
+place = "Under the bed"
+carrier = "Carlos Garcia"
+
+[[grab_list.things]]
+name = "Rosa's care papers"
+priority = "next"
+rank = 2
+private_place = "Folder beside the bed"
+document = "Rosa's care papers"
+carrier = "Carlos Garcia"

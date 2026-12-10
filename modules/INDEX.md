@@ -5,7 +5,7 @@ Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and
 |---|---|---|
 | bills_insurance/ | Bills and insurance: dated bills and policies beside Utilities, provider from People, optional vehicle or place, private amount and cover; one reminder per vehicle policy by the household's choice; a dates sheet | changing bills or policies |
 | documents/ | Where important papers are kept, whose they are and the review or renewal dates you choose; a review dates sheet | changing document records |
-| garden/ | Vegetable garden: beds at your places, crops, plantings, harvests and jobs with a due date; a Garden plan sheet | changing garden records |
+| g*/ | garden/: vegetable garden beds at your places, crops, plantings, harvests and jobs with a due date, a Garden plan sheet; grab_list/: what your household would take if it had to leave in a hurry, where it is and who carries it, a complete Grab list sheet, private place and notes kept private | changing garden records or the grab list |
 | home_care/ | Jobs around the home, where each is, who usually does it, last done and do again by; work done; a Home care sheet | changing home care jobs |
 | home_inventory/ | Home inventory: belongings placed at your Household stock places; a complete Home inventory sheet grouped by full place with a count; serial, price and where receipts are kept stay private | changing belongings |
 | home_layout/ | Ways out, shut-offs, smoke alarms and safety equipment, meters, each at one of your places; an Our home sheet | changing home layout records |

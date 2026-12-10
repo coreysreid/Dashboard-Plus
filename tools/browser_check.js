@@ -1562,6 +1562,22 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`Home inventory sheet at 320px: ${inv.count} under full place paths such as "${inv.path}", no private details, fits the screen (0175)`);
   }
 
+  async function checkGrabList() {  // Grab list (decision 0178): the sheet at 320px, every row, no private place or note
+    const grab = plan.grab;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/sheet/grab_list/grab_list');
+      const body = await text('.sheet');
+      for (const word of [grab.heading, grab.count, grab.item]) expect(body.includes(word), `The Grab list sheet should say "${word}".`);
+      for (const secret of grab.private) expect(!body.includes(secret), `The Grab list sheet must not print "${secret}".`);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 321, `The Grab list sheet is ${wide} pixels wide on a 320-pixel screen.`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+    ok(`Grab list sheet at 320px: "${grab.heading}" with ${grab.count}, no private place or note, fits the screen (0178)`);
+  }
+
   async function checkMoneyYear() {
     // A year in Money (decision 0172) at 320px with the keyboard: only a count before Show (an address never opens
     // it), then the totals, a tax time list from the first category offered, one entry removed and the list cleared.
@@ -1695,6 +1711,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.stock) { await checkStockIn(); await checkStocktake(); }
       if (plan.loan) await checkMarkReturned();
       if (plan.inventory) await checkInventorySheet();
+      if (plan.grab) await checkGrabList();
       if (plan.job) await checkMarkDone();
       if (plan.collections) await checkCollections();
       if (plan.routine) await checkThingsToDo();

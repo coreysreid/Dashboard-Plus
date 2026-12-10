@@ -1,0 +1,31 @@
+[[sheet]]
+name = "grab_list"
+title = "Grab list"
+intro = "Follow current local instructions. This is the list your household wrote. Every row is printed, except that a place you kept private and private notes are left off, so check those by hand. Check this list after a move, a new household member or a changed plan."
+
+[[sheet.section]]
+title = "Take first"
+table = "things"
+where = { priority = "first" }
+columns = ["name", "place", "carrier"]
+order_by = "rank"
+complete = true
+count = ["thing", "things"]
+
+[[sheet.section]]
+title = "Take next"
+table = "things"
+where = { priority = "next" }
+columns = ["name", "place", "carrier"]
+order_by = "rank"
+complete = true
+count = ["thing", "things"]
+
+[[sheet.section]]
+title = "Only if there is time"
+table = "things"
+where = { priority = "if_time" }
+columns = ["name", "place", "carrier"]
+order_by = "rank"
+complete = true
+count = ["thing", "things"]
