@@ -33,6 +33,9 @@ def sign_in(state):
     return set_cookie.split(";", 1)[0]
 
 
+START_WAIT = 30  # seconds; the portable smoke test allows the same (tools/smoke_test_portable.py)
+
+
 class ServerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -40,13 +43,17 @@ class ServerTests(unittest.TestCase):
         ready = threading.Event()
         self.thread = threading.Thread(target=server.serve, args=(self.data, False, ready), daemon=True)
         self.thread.start()
-        self.assertTrue(ready.wait(10), "server did not start")
+        # Cleanup is registered before waiting: unittest skips tearDown when setUp fails, which left a slow-starting
+        # server holding its log file on Windows. A cold start can take over 10 seconds on a busy Windows runner,
+        # so this waits as long as the portable smoke test does.
+        self.addCleanup(self.close_and_clean)
+        self.assertTrue(ready.wait(START_WAIT), "server did not start")
         self.state = server.read_state(self.data)
 
-    def tearDown(self):
+    def close_and_clean(self):
         if self.thread.is_alive():
             server.close_running(self.data)
-            self.thread.join(10)
+            self.thread.join(START_WAIT)
         self.tmp.cleanup()
 
     def test_home_page_needs_the_launch_link(self):
@@ -103,7 +110,7 @@ class ServerTests(unittest.TestCase):
         ready = threading.Event()
         thread = threading.Thread(target=server.serve, args=(moved, False, ready), daemon=True)
         thread.start()
-        self.assertTrue(ready.wait(10), "server did not start from the moved folder")
+        self.assertTrue(ready.wait(START_WAIT), "server did not start from the moved folder")
         try:
             state = server.read_state(moved)
             status, body = request(state.port, path="/t/stock__places", cookie=sign_in(state))
