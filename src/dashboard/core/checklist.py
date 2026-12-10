@@ -114,11 +114,14 @@ def _rows(conn: sqlite3.Connection, source: Source, upto: date | None):
 
 
 def tasks(conn: sqlite3.Connection, registry: dict[str, TableInfo], window: str, today: date,
-          first_day: str = "monday", only: str | None = None) -> list[Task]:
+          first_day: str = "monday", only: str | None = None, until: date | None = None) -> list[Task]:
     """Every open record due up to the end of the window (late ones included, once each), oldest first.
-    `window` may also be "undated": records with no date yet. `only` keeps one table."""
+    `window` may also be "undated": records with no date yet. `only` keeps one table. `until` ends the window on
+    that day instead (This week at a glance reads today and the six days after, decision 0179)."""
     found = []
     start, end = bounds(window, today, first_day) if window != "undated" else (None, None)
+    if until is not None and end is not None:
+        end = until
     year_start = date(today.year, 1, 1)
     for source in sources(registry):
         if only and source.info.name != only:

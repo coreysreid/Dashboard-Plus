@@ -6,7 +6,7 @@
 | pages.py | Pages built from module declarations: the record grid, add and edit forms, and history. | changing the grid or forms, or what a private list or record shows before Show (0121) |
 | record_page.py | The read view at the top of a record's page: latest measures, what is due, key facts, and the rest of its details (decisions 0148, 0157). | changing what a record's summary or Details card shows |
 | setup.py | The first-run wizard and the settings page: who lives here, the home, modules and backups. | changing setup questions or settings |
-| home_setup.py | Set up my home: rooms and areas, the storage spots inside them, and which rooms connect, on one page. | changing the Set up my home page |
+| home_*.py | Two parts of Home: "Set up my home: rooms and areas, the storage spots inside them, and which rooms connect, on one page." (home_setup) and "This week at a glance (decision 0179): today and the six days after, from dates the app already keeps, by day." (home_week) | changing the Set up my home page or This week at a glance on Home |
 | action_form.py | An action's small form, such as Mark done: open it, save it once as one operation, and Undo it (decision 0091). | changing Mark done or Undo screens |
 | checklist.py | Things to do: the Today, This week, This month, This year and No date yet pages, each row with its record's own action. | changing the Things to do pages or the Home card |
 | moves_pages.py | One reminder per policy (decision 0117): the household's choice screen, Review and move row by row, Transfer back, and the notices on each record's page. | changing the Vehicle insurance choice or move screens |

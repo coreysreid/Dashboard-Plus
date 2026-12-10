@@ -371,6 +371,16 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect((await text('[role=status]')).startsWith('Undone.'), `Undo should say "Undone."; it says "${await text('[role=status]')}".`);
     const back = await page.locator('li.todo-row', { hasText: name }).locator('.todo-when').innerText();
     expect(back === when, `After Undo "${name}" should be back as "${when}"; it says "${back}".`);
+    await goto('/');  // This week at a glance (decision 0179): the late routine once on today, a words version, no sideways scroll
+    const glance = page.locator('#week-glance');
+    expect(await glance.count() === 1, 'Home should show This week at a glance while a routine is due.');
+    expect(await glance.locator('ul.week-days a', { hasText: name }).count() === 1, `"${name}" should show once in the days of This week at a glance.`);
+    expect((await glance.locator('.week-today').innerText()).includes('Due since'), 'A late routine should sit on today as "Due since".');
+    expect(await glance.locator('details.week-words').count() === 1, 'This week at a glance should have its words version.');
+    const glanceWide = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(glanceWide <= 320, `Home with This week at a glance should fit a 320 pixel phone screen; it is ${glanceWide} pixels wide.`);
+    const order = await page.evaluate(() => [...document.querySelectorAll('#home-cards > section')].map((s) => s.dataset.card));
+    expect(order.indexOf('week-glance') > order.indexOf('things-to-do'), 'This week at a glance should come after Things to do on Home.');
     await goto('/to-do/year');  // This year's month summary must not widen the page (batch 21 item 98, decision 0113)
     const yearWide = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(yearWide <= 320, `Things to do, This year should fit a 320 pixel phone screen; it is ${yearWide} pixels wide.`);
