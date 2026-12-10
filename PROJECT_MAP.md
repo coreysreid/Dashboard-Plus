@@ -228,6 +228,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0174](0174-collections-promoted.md) | Collections switched on: groups and items with condition, optional Stock place and status; bought for, your value now, sold for and notes private and Only on this computer; Sold needs a date, a blank sale price is fine; a sold item put back to Owned asks to clear or keep the sale, history keeps both; no value total (open question for User 1) | changing Collections or the reverted gentle check |
 | [0175](0175-home-inventory-promoted.md) | Home inventory switched on: belongings placed at Household stock places; a complete sheet (no 200-row cap, grouped and sorted by full place path with the heading repeated per printed page, a count and the printed date) through new optional sheet section settings; serial, paid, evidence places and notes private, Only on this computer, and off the sheet, list, helper and ordinary export; private printed version and full private export left as questions for User 1 | Accepted |
 | [0176](0176-site-plans-stage-a.md) | Site plans, stage (a): a new optional module of static records (things to keep working with a name only, situations, supplies, dependencies, chosen use rates, ways to get more, follow-ups), Stock and People links optional, every list Only on this computer, no safe, ready or covered words; a small general `more = true` label option puts optional fields behind a closed More details; calculation, dependency views and custom fields are later stages | planning stages b to e, or folding a form |
+| [0178](0178-grab-list-promoted.md) | Grab list switched on: what a household would take if it had to leave in a hurry, when, where it is and who carries it; optional links to a Stock item, a Document and a Person that never break a row; a private place and notes kept off every output; a complete three-section sheet with counts; no ready or safe words (open questions for User 1) | changing the Grab list |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -307,7 +308,7 @@ Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and
 |---|---|---|
 | bills_insurance/ | Bills and insurance: dated bills and policies beside Utilities, provider from People, optional vehicle or place, private amount and cover; one reminder per vehicle policy by the household's choice; a dates sheet | changing bills or policies |
 | documents/ | Where important papers are kept, whose they are and the review or renewal dates you choose; a review dates sheet | changing document records |
-| garden/ | Vegetable garden: beds at your places, crops, plantings, harvests and jobs with a due date; a Garden plan sheet | changing garden records |
+| g*/ | garden/: vegetable garden beds at your places, crops, plantings, harvests and jobs with a due date, a Garden plan sheet; grab_list/: what your household would take if it had to leave in a hurry, where it is and who carries it, a complete Grab list sheet, private place and notes kept private | changing garden records or the grab list |
 | home_care/ | Jobs around the home, where each is, who usually does it, last done and do again by; work done; a Home care sheet | changing home care jobs |
 | home_inventory/ | Home inventory: belongings placed at your Household stock places; a complete Home inventory sheet grouped by full place with a count; serial, price and where receipts are kept stay private | changing belongings |
 | home_layout/ | Ways out, shut-offs, smoke alarms and safety equipment, meters, each at one of your places; an Our home sheet | changing home layout records |
@@ -392,6 +393,22 @@ Generate the next one with: python tools/make_migration.py garden --name <what_c
 |---|---|---|
 | 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
 | 0002_done_on.sql | Adds the optional Done on date to jobs, empty for every job already there (never guessed, decision 0129) | checking how a job's done day is stored |
+
+## modules/grab_list/  (summary: the Grab list module, files only; built on Lane B's draft, linking People and Household stock, and Documents optionally)
+| Entry | What it is | Open it when |
+|---|---|---|
+| module.toml | Name, version, description; requires People and Household stock; Documents only optionally (decision 0115) | changing the module's details |
+| tables.toml | Things to take: priority, order, a place, a private place, links to a Stock item, a Document and who carries it; private place and notes stay on this computer | adding a field or a check |
+| labels.toml | Friendly labels and help, and the words while Documents is off or a linked record is gone | changing wording or order |
+| sheets.toml | Grab list sheet: three complete sections by priority, with name, place and carrier; never a private place or notes | changing what prints |
+| migrations/ | Numbered database changes | after changing tables.toml |
+
+## modules/grab_list/migrations/  (summary: this module's numbered database changes; never edit a released one)
+Generate the next one with: python tools/make_migration.py grab_list --name <what_changed>
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| 0001_first_tables.sql | The module's first table, generated from tables.toml | checking how the table is stored |
 
 ## modules/home_care/  (summary: the Home care module, files only; built on Lane B's draft, linking to People and Household stock)
 | Entry | What it is | Open it when |
@@ -841,7 +858,7 @@ Add a new file with the next number instead of changing an old one.
 | bills_insurance.svg | Bills and insurance: page with short marks | changing that area's outline |
 | collections.svg | Collections: a grid of boxes, one with a line | changing that area's outline |
 | documents.svg | Important documents: two offset pages | changing that area's outline |
-| garden.svg | Vegetable garden: sprout on a soil line | changing that area's outline |
+| g*.svg | garden.svg: sprout on a soil line; grab_list.svg: bag with a handle and a list line | changing that area's outline |
 | home_care.svg | Home care: roof above a tool mark | changing that area's outline |
 | home_inventory.svg | Home inventory: house with two list lines | changing that area's outline |
 | home_layout.svg | Home layout: two joined spaces | changing that area's outline |
@@ -1050,7 +1067,7 @@ Add a new file with the next number instead of changing an old one.
 | load_example.py | Load a made-up example household into an empty data folder, for demos, screenshots and testing. | demonstrating or testing with realistic data |
 | make_screenshots.py | Make the example screenshots: run each example household through every stage of using the dashboard. | the screens changed and the gallery needs remaking |
 | screenshots.js | Browser steps for make_screenshots.py (Node and Playwright) | changing how screenshots are taken |
-| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
+| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do, spreadsheet import, Review keys and buttons, bringing in a typed receipt at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
 | browser_check.js | Browser steps for browser_check.py (Node and Playwright): what is clicked and checked | changing what the browser check clicks |
 | time_pages.py | Time the pages on a synthetic household with years of records, and report each page's speed and SQL query count (decision 0136). Not part of check_all.py: it takes about a minute. | checking the app stays quick, or after changing how a page reads its records |
 | make_project_map.py | Build PROJECT_MAP.md from every INDEX.md in the repository. | changing the map format |

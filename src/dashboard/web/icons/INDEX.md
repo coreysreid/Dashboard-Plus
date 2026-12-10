@@ -4,7 +4,7 @@
 | bills_insurance.svg | Bills and insurance: page with short marks | changing that area's outline |
 | collections.svg | Collections: a grid of boxes, one with a line | changing that area's outline |
 | documents.svg | Important documents: two offset pages | changing that area's outline |
-| garden.svg | Vegetable garden: sprout on a soil line | changing that area's outline |
+| g*.svg | garden.svg: sprout on a soil line; grab_list.svg: bag with a handle and a list line | changing that area's outline |
 | home_care.svg | Home care: roof above a tool mark | changing that area's outline |
 | home_inventory.svg | Home inventory: house with two list lines | changing that area's outline |
 | home_layout.svg | Home layout: two joined spaces | changing that area's outline |

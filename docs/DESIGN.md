@@ -1262,6 +1262,7 @@ number and the core can load both for a transition period.
   includes them, and the forms say so. No drinking, storage, buying, health or
   value advice is stored or worked out.
 - **Home inventory** (declarative; requires Household stock; shipped, decision 0175). One table, Belongings: name, a Stock place, how many, make or model, bought on, and private serial, paid, receipt place, photo place and notes (Only on this computer, never in the sheet, list, a helper's view or the ordinary export). The **Home inventory** sheet prints every belonging (no row cap), grouped by full place path with the heading repeated on each printed page, with a count and the printed date. A private printed version is a question for User 1.
+- **Grab list** (declarative; requires People and Household stock, Documents optionally; shipped, decision 0178). One table, Things to take: what, when (first, next, only if there is time), an order, a printed Place, a private place (a few words) and private notes (Only on this computer, never printed, shared or in the ordinary export), who carries it (People) and optional links to a Stock item and a Document. A deleted or switched-off record never breaks a row: the row keeps its own words. The **Grab list** sheet has three complete sections (no row cap) with counts. It claims nothing about being prepared and gives no instruction to leave or stay.
 - **Site plans** (declarative; People and Stock optional; shipped as stage (a),
   decision 0176). Eight lists of the household's own records, all Only on this
   computer to start: things to keep working (a name is enough), situations,
@@ -2289,6 +2290,7 @@ Open a module's own INDEX.md before its files.
 | wine/ | Wine collection (files only; compact module; shipped, decision 0095) | changing wine tables |
 | collections/ | Collections: groups and items with private money and notes, a sold item needs a date, a sale put back to Owned asks to clear or keep (files only; shipped, decision 0174) | changing collection tables |
 | home_inventory/ | Home inventory (files only; links Household stock places; shipped, decision 0175) | changing belongings |
+| grab_list/ | Grab list (files only; links People and Household stock, Documents optionally; shipped, decision 0178) | changing the grab list |
 | site_capabilities/ | Site plans, stage (a): static records, People and Stock optional (files only; shipped, decision 0176) | changing site plan tables |
 | bills_insurance/ | Bills and insurance (files only; links People, and Vehicles and Household stock optionally; takes over Vehicle insurance reminders by choice; shipped, decision 0117) | changing bills or policies |
 | utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115) | changing utility records |

@@ -1,0 +1,14 @@
+[tables.things]
+home = "main"
+empty = "Add the first thing your household would take, starting with the one you would grab first."
+form = ["name", "priority", "rank", "place", "private_place", "carrier", "item", "document", "notes"]
+list = ["priority", "rank", "name", "place", "carrier"]
+columns.name = { label = "What to take", help = "Your own words, such as Medicine bag or Family papers. This stays as you wrote it even if a record it points at is changed or removed." }
+columns.priority = { label = "When", help = "Your household's own order. Nothing here says what you must take or how long you will have." }
+columns.rank = { label = "Order within that group (optional)", help = "1 is first. Rows with no number come last." }
+columns.place = { label = "Where it is (printed)", help = "Choose one of your Places. It is printed on the list. For papers or valuables, use the private place below instead." }
+columns.private_place = { label = "Where it is, kept private", help = "Private until Show. Use this for papers, valuables or medicine, such as Study, top drawer. It is never printed, shared or put in the ordinary export. Write where it is, never a code, a combination or a number." }
+columns.carrier = { label = "Who would carry it", help = "Choose one of your People. Leave it empty until your household has decided." }
+columns.item = { label = "Same as this Stock item (optional)", help = "Only a link to what you already record. Its quantity and notes are not copied here." }
+columns.document = { label = "Same as this Document (optional)", help = "Only a link to the paper you already record. This list says where it is, never what is on it. Do not type its number.", optional = { off_help = "Documents are available if you switch on Documents. You can save this row without one.", kept_help = "A Document link is saved. Switch on Documents to see or change it.", kept = "Document link saved; switch on Documents to see it.", none = "No Document linked.", gone = "The linked Document is no longer there.", missing = "The linked Document is no longer there. Choose another, or leave it blank." } }
+columns.notes = { label = "Private notes", help = "Private until Show. Never printed or shared. Never enter a code, a password or an ID number." }
