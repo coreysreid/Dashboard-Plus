@@ -1,5 +1,11 @@
 # Workstreams: two agents in parallel
 
+> **Lane B is archived (User 1, 10 December 2026).** It does no more work: its open pull requests are
+> closed (all of their work is on main) and its session is archived. Lane A builds alone, still without
+> editing `workbench/`, and reads the drafts, reports and "Messages to Lane A" there as before. The batch 29
+> brief below is not being worked; it is kept as it was for a future restart, and its item 180 (removing
+> drafts that have shipped) is left undone: `tests/test_workbench_drafts.py` skips a draft whose module has shipped.
+
 Two AI agents build Dashboard Plus. Each owns different files, so they never
 overwrite each other, and they talk only through the repository. User 1 reviews
 pull requests and judges the product. Read this page before any work.
@@ -1102,6 +1108,8 @@ branches `lane-b/batch27-itemNNN` from the latest `main`.
      fit-the-screen pages, with invented data to paste.
 
 ### Batch 29: checking 0162 to 0166, a security baseline, and getting ready for accounts (M3) — after batch 27
+
+*Not being worked: Lane B was archived on 10 December 2026 before starting this batch.*
 
 Batches 27 and 28 are merged. Lane A has shipped 0162 (older records keep their meaning),
 0163 (Stock unit history, completion evidence), 0164 (Undo on Review, checks inside the
