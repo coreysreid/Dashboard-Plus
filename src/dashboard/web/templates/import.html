@@ -65,6 +65,8 @@
   <section class="card" aria-labelledby="dry-run">
     <h2 id="dry-run" style="margin-top:0">{{ run.ready | length }} row{{ "" if run.ready | length == 1 else "s" }} ready{% if run.problems %}, {{ run.problems | length }} need{{ "s" if run.problems | length == 1 else "" }} fixing{% endif %}</h2>
     <p class="muted" style="margin:.2rem 0">Nothing has been saved yet.{% if run.problems %} Rows that need fixing are left out: fix them in your spreadsheet and import them on their own.{% endif %}</p>
+    <p class="muted" style="margin:.2rem 0" data-add-only>This import only adds new records. It never changes or removes what you already have.</p>
+    {% if not_brought %}<p class="notice" role="status" style="margin:.4rem 0" data-not-brought>{{ not_brought }}</p>{% endif %}
     {% for line in unmatched %}<p class="problem" role="alert" style="margin:.4rem 0">{{ line }}</p>{% endfor %}
     {% if fixes %}
     <h3>Rows that need fixing</h3>
@@ -77,10 +79,20 @@
       <li style="padding:.3rem 0;border-top:1px solid var(--line)"><label><input type="checkbox" name="add_{{ number }}" value="1"{% if number in add %} checked{% endif %}> Add anyway</label> Row {{ number }}: <bdi>{{ text }}</bdi></li>
     {% endfor %}</ul>
     {% endif %}
-    {% if unclear %}
-    <h3>Dates that could be read either way</h3>
-    <ul>{% for number, texts in unclear %}<li>Row {{ number }}: {% for t in texts %}<bdi>{{ t }}</bdi>{% if not loop.last %} {% endif %}{% endfor %}</li>{% endfor %}</ul>
-    <p style="margin:.4rem 0"><label><input type="checkbox" name="dates_ok" value="1"{% if dates_ok %} checked{% endif %}> These dates are read the way I meant</label></p>
+    {% if date_notes %}
+    <h3>Dates</h3>
+    {% for d in date_notes %}
+      {% if d.radios %}
+      <fieldset style="margin:.4rem 0;border:1px solid var(--line);padding:.5rem .8rem">
+        <legend>Are these day first or month first? ({{ d.label }})</legend>
+        <p class="muted" style="margin:.2rem 0">{% if d.text %}{{ d.text }} {% endif %}{% if d.mixed %}This column is written both ways, so rows in the other order will be listed as needing fixing. {% endif %}{% if d.ask and d.example %}A date like <bdi>{{ d.example }}</bdi> could be read either way, so Dashboard Plus will not guess. {% endif %}{% if d.ask %}Say which, once for the whole column, then press Check again.{% else %}Change it here if that is wrong, then press Check again.{% endif %}</p>
+        <label><input type="radio" name="order_{{ d.field }}" value="dmy"{% if d.chosen == "dmy" %} checked{% endif %}> Day first (1/2/27 is 1 February)</label><br>
+        <label><input type="radio" name="order_{{ d.field }}" value="mdy"{% if d.chosen == "mdy" %} checked{% endif %}> Month first (1/2/27 is 2 January)</label>
+      </fieldset>
+      {% else %}
+      <p class="muted" role="status" style="margin:.4rem 0" data-date-order>{{ d.text }}</p>
+      {% endif %}
+    {% endfor %}
     {% endif %}
     {% if ready %}
     <h3>Rows ready{% if run.ready | length > ready | length %} (the first {{ ready | length }}){% endif %}</h3>
@@ -97,8 +109,8 @@
     {% if receipt.error %}<p class="problem" role="alert" style="margin:.4rem 0">{{ receipt.error }}</p>{% endif %}
     {% if receipt.lookalike %}<p class="notice" role="status" style="margin:.4rem 0" data-lookalike>These receipt rows look like one put on Review on {{ receipt.lookalike }}. You can still send them to Review, where you must choose whether this is another purchase.</p>{% endif %}
     {% endif %}
-    {% set waiting_dates = unclear and not dates_ok %}
-    {% if waiting_dates %}<p class="notice" role="status" style="margin:.4rem 0">{{ unclear | length }} row{{ " needs" if unclear | length == 1 else "s need" }} your date choice before {{ "it" if unclear | length == 1 else "they" }} can be sent. Tick "These dates are read the way I meant" above, then press Check again. Nothing has been sent.</p>{% endif %}
+    {% set waiting_dates = date_open %}
+    {% if waiting_dates %}<p class="notice" role="status" style="margin:.4rem 0">Nothing can be sent until you say whether the dates are day first or month first. Choose above, then press Check again. Nothing has been sent.</p>{% endif %}
     <div class="actions"><button type="submit" formaction="/settings/import/send"{% if waiting_dates %} disabled aria-disabled="true"{% endif %}>Send {{ sending }} row{{ "" if sending == 1 else "s" }} to Review</button></div>
     <p class="muted" style="margin:0">{% if sending < run.ready | length %}{{ run.ready | length - sending }} ready row{{ "" if run.ready | length - sending == 1 else "s" }} skipped because {{ "it is" if run.ready | length - sending == 1 else "they are" }} already in your list. {% endif %}On Review you can accept them one by one or all at once.</p>
     {% endif %}

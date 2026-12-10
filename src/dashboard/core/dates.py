@@ -79,6 +79,25 @@ def ambiguous(text: str, style: str) -> str | None:
         return None
 
 
+def order_hint(text: str) -> str | None:
+    """Which order a typed short date can be in, whatever the household's habit: DAY_FIRST when only day first makes
+    a real date (20/05/27), MONTH_FIRST when only month first does (05/20/27), "either" for 1/2/27, else None
+    (5/5/27 is the same both ways; 2027-05-20 and anything that is not a short date say nothing)."""
+    match = _TYPED.match((text or "").strip())
+    if not match:
+        return None
+    first, second = int(match.group(1)), int(match.group(2))
+    if first == second:
+        return None
+    if first <= 12 and second <= 12:
+        return "either"
+    if second <= 12 < first and first <= 31:
+        return DAY_FIRST
+    if first <= 12 < second and second <= 31:
+        return MONTH_FIRST
+    return None
+
+
 def show(value, style: str) -> str:
     """A stored date as the household reads it: 20/05/27, 05/20/27 or 2027-05-20."""
     when = value if isinstance(value, date) else _stored(value)

@@ -49,16 +49,29 @@ class Sheet:
 
 
 @dataclass
+class DateOrder:
+    """How one date column's short dates are read. `style` is DAY_FIRST or MONTH_FIRST, or None while the person
+    still has to say; `how` is "found" (another row in the column shows the order), "asked" (the person said) or
+    "ask" (nothing in the column shows it); `proof` is the cell that shows it, as typed."""
+    label: str
+    style: str | None
+    how: str
+    proof: str = ""
+    mixed: bool = False
+
+
+@dataclass
 class DryRun:
     """What would happen: rows ready to send (row number, values) and rows that need fixing (row number, reasons).
 
-    Three things the person should see before sending (decision 0094): `same_name` maps a ready row to the existing
-    record it shares a name with, `unclear_dates` maps a ready row to how each short date will be read, and
-    `unmatched` maps a link field to the (row, text) of every value that matched nothing."""
+    Three things the person should see before sending (decisions 0094 and 0180): `same_name` maps a ready row to the
+    existing record it shares a name with, `date_orders` says for each date column whether it is read day first or
+    month first (and why, or that the person must say), and `unmatched` maps a link field to the (row, text) of
+    every value that matched nothing."""
     ready: list[tuple[int, dict]] = field(default_factory=list)
     problems: list[tuple[int, list[str]]] = field(default_factory=list)
     same_name: dict[int, str] = field(default_factory=dict)
-    unclear_dates: dict[int, list[str]] = field(default_factory=dict)
+    date_orders: dict[str, "DateOrder"] = field(default_factory=dict)
     unmatched: dict[str, list[tuple[int, str]]] = field(default_factory=dict)
 
 
@@ -325,8 +338,13 @@ class SameName:
         return self.known.get((_name_key(values[self.column.name]), values.get(self.parent) if self.parent else None))
 
     def message(self, name: str) -> str:
-        """"Rice is already in Stock items. This row would add a second one." for Import."""
-        return f"{name} is already in {table_title(self.info)}. This row would add a second one."
+        """"Already in your list: Rice — adding this makes a second one." for Import."""
+        return f"Already in your list: {name} — adding this makes a second one."
+
+
+def date_question_open(run: DryRun) -> bool:
+    """True while a date column still needs the person to say day first or month first."""
+    return any(order.style is None for order in run.date_orders.values())
 
 
 def say(info: TableInfo, column_name: str, message: str) -> str:
@@ -339,13 +357,15 @@ def say(info: TableInfo, column_name: str, message: str) -> str:
     return f"{name}{joiner}{message}"
 
 
-def dry_run(store: Records, info: TableInfo, sheet: Sheet, mapping: list[str]) -> DryRun:
+def dry_run(store: Records, info: TableInfo, sheet: Sheet, mapping: list[str],
+            orders: dict[str, str] | None = None) -> DryRun:
     """Check every row as if it were being added, keep nothing, and say which rows are ready and which need fixing.
 
     Rows that pass are checked together, in order (so a Stock out after a Stock in in the same file is fine)."""
     style = dates.household_style(store.conn)
     names = LinkNames(store)
-    result, converted, unclear = DryRun(), [], {}
+    result, converted = DryRun(), []
+    result.date_orders = date_orders(info, sheet, mapping, orders)
     for number, cells in sheet.rows:
         values, problems = {}, []
         if any(cell.strip() for cell in cells[len(mapping):]):
@@ -356,16 +376,14 @@ def dry_run(store: Records, info: TableInfo, sheet: Sheet, mapping: list[str]) -
                 continue
             column = info.table.columns[name]
             try:
-                values[name] = convert(store, names, info, column, cell, style)
+                order = result.date_orders.get(name)
+                how = (order.style or (dates.DAY_FIRST if style == dates.YEAR_FIRST else style)) if order else style
+                values[name] = convert(store, names, info, column, cell, how)
             except NoMatch as error:
                 result.unmatched.setdefault(name, []).append((number, error.text))
                 problems.append(say(info, name, str(error)))
             except ValueError as error:
                 problems.append(say(info, name, str(error)))
-            else:
-                reading = dates.ambiguous(cell, style) if column.type == "date" else None
-                if reading:
-                    unclear.setdefault(number, []).append(unclear_date_text(label(info, column), cell, reading, style))
         if problems:
             result.problems.append((number, problems))
         else:
@@ -377,8 +395,6 @@ def dry_run(store: Records, info: TableInfo, sheet: Sheet, mapping: list[str]) -
             result.problems.append((number, [say(info, f, m) for f, m in wrong[position].items()]))
             continue
         result.ready.append((number, values))
-        if number in unclear:
-            result.unclear_dates[number] = unclear[number]
         existing = same.find(values)
         if existing:
             result.same_name[number] = same.message(existing)
@@ -387,7 +403,8 @@ def dry_run(store: Records, info: TableInfo, sheet: Sheet, mapping: list[str]) -
 
 
 def unclear_date_text(field_label: str, cell: str, reading: str, style: str) -> str:
-    """"Use by: “1/2/27” could be read either way. Read as 1 February 2027 (day first). Change it ..." """
+    """"Use by: “1/2/27” could be read either way. Read as 1 February 2027 (day first). Change it ..." (Bring in earlier
+    entries, which has no per-column question: decision 0137)."""
     order = "month first" if style == dates.MONTH_FIRST else "day first"
     return (f"{field_label}: “{cell.strip()}” could be read either way. Read as {dates.long(reading, style)} "
             f"({order}). Change it in the spreadsheet if that's wrong.")
@@ -423,6 +440,66 @@ def skipped_columns(store: Records, info: TableInfo, sheet: Sheet, mapping: list
         if count:
             heading = sheet.headers[position]
             found.append((heading[:1].upper() + heading[1:], count))
+    return found
+
+
+def not_brought(store: Records, info: TableInfo, sheet: Sheet, mapping: list[str], shown: int = 12) -> str | None:
+    """"Not brought in: Colour, Barcode" for every column that was not matched to a field, or None when all were.
+
+    A heading that asks for a private detail (a password, card number and so on, or a private field of this list)
+    is never copied: it is counted as "a column that looks like a private detail" (decisions 0141 and 0180)."""
+    private = private_headers(store, info, sheet.headers)
+    named, hidden = [], 0
+    for position, heading in enumerate(sheet.headers):
+        if position < len(mapping) and mapping[position]:
+            continue
+        if position in private or fraud_guard.forbidden_field(heading):
+            hidden += 1
+        else:
+            named.append((" ".join(heading.split()) or f"Column {position + 1}")[:40])
+    parts = list(dict.fromkeys(named))
+    extra = f" and {len(parts) - shown} more" if len(parts) > shown else ""
+    text = ", ".join(parts[:shown]) + extra
+    if hidden:
+        one = "a column that looks like a private detail" if hidden == 1 else \
+            f"{hidden} columns that look like private details"
+        text = f"{text}, and {one}" if text else one
+    return f"Not brought in: {text}." if text else None
+
+
+def date_orders(info: TableInfo, sheet: Sheet, mapping: list[str], chosen: dict[str, str] | None = None) -> dict:
+    """For each matched date column that holds short dates: day first or month first.
+
+    The order is not guessed from the household. A day over 12 in any cell shows it (20/05/27 can only be day
+    first); if the whole column then agrees, that order is used and the person is told why. When every short date
+    could be read either way, or the column shows both orders, the person is asked once for the column
+    (`chosen` maps a field to DAY_FIRST or MONTH_FIRST). ISO dates and dates such as 5/5/27 raise no question."""
+    found, chosen = {}, chosen or {}
+    for position, name in enumerate(mapping):
+        column = info.table.columns.get(name) if name else None
+        if column is None or column.type != "date" or name in found:
+            continue
+        hints = {}
+        for _number, cells in sheet.rows:
+            cell = cells[position].strip() if position < len(cells) else ""
+            hint = dates.order_hint(cell)
+            if hint:
+                hints.setdefault(hint, cell)
+        day, month = hints.get(dates.DAY_FIRST), hints.get(dates.MONTH_FIRST)
+        if not hints:
+            continue
+        name_label = label(info, column)
+        if day and not month:
+            found[name] = DateOrder(name_label, dates.DAY_FIRST, "found", day)
+        elif month and not day:
+            found[name] = DateOrder(name_label, dates.MONTH_FIRST, "found", month)
+        elif "either" in hints or (day and month):
+            pick = chosen.get(name)
+            both = bool(day and month)
+            if pick in (dates.DAY_FIRST, dates.MONTH_FIRST):
+                found[name] = DateOrder(name_label, pick, "asked", mixed=both)
+            else:
+                found[name] = DateOrder(name_label, None, "ask", hints.get("either", ""), mixed=both)
     return found
 
 

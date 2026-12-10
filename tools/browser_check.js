@@ -427,6 +427,12 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await Promise.all([page.waitForNavigation(), page.click('button:has-text("Check the rows")')]);
     const summary = await text('#dry-run');
     expect(summary.includes(`${c.ready} rows ready, ${c.fixing} needs fixing`), `The check should say "${c.ready} rows ready, ${c.fixing} needs fixing"; it says "${summary}".`);
+    const full = await text('section[aria-labelledby="dry-run"]');
+    await page.setViewportSize({ width: 320, height: 800 });  // the unused column is named, the dates are read day first, and nothing scrolls sideways (decision 0180)
+    expect(full.includes('Not brought in: Colour.') && full.includes('only adds new records'), `The check should say "Not brought in: Colour." and that the import only adds; it says "${full}".`);
+    expect(full.includes('Use by is read day first'), `The check should say how Use by is read; it says "${full}".`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 0, 'At 320px the import check scrolls sideways.');
+    await page.setViewportSize({ width: 1280, height: 900 });
     await Promise.all([page.waitForNavigation(), page.click(`button:has-text("Send ${c.ready} rows to Review")`)]);
     expect(new URL(page.url()).pathname === '/review', `Send to Review should open Review, not ${page.url()}.`);
     expect((await html()).includes(`Import &#39;${c.file}&#39;`) || (await html()).includes(`Import '${c.file}'`), 'Review does not show the import by its file name.');
@@ -437,7 +443,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.item}"]`)]);
     const note = await formValue('#f-notes');
     expect(note.replace(/\r\n/g, '\n') === c.note, `The imported note should read "${c.note}"; it reads "${note}".`);
-    ok(`spreadsheet import: ${c.ready} rows ready and ${c.fixing} to fix, sent to Review, accepted; a quoted two-line note kept`);
+    ok(`spreadsheet import: ${c.ready} rows ready and ${c.fixing} to fix, sent to Review, accepted; a quoted two-line note kept; at 320px the unused column is named and dates read day first`);
   }
 
   async function sameColumn(width) {  // Accept and Reject sit in one fixed column on every row, grouped or not

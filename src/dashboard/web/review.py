@@ -370,8 +370,7 @@ def _already_there(store: records.Records, cache: dict, item: dict) -> str | Non
     name = cache[info.name].find(item["values"])
     if not name:
         return None
-    title = display.table_title(info)
-    text = f"Already exists: {name} is already in {title}. Accepting this row will make another {name}."
+    text = f"Already in your list: {name} — accepting this makes a second one."
     if info.name == "stock__items":
         text += " To add what you bought, use Stock in; to correct a count, use Count this batch."
     return text
