@@ -1,0 +1,20 @@
+{% extends "help/_help.html" %}
+{% block help %}
+<p class="lead">Kept weigh-ins, feedings, medicine doses or odometer readings in a spreadsheet or your phone's notes? On that list's page, press <strong>Bring in earlier entries</strong>.</p>
+<p>For medicine doses, press <strong>Show</strong> first, when nobody else is looking.</p>
+<ol>
+  <li>Save your spreadsheet as a CSV file with the column headings in the first row, choose it, and press <strong>Read the file</strong>. The file is read on this computer only and is never saved.</li>
+  <li><strong>Match each column to a field</strong>. Guesses are made from the headings. Change any of them, or skip a column, then press <strong>Check the rows</strong>.</li>
+  <li>Every row is listed before anything is added:
+    <ul>
+      <li><strong>Rows that need fixing</strong> say why, and are left out. Fix them in your spreadsheet and bring them in on their own.</li>
+      <li><strong>Names to match</strong>: a pet or medicine name that matches nothing, such as "Rexy", becomes a choice. Nothing new is ever made.</li>
+      <li><strong>Possible repeats</strong>, such as Rex at the same time as one already recorded, are skipped unless you tick <strong>Add anyway</strong> and press <strong>Check again</strong>.</li>
+      <li><strong>Dates that could be read either way</strong>, such as 3/11/26, are listed. Tick <strong>These dates are read the way I meant</strong> once they are right, then press Check again.</li>
+    </ul>
+  </li>
+  <li>Press the Bring in button. The rows are added at once, each with its own history, and the next page has one Undo that takes them all off again.</li>
+</ol>
+<p>Tips: put the amount and its unit in separate columns, and give every row a date.</p>
+<p>This is different from <strong>Import from a spreadsheet</strong> in Settings, where the rows wait on Review for you to accept.</p>
+{% endblock %}

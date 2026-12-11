@@ -37,6 +37,10 @@ anything important somewhere else too. See
 - **People:** who lives here, family, neighbours, the doctor and the vet; *Who
   to call*, in order; important details such as allergies, hidden on screen
   until you choose to show them.
+- **Help:** short pages, one task each, from **Help** at the top of every page
+  or in Settings: getting started, private details and Show, what is never
+  kept, sharing, calendars, charts, the timeline, prices and bringing in an
+  old tracker. They work without the internet and print cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
   internet. A second version also lists the medical details.
 - **Set up my home:** one page, offered after the welcome questions and always

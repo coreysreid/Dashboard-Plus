@@ -326,6 +326,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(question_pages)
     from dashboard.web.timeline_pages import timeline_pages  # one record's timeline (decision 0126)
     app.register_blueprint(timeline_pages)
+    from dashboard.web.help_page import help_pages  # Help, short pages one task each (decision 0189)
+    app.register_blueprint(help_pages)
     from dashboard.web.bring_in import bring_in_pages  # earlier entries from a spreadsheet (decision 0137)
     app.register_blueprint(bring_in_pages)
     from dashboard.web.receipt_pages import receipt_pages  # Bring in a receipt, typed or pasted (decision 0170)

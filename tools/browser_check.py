@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import load_example  # noqa: E402
 from make_screenshots import wizard_steps  # noqa: E402
 from dashboard.core import db, helpers, modules, proposals, proposals_change, records  # noqa: E402
+from dashboard.web import help_page  # noqa: E402
 
 DRIVER = ROOT / "tools" / "browser_check.js"
 TIME_LIMIT = 120  # seconds for one browser run; the whole check normally takes about 20
@@ -274,7 +275,8 @@ def bank_file_plan(today: date) -> dict:
 def phone_pages(data_dir: Path) -> list[str]:
     """Pages the 320px sweep opens by address, besides those it finds from Home (decision 0165): Stock's Change unit
     page (decision 0163) for the first item that holds some, which no ordinary link reaches without a click, and the
-    backup list with the preview of today's daily copy, which the program makes as it starts (decision 0186)."""
+    backup list with the preview of today's daily copy, which the program makes as it starts (decision 0186), and the
+    Help index with every Help page (decision 0189)."""
     conn = db.connect(data_dir / "dashboard.db")
     try:
         row = conn.execute("SELECT item FROM stock__lots WHERE deleted_at IS NULL AND quantity > 0 "
@@ -285,7 +287,8 @@ def phone_pages(data_dir: Path) -> list[str]:
         raise CheckFailed("The example household has no Stock batch holding some, so Change unit can't be checked "
                           "at 320px. Add one to the example.")
     return [f"/t/stock__items/{row['item']}/unit", "/receipt",  # and Bring in a receipt (decision 0170)
-            "/settings/backups", f"/settings/backups/data/daily-{date.today().isoformat()}.db"]
+            "/settings/backups", f"/settings/backups/data/daily-{date.today().isoformat()}.db",
+            "/help", *(f"/help/{topic.slug}" for topic in help_page.TOPICS)]
 
 
 def money_back_plan(conn) -> dict:
@@ -320,7 +323,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
                            job=AU["job"], collections=AU["collections"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
                            receiptIntake=AU["receiptIntake"], shopping=AU["shopping"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=60,
+                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=70,
                            widthPages=phone_pages(data_dir), bankFile=bank_file_plan(date.today()),
                            moneyPlan=AU["moneyPlan"], moneyBack=money_back,
                            moneyYear={"first": (date.today() - timedelta(days=400)).isoformat(),
@@ -347,7 +350,7 @@ def run_us(work: Path, executable: str | None) -> list[str]:
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
                       "bills": US["bills"], "doses": US["doses"], "visits": US["visits"], "bringIn": US["bringIn"], "grid": US["grid"],
                       "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"],
-                      "foodFromStock": from_stock, "widths": 60, "widthPages": pages}, work, "main")
+                      "foodFromStock": from_stock, "widths": 70, "widthPages": pages}, work, "main")
         closed = True
     finally:
         stop_server(process, closed)
@@ -363,7 +366,7 @@ def run_uk(work: Path, executable: str | None) -> list[str]:
     closed = False
     try:
         done = drive({"base": base, "launch": launch, "locale": UK["locale"], "timezone": UK["timezone"],
-                      "executablePath": executable, "dates": UK["dates"], "widths": 60, "widthPages": pages}, work,
+                      "executablePath": executable, "dates": UK["dates"], "widths": 70, "widthPages": pages}, work,
                      "main")
         closed = True
     finally:
