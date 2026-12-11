@@ -36,7 +36,7 @@ MODULE_KEYS = ("name", "title", "version", "description", "core_api", "kind", "r
 MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind")
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
-              "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch")
+              "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -105,6 +105,7 @@ TIMELINE_KEYS = ("when", "per", "entry", "words", "look", "summarise", "change",
 # Bring in earlier entries (decision 0137): a person's own spreadsheet of a dated log, added at once with one Undo.
 # `when` is the entry's date or time and `per` what it is about; two rows with the same of both are possible repeats.
 BRING_IN_KEYS = ("when", "per", "entry")
+PLAN_KEYS = ("log", "per", "group", "times", "days", "starts", "ends", "amount", "unit")
 TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
 # A money ledger (decision 0147), declared on its transactions table: the tables of its accounts, its moves between
 # two accounts, the household's category changes and its tags, and which kinds of account show a minus balance as
@@ -298,6 +299,7 @@ class Table:
     price: dict = field(default_factory=dict)  # checked `price`: a confirmed purchase price on a Stock in (0128)
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
     bring_in: dict = field(default_factory=dict)  # checked `bring_in`: earlier entries from a spreadsheet (0137)
+    plan: dict = field(default_factory=dict)  # checked `plan`: planned times shown beside a private log (0184)
     ledger: dict = field(default_factory=dict)  # checked `ledger`: a money ledger's tables and categories (0147)
     compare: dict = field(default_factory=dict)  # checked `compare`: a weekly sum beside another list's dots (0151)
     unit_change: dict = field(default_factory=dict)  # checked `unit_change`: Change unit keeps old amounts (0163)
@@ -2012,6 +2014,39 @@ def _check_bring_in(file: str, table: Table, raw, problems: list[str]) -> dict:
     return {"when": raw["when"], "per": raw["per"], "entry": [w.strip() for w in words] if words else None}
 
 
+def _check_plan(file: str, table: Table, raw, requires: list[str], problems: list[str]) -> dict:
+    """Check `plan` (decision 0184): a private health table of the household's own planned times for one private log,
+    such as medicine doses. It names the log (a table of a module this one requires), the person, the link the log
+    groups by, a text column of times of day, an optional text column of weekdays, and a start and optional end date."""
+    where = f"In {file}, table '{table.name}', plan"
+    if not isinstance(raw, dict):
+        problems.append(f'{where}: write it as [tables.plans.plan] with log = "medicine_doses.doses", per = "person", '
+                        f'group = "medication", times = "times", days = "days", starts = "starts", ends = "ends".')
+        return {}
+    problems.extend(_unknown_keys(where, raw, PLAN_KEYS))
+    before = len(problems)
+    log = raw.get("log")
+    if not (isinstance(log, str) and log.count(".") == 1 and log.partition(".")[0] in requires):
+        problems.append(f'{where}: \'log\' must name a table of a module this one requires, like "medicine_doses.doses".')
+    for key, kinds, needed in (("per", ("link",), True), ("group", ("link",), True), ("times", ("text",), True),
+                               ("days", ("text",), False), ("starts", ("date",), True), ("ends", ("date",), False),
+                               ("amount", ("decimal",), False), ("unit", ("choice",), False)):
+        if key not in raw and not needed:
+            continue
+        column = table.columns.get(raw.get(key)) if isinstance(raw.get(key), str) else None
+        if column is None or column.type not in kinds or (needed and not column.required):
+            problems.append(f"{where}: '{key}' must name {'a required' if needed else 'a'} {kinds[0]} column of this "
+                            f"table.")
+    if not (table.private and table.health):
+        problems.append(f"{where}: a plan is health information, so its table must say private = true and "
+                        f"health = true.")
+    if len(problems) > before:
+        return {}
+    return {"log": log.replace(".", "__", 1), "per": raw["per"], "group": raw["group"], "times": raw["times"],
+            "days": raw.get("days"), "starts": raw["starts"], "ends": raw.get("ends"),
+            "amount": raw.get("amount"), "unit": raw.get("unit")}
+
+
 def _check_own_calendar(where: str, table: Table, raw: dict, problems: list[str]) -> dict:
     """Check a calendar of a table's own records, with no `per` (decision 0122): each record's one open due date
     from this table's own reminder, and the days it was done, from an optional date column (`when`, such as
@@ -2231,6 +2266,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                 tables[tname].ledger = _check_ledger(file, tables[tname], tables, raw["ledger"], problems)
             if "bring_in" in raw:  # after the sections it may not be used with (decision 0137)
                 tables[tname].bring_in = _check_bring_in(file, tables[tname], raw["bring_in"], problems)
+            if "plan" in raw:
+                tables[tname].plan = _check_plan(file, tables[tname], raw["plan"], requires, problems)
     for table in tables.values():  # decision 0122: one record's due date is on one calendar only
         rule = table.calendar
         if rule and rule.get("due") and rule.get("per"):

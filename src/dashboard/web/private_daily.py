@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from urllib.parse import urlencode
 
-from dashboard.core import daily, dates, records
+from dashboard.core import daily, dates, plans, records
 from dashboard.core.schema import target_table
 from dashboard.web import display
 
@@ -103,6 +103,22 @@ def first_add(store: records.Records, info: records.TableInfo, subject_id: int) 
     return {"href": f"/t/{target.name}/new?{urlencode(args)}", "title": display.table_title(target)}
 
 
+def plan_view(store: records.Records, info: records.TableInfo, subject_id: int, day: str, show: bool) -> dict | None:
+    """The household's own medicine plan for one day (decision 0184), or None when the person has no plan: before Show
+    only how many planned times are still to come or not recorded yet; after Show each time with its medicine."""
+    from dashboard.web.calendar_pages import plan_line
+    from dashboard.web.daily_pages import _now
+    if not plans.has_plan(store.conn, store.registry, info, subject_id):
+        return None
+    when = date.fromisoformat(day)
+    items = plans.between(store.conn, store.registry, info, subject_id, when, when,
+                          daily.local(_now(), daily.household_zone(store.conn)))
+    return {"any": bool(items), "unmet": any(i.state == "not_recorded" for i in items),
+            "words": [w for _, w, _ in plans.counts_words(items)],
+            "lines": [{"look": i.state, "words": plan_line(store, info, i)} for i in items] if show else [],
+            "explain": plans.EXPLAIN}
+
+
 def view(store: records.Records, info: records.TableInfo, subject_id: int, day: str, show: bool = False) -> dict:
     """One subject's private day: how many entries and when, with Record a dose; after Show, each group's own
     totals by unit (never added across medicines) and every entry's amount. No missed-dose words, ever."""
@@ -138,6 +154,7 @@ def view(store: records.Records, info: records.TableInfo, subject_id: int, day: 
             "summary": daily.count_words(rule, result, _day_words(day, today, style)), "rows": rows,
             "groups": groups, "show": show, "hide_href": here,
             "group_title": f"Each {display.column_label(info, group).lower()} detail on its own, this day" if group else None,
+            "plan": plan_view(store, info, subject_id, day, show),
             "waiting": 0, "is_today": day == today, "today": today,
             "before": before, "after": after if after <= today else None,
             "add": add_link(store, info, subject_id), "first_add": first_add(store, info, subject_id),
