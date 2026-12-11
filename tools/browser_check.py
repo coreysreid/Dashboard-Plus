@@ -329,7 +329,7 @@ def run_us(work: Path, executable: str | None) -> list[str]:
         done = drive({"base": base, "launch": launch, "locale": US["locale"], "timezone": US["timezone"],
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
                       "bills": US["bills"], "doses": US["doses"], "visits": US["visits"], "bringIn": US["bringIn"], "grid": US["grid"],
-                      "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"], "widths": 60, "widthPages": pages}, work, "main")
+                      "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"],
                       "foodFromStock": from_stock, "widths": 60, "widthPages": pages}, work, "main")
         closed = True
     finally:
