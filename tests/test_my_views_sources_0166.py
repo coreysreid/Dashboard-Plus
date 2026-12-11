@@ -265,7 +265,7 @@ class DueThisMonthTests(SourcesCase):
         page = self.view(view)
         self.assertNotIn("Clean the gutters", page)
         self.assertIn("Car first aid kit", page)
-        for module in ("vehicles", "medical", "pets", "routines"):
+        for module in ("vehicles", "medical", "pets", "routines", "stock"):  # Stock's use-by dates too (0187)
             settings.set_module_enabled(self.conn, module, False)
         self.assertIn(my_views.OFF, self.view(view))
         self.assertEqual(len(my_views.get(self.conn, view)["panels"]), 1)

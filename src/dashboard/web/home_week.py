@@ -46,12 +46,9 @@ def week_glance(conn, registry: dict, today: date) -> dict | None:
         by_day[max(task.due, today)].append({
             "words": f"{_source_word(task.source, all_sources)} · {task.name}", "when": _phrase(task, style),
             "href": f"/t/{task.source.info.name}/{task.row['id']}", "sort": (task.source.info.module.title, task.name)})
-    due_tables = {s.info.name for s in all_sources}
-    for item in watch.expiring(conn, registry, today):  # use-by dates and the like, as Needs attention has them
+    for item in watch.other_dates(conn, registry, today, last):  # use-by dates, as Needs attention has them
         info = registry[item.table]
-        rule = info.table.watch["expiring"]
-        if (item.table in due_tables or not _usable(info, rule["date"]) or item.sort_key > DAYS - 1
-                or (item.table, item.record_id) in listed):
+        if (item.table, item.record_id) in listed:
             continue
         by_day[today + timedelta(days=max(int(item.sort_key), 0))].append({
             "words": f"{info.module.title} · {item.name}", "when": item.detail.split(" (")[0],

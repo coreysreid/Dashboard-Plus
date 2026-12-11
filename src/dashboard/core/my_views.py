@@ -20,7 +20,8 @@ KINDS = DISPLAY_KINDS + ("table", "due")
 # Decision 0166. Running costs: Money out linked to one record, over a period of whole calendar months. Due this
 # month: every list's due dates (the same as Things to do) in one calendar month. Never a rolling count of days.
 COST_PERIODS = (("this", "This month"), ("last", "Last month"), ("3", "This month and the 2 before"),
-                ("12", "This month and the 11 before"), ("year", "This year"), ("last_year", "Last year"))
+                ("12", "This month and the 11 before"), ("year", "This year"), ("last_year", "Last year"),
+                ("by_month", "Month by month: this month and the 11 before"))  # decision 0187: a total per month
 DUE_PERIODS = (("this", "Due this month"), ("next", "Due next month"))
 NOT_IN_TABLE = ("links", "file", "longtext")  # never a table column: many values, a file, or a long note
 FILTER_TYPES = ("link", "choice", "boolean", "date", "datetime")
@@ -231,8 +232,8 @@ def cost_bounds(period: str, today: date) -> tuple[date, date]:
     if period == "last":
         first = _month_start(today, 1)
         return first, _month_end(first)
-    if period in ("3", "12"):
-        return _month_start(today, int(period) - 1), _month_end(_month_start(today))
+    if period in ("3", "12", "by_month"):
+        return _month_start(today, 2 if period == "3" else 11), _month_end(_month_start(today))
     if period == "year":
         return date(today.year, 1, 1), date(today.year, 12, 31)
     if period == "last_year":

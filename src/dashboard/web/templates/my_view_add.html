@@ -43,12 +43,12 @@
   <div><label for="sort">Order</label>
     <select id="sort" name="sort">{% for value, words in sorts %}<option value="{{ value }}"{% if value == chosen.sort %} selected{% endif %}>{{ words }}</option>{% endfor %}</select></div>
   {% elif source.kind == "due" %}
-  <p class="help">Everything with a due date in your switched-on lists, the same dates as Things to do, for one calendar month, soonest first.{% if source.private %} Private lists show only how many until you press Show details, and are never printed.{% endif %}</p>
+  <p class="help">Everything with a due date in your switched-on lists, the same dates as Things to do, and the use-by dates Needs attention watches, for one calendar month, soonest first.{% if source.private %} Private lists show only how many until you press Show details, and are never printed.{% endif %}</p>
   <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:.25rem">Which month</legend>
     <div class="choices">{% for key, words in source.periods %}<label style="font-weight:400"><input type="radio" name="period" value="{{ key }}"{% if key == chosen.period %} checked{% endif %}> {{ words }}</label>{% endfor %}</div>
   </fieldset>
   {% else %}
-  {% if source.kind == "costs" %}<p class="help">Money out you recorded and linked to this one. Amounts are private: the view shows how many entries until you press Show details, and never prints them.</p>{% endif %}
+  {% if source.kind == "costs" %}<p class="help">Money out you recorded and linked to this one, by category or month by month. Amounts are private: the view shows how many entries until you press Show details, and never prints them.</p>{% endif %}
   {% if source.private %}<p class="help">This is private. The view shows it the way its own page does: counts only, until you press Show there.</p>{% endif %}
   {% if subjects %}
   <div><label for="subject">Which one ({{ subject_word | lower }})</label>

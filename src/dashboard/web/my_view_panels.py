@@ -1,11 +1,11 @@
 """My views' panels (decision 0155): the declared displays and lists a household may choose, each saved panel checked against them, and drawn by the source's own code."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import urlencode
 
 from dashboard.core import bars_compare as compare, calendars, checklist, dates, my_views, records, records_ledger, \
-    timeline
+    timeline, watch
 from dashboard.core.schema import table_name, target_table
 from dashboard.web import display
 
@@ -14,6 +14,7 @@ KIND_WORDS = {"chart": "dots", "calendar": "calendar", "bars": "bars", "compare"
 WIDTH = {"chart": 2, "calendar": 2, "compare": 2, "table": 2, "bars": 1, "timeline": 1, "costs": 1, "due": 2}
 DUE_WORDS = "Due in one month, from every list (table)"
 DUE_TITLE = {"this": "Due this month", "next": "Due next month"}
+USE_BY = "Use by"  # a use-by date Needs attention watches (decision 0187): not a task, so never "late"
 NOT_FOR = "This record has nothing of this kind to show. Choose another record or remove this panel."
 PRIVATE_TITLE = "Private view"
 PRIVATE_WORDS = "Private list — press Show details to see it. It is not printed."
@@ -77,13 +78,14 @@ def display_sources(registry: dict) -> list[dict]:
 
 
 def due_source(registry: dict) -> dict | None:
-    """Due in one month, from every list (decision 0166): the same due dates as Things to do, while any switched-on
-    list keeps one. It is private when one of those lists is."""
-    found = checklist.sources(registry)
+    """Due in one month, from every list (decisions 0166 and 0187): the same due dates as Things to do and the
+    use-by dates Needs attention watches, while any switched-on list keeps one. It is private when one of those
+    lists, or the date it keeps, is."""
+    found = [s.info for s in checklist.sources(registry)] + watch.other_tables(registry)
     if not found:
         return None
     return {"id": "due::", "kind": "due", "table": "", "key": "", "subject_table": None, "words": DUE_WORDS,
-            "periods": list(my_views.DUE_PERIODS), "private": any(s.info.table.private for s in found),
+            "periods": list(my_views.DUE_PERIODS), "private": any(watch.kept_private(info) for info in found),
             "group": "Every list"}
 
 
@@ -262,6 +264,8 @@ def costs_view(store: records.Records, info, panel: dict, today: date, show: boo
     block per currency. Before a pressed Show details only how many entries; never printed, even after Show."""
     led = records_ledger.role_of(store.registry, info)[0]
     first, last = my_views.cost_bounds(panel["period"], today)
+    if panel["period"] == "by_month":
+        return costs_by_month_view(store, led, panel, today, show, first, last)
     blocks = records_ledger.costs(store.conn, led, panel["key"], panel["subject"]["id"], first, last)
     style = dates.household_style(store.conn)
     count = sum(b["count"] for b in blocks)
@@ -274,6 +278,29 @@ def costs_view(store: records.Records, info, panel: dict, today: date, show: boo
                            "rows": [{"name": c["name"], "count": c["count"],
                                      "total": records_ledger.money_words(c["total"], b["currency"])}
                                     for c in b["categories"]]} for b in blocks]
+    return view
+
+
+def costs_by_month_view(store: records.Records, led, panel: dict, today: date, show: bool, first: date,
+                        last: date) -> dict:
+    """Running costs month by month (decision 0187): the same Money out as the category table, one row per calendar
+    month, oldest first, this month marked "so far". The same privacy: a count only until a pressed Show details,
+    never printed. A month with nothing linked says so, never 0.00 or "missed"."""
+    blocks = records_ledger.costs_by_month(store.conn, led, panel["key"], panel["subject"]["id"], first, last)
+    style = dates.household_style(store.conn)
+    count = sum(b["count"] for b in blocks)
+    view = {"count": count, "count_words": _plural(count, "Money out entry", "Money out entries"),
+            "range": f"{dates.show(first, style)} to {dates.show(last, style)}", "closed": not show,
+            "shown": show, "blocks": [], "money": f"/ledger/{led.module}", "by_month": True}
+    if show:
+        this_month = date(today.year, today.month, 1)
+        view["blocks"] = [{"currency": b["currency"], "count": b["count"],
+                           "total": records_ledger.money_words(b["total"], b["currency"]),
+                           "rows": [{"name": f"{dates.MONTHS[m['first'].month - 1]} {m['first'].year}"
+                                             + (" (so far)" if m["first"] == this_month else ""),
+                                     "count": m["count"],
+                                     "total": records_ledger.money_words(m["total"], b["currency"]) if m["count"]
+                                     else "Nothing recorded"} for m in b["months"]]} for b in blocks]
     return view
 
 
@@ -294,15 +321,28 @@ def due_view(store: records.Records, panel: dict, today: date, show: bool) -> di
             continue
         if task.due > last:
             continue
-        private = bool(task.source.info.table.private)
+        private = watch.kept_private(task.source.info)
         if private and not show:
             hidden += 1
             continue
         what = task.what or task.source.what
         rows.append({"due": dates.show(task.due, style) + (", late" if task.due < today else ""),
                      "name": task.name, "what": what[:1].upper() + what[1:] if what not in GENERIC_WHAT else "",
-                     "from": _source_word(task.source, every), "private": private,
+                     "from": _source_word(task.source, every), "private": private, "sort": (task.due, task.name.lower()),
                      "href": f"/t/{task.source.info.name}/{task.row['id']}"})
+    for item in watch.other_dates(conn, registry, today, last, with_private=True):  # use-by dates (decision 0187)
+        when = today + timedelta(days=int(item.sort_key))
+        if when < first:
+            continue  # used up before this month: Needs attention says so, this month's table does not
+        info = registry[item.table]
+        private = watch.kept_private(info)
+        if private and not show:
+            hidden += 1
+            continue
+        rows.append({"due": dates.show(when, style) + (", passed" if when < today else ""), "name": item.name,
+                     "what": USE_BY, "from": info.module.title, "private": private, "sort": (when, item.name.lower()),
+                     "href": f"/t/{item.table}/{item.record_id}"})
+    rows.sort(key=lambda r: r["sort"])
     total = len(rows)
     return {"month": f"{dates.MONTHS[first.month - 1]} {first.year}", "rows": rows[:my_views.ROW_LIMIT],
             "total": total, "more": total > my_views.ROW_LIMIT, "hidden": hidden,

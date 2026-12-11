@@ -94,8 +94,10 @@ def running_low(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> lis
     return sorted(items, key=lambda i: (i.sort_key, i.name))
 
 
-def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date | None = None) -> list[WatchItem]:
-    """Records whose date is past or within the warning window, soonest first."""
+def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date | None = None,
+             until: date | None = None) -> list[WatchItem]:
+    """Records whose date is past or within the warning window, soonest first. `until` ends the window on that day
+    instead of the list's own warning days (My views' due table reads a whole calendar month, decision 0187)."""
     today = today or date.today()
     style = dates.household_style(conn)
     items = []
@@ -115,11 +117,31 @@ def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: da
             except ValueError:
                 continue
             days = (when - today).days
-            if days > warn:
+            if (when > until) if until is not None else (days > warn):
                 continue
             detail = _due_words(rule.get("wording", "expires"), what_for(rule, row), when, days, style)
             items.append(WatchItem(info.name, row["id"], _name(info, row, conn, registry, (col,)), detail, days))
     return sorted(items, key=lambda i: (i.sort_key, i.name))
+
+
+def other_tables(registry: dict[str, TableInfo]) -> list[TableInfo]:
+    """The lists whose watched date is not a due date for Things to do: a use-by date (Household stock batches)."""
+    return [info for info in registry.values() if isinstance(info.table.watch, dict)
+            and info.table.watch.get("expiring") and info.table.watch["expiring"].get("wording") != "due"]
+
+
+def kept_private(info: TableInfo) -> bool:
+    """Whether a list's watched date is private: the list is private, or the date is a private detail (0120, 0121)."""
+    return bool(info.table.private or info.table.columns[info.table.watch["expiring"]["date"]].sensitive)
+
+
+def other_dates(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date, until: date,
+                with_private: bool = False) -> list[WatchItem]:
+    """Needs attention's watched dates that are not Things to do's due dates (a use-by date), up to `until`, past
+    ones included, soonest first. A private list or private date is left out unless `with_private`: This week at
+    a glance never reads one (0179); My views' due table only counts it until a pressed Show (0187)."""
+    wanted = {info.name for info in other_tables(registry) if with_private or not kept_private(info)}
+    return [item for item in expiring(conn, registry, today, until=until) if item.table in wanted]
 
 
 def coming_up(conn: sqlite3.Connection, registry: dict[str, TableInfo], info: TableInfo, record_id: int,

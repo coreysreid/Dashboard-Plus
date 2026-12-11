@@ -1619,6 +1619,29 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     } finally {
       await page.setViewportSize({ width: 1280, height: 720 });
     }
+    if (v.costs) {  // decision 0187: running costs month by month, a count until Show, then one row a month, at 320px
+      await goto(viewPath + '/add');
+      await page.selectOption('#source', v.costs.source);
+      await Promise.all([page.waitForNavigation(), page.click('button[data-choose-source]')]);
+      await page.selectOption('#subject', { label: v.costs.subject });
+      await page.check('input[name=period][value=by_month]');
+      await submit('button[data-save-panel]');
+      await page.setViewportSize({ width: 320, height: 800 });
+      try {
+        await goto(viewPath);
+        const closed = await text('[data-panel=costs]');
+        expect(/Amounts are private|No Money out is linked/.test(closed), `Running costs should be closed before Show; it says ${closed}.`);
+        await submit('button[data-show-view]');
+        const months = await page.locator('[data-panel=costs] td[data-label=Month]').count();
+        expect(months >= v.costs.months && months % v.costs.months === 0,
+          `Running costs month by month should list ${v.costs.months} months for each currency; it lists ${months}.`);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(wide <= 320, `At 320px the shown running costs are ${wide}px wide; they should not scroll sideways.`);
+        ok(`my views at 320px: ${v.costs.subject}'s running costs month by month, closed until Show, then ${months} month rows (0187)`);
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 720 });
+      }
+    }
     await goto(viewPath + '/edit');
     await submit('button[data-delete-view]');
     expect((await text('main')).includes('View deleted. No records were changed.'), 'Deleting a view should say no records were changed.');
