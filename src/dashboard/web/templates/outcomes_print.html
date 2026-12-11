@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Month by month, printable · Dashboard Plus{% endblock %}
+{% block body %}
+<style>
+  .outcome-sheet h1 { font-size: 1.5rem; }
+  .outcome-sheet h2 { font-size: 1.1rem; margin: 1rem 0 .2rem; }
+  .outcome-sheet table { width: 100%; border-collapse: collapse; }
+  .outcome-sheet th, .outcome-sheet td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .outcome-sheet th { width: 32%; font-weight: 600; }
+  .outcome-sheet .said { margin: .2rem 0; }
+  @page { margin: 12mm; }  /* the same margin on A4 and Letter; a page's content is kept to Letter's shorter height */
+  @media print {
+    header, footer, .no-print { display: none !important; }
+    body { background: #fff; color: #000; font-size: 10pt; line-height: 1.3; }
+    main { padding: 0; max-width: none; }
+    .outcome-sheet h1 { font-size: 15pt; margin: 0 0 4pt; }
+    .outcome-sheet h2 { font-size: 11.5pt; margin: 8pt 0 2pt; break-after: avoid; }
+    .outcome-sheet p { margin: 2pt 0; }
+    .outcome-sheet section { break-inside: avoid; }
+    .outcome-sheet th, .outcome-sheet td { border-bottom: 1px solid #999; padding: 1.5pt 4pt; }
+    .outcome-sheet .muted { color: #333; }
+  }
+</style>
+<p class="muted no-print"><a href="/outcomes{% if to %}?to={{ to }}{% endif %}">Month by month</a></p>
+<div class="actions no-print">
+  <button type="button" data-print>Print</button>
+  <span class="muted">One page on A4 or Letter for six months. Works without the internet.</span>
+</div>
+<div class="outcome-sheet" data-outcome-sheet>
+  <h1>Month by month: {{ period }}</h1>
+  <p class="muted">Printed {{ printed }}. A month is counted only after you said every entry for it is in; these are counts of what was recorded, not of everything that happened.</p>
+  {% if not sections %}<p>Nothing to count yet.</p>{% endif %}
+  {% for s in sections %}
+  <section aria-labelledby="{{ s.anchor }}-p">
+    <h2 id="{{ s.anchor }}-p">{{ s.title }}</h2>
+    <p class="muted">From {{ s.source }}{% if s.choices %}: entries marked {{ s.choices | join(" or ") }}{% endif %}. Each entry counts once.</p>
+    <p class="said">{% if s.said %}You said {{ s.every }} is in from {{ s.said.since }} through {{ s.said.through }} (said on {{ s.said.on }}).{% else %}You haven't said {{ s.every }} is in for any dates yet.{% endif %}</p>
+    <table>
+      <caption class="vh">{{ s.title }} by month</caption>
+      <tbody>
+      {% for m in s.months %}<tr data-month="{{ m.key }}"><th scope="row">{{ m.name }}{% if m.so_far %} (so far){% endif %}</th>
+        <td>{{ m.words }}{% for note in m.notes %} · {{ note }}{% endfor %}{% if m.waiting %} · {{ m.waiting }}{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

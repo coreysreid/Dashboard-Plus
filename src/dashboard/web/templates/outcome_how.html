@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}How worked out: {{ page.title }}, {{ page.month }} · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/outcomes?to={{ page.to }}#{{ page.anchor }}">Month by month</a></p>
+<h1>{{ page.title }}: {{ page.month }}{% if page.so_far %} (so far){% endif %}</h1>
+{% if page.counted %}
+<p class="lead" data-outcome-total><strong>{{ page.words }}.</strong> How this was worked out: every entry in <a href="{{ page.href }}">{{ page.source }}</a>{% if page.choices %} marked {{ page.choices | join(" or ") }}{% endif %}, dated in {{ page.month }}, accepted and not deleted. Each entry counts once; amounts are not added.</p>
+<p class="muted">You said every entry is in from {{ page.said.since }} through {{ page.said.through }}.</p>
+{% if page.entries %}
+<ol class="outcome-entries" data-outcome-entries>
+  {% for e in page.entries %}<li><a href="{{ e.href }}"><bdi>{{ e.what }}</bdi></a> <span class="muted">· {{ e.date }}</span>{% if e.flag %} <span class="outcome-changed">· {{ e.flag }}</span>{% endif %}</li>
+  {% endfor %}
+</ol>
+{% else %}
+<p data-outcome-entries>No entries are recorded for this month, and you said every entry is in, so it is counted as 0.</p>
+{% endif %}
+{% if page.moved_out or page.deleted %}
+<h2>Not counted in this month</h2>
+<ul class="outcome-entries">
+  {% for e in page.moved_out %}<li data-outcome-moved-out><a href="{{ e.href }}"><bdi>{{ e.what }}</bdi></a> <span class="outcome-changed">· moved to another month after you said this. {{ e.flag }}.</span></li>
+  {% endfor %}
+  {% for e in page.deleted %}<li><a href="{{ e.href }}"><bdi>{{ e.what }}</bdi></a> <span class="muted">· {{ e.date }}</span> <span class="outcome-changed">· deleted after you said this</span></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% else %}
+<p class="lead">{{ page.not_counted }}. Nothing is listed until you say every entry for {{ page.month }} is in, on <a href="/outcomes?to={{ page.to }}#{{ page.anchor }}">Month by month</a>.</p>
+{% endif %}
+{% if page.waiting %}<p data-outcome-waiting><a href="/review">{{ page.waiting }}</a>. A suggestion counts only once you accept it on Review.</p>{% endif %}
+<style>
+  .outcome-entries { padding-left: 1.4rem; } .outcome-entries li { margin: .3rem 0; overflow-wrap: anywhere; }
+  @media print { .outcome-entries a { color: #000; text-decoration: none; } }
+</style>
+{% endblock %}

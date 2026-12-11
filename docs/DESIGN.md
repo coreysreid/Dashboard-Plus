@@ -1900,6 +1900,10 @@ table declares `[[tables.<name>.outcomes]]` (a date column, optional choice or y
 date that covers the whole month (`core__complete_through`, kept as history, taken back and undone). Otherwise it says
 "Not counted yet: you haven't said every entry is in", never 0. Private and health lists cannot declare a count.
 Comparisons, baselines and wins above are still to come.
+**Second stage, shipped (decision 0190).** A counted month links to **How worked out**, the entries in its number by
+the same rule; a month notes suggestions still waiting on Review that would fall in it without counting them, and
+entries whose date was moved into or out of it after the household's word; there is a printable view; and the
+statements are in Export my records.
 
 ### 10.5 Prompts: helping a household think
 
