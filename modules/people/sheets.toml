@@ -2,6 +2,7 @@
 name = "emergency"
 title = "Emergency sheet (fridge copy)"
 intro = "Keep a printed copy on the fridge. In an emergency, call your local emergency number first."
+country_pack = true  # print the emergency number from the household's country pack (decision 0193)
 
 [[sheet.section]]
 title = "Who lives here"
@@ -20,6 +21,7 @@ order_by = "priority"
 name = "emergency_medical"
 title = "Emergency sheet with private medical details"
 intro = "Contains private health and care details. Print only when needed and keep it out of public view. For emergency responders and carers."
+country_pack = true
 
 [[sheet.section]]
 title = "Who lives here"

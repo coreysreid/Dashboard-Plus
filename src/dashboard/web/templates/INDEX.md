@@ -22,6 +22,7 @@
 | form.html | Add and edit forms, delete and restore, and history | changing the form |
 | action_form.html | An action's small form, such as Mark done: what it asks, the next-date choice, Save once | changing the Mark done wording |
 | checklist.html | Things to do: the tabs, rows with their own button, Done with Undo, and the year by month | changing the Things to do wording |
+| country_pack.html | Your country pack (decision 0193): emergency numbers, national bodies and drinking water, each link-first with its check date, ending with the local-authority question; "No country pack yet" elsewhere | changing the country pack page's wording |
 | *seasonal*.html | Seasonal checklists (decision 0188): the page with each list, its months, items, sources and switch (seasonal), and the notice with Undo shared with This month (_seasonal_notice) | changing the seasonal checklists wording |
 | _*.html | Pieces shared by both forms: one field (_field), the forms' styles and browser code (_form_script), the one "do not keep passwords or ID numbers here" line (_no_secrets, decision 0146), and the Move, Hide, Width and Show forms of Arrange this page and Arrange Home (_arrange, 0153) | changing every form at once |
 | question*.html | "Have you thought about…?": the questions by group with what was looked at (questions), and one question with Yes, Not relevant, Not yet and Tell me more (question) | changing the question wording |

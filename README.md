@@ -42,7 +42,13 @@ anything important somewhere else too. See
   kept, sharing, calendars, charts, the timeline, prices and bringing in an
   old tracker. They work without the internet and print cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
-  internet. A second version also lists the medical details.
+  internet. A second version also lists the medical details. It prints your
+  country's emergency number from its country pack, with where it came from.
+- **Your country pack** (Australia, New Zealand, the United Kingdom and the
+  United States so far): national emergency numbers, national bodies and the
+  drinking water amount an official page gives, each linked to that page with
+  the day it was checked, ending with a question to check with your local
+  authority. Other countries see "No country pack yet".
 - **Set up my home:** one page, offered after the welcome questions and always
   on Home and in Settings, to add your rooms and areas, the storage spots inside
   them (Kitchen › Pantry › Shelf 3), and which rooms connect, through a door,
@@ -280,7 +286,7 @@ anything important somewhere else too. See
   with a link to add it. Your own words stay private on this computer: never
   exported, sent or shown to a helper. Stop part-way and continue later, or
   save the practice with the date you choose to look again. Every drill first
-  says to phone the emergency service if anyone is in danger (000, 911 or 999
+  says to phone the emergency service if anyone is in danger (000, 111, 911 or 999
   by country, otherwise your local number) and lists its sources with the date
   each was checked; it never says your home is safe.
 - **Helpers (early):** give an assistant, such as an AI program, a key in

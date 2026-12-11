@@ -74,7 +74,8 @@
       <option value="other" {% if other %}selected{% endif %}>Somewhere else</option>
     </select>
     {% if errors.country %}<p class="error">{{ errors.country }}</p>{% endif %}
-    <p class="help" id="place-guess" hidden>Suggested from this computer's time zone. Change it if it's wrong.</p></div>
+    <p class="help" id="place-guess" hidden>Suggested from this computer's time zone. Change it if it's wrong.</p>
+    {% if mode == "settings" and values.country %}<p class="help"><a href="/country-pack">Your country pack</a>: national emergency numbers and bodies, each with its source.</p>{% endif %}</div>
   <div id="country-other" {% if not other %}hidden{% endif %}><label for="country_other">Which country?</label>
     <input type="text" id="country_other" name="country_other" value="{{ values.country if other else '' }}"></div>
   <div id="region-list" class="{% if errors.region %}has-error{% endif %}" {% if other %}hidden{% endif %}><label for="region">State or region (optional)</label>

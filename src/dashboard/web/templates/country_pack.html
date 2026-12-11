@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Your country pack · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/settings">Settings</a></p>
+<h1 id="country-pack">Your country pack</h1>
+{% if not country %}
+<p class="card">Choose your household's country in <a href="/settings">Settings</a> to see its country pack.</p>
+{% elif not pack %}
+<div class="card" data-no-pack>
+  <p style="margin-top:0"><strong>No country pack yet for {{ country }}.</strong></p>
+  <p>There are packs so far for {{ countries | join(", ") }}. Until there is one for {{ country }}, your local authority's own website has the advice for where you live.</p>
+  <p style="margin-bottom:0">Have you checked your local emergency authority's advice for your address and current conditions?</p>
+</div>
+{% else %}
+<p class="lead">National numbers and bodies for {{ country }}, each with the official page it came from and when that page was checked. Open the link for the current advice. Dashboard Plus is not an authority, and nothing here says what applies at your address.</p>
+<p class="muted" data-pack-checked>Checked {{ pack.checked }}.{% if pack.due %} <strong data-pack-due>Due for a re-check.</strong> The links still go to the official pages, which have the current advice.{% endif %}</p>
+
+<section class="card pack-part" aria-labelledby="pack-numbers">
+  <h2 id="pack-numbers" style="margin-top:.2rem">Emergency numbers</h2>
+  {% if pack.numbers %}
+  <ul class="pack-items">{% for n in pack.numbers %}
+    <li data-pack-item><strong>{{ n.number }}</strong> {{ n.service }}. <a href="{{ n.source.url }}" rel="noopener noreferrer">{{ n.source.site }}</a> <span class="muted">checked {{ n.source.checked }}</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted" style="margin-bottom:0" data-pack-missing>Not in this pack yet: no national page giving it has been checked. Use the number you know for your local emergency service.</p>
+  {% endif %}
+</section>
+
+<section class="card pack-part" aria-labelledby="pack-bodies">
+  <h2 id="pack-bodies" style="margin-top:.2rem">National bodies</h2>
+  <ul class="pack-items">{% for b in pack.bodies %}
+    <li data-pack-item><a href="{{ b.source.url }}" rel="noopener noreferrer">{{ b.name }}</a>: {{ b.about }} <span class="muted">{{ b.source.site }}, checked {{ b.source.checked }}</span></li>{% endfor %}
+  </ul>
+</section>
+
+<section class="card pack-part" aria-labelledby="pack-water">
+  <h2 id="pack-water" style="margin-top:.2rem">Drinking water</h2>
+  {% if pack.water %}
+  <p data-pack-item><strong>{{ pack.water.words }}</strong>: {{ pack.water.about }}. <a href="{{ pack.water.source.url }}" rel="noopener noreferrer">{{ pack.water.source.site }}</a> <span class="muted">checked {{ pack.water.source.checked }}</span></p>
+  <p class="muted" style="margin-bottom:0">A starting amount from this page, not a rule. It does not change how Dashboard Plus works out your days of water.</p>
+  {% else %}
+  <p class="muted" style="margin-bottom:0" data-pack-missing>No national amount in this pack yet. Your local authority's advice comes first.</p>
+  {% endif %}
+</section>
+
+<section class="card pack-part" aria-labelledby="pack-local">
+  <h2 id="pack-local" style="margin-top:.2rem">One question for your household</h2>
+  <p data-pack-question>{{ pack.question }}</p>
+  <p class="muted" style="margin-bottom:0">A place to start: <a href="{{ pack.question_source.url }}" rel="noopener noreferrer">{{ pack.question_source.site }}</a>, checked {{ pack.question_source.checked }}.</p>
+</section>
+<p class="muted">{{ pack.reuse }}</p>
+{% endif %}
+<style>
+  .pack-part { overflow-wrap: anywhere; }
+  .pack-items { padding-left: 1.2rem; margin-bottom: 0; }
+  .pack-items li { margin: .3rem 0; }
+</style>
+{% endblock %}

@@ -1,0 +1,30 @@
+# Country pack for the United States (decision 0193, from decision 0025). National level only: nothing below the
+# national level is named or linked. Every item names the official page it came from and the date that page was last
+# checked (Lane B, 16 November 2026; not re-checked for this release). Words are our own short summary.
+schema = 1
+country = "United States"
+review_by = "2027-02-16"
+local_question = "Have you checked your local emergency authority's advice for your address and current conditions?"
+local_source = { url = "https://www.usa.gov/state-emergency-management", checked = "2026-11-16" }
+reuse = "Links and short summaries in our own words only. US federal government works are generally public domain (17 U.S.C. 105)."
+
+[[number]]
+number = "911"
+service = "Emergency assistance"
+source = { url = "https://www.911.gov/", checked = "2026-11-16" }
+
+[[body]]
+name = "Federal Emergency Management Agency (FEMA)"
+about = "The national agency for emergency management."
+source = { url = "https://www.usa.gov/agencies/federal-emergency-management-agency", checked = "2026-11-16" }
+
+[[body]]
+name = "National Weather Service"
+about = "National weather warnings and safety pages."
+source = { url = "https://www.weather.gov/safety/", checked = "2026-11-16" }
+
+[water]
+amount = 1
+unit = "US gallon"
+about = "a starting amount for a three-day supply of drinking water"
+source = { url = "https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html", checked = "2026-11-16" }

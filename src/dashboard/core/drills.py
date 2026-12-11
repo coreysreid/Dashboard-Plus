@@ -13,7 +13,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import date
 
-from dashboard.core import dates, questions, watch
+from dashboard.core import country_packs, dates, questions, watch
 from dashboard.core.prompts import STEP_CHOICES, Prompt, PromptSet, Scenario
 from dashboard.core.records import Records, RecordNotFound, TableInfo, ValidationError
 from dashboard.core.schema import table_name
@@ -102,8 +102,16 @@ def sources(scenario: Scenario, country: str, today: date) -> list[dict]:
 
 
 def emergency(prompt_set: PromptSet, country: str) -> dict | None:
-    """The checked emergency number for the household's country, with its source; None anywhere else."""
-    return prompt_set.emergency.get(country) if country else None
+    """The checked emergency number for the household's country, with its source: the country pack's first number
+    (decision 0193), else the module's own checked list; None anywhere else."""
+    if not country:
+        return None
+    pack = country_packs.for_country(country)
+    if pack and pack.numbers:
+        first = pack.numbers[0]
+        return {"number": first.number, "from_pack": True,
+                "source": {"title": first.source.host, "url": first.source.url, "checked": first.source.checked}}
+    return prompt_set.emergency.get(country)
 
 
 def fitting_steps(prompt_set: PromptSet, scenario: Scenario, home: dict, hazard_names: dict | None = None
