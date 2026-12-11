@@ -36,7 +36,8 @@ MODULE_KEYS = ("name", "title", "version", "description", "core_api", "kind", "r
 MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind")
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
-              "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan")
+              "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
+              "outcomes")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -91,6 +92,10 @@ BARS_MEASURES = ("count", "sum")
 # Compare two things (decision 0151): one subject's weekly sum from this table's `bars` beside another list's dots
 # chart of the same subject, a week counted only once a person checks it complete (`confirm`). `explain`, `caption`,
 # `closing` and `advice` are the plain words around it, with {name} for the subject's name.
+# Outcomes, first stage (decision 0185): one monthly count of this table's accepted entries, read by `when` (a date
+# column) and narrowed by `where` (choice columns, one choice or a list, or yes/no columns). `every` finishes the
+# sentence "You said ... is in", like "everything thrown away or expired"; `entry` is singular then plural.
+OUTCOME_KEYS = ("key", "title", "when", "where", "every", "entry")
 WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
 COMPARE_KEYS = ("key", "title", "bars", "with", "confirm", "ask", "explain", "caption", "closing", "advice")
 # "Do you know why?" (decision 0171): the four answers a household may give, and the columns `ask` names.
@@ -295,6 +300,7 @@ class Table:
     calendar: dict = field(default_factory=dict)  # checked `calendar`: a month grid by the household's day (0119)
     bars: list = field(default_factory=list)  # checked `bars`: how often or how much per day, week or month (0124)
     weight_watch: dict = field(default_factory=dict)  # checked `weight_watch`: the one pet-weight rule (0183)
+    outcomes: list = field(default_factory=list)  # checked `outcomes`: monthly counts kept by complete-through (0185)
     timeline: dict = field(default_factory=dict)  # checked `timeline`: its entries on a record's timeline (0126)
     price: dict = field(default_factory=dict)  # checked `price`: a confirmed purchase price on a Stock in (0128)
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
@@ -1888,6 +1894,59 @@ def _check_weight_watch(file: str, module: str, table: Table, tables: dict[str, 
     return dict(raw) if len(problems) == before else {}
 
 
+def _check_outcomes(file: str, table: Table, raw, problems: list[str]) -> list[dict]:
+    """Check `outcomes` (decision 0185): monthly counts of this table's accepted entries by a date column, narrowed by
+    choice or yes/no columns. A private or health list is never counted here, and no column may be private, so a
+    count can never tell what a private record says."""
+    where = f"In {file}, table '{table.name}', outcomes"
+    example = ('[[tables.movements.outcomes]] with key = "thrown_away", title = "Thrown away or expired", '
+               'when = "happened_on", where = { reason = ["thrown_away", "expired"] }, '
+               'every = "everything thrown away or expired", entry = ["entry", "entries"]')
+    if not isinstance(raw, list) or not raw:
+        problems.append(f"{where}: write each count as {example}.")
+        return []
+    if table.private or table.health:
+        problems.append(f"{where}: a private or health list can't be counted on Month by month.")
+        return []
+    found, keys = [], set()
+    for rule in raw:
+        if not isinstance(rule, dict):
+            problems.append(f"{where}: write each count as {example}.")
+            continue
+        problems.extend(_unknown_keys(where, rule, OUTCOME_KEYS))
+        before = len(problems)
+        key = rule.get("key")
+        if not isinstance(key, str) or not CHOICE_KEY.match(key) or key in keys:
+            problems.append(f"{where}: each count needs its own 'key', lower-case letters and underscores.")
+        keys.add(key)
+        for name in ("title", "every"):
+            if not (isinstance(rule.get(name), str) and rule[name].strip()):
+                problems.append(f"{where}: '{name}' must be a few plain words, like \"Thrown away or expired\".")
+        when = table.columns.get(rule.get("when")) if isinstance(rule.get("when"), str) else None
+        if when is None or when.type != "date" or when.sensitive:
+            problems.append(f"{where}: 'when' must name a date column of this table that is not private.")
+        choices = rule.get("where", {})
+        if not isinstance(choices, dict):
+            problems.append(f"{where}: 'where' names choice or yes/no columns of this table, like "
+                            f"where = {{ reason = [\"thrown_away\", \"expired\"] }} or where = {{ done = true }}.")
+            choices = {}
+        for name, value in choices.items():
+            column = table.columns.get(name)
+            values = value if isinstance(value, list) else [value]
+            ok = column is not None and not column.sensitive and values and (
+                (column.type == "choice" and all(v in [c.key for c in column.choices] for v in values))
+                or (column.type == "boolean" and len(values) == 1 and isinstance(values[0], bool)))
+            if not ok:
+                problems.append(f"{where}: in 'where', '{name}' must be a choice column that is not private with one "
+                                f"or more of its choices, or a yes/no column with true or false.")
+        words = rule.get("entry")
+        if not (isinstance(words, list) and len(words) == 2 and all(isinstance(w, str) and w.strip() for w in words)):
+            problems.append(f"{where}: 'entry' must be two words, singular then plural, like [\"entry\", \"entries\"].")
+        if len(problems) == before:
+            found.append(dict(rule))
+    return found
+
+
 def _check_timeline(file: str, module: str, table: Table, tables: dict[str, Table], raw,
                     problems: list[str]) -> dict:
     """Check `timeline`: this table's dated entries on the timeline of the record `per` points at, like a pet's
@@ -2248,6 +2307,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             if "weight_watch" in raw:
                 tables[tname].weight_watch = _check_weight_watch(file, module, tables[tname], tables,
                                                                  raw["weight_watch"], problems)
+            if "outcomes" in raw:
+                tables[tname].outcomes = _check_outcomes(file, tables[tname], raw["outcomes"], problems)
             if "timeline" in raw:
                 tables[tname].timeline = _check_timeline(file, module, tables[tname], tables, raw["timeline"],
                                                          problems)

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Month by month · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="top">Month by month</h1>
+<p class="lead">How many entries your lists hold for each month. A month is counted only after you say every entry for it is in, so an empty month is never read as none.</p>
+{% if notice %}
+<div class="notice" role="status"><p style="margin:0">{{ notice.words }}</p>
+  {% if notice.undo %}<form method="post" action="{{ notice.undo }}" style="margin:.4rem 0 0">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="to" value="{{ to }}">
+    <input type="hidden" name="measure" value="{{ notice.key }}"><input type="hidden" name="row" value="{{ notice.row }}">
+    <button type="submit" class="quiet" data-outcome-undo>{{ notice.label }}</button></form>{% endif %}
+</div>
+{% endif %}
+{% if not sections %}
+<p class="card">Nothing to count yet. Switch on Stock, Home care or Vegetable garden in <a href="/settings">Settings</a>.</p>
+{% endif %}
+{% for s in sections %}
+<section class="card outcome" id="{{ s.anchor }}" aria-labelledby="{{ s.anchor }}-h">
+  <h2 id="{{ s.anchor }}-h" style="margin-top:.2rem">{{ s.title }}</h2>
+  <p class="muted" style="margin-top:0">From <a href="{{ s.href }}">{{ s.source }}</a>{% if s.choices %}: entries marked {{ s.choices | join(" or ") }}{% endif %}, counted by their date. Each entry counts once; amounts are not added.</p>
+  {% if s.said %}
+  <p>You said {{ s.every }} is in from <strong>{{ s.said.since }}</strong> through <strong>{{ s.said.through }}</strong> <span class="muted">(said on {{ s.said.on }})</span>.</p>
+  <form method="post" action="/outcomes/take-back" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="to" value="{{ to }}">
+    <input type="hidden" name="measure" value="{{ s.key }}"><input type="hidden" name="row" value="{{ s.said.id }}">
+    <button type="submit" class="quiet" data-outcome-take-back>Take this back</button>
+  </form>
+  {% else %}
+  <p>You haven't said {{ s.every }} is in for any dates yet.</p>
+  {% endif %}
+  <ul class="outcome-months">
+    {% for m in s.months %}<li data-month="{{ m.key }}"{% if not m.counted %} class="muted"{% endif %}><strong>{{ m.name }}{% if m.so_far %} (so far){% endif %}:</strong> {{ m.words }}{% if m.counted and m.changed %} <span class="outcome-changed">· {{ m.changed }} added, changed or deleted after you said this</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <details class="outcome-say"{% if s.error %} open{% endif %}>
+    <summary>{% if s.said %}Change the dates{% else %}Say every entry is in{% endif %}</summary>
+    <form method="post" action="/outcomes/say">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="to" value="{{ to }}">
+      <input type="hidden" name="measure" value="{{ s.key }}">
+      <p style="margin:.4rem 0">Only say this if {{ s.every }} between these dates is recorded, including days with nothing to record.</p>
+      {% if s.error %}<p class="problem" role="alert" id="{{ s.anchor }}-error">{{ s.error }}</p>{% endif %}
+      <label for="{{ s.anchor }}-since">First day</label>
+      <input id="{{ s.anchor }}-since" name="since" value="{{ s.since }}" inputmode="numeric" autocomplete="off" aria-describedby="{{ s.anchor }}-hint{% if s.error %} {{ s.anchor }}-error{% endif %}">
+      <label for="{{ s.anchor }}-through">Last day (today or before)</label>
+      <input id="{{ s.anchor }}-through" name="through" value="{{ s.through }}" inputmode="numeric" autocomplete="off" aria-describedby="{{ s.anchor }}-hint">
+      <p class="muted" id="{{ s.anchor }}-hint" style="margin:.2rem 0">Type dates as {{ short }}.</p>
+      <div class="actions"><button type="submit" data-outcome-save>Save: every entry is in</button></div>
+    </form>
+  </details>
+</section>
+{% endfor %}
+{% if sections %}
+<nav class="cal-nav" aria-label="Months">
+  <a href="/outcomes?to={{ earlier }}">Earlier months</a>{% if later %} · <a href="/outcomes?to={{ later }}">Later months</a>{% endif %}
+</nav>
+<p class="muted">These are counts of what was recorded, not of everything that happened. Private and health lists are not counted here.</p>
+{% endif %}
+<style>
+  .outcome-months { list-style: none; padding: 0; margin: .5rem 0; } .outcome-months li { margin: .25rem 0; overflow-wrap: anywhere; }
+  .outcome-say input { width: 100%; max-width: 12rem; display: block; margin-bottom: .4rem; }
+</style>
+{% endblock %}

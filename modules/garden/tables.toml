@@ -85,3 +85,14 @@ history = true
 measure = "count"
 by = ["month", "week"]
 entry = ["job done", "jobs done"]
+
+# Month by month (decision 0185): garden jobs marked done, each by its Done on date. A job marked done before Done on
+# existed has no date and is not counted (it is never given a guessed one). Counted only once the household says
+# every garden job done is in through a date; an empty month is otherwise "not counted yet", never 0.
+[[tables.jobs.outcomes]]
+key = "done"
+title = "Garden jobs done"
+when = "done_on"
+where = { done = true }
+every = "every garden job done"
+entry = ["job done", "jobs done"]
