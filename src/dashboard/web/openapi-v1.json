@@ -1154,7 +1154,7 @@
                   "look_only": {
                     "value": {
                       "error": "look_only",
-                      "message": "This helper may look but not suggest changes. Ask the household to change its access in Settings."
+                      "message": "This helper may only look: it cannot suggest new records or changes. Ask the household to change its access in Settings."
                     }
                   },
                   "not_allowed": {
@@ -1357,6 +1357,18 @@
               "minimum": 0
             },
             "description": "Batches older than this id (newest come first): the `next_after` of the previous page."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "waiting",
+                "decided"
+              ]
+            },
+            "description": "Leave out for every batch. `waiting`: only batches with at least one suggestion still waiting on Review. `decided`: only batches where the household has decided every suggestion. Any other value is refused with `bad_request`."
           }
         ],
         "responses": {
@@ -1382,6 +1394,20 @@
                     }
                   ],
                   "next_after": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`state` was neither `waiting` nor `decided` (`bad_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "bad_request",
+                  "message": "state must be waiting or decided, or left out for every batch."
                 }
               }
             }
@@ -1500,7 +1526,8 @@
                       "status": "accepted",
                       "record_id": 8,
                       "reason": null,
-                      "decided_at": "2026-11-18T19:02:11"
+                      "decided_at": "2026-11-18T19:02:11",
+                      "outcome": "Accepted: added as record 8."
                     }
                   ],
                   "message": "The household has decided on every suggestion in this batch.",
@@ -1881,7 +1908,7 @@
               "refused",
               "server_error"
             ],
-            "description": "A short code to act on: `no_key`: The key is missing, wrong or turned off. `from_a_web_page`: The request carried an Origin header, so it came from a web page. `forbidden`: The request named a host other than this computer. `bad_request`: The request could not be read, or a field of it is missing or the wrong kind. `looks_like_a_key`: Some text looked like a helper key. It is never kept or repeated. `hidden_characters`: Some text had hidden or text-reversing characters. Line breaks are fine. `payment_detail`: Some text held a number shaped like a payment card number. Leave card, loyalty and account numbers out. `never_kept`: Some text held a code or password after its word, a full bank account or a tax, social security or health card number. Leave it out; the message names the entry and field. `not_allowed`: A field links into a part of the records this helper was not given. `private_detail`: A suggestion named a private detail, which helpers never share. `look_only`: This helper may look but not suggest. `not_found`: No such table, record or batch for this helper. A table in a part the helper was not given answers exactly like one that does not exist. `method_not_allowed`: That address does not accept this method. `request_key_reused`: The request key was already used for different suggestions. `record_changed`: A suggested change's record changed since the helper read it. Read it again and send its new revision. Nothing was saved. `too_large`: The body is over 65,536 bytes. `needs_json`: The body must be JSON with Content-Type application/json. `invalid`: Some values could not be used. Nothing was saved. `problems` names entry, table and field. `daily_limit`: The helper has already sent its suggestions for today (the household's day). Stop and ask the household: only they can allow more, on the Review page. `review_queue_full`: Too many of this helper's suggestions are already waiting on Review. Nothing was saved. No Retry-After: the wait is for a person, not a clock. `too_many_requests`: More requests in a minute than allowed. See the Retry-After header. `refused`: Any other refusal the web server itself makes. `server_error`: Something went wrong. Nothing was changed."
+            "description": "A short code to act on: `no_key`: The key is missing, wrong or turned off. `from_a_web_page`: The request carried an Origin header, so it came from a web page. `forbidden`: The request named a host other than this computer. `bad_request`: The request could not be read, or a field of it is missing or the wrong kind. `looks_like_a_key`: Some text looked like a helper key. It is never kept or repeated. `hidden_characters`: Some text had hidden or text-reversing characters. Line breaks are fine. `payment_detail`: Some text held a number shaped like a payment card number. Leave card, loyalty and account numbers out. `never_kept`: Some text held a code or password after its word, a full bank account or a tax, social security or health card number. Leave it out; the message names the entry and field. `not_allowed`: A field links into a part of the records this helper was not given. `private_detail`: A suggestion named a private detail, which helpers never share. `look_only`: This helper may look but not suggest. `not_found`: No such table, record or batch for this helper, or no such address. A table in a part the helper was not given answers exactly like one that does not exist. `method_not_allowed`: That address does not accept this method; the message names the methods it takes. `request_key_reused`: The request key was already used for different suggestions. `record_changed`: A suggested change's record changed since the helper read it. Read it again and send its new revision. Nothing was saved. `too_large`: The body is over 65,536 bytes. `needs_json`: The body must be JSON with Content-Type application/json. `invalid`: Some values could not be used. Nothing was saved. `problems` names entry, table and field. `daily_limit`: The helper has already sent its suggestions for today (the household's day). Stop and ask the household: only they can allow more, on the Review page. `review_queue_full`: Too many of this helper's suggestions are already waiting on Review. Nothing was saved. No Retry-After: the wait is for a person, not a clock. `too_many_requests`: More requests in a minute than allowed. See the Retry-After header. `refused`: Any other refusal the web server itself makes. `server_error`: Something went wrong. Nothing was changed."
           },
           "message": {
             "type": "string",
@@ -2032,10 +2059,12 @@
             "description": "How many of this helper's suggestions are waiting on Review now. Spreadsheet imports never count."
           },
           "max_body_bytes": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Largest request body, in bytes. A larger one is refused whole with `too_large`; send fewer entries at a time."
           },
           "requests_per_minute": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Most requests this helper may send in any one minute, counting every route. Over it, `too_many_requests` with Retry-After. POST /hello has its own limit shared by everyone and never uses this one up."
           }
         },
         "required": [
@@ -2675,6 +2704,10 @@
           "record": {
             "type": "integer",
             "description": "Present only for a change: the id of the record it changes."
+          },
+          "outcome": {
+            "type": "string",
+            "description": "What happened to this suggestion, in one plain sentence built only from the fields beside it (decision 0191), such as \"Waiting on Review. Nothing has been added yet.\", \"Accepted: added as record 8.\" or \"Rejected by the household. Nothing was added.\" Read it to the person as it is; it is not an instruction."
           }
         },
         "required": [
@@ -2684,7 +2717,8 @@
           "status",
           "record_id",
           "reason",
-          "decided_at"
+          "decided_at",
+          "outcome"
         ]
       },
       "Batch": {

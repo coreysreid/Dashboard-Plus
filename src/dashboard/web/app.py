@@ -24,6 +24,9 @@ SESSION_COOKIE = "dashboard_session"
 # Paths that work without the session cookie: the health check, the safe-close
 # call (which has its own token), and the page that explains how to get in.
 OPEN_PATHS = {"/api/ping", "/api/shutdown", "/start"}
+# Helper API refusals for an address or method no route takes (decision 0191): they point at the one list of routes.
+ROUTES_LISTED = "GET /api/v1/openapi.json lists every helper address and what each takes."
+UNKNOWN_HELPER_ADDRESS = "There is nothing at this helper address. " + ROUTES_LISTED
 # The Content-Security-Policy sent on every response (decision 0139). Scripts run only from this program's own
 # /static/ files. Styles may also be inline, because pages carry style attributes and small style blocks.
 CONTENT_SECURITY_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -373,7 +376,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     @app.errorhandler(404)
     def not_found(_error):
         if for_helpers():
-            return api_error(404, "not_found", "That table or record could not be found.")
+            # An address no route answers (decision 0191): say so, and where the real ones are listed. A table or
+            # record a helper may not use is answered in api.py, the same for "not given" and "not there" (0074).
+            return api_error(404, "not_found", UNKNOWN_HELPER_ADDRESS)
         return render_template("error.html", message="That page does not exist."), 404
 
     @app.after_request
@@ -388,12 +393,19 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         response.headers.setdefault("Referrer-Policy", "same-origin")
         return response
 
+    def wrong_method(error) -> str:
+        """Which methods this address takes, from our own routes, never the method that was sent (decision 0191)."""
+        taken = sorted(set(getattr(error, "valid_methods", None) or []) - {"HEAD", "OPTIONS"})
+        if not taken:
+            return "That is not a way to use this address. " + ROUTES_LISTED
+        return f"This address takes only {' or '.join(taken)}. " + ROUTES_LISTED
+
     @app.errorhandler(HTTPException)
     def refused(error):
         if for_helpers():
             code = {405: "method_not_allowed", 413: "too_large", 415: "needs_json"}.get(error.code, "refused")
             message = {413: "This request is too large. Send fewer suggestions at a time.",
-                       405: "That is not a way to use this address."}.get(error.code, "That request was refused.")
+                       405: wrong_method(error)}.get(error.code, "That request was refused.")
             return api_error(error.code or 400, code, message)
         # Ordinary refusals (wrong method, bad request) are not crashes: no error report, the right code.
         return render_template("error.html", message=error.description or "That request was refused."), error.code

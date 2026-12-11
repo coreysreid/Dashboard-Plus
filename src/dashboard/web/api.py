@@ -24,7 +24,8 @@ helper_api = Blueprint("helper_api", __name__, url_prefix="/api/v1")
 PREFIX = "/api/v1/"
 OPENAPI_FILE = Path(__file__).with_name("openapi-v1.json")  # served as is at /api/v1/openapi.json (decision 0084)
 MAX_BODY = 65536
-DEFAULT_PAGE, MAX_PAGE = 50, 200
+DEFAULT_PAGE, MAX_PAGE = 50, 200  # records per page
+DEFAULT_BATCHES, MAX_BATCHES = 20, 100  # batches per page of GET /batches
 JSON_TYPE = "application/json; charset=utf-8"
 REQUESTS_PER_MINUTE = 120  # per helper; app.config["HELPER_REQUESTS_PER_MINUTE"] can change it (decision 0074)
 HELLO_PATH = PREFIX + "hello"  # the one route that needs no key: it proves this is the real Dashboard (0086)
@@ -216,7 +217,7 @@ def table_spec(info: records.TableInfo, store: records.Records, may_suggest: boo
         spec["reason"] = (helpers.NEEDS_PRIVATE if needs_private else helpers.NEEDS_FILE if needs_file
                           else helpers.NEEDS_HIDDEN_LINK)
     elif not may_suggest:
-        spec["reason"] = "This helper may look but not suggest."
+        spec["reason"] = helpers.LOOK_ONLY
     # Changes to records already there (decision 0173): wherever new records may be suggested, except an entry that
     # moves an amount in or out, or a batch. Deleting is never suggested.
     spec["can_suggest_changes"] = bool(spec["can_suggest"] and proposals_change.can_change(store, info))
@@ -337,9 +338,12 @@ def suggest():
 
 @helper_api.get("/batches")
 def batches():
-    limit = _int_arg("limit", 20, 1, 100)
+    limit = _int_arg("limit", DEFAULT_BATCHES, 1, MAX_BATCHES)
+    state = request.args.get("state")
+    if state is not None and state not in proposals.BATCH_STATES:  # never repeated back (decision 0191)
+        return api_error(400, "bad_request", "state must be waiting or decided, or left out for every batch.")
     found = proposals.helper_batches(current_app.config["CONNECT"](), g.helper, _int_arg("after", 0, 0, 2 ** 62) or None,
-                                     limit)
+                                     limit, state)
     return reply({"batches": found, "next_after": found[-1]["id"] if len(found) == limit else None})
 
 

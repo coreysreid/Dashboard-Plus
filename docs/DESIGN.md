@@ -1522,7 +1522,7 @@ everyone (`HELLOS_PER_MINUTE`), separate from each helper's.
 | `GET /api/v1/tables/<t>/records/<id>` | One record |
 | `GET /api/v1/attention` | Running low, expiring, supplies and gaps for allowed modules |
 | `POST /api/v1/proposals` | Suggest new records (below) |
-| `GET /api/v1/batches`, `/batches/<id>` | The helper's own batches and their state, newest first (`after` goes to older ones) |
+| `GET /api/v1/batches`, `/batches/<id>` | The helper's own batches and their state, newest first (`after` goes to older ones; `state=waiting` or `decided` narrows the list, 0191); one batch gives each suggestion an `outcome` sentence |
 | `GET /api/v1/openapi.json` | The published description of this API (OpenAPI 3.1), read-only, same key (0084) |
 | `POST /api/v1/hello` | No key: proves this is the Dashboard that made a key, before the key is sent (0086) |
 
@@ -1596,6 +1596,26 @@ a Stock in leaves its new item waiting. Imports never carry either.
   withdrawing its own waiting suggestion, a private-details grant, per-table
   scope, a command-line tool, forgetting request keys, refs across requests, and
   editing a suggestion on Review ("Change then accept").
+
+### Limits and refusals in one place (0191)
+
+| Limit | Value | Where in the code | Told to the helper by |
+|---|---|---|---|
+| Entries in one send | 50 | `proposals.MAX_ENTRIES` | `/me`, the guide, the description, both suggest tools |
+| Suggested rows a day | 200, plus 200 per "Allow 200 more today" | `proposals.MAX_PER_DAY`, `ALLOW_MORE` | `/me`, the guide |
+| Waiting on Review at once | 500 (a setting) | `proposals.MAX_WAITING` | `/me`, the guide |
+| Requests a minute | 120 per helper; 600 hellos shared | `api.REQUESTS_PER_MINUTE`, `HELLOS_PER_MINUTE` | `/me`, the guide |
+| Body | 65,536 bytes (hello: 1,024) | `api.MAX_BODY`, `HELLO_MAX_BODY` | `/me`, the description |
+| `why`, `request_key` | 300 and 100 characters | `proposals.MAX_WHY`, `MAX_KEY` | the description, both suggest tools |
+| Receipt line, price, hints, shop | 200, 20, 20 and 30, 80 characters | `proposals.MAX_SOURCE_*`, `MAX_*_HINT`, `MAX_SHOP_LABEL` | the description |
+| Records a page | 50 by default, 200 at most | `api.DEFAULT_PAGE`, `MAX_PAGE` | the description, the records tool |
+| Batches a page | 20 by default, 100 at most | `api.DEFAULT_BATCHES`, `MAX_BATCHES` | the description, the batches tool |
+
+`tests/test_helper_api_audit_0191.py` holds every number above that the description or a connector tool states to
+the constant in the code, and every query value a route reads to the description. A look-only helper gets one
+sentence, `helpers.LOOK_ONLY`, from `/tables` and from a refused send. An address no route answers says "There is
+nothing at this helper address" and a wrong method names the methods the address takes (never the one sent), both
+pointing at `/api/v1/openapi.json`; a table not given still answers exactly like a missing one (0074).
 
 ### Suggesting a change to a record already there (0173)
 
