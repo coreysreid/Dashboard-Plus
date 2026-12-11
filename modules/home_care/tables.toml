@@ -81,6 +81,15 @@ by = ["month", "week"]
 entry = ["work done", "work done"]
 subject = "job"
 
+# Month by month (decision 0185): how many Work done entries are dated in each month, counted only once the household
+# says every job done is in through a date; an empty month is otherwise "not counted yet", never 0.
+[[tables.work_done.outcomes]]
+key = "done"
+title = "Home care jobs done"
+when = "done_on"
+every = "every home care job done"
+entry = ["job done", "jobs done"]
+
 # On the job's own page (decision 0130): each time the job was done, newest first, and who did it.
 [tables.work_done.timeline]
 when = "done_on"

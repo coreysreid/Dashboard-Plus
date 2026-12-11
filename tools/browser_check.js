@@ -899,6 +899,38 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     }
   }
 
+  async function checkOutcomes() {  // Month by month (decision 0185): never a zero without the household's word; said, taken back and undone, at 320px
+    const o = plan.outcomes;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/');
+      expect(await page.locator('#month-by-month a[href="/outcomes"]').count() === 1, 'Home should have one quiet Month by month link.');
+      await goto('/outcomes');
+      const section = page.locator(`#${o.section}`);
+      const month = () => section.locator(`li[data-month="${o.month}"]`).innerText();
+      expect((await month()).includes(o.notCounted), `Before anything is said, ${o.month} should read "${o.notCounted}"; it reads "${await month()}".`);
+      expect(!/\b0 entries\b/.test(await section.innerText()), 'No month should read 0 entries before the household says every entry is in.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px Month by month is ${wide}px wide; it should not scroll sideways.`);
+      await section.locator('summary').click();
+      await section.locator('input[name=since]').fill(o.since);
+      await section.locator('input[name=through]').fill(o.through);
+      await submit(`#${o.section} button[data-outcome-save]`);
+      expect((await text('[role=status]')).startsWith('Saved:'), `Saving should say "Saved:"; it says "${await text('[role=status]')}".`);
+      const counted = await month();
+      expect(/\d+ (entry|entries)/.test(counted) && !counted.includes(o.notCounted), `After saying every entry is in, ${o.month} should show a count; it reads "${counted}".`);
+      await Promise.all([page.waitForNavigation(), page.click(`#${o.section} button[data-outcome-take-back]`)]);
+      expect((await month()).includes(o.notCounted), 'Take this back should make the month not counted again.');
+      await Promise.all([page.waitForNavigation(), page.click('button[data-outcome-undo]')]);
+      expect((await month()) === counted, `Undo should put the count back ("${counted}"); it reads "${await month()}".`);
+      const after = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(after <= 320, `At 320px Month by month with a notice is ${after}px wide; it should not scroll sideways.`);
+      ok(`Month by month at 320px: ${o.month} not counted until said, then "${counted}", taken back and put back with Undo (0185)`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   async function checkMedicinePlan() {  // Medicine plan (decision 0184): planned times beside doses, never missed, closed until Show
     const d = plan.doses;
     await page.setViewportSize({ width: 320, height: 800 });
@@ -1836,6 +1868,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.calendar) await checkCalendar();
       if (plan.compare) await checkCompare();
       if (plan.weightWatch) await checkWeightWatch();
+      if (plan.outcomes) await checkOutcomes();
       if (plan.myViews) await checkMyViews();
       if (plan.doses) await checkDoses();
       if (plan.visits) await checkVisits();

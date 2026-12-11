@@ -1874,6 +1874,13 @@ names, no content) that a household may choose to send to the maintainers. There
 is no automatic reporting of any kind (see the non-goals). Over time this is how
 we find out whether the product delivers the experience intended.
 
+**First stage, shipped (decision 0185).** Before any comparison, a month's count needs the household's word: a
+table declares `[[tables.<name>.outcomes]]` (a date column, optional choice or yes/no filters, and plain words), and
+**Month by month** shows each month's number only when the household has said every entry is in from a date through a
+date that covers the whole month (`core__complete_through`, kept as history, taken back and undone). Otherwise it says
+"Not counted yet: you haven't said every entry is in", never 0. Private and health lists cannot declare a count.
+Comparisons, baselines and wins above are still to come.
+
 ### 10.5 Prompts: helping a household think
 
 > **Built (decision 0104).** The shipped format differs from the sketch below: a module's

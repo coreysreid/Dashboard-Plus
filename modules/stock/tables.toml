@@ -147,6 +147,17 @@ caveat = "Only prices typed in for a Stock in are added up, so this is not every
 # beside the bar ("less 3.00 refunded") and never taken off it silently.
 refunds = "refunds"
 
+# Month by month (decision 0185): how many Stock out entries were thrown away or expired, one count per entry (two
+# tins on one entry is one entry), amounts never added. A month is counted only once the household says everything
+# thrown away or expired is in through a date; an empty month is otherwise "not counted yet", never 0.
+[[tables.movements.outcomes]]
+key = "thrown_away"
+title = "Thrown away or expired"
+when = "happened_on"
+where = { reason = ["thrown_away", "expired"] }
+every = "everything thrown away or expired"
+entry = ["entry", "entries"]
+
 [tables.movements.adjusts]
 # Each movement changes one batch, and so the item's amount: "bought" (and counting more) adds, the others take away.
 # With no batch chosen, stock in starts a new batch (with its use-by date and place), and using some
