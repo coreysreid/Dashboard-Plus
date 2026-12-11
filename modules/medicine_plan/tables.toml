@@ -1,0 +1,30 @@
+# A plan is what the household wrote down from the pack, the label or the care plan: the app never suggests a dose, a
+# time or a day, and a plan never creates a dose (decision 0184). Like the doses it is health information: private until
+# Show, kept on this computer until the household answers (0145), never on Home, a sheet, a helper or the export.
+[tables.plans]
+title = "Medicine plans"
+description = "The times of day each medicine is meant to be given to a person, as the household wrote them down."
+private = true
+health = true
+suggestions = false
+columns.person = { type = "link", to = "people.people", required = true, on_delete = "restrict" }
+# Must be a People "Important details" row of kind Medication for the same person, as a dose's medicine is.
+columns.medication = { type = "link", to = "people.important_info", required = true, on_delete = "restrict", link_rule = { where = { kind = "medication" }, same = { person = "person" }, shows = "detail" } }
+columns.times = { type = "text", required = true }
+columns.days = { type = "text" }
+columns.starts = { type = "date", required = true, default = "today" }
+columns.ends = { type = "date", not_before = "starts" }
+columns.amount = { type = "decimal", min = 0.01, sensitive = true, travels = "always" }
+columns.unit = { type = "choice", sensitive = true, travels = "always", choices = ["tablet", "capsule", "ml", "mg", "drop", "puff", "patch", "spoonful", "dose"] }
+
+# The Dose calendar and its day page read these plans beside the doses recorded for the same person and medicine.
+[tables.plans.plan]
+log = "medicine_doses.doses"
+per = "person"
+group = "medication"
+times = "times"
+days = "days"
+starts = "starts"
+ends = "ends"
+amount = "amount"
+unit = "unit"

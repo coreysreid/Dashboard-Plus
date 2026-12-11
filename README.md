@@ -84,7 +84,11 @@ anything important somewhere else too. See
   long and offers shorter ones. A helper may suggest feedings; one that looks
   like an entry already there, or like another waiting, is marked **Possible
   repeat feeding entry** on Review with **Accept as another feeding** and
-  **Reject this copy**.
+  **Reject this copy**. Off until you choose, **Food taken from Stock** says
+  which Stock item a food comes from; saving food put out as that food then
+  asks "Take 0.12 kg off Example dry dog food in Stock?" before saving, only in
+  the same unit or grams and kg (or ml and litres), never guessed. Editing,
+  deleting, Restore and Undo move that Stock out with the feeding, once.
 - **Calendars and trends:** a pet's page shows a **Feeding calendar**: the
   month as a grid where each day with a feeding shows ● and how many, and
   Previous month and Next month. **Things to do → Calendar** shows every dated list together: ✓ Done and – Skipped on the day it happened, and each routine's

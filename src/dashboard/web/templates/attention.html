@@ -24,6 +24,16 @@
 <p class="muted">Household: {% if household.people %}{{ household.people }} {{ "person" if household.people == 1 else "people" }} ({{ household.source }}){% else %}not set yet{% endif %}{% if household.pets %}, {{ household.pets }} pet{{ "" if household.pets == 1 else "s" }}{% endif %}.</p>
 {% endif %}
 
+{% if weights or weight_said %}
+<h2 id="weights">Weights you asked about</h2>
+{% if weight_said == "stopped" %}<div class="notice" role="status" data-weight-said><p>You will not hear about this one again unless the weight goes back inside your limits and crosses later.</p>
+<form method="post" action="/weight-watch/{{ weight_pet }}/undo" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ weight_key }}"><button type="submit" data-weight-undo>Undo</button></form></div>
+{% elif weight_said == "undone" %}<div class="notice" role="status" data-weight-said><p>Undone. The line is back.</p></div>
+{% elif weight_said == "stale" %}<div class="notice" role="status" data-weight-said><p>Nothing was changed: the weigh-ins have changed since that page was shown.</p></div>{% endif %}
+<ul>{% for w in weights %}<li data-weight-line><a href="/t/pets__pets/{{ w.pet_id }}">{{ w.words }}</a>
+{% if w.key %}<form method="post" action="/weight-watch/{{ w.pet_id }}/stop" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ w.key }}"><button type="submit" data-weight-stop aria-label="Stop telling me about this one: {{ w.words }}">Stop telling me about this one</button></form>{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+
 <h2>Running low</h2>
 {% if low %}
 <ul>{% for item in low %}<li><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>

@@ -1,0 +1,8 @@
+name = "medicine_plan"
+title = "Medicine plan"
+version = "1.0.0"
+description = "Write down the times of day a person's medicine is meant to be given, as the pack or care plan says; the Dose calendar shows them beside recorded doses."
+core_api = "1"
+kind = "declarative"
+requires = ["people", "medicine_doses"]
+outbound_hosts = []

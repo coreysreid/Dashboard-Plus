@@ -83,7 +83,8 @@ def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, dail
         found.append(card("my-home", "my_home", "my-home", "Your home", my_home))
     # Each view pinned on Home (decision 0155), keyed by its number, never its name, so a rename keeps its place.
     found += [card(f"view:{v['id']}", "my_view", f"my-view-{v['id']}", v["name"], v) for v in my_views]
-    if attention and (attention["low"] or attention["expiring"] or attention["supplies"] or attention["gaps"]):
+    if attention and (attention["low"] or attention["expiring"] or attention["supplies"] or attention["gaps"]
+                      or attention.get("weights")):
         found += [card(f"supplies:{s.table}", "supplies", f"supplies-{s.table}", f"Days of {s.label}", s)
                   for s in attention["supplies"]]
         found.append(card("needs-attention", "attention", "needs-attention", "Needs attention", attention))

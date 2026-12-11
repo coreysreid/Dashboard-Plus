@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, current_app, jsonify, make_response, redirect, render_template, request, url_for
 
 from dashboard.core import actions, confirm, dates, calendars_corrections, evidence, fraud_guard, records, schema, \
-    settings, suggest
+    settings, suggest, takes_from
 from dashboard.core.units import unit_for
 from dashboard.web import display, record_page
 
@@ -304,7 +304,8 @@ def record_cards(store, info, record) -> list[dict]:
 
 
 def _render_form(info, store, values, errors, from_form, record=None, status=200, saved=None, back=None,
-                 done=None, notice=None, confirm_warnings=None, then=None, editing=False, arranging=False):
+                 done=None, notice=None, confirm_warnings=None, then=None, editing=False, arranging=False,
+                 stock_question=None):
     """A record's page. An existing record reads first (decision 0148): its summary and panels, with Edit opening
     the form (`editing`); a new record, a refused save and a private record after Show are always the form.
     `arranging` adds Arrange this page's buttons to each card (decision 0149)."""
@@ -320,7 +321,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
         for entry in reversed(store.history(info.name, record["id"])):
             changes = []
             for name, after in (entry["after"] or {}).items():
-                if entry["action"] == "update" and name in columns:
+                if entry["action"] == "update" and name in columns and "_words" not in entry["after"]:
                     before = (entry["before"] or {}).get(name)
                     changes.append({"label": display.column_label(info, columns[name]),
                                     "before": formatter.text(info, columns[name], before),
@@ -344,8 +345,10 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
     related = []
     if record and not record.get("deleted_at"):
         for other, column in store._dependents(info):
-            if other.table.private:  # private history is added from its own panel, never offered here (0120)
-                continue
+            if other.table.private and not _adds_from_subject(other, column):
+                continue  # private history is added from its own panel, never offered here (0120)
+            if other.table.takes_from and other.table.takes_from["link"] == column.name:
+                continue  # an entry's own Stock out is filled in by the program, never added from here (0182)
             # An action that adds these records may give this button clearer words (decision 0091).
             words = next((a["adds"]["add_button"] for a in info.table.actions if a.get("adds") and
                           a["adds"]["table"] == other.table.name and a["adds"]["link"] == column.name), None)
@@ -379,7 +382,8 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            record_name=record_name, errors=errors, history=history, saved=saved, charts=charts,
                            feeding=panels["feeding"], under=panels["under"], layout=layout, arranging=arranging,
                            related=related, back=back, batches=batches, count_href=count_href,
-                           confirm=confirm_warnings or [], then=then, moves=_moves(store, info, record),
+                           confirm=confirm_warnings or [], then=then, stock_question=stock_question,
+                           moves=_moves(store, info, record),
                            actions=display.actions_for(info, record), done=done, notice=notice,
                            ledger_tools=_ledger_tools(store, info, record) if reading else [],
                            unit_href=f"/t/{info.name}/{record['id']}/unit" if reading and info.table.unit_change
@@ -396,6 +400,14 @@ def _moves(store, info, record) -> list[dict]:
     """Where this record's reminder is, if it was moved or could be (decision 0117)."""
     from dashboard.web import moves_pages
     return moves_pages.record_notices(store, info, record, moved=request.args.get("moved") == "1")
+
+
+def _adds_from_subject(other, column) -> bool:
+    """A private list with a timeline and no daily panel (Visits, decision 0181) is added from its subject's page: the
+    button's address holds only the list and the subject's number, never a private word."""
+    rule = other.table.timeline
+    return bool(rule) and not other.table.daily and rule.get("per") == column.name and bool(
+        display.labels_for(other).get("add_button"))
 
 
 def _default_text(column) -> str:
@@ -598,7 +610,16 @@ def create_record(table):
         held = _held(info, store, values, None)
         if held:  # nothing saved yet: say why, with Go back and Save as entered
             return _render_form(info, store, _raw_form(info), {}, True, back=back, confirm_warnings=held, then=then)
-        record_id = store.create(table, values)
+        stock = takes_from_form.decide(store, info, values, None)  # taken from Stock, asked first (decision 0182)
+        if stock and "question" in stock:
+            return _render_form(info, store, _raw_form(info), {}, True, back=back, then=then,
+                                stock_question=stock["question"])
+        if stock:
+            record_id, _ = takes_from.save(store, info, None, values, stock["answer"], stock["op"])
+            if stock["answer"] == "take":
+                return redirect(url_for("pages.edit_record", table=table, record_id=record_id, taken=stock["op"]))
+        else:
+            record_id = store.create(table, values)
     except records.ValidationError as error:
         return _render_form(info, store, fraud_guard.unechoed(_raw_form(info), error.problems), error.problems, True,
                             status=422, back=back)
@@ -627,7 +648,10 @@ def edit_record(table, record_id):
                         editing=request.args.get("mode") == record_page.EDIT,
                         arranging=request.args.get("mode") == record_page.ARRANGE,
                         done=display.done_words(info, request.args.get("done")),
-                        notice=action_form.done_notice(store, info, record_id, request.args.get("op")))
+                        notice=action_form.done_notice(store, info, record_id, request.args.get("op"))
+                        or takes_from_form.taken_notice(store, info, record_id, request.args.get("taken"))
+                        or (takes_from_form.stock_notice(store, info, record_id)
+                            if request.args.get("stock") == "1" and info.table.takes_from else None))
 
 
 @pages.post("/t/<table>/<int:record_id>/show")
@@ -661,10 +685,24 @@ def update_record(table, record_id):
         if held:
             return _render_form(info, store, _raw_form(info), {}, True, record=record, confirm_warnings=held,
                                 editing=True)
-        store.update(table, record_id, values)
+        stock_before = takes_from.latest_words(store, info, record_id) if info.table.takes_from else None
+        stock = takes_from_form.decide(store, info, values, record)  # taken from Stock (decision 0182)
+        if stock and "question" in stock:
+            return _render_form(info, store, _raw_form(info), {}, True, record=record, editing=True,
+                                stock_question=stock["question"])
+        if stock:
+            takes_from.save(store, info, record_id, values, stock["answer"], stock["op"])
+        else:
+            store.update(table, record_id, values)
     except records.ValidationError as error:
+        question = None
+        if "_stock" in error.problems:  # Stock could not follow the change: offer to put it back instead
+            question = takes_from_form.refused_question(store, info, record, values, error.problems["_stock"])
+            error.problems.pop("_stock")
         return _render_form(info, store, fraud_guard.unechoed(_raw_form(info), error.problems), error.problems, True,
-                            record=record, status=422, editing=True)
+                            record=record, status=422, editing=True, stock_question=question)
+    if info.table.takes_from and takes_from.latest_words(store, info, record_id) != stock_before:
+        return redirect(url_for("pages.edit_record", table=table, record_id=record_id, stock="1"))
     return redirect(url_for("pages.edit_record", table=table, record_id=record_id, saved="1"))
 
 
@@ -716,13 +754,20 @@ def run_action(table, record_id, key):
 
 @pages.post("/t/<table>/<int:record_id>/restore")
 def restore_record(table, record_id):
-    _info(table)
+    info, store = _info(table), _store()
     try:
-        _store().restore(table, record_id)
+        store.restore(table, record_id)
     except records.RecordNotFound:
         abort(404)
+    except records.ValidationError as error:  # e.g. a feeding whose Stock out can't be taken again (decision 0182)
+        record = store.get(table, record_id, include_deleted=True)
+        message = " ".join(m if m[:1].isupper() or k in ("restore", "delete", "_stock") else f"{k.capitalize()} {m}"
+                           for k, m in error.problems.items())
+        return _render_form(info, store, record, {"_form": f"Nothing was restored. {message}"}, False, record=record,
+                            status=409)
     return redirect(url_for("pages.edit_record", table=table, record_id=record_id))
 
 
 from dashboard.web import action_form, count  # noqa: E402,F401 - adds action forms and "Count this batch" to these pages
 from dashboard.web import unit_change_page  # noqa: E402,F401 - Change unit (decision 0163)
+from dashboard.web import takes_from_form  # noqa: E402 - taken from Stock on the feeding form (decision 0182)

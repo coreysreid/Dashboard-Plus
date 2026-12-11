@@ -10,6 +10,7 @@ columns.food = { label = "Food", help = "Use a name you recognise, such as Dry f
 columns.amount = { label = "Amount put out", help = "Optional. Leave blank if you did not measure it. This does not say how much your pet ate." }
 columns.unit = { label = "Unit", help = "Choose one if you entered an amount. Totals only add matching units; a scoop is not converted to grams." }
 columns.notes = { help = "Optional. Do not use this to replace your vet's feeding or medicine instructions, and leave out anything private: notes go wherever this entry goes." }
+columns.stock_out = { label = "Taken from Stock", help = "Filled in by the program when you chose to take the amount put out off a Stock item. Never typed.", optional = { off_help = "Household stock is off.", kept_help = "A Stock out is saved. Switch on Household stock to see it.", kept = "Stock out saved; switch on Household stock to see it.", none = "Not taken from Stock.", gone = "The Stock out is no longer there.", missing = "The Stock out is no longer there." } }
 
 [tables.complete_weeks]
 empty = "Check a week as complete from a pet's Food and weight page."
@@ -29,3 +30,20 @@ columns.note = { label = "Your note", help = "A few words about what happened, s
 columns.from_week = { label = "Weeks from", help = "The first day of the first complete week asked about." }
 columns.to_week = { label = "Weeks to", help = "The last day of the last complete week asked about." }
 columns.noticed = { label = "What was noticed", help = "The records as they were said when the question was asked." }
+
+[tables.stock_foods]
+home = "more"
+add_button = "Take food put out from this item"
+empty = "Nothing is taken from Stock. Add a food here only if you want feedings of it to offer to take the amount off a Stock item."
+form = ["food", "item", "notes"]
+list = ["food", "item"]
+columns.food = { label = "Food, as written on feedings", help = "The same words you use in Food on each feeding, such as Example dry dog food. Capital letters do not matter." }
+columns.item = { label = "Stock item it comes from", help = "Saving food put out as this food will ask whether to take the same amount off this item. Only the same unit, or grams and kg, or ml and litres, can be taken; anything else is never guessed. Food put out is not food eaten: what is left in the bowl is still taken off, so count the bag now and then.", optional = { off_help = "Stock items are available if you switch on Household stock. You can save this without one.", kept_help = "A Stock item is saved. Switch on Household stock to see or change it.", kept = "Stock item saved; switch on Household stock to see it.", none = "No Stock item chosen: nothing is taken.", gone = "The chosen Stock item is no longer there: nothing is taken.", missing = "The chosen Stock item is no longer there. Choose another, or leave it blank." } }
+columns.notes = { help = "Optional. For example which bag or tin this is." }
+
+# On the Stock item's own page (decision 0182): the foods whose feedings may take from it.
+[tables.stock_foods.under]
+link = "item"
+title = "Food put out taken from this item"
+intro = "Saving food put out as one of these foods asks whether to take the same amount off this item. Food put out is not food eaten."
+columns = ["food"]

@@ -1,0 +1,12 @@
+[tables.plans]
+empty = "Optional. Open a person's page, add their medication under Important details, then write a plan here if you want planned times shown on the Dose calendar."
+form = ["person", "medication", "times", "days", "starts", "ends", "amount", "unit"]
+list = ["person", "medication", "times", "days", "starts", "ends"]
+columns.person = { label = "For", help = "The person this plan is for." }
+columns.medication = { label = "Medicine", help = "One of this person's own medication details from Important details. Press Show to read it. Copy the plan from the pack, the label or the care plan: Dashboard Plus does not tell you what to give or when.", mismatch = "must be one of this person's own medication details. Choose one listed for them, or add it under their Important details." }
+columns.times = { label = "Times of day", help = "From the pack or care plan, in your household's time, like 8:00 am, 8:00 pm. Up to six, separated by commas." }
+columns.days = { label = "Days (leave blank for every day)", help = "Only if not every day, like Mon, Wed, Fri." }
+columns.starts = { label = "From", help = "The first day of the plan." }
+columns.ends = { label = "Until (optional)", help = "Leave blank if there is no end date. The plan shows nothing after this day." }
+columns.amount = { label = "Amount each time (optional)", help = "Copy it from the pack or label if you want it written here. It is private until Show." }
+columns.unit = { label = "Unit", help = "Choose one if you entered an amount." }

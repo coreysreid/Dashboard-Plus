@@ -38,7 +38,7 @@
   <tr id="{{ r.id }}"{% if r.empty %} class="bars-empty"{% endif %}>
     <td data-label="Period">{{ r.period }}</td>
     <td data-label="{{ bv.value_label }}">{{ r.value }}</td>
-    <td data-label="More">{% if r.details %}{{ r.details }}{% endif %}{% if r.href %}{% if r.details %} · {% endif %}<a href="{{ r.href }}">{{ r.link_words }}</a>{% endif %}</td>
+    <td data-label="More">{% if r.details %}{{ r.details }}{% endif %}{% if r.href %}{% if r.details %} · {% endif %}<a aria-label="{{ r.link_words }}: {{ r.period }}" href="{{ r.href }}">{{ r.link_words }}</a>{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

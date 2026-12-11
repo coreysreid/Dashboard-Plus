@@ -87,11 +87,12 @@
     {% endif %}
     <a href="/attention">See how this is worked out</a>{% if s.rows %} · <a href="/supplies/{{ s.table }}">What is counted</a>{% endif %}
 {% elif card.kind == "attention" %}{% set attention = item %}
-    <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Needs attention<span class="vh">: </span></span><a href="/attention">{{ attention.low | length }} running low · {{ attention.expiring | length }} expiring{% if attention.gaps %} · {{ attention.gaps | length }} to fill in{% endif %}</a></h2>
-    {% set kinds = [attention.low, attention.expiring, attention.gaps] | select | list | length %}
+    <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Needs attention<span class="vh">: </span></span><a href="/attention">{{ attention.low | length }} running low · {{ attention.expiring | length }} expiring{% if attention.weights %} · {{ attention.weights | length }} weight{{ "" if attention.weights | length == 1 else "s" }} to look at{% endif %}{% if attention.gaps %} · {{ attention.gaps | length }} to fill in{% endif %}</a></h2>
+    {% set kinds = [attention.low, attention.expiring, attention.gaps, attention.weights] | select | list | length %}
     {% set each = [1, (5 // kinds) if kinds else 0] | max %}
     {% for item in attention.low[:each] %}<p class="muted" style="margin:.2rem 0">Running low: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
     {% for item in attention.expiring[:each] %}<p class="muted" style="margin:.2rem 0">Coming up: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
+    {% for w in attention.weights[:each] %}<p class="muted" style="margin:.2rem 0" data-weight-line>{{ w.words }}</p>{% endfor %}
     {% for gap in attention.gaps[:each] %}<p class="muted" style="margin:.2rem 0">{{ gap.message }}</p>{% endfor %}
 {% elif card.kind == "week" %}{% set w = item %}{# This week at a glance (decision 0179): dates already kept, by day; never a private list #}
   <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">This week at a glance<span class="vh">: </span></span><a href="{{ w.href }}">{{ w.total }} thing{{ "" if w.total == 1 else "s" }} in the next 7 days</a></h2>

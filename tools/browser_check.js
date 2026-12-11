@@ -654,6 +654,37 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     }
   }
 
+  async function checkFoodFromStock() {  // Taken from Stock (decision 0182): asked on the same save at 320px, Undo once
+    const s = plan.foodFromStock;
+    const fits = async (what) => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px ${what} is ${wide}px wide; it should not scroll sideways.`);
+    };
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto(`/t/pet_feeding__servings/new?pet=${s.pet}`);
+      await page.fill('#f-food', s.food);
+      await page.fill('#f-amount', s.amount);
+      await page.selectOption('#f-unit', s.unit);
+      await Promise.all([page.waitForNavigation(), page.click('button[name=then][value=back]')]);
+      const asked = await text('#stock-box');
+      expect(asked.includes('Nothing is saved yet.') && asked.includes(s.question), `Saving food put out as ${s.food} should ask "${s.question}" first; it says "${asked}".`);
+      expect(!/\beaten\b/.test(asked.replace('not food eaten', '')), `The question should say "put out", never "eaten": "${asked}".`);
+      await fits('the question before saving');
+      const box = await page.locator('#stock-take').boundingBox();
+      expect(box && box.height >= 40, 'The take button should be easy to press with one thumb (at least 40px tall).');
+      await submit('#stock-take');
+      const saved = await text('main');
+      expect(saved.includes(s.taken), `After "Save and take", the feeding's page should say "${s.taken}"; it says "${saved.slice(0, 300)}".`);
+      await fits("the feeding's page after taking from Stock");
+      await submit('button[data-undo]');
+      expect((await text('main')).includes(s.undone), `Undo should say "${s.undone}".`);
+      ok(`taken from Stock at 320px: ${s.food} asked first on the same save, ${s.amount} ${s.unit} taken off Stock when pressed, and put back with Undo`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   async function checkCalendar() {  // Calendars and trends (decision 0119): month grids and range presets at 320px
     const c = plan.calendar;
     const fits = async (what) => {
@@ -813,6 +844,86 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await Promise.all([page.waitForNavigation(), page.click('button[data-question-undo]')]);
       expect(await page.locator('[data-question]').count() === 1, 'Undo of "That doesn\'t look right" should ask again.');
       ok(`do you know why at 320px: ${whose} card noticed a change in complete weeks, Yes with a note went to the timeline and was undone, and "That doesn't look right" (looks_wrong) went to the weeks and was undone (0171)`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
+  async function checkVisits() {  // Doctor and other visits (decision 0181): Add a visit from a person's page at 320px, that person already chosen
+    const v = plan.visits;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/t/people__people');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${v.person}"]`)]);
+      const personUrl = new URL(page.url()).pathname;
+      await page.click('details.tools-more summary');  // on a phone the Add buttons fold under More (decision 0156)
+      await Promise.all([page.waitForNavigation(), page.click(`details.tools-more a:has-text("${v.button}")`)]);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px the ${v.button} form is ${wide}px wide; it should not scroll sideways.`);
+      const chosen = await page.locator('#f-person option:checked').innerText();
+      expect(chosen.includes(v.person), `${v.button} from ${v.person}'s page should have ${v.person} chosen; it has "${chosen}".`);
+      await page.selectOption('#f-kind', { index: 1 });
+      await page.fill('#f-reason', v.reason);
+      await submit('button[name=then][value=back]');
+      expect(new URL(page.url()).pathname === personUrl, `Saving a visit should come back to ${v.person}'s page.`);
+      expect(!(await html()).includes(v.reason), `${v.person}'s page showed the reason for a visit before Show was pressed.`);
+      const line = await page.locator('section.timeline').innerText();
+      expect(/\d+ visits? recorded on /.test(line) && !line.includes(v.reason), `${v.person}'s timeline should say only how many visits a day before Show; it says "${line.slice(0, 120)}".`);
+      const pwide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(pwide <= 320, `At 320px ${v.person}'s page with visits is ${pwide}px wide; it should not scroll sideways.`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+    ok(`Add a visit at 320px: ${v.person} already chosen, saved back to their page, the reason hidden before Show, fits the screen (0181)`);
+  }
+
+  async function checkWeightWatch() {  // "Tell me if the weight goes below" (decision 0183): one plain line, stopped for this crossing and undone, at 320px
+    const w = plan.weightWatch;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/attention');
+      const line = page.locator('[data-weight-line]');
+      expect(await line.count() === 1, `Needs attention should show one weight line for ${w.pet}.`);
+      const said = await line.innerText();
+      expect(said.includes(`${w.pet} weighed`) && said.includes(`below the ${w.below} kg you chose`), `The line should give the weight, the date and the bound: "${said}".`);
+      expect(!/should|vet|healthy|advice|danger/i.test(said), 'The weight line should give no advice or conclusion.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px Needs attention with a weight line is ${wide}px wide; it should not scroll sideways.`);
+      await Promise.all([page.waitForNavigation(), page.click('button[data-weight-stop]')]);
+      expect(await page.locator('[data-weight-line]').count() === 0, 'Stop telling me about this one should take the line away.');
+      await Promise.all([page.waitForNavigation(), page.click('button[data-weight-undo]')]);
+      expect(await page.locator('[data-weight-line]').count() === 1, 'Undo should bring the weight line back.');
+      ok(`weight watch at 320px: ${w.pet}'s weigh-in below the ${w.below} kg chosen is one plain line on Needs attention, stopped for this crossing and put back with Undo (0183)`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
+  async function checkMedicinePlan() {  // Medicine plan (decision 0184): planned times beside doses, never missed, closed until Show
+    const d = plan.doses;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/t/people__people');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${d.person}"]`)]);
+      const personId = new URL(page.url()).pathname.split('/').pop();
+      await goto(`/t/medicine_plan__plans/new?person=${personId}`);
+      await page.selectOption('#f-medication', { index: 1 });
+      await page.fill('#f-times', '8:00 am, 8:00 pm');
+      await Promise.all([page.waitForNavigation(), page.click('button[name=then][value=back]')]);
+      await goto(`/calendar/medicine_doses__doses?subject=${personId}`);
+      const cal = page.locator('section.cal-wrap[id^="cal-medicine_doses__doses-"]');
+      expect(await cal.locator('td[aria-current="date"] .cal-chip.cal-planned').count() >= 1, "Today's cell should show the ◇ mark for a planned time.");
+      expect(await cal.locator('td[aria-current="date"] .cal-chip.cal-recorded').count() === 1, "Today's cell should still show the ● mark for recorded doses.");
+      expect((await cal.innerText()).includes("Planned in this person's medication plan"), 'The legend should say what ◇ means.');
+      expect(!(await html()).includes(d.secret), `${d.person}'s Dose calendar sent the medicine before Show was pressed.`);
+      expect(!/missed|overdue/i.test((await cal.innerText()).replace(/does not mean anything was missed/g, '')), 'The Dose calendar must never say a planned time was missed or overdue.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px the Dose calendar with a plan is ${wide}px wide; it should not scroll sideways.`);
+      await submit('button[data-show-calendar]');
+      expect((await text('main')).includes('8:00 pm'), 'Show on the Dose calendar should list the planned times.');
+      const shown = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(shown <= 320, `At 320px the shown Dose calendar with a plan is ${shown}px wide; it should not scroll sideways.`);
+      ok('medicine plan at 320px: planned times beside the doses on the Dose calendar, medicine and times only after Show, never missed or overdue (0184)');
     } finally {
       await page.setViewportSize({ width: 1280, height: 720 });
     }
@@ -1721,10 +1832,14 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.charts) await checkCharts();
       if (plan.exit) await checkExitSketch();
       if (plan.feeding) await checkFeeding();
+      if (plan.foodFromStock) await checkFoodFromStock();
       if (plan.calendar) await checkCalendar();
       if (plan.compare) await checkCompare();
+      if (plan.weightWatch) await checkWeightWatch();
       if (plan.myViews) await checkMyViews();
       if (plan.doses) await checkDoses();
+      if (plan.visits) await checkVisits();
+      if (plan.doses) await checkMedicinePlan();
       if (plan.bringIn) await checkBringIn();
       if (plan.bankFile) await checkBankFile();
       if (plan.moneyPlan) await checkMoneyPlan();

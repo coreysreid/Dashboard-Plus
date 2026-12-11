@@ -107,6 +107,7 @@ class Records:
         self.clock = clock
         self.moving = False  # True only while a reminder is moved or moved back (decision 0117)
         self.changing_unit = False  # True only while Change unit saves (decision 0163)
+        self.taking_stock = False  # True only while food put out is taken from, or put back in, Stock (decision 0182)
 
     # ----- looking things up -------------------------------------------------
     def info(self, name: str) -> TableInfo:
@@ -658,6 +659,23 @@ class Records:
         if problems:
             raise ValidationError(problems)
 
+    @staticmethod
+    def _check_plan_words(info: TableInfo, record: dict) -> None:
+        """A medicine plan's times of day and weekdays must be readable, so a plan never silently shows nothing (0184)."""
+        rule = info.table.plan
+        if not rule:
+            return
+        from dashboard.core import plans
+        problems = {}
+        for key, read in (("times", plans.parse_times), ("days", plans.parse_days)):
+            if rule.get(key):
+                try:
+                    read(record.get(rule[key]))
+                except ValueError as error:
+                    problems[rule[key]] = str(error)
+        if problems:
+            raise ValidationError(problems)
+
     def pair_problems(self, info: TableInfo, record_id: int | None, record: dict) -> dict[str, str]:
         """What is wrong with a record that joins two others (`pair` in tables.toml, decision 0103): a place
         joined to itself, a pair already joined (either way round), or the second left blank when it may not be."""
@@ -776,10 +794,12 @@ class Records:
         self._check_goes_with(info, cleaned, cleaned)
         self._check_guard_when(info, cleaned, cleaned)
         self._check_date_order(info, cleaned)
+        self._check_plan_words(info, cleaned)
         self._check_nesting(info, None, cleaned)
         self._check_pair(info, None, cleaned)
         self._check_link_rules(info, cleaned)
         self._check_moves(info, None, None, cleaned)
+        self._check_takes_from(info, cleaned, None, None)
         self._choose_batch(info, cleaned, None, actor, review_status, batch_id)
         kept = self._unit_owner(info)
         if kept is not None:  # the unit it is saved in is the item's unit now, never typed (decision 0163)
@@ -1159,6 +1179,7 @@ class Records:
         self._check_guard_when(info, dict(current, **cleaned),
                                {k: v for k, v in cleaned.items() if current.get(k) != v})
         self._check_date_order(info, dict(current, **cleaned))
+        self._check_plan_words(info, dict(current, **cleaned))
         self._check_nesting(info, record_id, cleaned)
         self._check_pair(info, record_id, dict(current, **cleaned))
         self._check_link_rules(info, dict(current, **cleaned))
@@ -1167,6 +1188,7 @@ class Records:
         if changed:
             self._check_moves(info, record_id, current, changed)
             self._check_rule_dependents(info, record_id, current, changed)
+            self._check_takes_from(info, changed, current, record_id)
         kept = self._unit_owner(info)
         if kept is not None and kept[2] in changed and not self.changing_unit:
             raise ValidationError({kept[2]: "is the unit this was saved in, so it can't be changed."})
@@ -1211,7 +1233,22 @@ class Records:
             self._retotal(info, current.get(link), actor)
             if changed.get(link, current.get(link)) != current.get(link):
                 self._retotal(info, changed[link], actor)
+        if info.table.takes_from:  # its own Stock out follows the change, once, in this same save (decision 0182)
+            from dashboard.core import takes_from
+            takes_from.follow(self, info, record_id, current, changed, actor)
         return {k: [current.get(k), v] for k, v in changed.items()}
+
+    def _check_takes_from(self, info: TableInfo, values: dict, current: dict | None, record_id: int | None) -> None:
+        """Taken from Stock (decision 0182): an entry's own Stock out is filled in only by the program, a Stock out
+        taken for an entry changes only through it, and a food is chosen for one Stock item only."""
+        from dashboard.core import takes_from
+        rule = info.table.takes_from
+        if rule and rule["link"] in values and not self.taking_stock and \
+                values[rule["link"]] != (current or {}).get(rule["link"]):
+            raise ValidationError({rule["link"]: takes_from.FILLED_IN})
+        if current is not None:
+            takes_from.guard_change(self, info, record_id, values)
+        takes_from.check_choice(self, info, dict(current or {}, **values), record_id)
 
     def _check_moves(self, info: TableInfo, record_id: int | None, current: dict | None, changed: dict) -> None:
         """One reminder per policy (decision 0117): no second reminder, and no edit of a record that no longer reminds."""
@@ -1250,6 +1287,10 @@ class Records:
         from dashboard.core import records_ledger_money_back as money_back  # a linked entry stays (decision 0161)
         if money_back.blocks_delete(self.registry, info, record_id, self.conn):
             raise ValidationError({"delete": money_back.UNDO_FIRST})
+        from dashboard.core import takes_from  # a Stock out taken for food put out goes with its entry (0182)
+        takes_from.guard_delete(self, info, record_id, direct=root == f"{info.name}:{record_id}")
+        if info.table.takes_from:
+            takes_from.delete_owned(self, info, row, actor, seen, root)
         blocking = []
         for other, column in self._dependents(info):
             ids = [r[0] for r in self.conn.execute(
@@ -1290,6 +1331,9 @@ class Records:
             row = self._row(info, record_id, include_deleted=True)
             if not row["deleted_at"]:
                 return
+            from dashboard.core import takes_from  # a Stock out taken for food put out comes back with it (0182)
+            if info.table.adjusts and takes_from.ever_owned(self, info, record_id):
+                raise ValidationError({"restore": takes_from.OWNED_RESTORE})
             for column in info.table.columns.values():  # it can't come back pointing at something deleted
                 if column.type == "link" and row.get(column.name) is not None:
                     target = self.registry.get(target_table(info.module.name, column))

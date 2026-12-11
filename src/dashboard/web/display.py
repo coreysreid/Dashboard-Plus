@@ -602,6 +602,8 @@ def operation_text(records: Records, info: TableInfo, entry: dict) -> str | None
     Mark returned" and "undid Mark returned". None for any other history entry."""
     if entry["action"] in ("unit_change", "unit_change_undo") and isinstance(entry.get("after"), dict):
         return entry["after"].get("words")  # Change unit and its Undo (decision 0163)
+    if entry["action"] == "update" and isinstance(entry.get("after"), dict) and entry["after"].get("_words"):
+        return entry["after"]["_words"]  # taken from Stock, or put back (decision 0182)
     if entry["action"] not in ("action", "undo") or not isinstance(entry.get("after"), dict):
         return None
     after = entry["after"]

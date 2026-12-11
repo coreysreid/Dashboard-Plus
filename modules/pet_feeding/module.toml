@@ -6,3 +6,5 @@ core_api = "1"
 kind = "declarative"
 requires = ["pets"]
 outbound_hosts = []
+# Household stock is optional (decision 0182): only to take food put out off a Stock item, by the household's choice.
+optional_requires = ["stock"]
