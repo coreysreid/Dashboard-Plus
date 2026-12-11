@@ -1,0 +1,16 @@
+{# One help page (decision 0189): the trail back to Help, the page's own words, the other topics and the shared look.
+   Bold (<strong>) is kept for the names of buttons, links, headings and fields, each listed in help_page.TOPICS. #}
+{% extends "base.html" %}
+{% block title %}{{ topic.title }} · Help · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted help-trail"><a href="/help">Help</a></p>
+<article class="help-page">
+<h1>{{ topic.title }}</h1>
+{% block help %}{% endblock %}
+</article>
+<nav class="help-more" aria-label="Other help pages">
+  <h2>Other help pages</h2>
+  <ul>{% for t in topics if t.slug != topic.slug %}<li><a href="/help/{{ t.slug }}">{{ t.title }}</a></li>{% endfor %}</ul>
+</nav>
+{% include "help/_style.html" %}
+{% endblock %}

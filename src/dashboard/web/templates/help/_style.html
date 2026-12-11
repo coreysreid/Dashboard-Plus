@@ -1,0 +1,15 @@
+{# The help pages' look (decision 0189): a readable line length, words that wrap at 320px, and clean printing. #}
+<style>
+  .help-page, .help-more, .help-list { max-width: 40rem; overflow-wrap: break-word; }
+  .help-page li { margin: .3rem 0; }
+  .help-page ol, .help-page ul, .help-more ul, .help-list { padding-left: 1.2rem; }
+  .help-list li { margin: .6rem 0; }
+  .help-list p { margin: .1rem 0 0; color: var(--muted); }
+  @media print {
+    header, footer, .help-trail, .help-more { display: none; }
+    body { background: #fff; color: #000; }
+    .help-page a { color: #000; }
+    .help-page h2 { break-after: avoid; }
+    .help-page li, .help-page p { break-inside: avoid; }
+  }
+</style>
