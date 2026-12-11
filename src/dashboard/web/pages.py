@@ -344,8 +344,8 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
     related = []
     if record and not record.get("deleted_at"):
         for other, column in store._dependents(info):
-            if other.table.private:  # private history is added from its own panel, never offered here (0120)
-                continue
+            if other.table.private and not _adds_from_subject(other, column):
+                continue  # private history is added from its own panel, never offered here (0120)
             # An action that adds these records may give this button clearer words (decision 0091).
             words = next((a["adds"]["add_button"] for a in info.table.actions if a.get("adds") and
                           a["adds"]["table"] == other.table.name and a["adds"]["link"] == column.name), None)
@@ -396,6 +396,14 @@ def _moves(store, info, record) -> list[dict]:
     """Where this record's reminder is, if it was moved or could be (decision 0117)."""
     from dashboard.web import moves_pages
     return moves_pages.record_notices(store, info, record, moved=request.args.get("moved") == "1")
+
+
+def _adds_from_subject(other, column) -> bool:
+    """A private list with a timeline and no daily panel (Visits, decision 0181) is added from its subject's page: the
+    button's address holds only the list and the subject's number, never a private word."""
+    rule = other.table.timeline
+    return bool(rule) and not other.table.daily and rule.get("per") == column.name and bool(
+        display.labels_for(other).get("add_button"))
 
 
 def _default_text(column) -> str:

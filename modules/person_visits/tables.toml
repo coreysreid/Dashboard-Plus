@@ -1,0 +1,28 @@
+# One row is one visit a person made to a doctor, dentist, specialist, hospital or other clinician (batch 23 item 118).
+# Private display follows decision 0121. As a health list (0145), it starts on this computer until the household
+# answers the sharing question; a private-list confirmation is also required to share it. Each detail then has its
+# ordinary sharing choice (0140). The form warns against detailed results; the core refuses fraud-grade numbers
+# (0141), but it cannot identify every medical result typed into free text.
+[tables.visits]
+title = "Visits"
+description = "When someone saw a doctor, dentist or other clinician, and when to go back."
+private = true
+health = true
+suggestions = false
+columns.person = { type = "link", to = "people.people", required = true, on_delete = "restrict", travels = "always" }
+columns.day = { type = "date", required = true, default = "today", travels = "always" }
+columns.kind = { type = "choice", required = true, choices = [{ key = "gp", label = "GP or family doctor" }, "dentist", "specialist", { key = "hospital", label = "Hospital or emergency department" }, { key = "allied_health", label = "Physio, podiatrist or other allied health" }, "optometrist", { key = "mental_health", label = "Counsellor or psychologist" }, "other"], travels = "always" }
+columns.seen_by = { type = "link", to = "people.people", on_delete = "clear", travels = "always" }
+columns.reason = { type = "text", required = true, sensitive = true, travels = "always" }
+columns.follow_up = { type = "date", travels = "always" }
+columns.notes = { type = "longtext", sensitive = true, travels = "always" }
+
+# On the person's timeline, one line a day; before Show it says only how many visits that day (decision 0126's
+# private rule, as doses). After Show each says its kind of visit; the reason stays on the visit's own page.
+[tables.visits.timeline]
+when = "day"
+per = "person"
+entry = ["visit", "visits"]
+words = "{kind}"
+summarise = "day"
+look = "visit"

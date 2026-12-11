@@ -16,7 +16,7 @@ home_type = "apartment"
 storeys = 1
 mobility_needs = true
 hazards = ["earthquake", "heat", "power"]
-modules = ["bills_insurance", "documents", "garden", "grab_list", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "medicine_doses", "people", "pet_feeding", "pets", "readiness", "routines", "site_capabilities", "stock", "utilities", "vehicle_running", "vehicles"]
+modules = ["bills_insurance", "documents", "garden", "grab_list", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "medicine_doses", "people", "person_visits", "pet_feeding", "pets", "readiness", "routines", "site_capabilities", "stock", "utilities", "vehicle_running", "vehicles"]
 
 # ---- People -----------------------------------------------------------------
 
@@ -217,6 +217,25 @@ recipient = "Rosa Garcia"
 medication = { person = "Rosa Garcia", kind = "medication" }
 given_at = "today-1T18:30"
 # Who gave it was not written down, and no amount was entered.
+
+# ---- Visits (decision 0181) ---------------------------------------------------------------
+# A shape example only: ordinary appointments, no result, advice or number. Private until Show. The Go back by date is
+# only a date saved with the visit; it does not remind anyone.
+
+[[person_visits.visits]]
+person = "Rosa Garcia"
+day = "today-30"
+kind = "gp"
+seen_by = "Dr Priya Patel"
+reason = "Routine check-up"
+follow_up = "today+150"
+notes = "Ask about the next appointment date."
+
+[[person_visits.visits]]
+person = "Rosa Garcia"
+day = "today-6"
+kind = "optometrist"
+reason = "Routine appointment"
 
 # ---- Pets -------------------------------------------------------------------
 

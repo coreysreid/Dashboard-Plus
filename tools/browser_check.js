@@ -818,6 +818,34 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     }
   }
 
+  async function checkVisits() {  // Doctor and other visits (decision 0181): Add a visit from a person's page at 320px, that person already chosen
+    const v = plan.visits;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/t/people__people');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${v.person}"]`)]);
+      const personUrl = new URL(page.url()).pathname;
+      await page.click('details.tools-more summary');  // on a phone the Add buttons fold under More (decision 0156)
+      await Promise.all([page.waitForNavigation(), page.click(`details.tools-more a:has-text("${v.button}")`)]);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px the ${v.button} form is ${wide}px wide; it should not scroll sideways.`);
+      const chosen = await page.locator('#f-person option:checked').innerText();
+      expect(chosen.includes(v.person), `${v.button} from ${v.person}'s page should have ${v.person} chosen; it has "${chosen}".`);
+      await page.selectOption('#f-kind', { index: 1 });
+      await page.fill('#f-reason', v.reason);
+      await submit('button[name=then][value=back]');
+      expect(new URL(page.url()).pathname === personUrl, `Saving a visit should come back to ${v.person}'s page.`);
+      expect(!(await html()).includes(v.reason), `${v.person}'s page showed the reason for a visit before Show was pressed.`);
+      const line = await page.locator('section.timeline').innerText();
+      expect(/\d+ visits? recorded on /.test(line) && !line.includes(v.reason), `${v.person}'s timeline should say only how many visits a day before Show; it says "${line.slice(0, 120)}".`);
+      const pwide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(pwide <= 320, `At 320px ${v.person}'s page with visits is ${pwide}px wide; it should not scroll sideways.`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+    ok(`Add a visit at 320px: ${v.person} already chosen, saved back to their page, the reason hidden before Show, fits the screen (0181)`);
+  }
+
   async function checkDoses() {  // Medicine doses (decision 0120): Record a dose at 320px, medicine behind Show, repeat asks
     const d = plan.doses;
     await page.setViewportSize({ width: 320, height: 800 });
@@ -1725,6 +1753,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.compare) await checkCompare();
       if (plan.myViews) await checkMyViews();
       if (plan.doses) await checkDoses();
+      if (plan.visits) await checkVisits();
       if (plan.bringIn) await checkBringIn();
       if (plan.bankFile) await checkBankFile();
       if (plan.moneyPlan) await checkMoneyPlan();

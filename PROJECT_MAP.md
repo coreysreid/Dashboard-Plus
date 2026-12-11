@@ -232,6 +232,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0178](0178-grab-list-promoted.md) | Grab list switched on: what a household would take if it had to leave in a hurry, when, where it is and who carries it; optional links to a Stock item, a Document and a Person that never break a row; a private place and notes kept off every output; a complete three-section sheet with counts; no ready or safe words (open questions for User 1) | changing the Grab list |
 | [0179](0179-this-week-at-a-glance.md) | This week at a glance: a Home card of today and the six days after, from dates Things to do and Needs attention already keep, each line a link to its record, empty days quiet, a words version that prints open, grouped This week and Next week by the household's week start; private lists left out with one sentence; after Needs attention, movable and hideable with Arrange Home; no new storage; open questions for User 1 | changing This week at a glance on Home |
 | [0180](0180-import-dates-duplicates-and-unused-columns.md) | Import asks once per date column whether it is day first or month first when nothing in the column shows it (a day over 12 settles it and is said), replacing the one tick; same-name rows read "Already in your list"; unused columns are listed as "Not brought in", a forbidden heading counted generically and its preview values left out; add-only stated | Accepted |
+| [0181](0181-person-visits-promoted.md) | Doctor and other visits switched on: Add a visit on a person's page with that person chosen, a private health list closed until Show on the list, timeline, title and sheets, no helpers or ordinary export, a Go back by date that reminds no one, and a record whose reason stays here still travels whole with the reason named as withheld | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -319,7 +320,7 @@ Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and
 | medical/ | First aid kits and where they are, kit checks, first aid training renewals; a first aid sheet | changing first aid records |
 | medicine_doses/ | Medicine doses: each dose given to a person, chosen from their own medication details, who gave it and an optional private amount; counts and times until Show, never on Home, a sheet, a helper or the export | changing dose records |
 | money/ | Money, stage 1 (decision 0147): your own accounts with starting balances, money in and out with starter categories in your country's words and free tags, moves between accounts that are never spending, a month summary; off until chosen, amounts after Show, every list kept on this computer | changing accounts, transactions, moves or categories |
-| people/ | Who lives here, who to call, important details, emergency sheets | changing people, contacts or the emergency sheet |
+| pe[or]*/ | people/: who lives here, who to call, important details, emergency sheets; person_visits/: doctor, dentist and other visits for a person, private until Show, added from the person's page, a Go back by date that reminds no one | changing people, contacts, the emergency sheet or visits |
 | pet_feeding/ | Pet feeding log: each bowl, refill or treat as food put out (not eaten), honest daily totals by the household's day in matching units, fast Add food, a 14-day sheet | changing feeding records |
 | pets/ | Pets, their vet, treatments and medicine with due dates, weigh-ins, vet visits; a pet details sheet | changing pets |
 | readiness/ | "Have you thought about…?": 49 questions in seven groups with official sources, the household's answers, and what may already be recorded | changing readiness questions or answers |
@@ -548,6 +549,21 @@ Generate the next one with: python tools/make_migration.py people --name <what_c
 | Entry | What it is | Open it when |
 |---|---|---|
 | 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
+
+## modules/person_visits/  (summary: Doctor and other visits, files only; built on Lane B's draft, linking to People)
+| Entry | What it is | Open it when |
+|---|---|---|
+| module.toml | Name, version, description; requires People | changing the module's details |
+| tables.toml | Visits: a private health table (kept here until the household answers the sharing question; no helpers, Home, sheets or ordinary export); who went, day, kind, who they saw, why, a Go back by date that reminds no one, notes; a timeline line per day | adding a field or changing the timeline |
+| labels.toml | Friendly labels, the Add a visit button and help that warns against results and ID numbers | changing wording or order |
+| migrations/ | Numbered database changes | after changing tables.toml |
+
+## modules/person_visits/migrations/  (summary: this module's numbered database changes; never edit a released one)
+Generate the next one with: python tools/make_migration.py person_visits --name <what_changed>
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| 0001_first_tables.sql | The Visits table, generated from tables.toml | checking how visits are stored |
 
 ## modules/pet_feeding/  (summary: the Pet feeding log, files only; built on Lane B's draft, linking to Pets)
 | Entry | What it is | Open it when |
@@ -871,7 +887,7 @@ Add a new file with the next number instead of changing an old one.
 | medical.svg | Medical readiness: first-aid kit | changing that area's outline |
 | medicine_doses.svg | Medicine doses: split capsule (private, so not on Home today) | changing that area's outline |
 | money.svg | Money: entry lines with a returning arrow | changing that area's outline |
-| people.svg | People: small group | changing that area's outline |
+| pe[or]*.svg | people.svg: small group; person_visits.svg: calendar page with a cross | changing that area's outline |
 | pet_feeding.svg | Pet feeding log: shallow bowl | changing that area's outline |
 | pets.svg | Pets: paw | changing that area's outline |
 | readiness.svg | Readiness: question card | changing that area's outline |
@@ -1073,7 +1089,7 @@ Add a new file with the next number instead of changing an old one.
 | load_example.py | Load a made-up example household into an empty data folder, for demos, screenshots and testing. | demonstrating or testing with realistic data |
 | make_screenshots.py | Make the example screenshots: run each example household through every stage of using the dashboard. | the screens changed and the gallery needs remaking |
 | screenshots.js | Browser steps for make_screenshots.py (Node and Playwright) | changing how screenshots are taken |
-| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
+| browser_check.py | Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, adding a visit from a person's page at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly. | a screen or its browser code changed |
 | browser_check.js | Browser steps for browser_check.py (Node and Playwright): what is clicked and checked | changing what the browser check clicks |
 | time_pages.py | Time the pages on a synthetic household with years of records, and report each page's speed and SQL query count (decision 0136). Not part of check_all.py: it takes about a minute. | checking the app stays quick, or after changing how a page reads its records |
 | make_project_map.py | Build PROJECT_MAP.md from every INDEX.md in the repository. | changing the map format |

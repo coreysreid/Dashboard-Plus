@@ -12,7 +12,7 @@
 | medical.svg | Medical readiness: first-aid kit | changing that area's outline |
 | medicine_doses.svg | Medicine doses: split capsule (private, so not on Home today) | changing that area's outline |
 | money.svg | Money: entry lines with a returning arrow | changing that area's outline |
-| people.svg | People: small group | changing that area's outline |
+| pe[or]*.svg | people.svg: small group; person_visits.svg: calendar page with a cross | changing that area's outline |
 | pet_feeding.svg | Pet feeding log: shallow bowl | changing that area's outline |
 | pets.svg | Pets: paw | changing that area's outline |
 | readiness.svg | Readiness: question card | changing that area's outline |
