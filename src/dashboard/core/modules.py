@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from dashboard.core import fraud_guard, prompts as prompt_files
+from dashboard.core import fraud_guard, prompts as prompt_files, seasonal as seasonal_files
 from dashboard.core.settings import HOUSEHOLD_CHOICES
 from dashboard.core.migrations import Migration, load_track, MigrationError
 from dashboard.errors import PlainError
@@ -342,6 +342,7 @@ class Module:
     # Lists of common things to pick from while typing, by (table, column) (DESIGN.md 5.5).
     catalogues: dict = field(default_factory=dict)
     prompts: object = None  # checked prompts.toml, a prompts.PromptSet, or None (decision 0104)
+    seasonal: list = field(default_factory=list)  # checked seasonal.toml checklists (decision 0188)
     # Modules this one may link into but does not need: it loads and works while they are off or not
     # installed, and its links into them are optional (decision 0115).
     optional_requires: list[str] = field(default_factory=list)
@@ -3453,6 +3454,7 @@ def load_module(folder: Path) -> Module:
     catalogues = _load_catalogues(folder, labels, tables, problems)
     _load_ledger_lists(folder, tables, problems)
     prompt_set = prompt_files.load(folder, folder.name, tables, _read_toml, problems)
+    seasonal_lists = seasonal_files.load(folder, problems)  # decision 0188
     try:
         migrations = load_track(folder.name, folder / "migrations")
     except MigrationError as error:
@@ -3465,7 +3467,7 @@ def load_module(folder: Path) -> Module:
                   optional_requires=list(optional),
                   outbound_hosts=list(meta.get("outbound_hosts", [])), folder=folder,
                   tables=tables, labels=labels, migrations=migrations, sheets=sheets, catalogues=catalogues,
-                  prompts=prompt_set, starts_on=meta.get("starts_on", True) is not False)
+                  prompts=prompt_set, seasonal=seasonal_lists, starts_on=meta.get("starts_on", True) is not False)
 
 
 def discover(modules_dir: Path) -> tuple[list[Module], dict[str, list[str]]]:

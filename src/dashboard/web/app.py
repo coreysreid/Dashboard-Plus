@@ -313,6 +313,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     from dashboard.web.weight_watch_pages import weight_watch_pages  # Stop telling me about this weight (0183)
     app.register_blueprint(weight_watch_pages)
     app.register_blueprint(checklist_pages)
+    from dashboard.web.seasonal_pages import seasonal_pages  # seasonal checklists under This month (decision 0188)
+    app.register_blueprint(seasonal_pages)
     from dashboard.web.moves_pages import moves_pages  # one reminder per policy (decision 0117)
     app.register_blueprint(moves_pages)
     from dashboard.web.chart_pages import chart_pages

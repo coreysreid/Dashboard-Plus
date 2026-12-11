@@ -1,0 +1,129 @@
+# Seasonal checklists (decision 0188), promoted from Lane B's seasonal checklist draft.
+# Each checklist is for one country and one season. The season is named for the household's own half of the
+# world, which comes from its country: spring is September to November in Australia, March to May in the United
+# States and the United Kingdom. A checklist shows under This month only in its season, and only when the
+# household has switched it on. Words are our own plain paraphrase; nothing is copied from a source.
+# National sources only: no state, province, city or regional agency is named or linked. Where advice differs by
+# place, an item says "your state or local emergency service" or "your local authority" instead.
+# A source's `checked` date is when its link and topic were last checked (Lane B, 17 November 2026).
+schema = 1
+
+[sources.bom_cyclones]
+title = "Bureau of Meteorology: the Australian tropical cyclone season"
+url = "https://www.bom.gov.au/climate/cyclones/australia/index.shtml"
+checked = "2026-11-17"
+
+[sources.noaa_season]
+title = "NOAA: getting ready before hurricane season"
+url = "https://www.noaa.gov/prepare-before-hurricane-season"
+checked = "2026-11-17"
+
+[sources.noaa_supplies]
+title = "NOAA: supplies to have at home for hurricane season"
+url = "https://www.noaa.gov/assemble-disaster-supplies-hurricane-preparedness"
+checked = "2026-11-17"
+
+[sources.cdc_heat]
+title = "CDC: heat and your health"
+url = "https://www.cdc.gov/extreme-heat/prevention/"
+checked = "2026-11-17"
+
+[sources.nws_heat]
+title = "National Weather Service: heat alerts"
+url = "https://www.weather.gov/safety/heat-ww"
+checked = "2026-11-17"
+
+[sources.nws_winter]
+title = "National Weather Service: before winter weather"
+url = "https://www.weather.gov/safety/winter-before"
+checked = "2026-11-17"
+
+[sources.met_office_winter]
+title = "Met Office: things to do before winter"
+url = "https://weather.metoffice.gov.uk/warnings-and-advice/seasonal-advice/10-things-you-should-do-now-to-prepare-for-winter"
+checked = "2026-11-17"
+
+[[checklists]]
+key = "au_before_summer"
+country = "Australia"
+season = "spring"
+title = "Before summer"
+about = "A few things to look at before the hot months. Your state or local emergency service has the advice for where you live."
+items = [
+  { key = "fire_plan", words = "Talk through your household's fire plan with everyone it affects, using your state or local emergency service's advice." },
+  { key = "bag", words = "Check you know where the bag you would take with you is kept." },
+  { key = "supplies", words = "Look over the drinking water and supplies you chose to keep, and their dates." },
+  { key = "warnings", words = "Check where you would hear official warnings for where you live." },
+  { key = "cooler", words = "Think about somewhere cooler to go if home gets too hot." },
+  { key = "equipment", words = "Check the smoke alarms and other home equipment you recorded have a current check date." },
+]
+
+[[checklists]]
+key = "au_cyclone"
+country = "Australia"
+season = "spring"
+title = "Before cyclone season"
+about = "Only for homes that cyclones can reach. The official season runs from November to April, and a cyclone can still come outside it."
+items = [
+  { key = "season", words = "Note when the official cyclone season starts and ends.", source = "bom_cyclones" },
+  { key = "plan", words = "Talk through your household's plan with everyone it affects, using your state or local emergency service's cyclone advice." },
+  { key = "kit", words = "Check you can find the kit and bags you recorded." },
+  { key = "water", words = "Look over your stored drinking water and food, and their dates." },
+  { key = "power", words = "Check the torches, batteries, chargers and first-aid items you chose to keep." },
+  { key = "shutoffs", words = "Check you know where the water, power and gas shut-offs you recorded are." },
+]
+
+[[checklists]]
+key = "us_hurricane"
+country = "United States"
+season = "spring"
+title = "Before hurricane season"
+about = "Only for homes that Atlantic or central Pacific hurricanes can reach. The official season runs from June to November, and a storm can still come outside it."
+items = [
+  { key = "plan", words = "Check your plan for leaving home against your local authority's current information.", source = "noaa_season" },
+  { key = "take", words = "Check what you would take with you, and where it is kept.", source = "noaa_supplies" },
+  { key = "water", words = "Look over your drinking water and pantry supplies, and their dates.", source = "noaa_supplies" },
+  { key = "power", words = "Check the flashlights, batteries, chargers and first-aid items you chose to keep.", source = "noaa_supplies" },
+  { key = "warnings", words = "Check how you would get local warnings, and who decides when your area should leave.", source = "noaa_season" },
+]
+
+[[checklists]]
+key = "us_heat"
+country = "United States"
+season = "summer"
+title = "Hot weather"
+about = "For hot spells. Your local forecast says when one is coming; this list is a reminder, not a forecast."
+items = [
+  { key = "cooler", words = "Think about somewhere cooler to go if home gets too hot.", source = "cdc_heat" },
+  { key = "water", words = "Check your drinking water and where it is kept.", source = "cdc_heat" },
+  { key = "check_in", words = "Think about who might like a check-in during hot weather.", source = "cdc_heat" },
+  { key = "alerts", words = "Check where heat alerts for your area are published.", source = "nws_heat" },
+]
+
+[[checklists]]
+key = "us_winter"
+country = "United States"
+season = "autumn"
+title = "Before winter"
+about = "A few things to look at before the cold months. Your local forecast says when winter weather is coming."
+items = [
+  { key = "warnings", words = "Check how you will get local winter weather warnings.", source = "nws_winter" },
+  { key = "power", words = "Look over the flashlights, batteries and other power items you actually have.", source = "nws_winter" },
+  { key = "food", words = "Check your stored water and food, and their dates.", source = "nws_winter" },
+  { key = "car", words = "Check where your winter kit is, including any kit for the car.", source = "nws_winter" },
+  { key = "equipment", words = "Check the heating and other home equipment you recorded have a current check date.", source = "nws_winter" },
+]
+
+[[checklists]]
+key = "uk_winter"
+country = "United Kingdom"
+season = "autumn"
+title = "Before winter"
+about = "A few things to look at before the cold months. The local forecast says when winter weather is coming."
+items = [
+  { key = "warnings", words = "Check how you will get weather warnings for where you live.", source = "met_office_winter" },
+  { key = "power", words = "Look over the torches, batteries and other power items you actually have.", source = "met_office_winter" },
+  { key = "food", words = "Check your stored water and food, and their dates.", source = "met_office_winter" },
+  { key = "car", words = "Check where your winter kit is, including any kit for the car.", source = "met_office_winter" },
+  { key = "heating", words = "Check the heating and other home equipment you recorded have a current check date.", source = "met_office_winter" },
+]
