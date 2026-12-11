@@ -11,6 +11,24 @@ columns.food = { type = "text", required = true }
 columns.amount = { type = "decimal", min = 0.01 }
 columns.unit = { type = "choice", choices = ["g", "ml", "pouch", "scoop", "piece"] }
 columns.notes = { type = "text" }
+# This entry's own Stock out (decision 0182), filled in only by the program after a person chose to take the amount
+# put out off a Stock item. Never typed. Deleting the entry puts the amount back; Restore takes it again.
+columns.stock_out = { type = "link", to = "stock.movements", on_delete = "clear" }
+
+# Taken from Stock (decision 0182): off until the household chooses, food by food, which Stock item a food comes from
+# (Food taken from Stock, below). Saving food put out as a chosen food then asks, on the same save, whether to take
+# that amount off the Stock item. Only the same unit, or an exact one (g and kg, ml and l), is ever taken; anything
+# else is refused in plain words, never guessed. Editing, deleting and restoring the entry move its own Stock out.
+[tables.servings.takes_from]
+link = "stock_out"
+choices = "stock_foods"
+choice_food = "food"
+choice_item = "item"
+food = "food"
+amount = "amount"
+unit = "unit"
+when = "given_at"
+reason = "used"
 
 # Daily totals by the household's own local day (decision 0110): accepted rows only, matching units only, and
 # a day with no entry is never read as a missed meal. A suggestion that looks like one already recorded, or like
@@ -123,3 +141,15 @@ per = "pet"
 entry = ["food and weight note", "food and weight notes"]
 words = "Do you know why? {answer} · {note}"
 look = "recorded"
+
+# The household's choice of which Stock item a food comes from (decision 0182). There are none at first, so nothing
+# is ever taken from Stock until someone in the household adds one. Only a person chooses, so no helper or spreadsheet
+# adds these. Deleting a choice stops new feedings asking; Stock outs already taken stay.
+[tables.stock_foods]
+title = "Food taken from Stock"
+description = "Your choice, food by food: when food put out is recorded as this food, offer to take the same amount off this Stock item."
+record_name = "{food}[ from {item}]"
+suggestions = false
+columns.food = { type = "text", required = true }
+columns.item = { type = "link", to = "stock.items", on_delete = "clear" }
+columns.notes = { type = "text" }

@@ -6,6 +6,7 @@ _SINGULAR = {
     "tubes": "tube", "bottles": "bottle", "tins": "tin", "packs": "pack", "boxes": "box",
     "cans": "can", "jars": "jar", "bags": "bag", "packets": "packet", "litres": "litre",
     "liters": "liter", "rolls": "roll", "sachets": "sachet", "cartons": "carton", "pairs": "pair",
+    "pouches": "pouch", "scoops": "scoop", "pieces": "piece",
 }
 
 

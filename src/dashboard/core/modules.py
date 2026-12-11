@@ -36,7 +36,13 @@ MODULE_KEYS = ("name", "title", "version", "description", "core_api", "kind", "r
 MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind")
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
-              "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change")
+              "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from")
+# Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
+# record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
+# link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
+# (`choice_food` is matched to the entry's `food`, `choice_item` is the Stock item); `amount`, `unit` and `when` are
+# the entry's amount, its unit and its date or time; `reason` is the Stock out's reason.
+TAKES_FROM_KEYS = ("link", "choices", "choice_food", "choice_item", "food", "amount", "unit", "when", "reason")
 # Change unit (decision 0163): the record's unit column, its own amounts converted with it, and the tables whose rows
 # keep the unit they were saved in (a text column of the same name, filled in by the program, never typed).
 UNIT_CHANGE_KEYS = ("unit", "scales", "kept_on")
@@ -293,6 +299,7 @@ class Table:
     ledger: dict = field(default_factory=dict)  # checked `ledger`: a money ledger's tables and categories (0147)
     compare: dict = field(default_factory=dict)  # checked `compare`: a weekly sum beside another list's dots (0151)
     unit_change: dict = field(default_factory=dict)  # checked `unit_change`: Change unit keeps old amounts (0163)
+    takes_from: dict = field(default_factory=dict)  # checked `takes_from`: an entry's own Stock out, by choice (0182)
     # Decision 0120: every record is private history, such as medicine given. Never on Home, a sheet, a helper
     # or the spreadsheet export; made only on this program's own screens (suggestions = false is required).
     private: bool = False
@@ -1455,6 +1462,75 @@ def _check_unit_change(file: str, table: Table, tables: dict[str, Table], raw, p
     return {"unit": unit.name, "scales": list(scales), "kept_on": found}
 
 
+def _check_takes_from(file: str, module: str, table: Table, tables: dict[str, Table], raw,
+                      problems: list[str]) -> dict:
+    """Check `takes_from` (decision 0182): an entry (food put out) whose amount the household may choose to have taken
+    off a Stock item, as the entry's own Stock out. The Stock side is checked once its module is loaded."""
+    where = f"In {file}, table '{table.name}', takes_from"
+    example = ('takes_from = { link = "stock_out", choices = "stock_foods", choice_food = "food", choice_item = "item", '
+               'food = "food", amount = "amount", unit = "unit", when = "given_at", reason = "used" }')
+    if not isinstance(raw, dict) or not all(isinstance(raw.get(k), str) for k in TAKES_FROM_KEYS):
+        problems.append(f"{where}: write it like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, TAKES_FROM_KEYS))
+    before = len(problems)
+    cols = table.columns
+    link = cols.get(raw["link"])
+    if link is None or link.type != "link" or link.required or "." not in (link.to or "") \
+            or link.to.partition(".")[0] == module or link.on_delete != "clear":
+        problems.append(f"{where}: 'link' must name a link column into another module's list, not required, with "
+                        f"on_delete = \"clear\". The program fills it in; it is never typed.")
+    kinds = {"food": ("text",), "amount": ("decimal", "integer"), "unit": ("choice", "text"),
+             "when": ("date", "datetime")}
+    for key, allowed in kinds.items():
+        column = cols.get(raw[key])
+        if column is None or column.type not in allowed or column.sensitive:
+            problems.append(f"{where}: '{key}' must name a column of this table of type {' or '.join(allowed)}, "
+                            f"not private.")
+    if not table.daily or not table.daily.get("what"):
+        problems.append(f"{where}: the table needs a `daily` section with `what`, which names what each entry is in "
+                        f"the Stock out's note.")
+    choices = tables.get(raw["choices"])
+    food = choices.columns.get(raw["choice_food"]) if choices else None
+    item = choices.columns.get(raw["choice_item"]) if choices else None
+    if choices is None or choices is table or food is None or food.type != "text" or not food.required \
+            or item is None or item.type != "link" or "." not in (item.to or ""):
+        problems.append(f"{where}: 'choices' must name another table of this module with a required text column "
+                        f"'choice_food' and a link 'choice_item' into the Stock module's items.")
+    elif choices.suggestions:
+        problems.append(f"{where}: the '{choices.name}' table is the household's own choice, so it must say "
+                        f"suggestions = false.")
+    if len(problems) > before:
+        return {}
+    return {k: raw[k] for k in TAKES_FROM_KEYS}
+
+
+def _cross_module_takes_from_problems(module: Module, by_name: dict[str, Module]) -> list[str]:
+    """Check `takes_from` (decision 0182) once the Stock module is loaded: the link points at a list with `adjusts`
+    that belongs to the same list the choices link to, and `reason` is one of its reasons that takes away."""
+    problems = []
+    for table in module.tables.values():
+        rule = table.takes_from
+        if not rule:
+            continue
+        other, _, other_table = table.columns[rule["link"]].to.partition(".")
+        owner = by_name.get(other)
+        if owner is None:
+            continue  # the Stock module is off or not installed: nothing is ever taken (decision 0115)
+        target = owner.tables.get(other_table)
+        adjusts = target.adjusts if target is not None else {}
+        belongs = target.columns.get(adjusts.get("belongs_to") or "") if target is not None else None
+        direction = target.columns.get(adjusts.get("direction") or "") if target is not None else None
+        reasons = [c.key for c in direction.choices] if direction is not None else []
+        item_to = module.tables[rule["choices"]].columns[rule["choice_item"]].to
+        if belongs is None or item_to != f"{other}.{belongs.to}" or rule["reason"] not in reasons \
+                or rule["reason"] in adjusts.get("adds", []):
+            problems.append(f"In tables.toml, table '{table.name}', takes_from: 'link' must point at a list that "
+                            f"changes a count (`adjusts` with `belongs_to`), 'choice_item' at the list it belongs to, "
+                            f"and 'reason' at one of its reasons that takes away.")
+    return problems
+
+
 def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> list[dict]:
     """Check `bars`: bars over time of one subject's records, or of the whole list when there is no `per`, counted
     (how often) or one number column added up in one unit at a time (how much), per day, week or month by the
@@ -2106,6 +2182,9 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             if "unit_change" in raw:
                 tables[tname].unit_change = _check_unit_change(file, tables[tname], tables, raw["unit_change"],
                                                                problems)
+            if "takes_from" in raw:
+                tables[tname].takes_from = _check_takes_from(file, module, tables[tname], tables, raw["takes_from"],
+                                                             problems)
             if "ledger" in raw:
                 tables[tname].ledger = _check_ledger(file, tables[tname], tables, raw["ledger"], problems)
             if "bring_in" in raw:  # after the sections it may not be used with (decision 0137)
@@ -3483,6 +3562,7 @@ def dependency_order(modules: list[Module], failures: dict[str, list[str]]) -> l
         problems += _cross_module_timeline_problems(module, by_name)
         problems += _cross_module_compare_problems(module, by_name)
         problems += _cross_module_confirm_problems(module, by_name)
+        problems += _cross_module_takes_from_problems(module, by_name)
         problems += _link_rule_problems(module, by_name)
         problems += _takes_over_problems(module, {n: m for n, m in by_name.items() if state.get(n) == "done"})
         if module.prompts is not None:

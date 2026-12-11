@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, food put out taken from Stock when pressed at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -106,7 +106,13 @@ US = {"household": "garcia", "locale": "en-US", "timezone": "America/Los_Angeles
       "arrangeHome": True,
       # A helper's suggested change (decision 0173): keep at least 10 cans of Black beans instead of 6.
       "change": {"helper": "Browser check helper", "item": "Black beans", "table": "Stock items",
-                 "field": "Keep at least", "was": "6", "suggested": "10"}}
+                 "field": "Keep at least", "was": "6", "suggested": "10"},
+      # Taken from Stock (decision 0182): the Garcias chose that Example cat food comes from a Stock item counted
+      # in pouches, so 1 pouch put out for Luna asks first, is taken when pressed and goes back with Undo.
+      "foodFromStock": {"item": "Example cat food pouches", "food": "Example cat food", "amount": "1",
+                        "unit": "pouch", "question": "Take 1 pouch off Example cat food pouches in Stock?",
+                        "taken": "1 pouch taken off Example cat food pouches (11 pouches left).",
+                        "undone": "You put 1 pouch back in Example cat food pouches in Stock (Undo)."}}
 UK = {"household": "taylor", "locale": "en-GB", "timezone": "Europe/London",
       "dates": {"item": "Browser check tins", "typed": "20/05/27", "words": "20 May 2027",
                 "wrongOrder": "05/20/27", "hint": "Use DD/MM/YY"}}
@@ -223,6 +229,24 @@ def suggest_change(data_dir: Path) -> None:
         conn.close()
 
 
+def food_from_stock(data_dir: Path) -> dict:
+    """Give the Garcias a made-up Stock item counted in pouches, with 12 in, and choose it for Example cat food
+    (decision 0182), as the household would on the item's page. Returns the browser step's plan."""
+    s = US["foodFromStock"]
+    conn = db.connect(data_dir / "dashboard.db")
+    try:
+        found, _ = modules.discover(ROOT / "modules")
+        store = records.Records(conn, records.build_registry(found))
+        item = store.create("stock__items", {"name": s["item"], "category": "pet", "unit": "pouches"})
+        store.create("stock__movements", {"item": item, "reason": "bought", "amount": 12,
+                                           "happened_on": (date.today() - timedelta(days=7)).isoformat()})
+        store.create("pet_feeding__stock_foods", {"food": s["food"], "item": item})
+        pet = conn.execute("SELECT id FROM pets__pets WHERE name = 'Luna'").fetchone()[0]
+    finally:
+        conn.close()
+    return dict(s, pet=pet)
+
+
 def bank_file_plan(today: date) -> dict:
     """A made-up bank CSV for the Smiths' Everyday account (decision 0150): two rows dated this week, a test card
     number in one description and a BSB column, which must never reach the page."""
@@ -295,6 +319,7 @@ def run_us(work: Path, executable: str | None) -> list[str]:
     data_dir = work / "us" / "data"
     load_example.load(US["household"], data_dir)
     suggest_change(data_dir)
+    from_stock = food_from_stock(data_dir)
     pages = phone_pages(data_dir)
     process, base, launch = start_server(data_dir, server_env(work))
     closed = False
@@ -302,7 +327,8 @@ def run_us(work: Path, executable: str | None) -> list[str]:
         done = drive({"base": base, "launch": launch, "locale": US["locale"], "timezone": US["timezone"],
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
                       "bills": US["bills"], "doses": US["doses"], "bringIn": US["bringIn"], "grid": US["grid"],
-                      "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"], "widths": 60, "widthPages": pages}, work, "main")
+                      "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"],
+                      "foodFromStock": from_stock, "widths": 60, "widthPages": pages}, work, "main")
         closed = True
     finally:
         stop_server(process, closed)
