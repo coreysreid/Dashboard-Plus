@@ -925,7 +925,34 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect((await month()) === counted, `Undo should put the count back ("${counted}"); it reads "${await month()}".`);
       const after = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(after <= 320, `At 320px Month by month with a notice is ${after}px wide; it should not scroll sideways.`);
-      ok(`Month by month at 320px: ${o.month} not counted until said, then "${counted}", taken back and put back with Undo (0185)`);
+      ok(`Month by month at 320px: ${o.month} not counted until said, then "${counted.split(' How worked out')[0]}", taken back and put back with Undo (0185)`);
+      // How worked out (decision 0190): the counted month's own entries, as many as its number, at 320px.
+      const number = Number(/(\d+) (entry|entries)/.exec(counted)[1]);
+      await Promise.all([page.waitForNavigation(), section.locator(`li[data-month="${o.month}"] a[data-outcome-how]`).click()]);
+      const listed = await page.locator('ol[data-outcome-entries] > li').count();
+      expect(listed === number, `How worked out should list ${number} entries for ${o.month}; it lists ${listed}.`);
+      const words = `${number} ${number === 1 ? 'entry' : 'entries'}`;
+      expect((await text('[data-outcome-total]')).startsWith(words), `How worked out should start with "${words}".`);
+      const how = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(how <= 320, `At 320px How worked out is ${how}px wide; it should not scroll sideways.`);
+      // The printable view (decision 0190): no sideways scrolling, no button in print, one page on A4 and on Letter.
+      await goto('/outcomes');
+      await Promise.all([page.waitForNavigation(), page.click('a[data-outcome-print]')]);
+      const sheet = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(sheet <= 320, `At 320px the printable Month by month is ${sheet}px wide; it should not scroll sideways.`);
+      await page.emulateMedia({ media: 'print' });
+      const buttons = await page.locator('button:visible, form:visible, header:visible').count();
+      await page.emulateMedia({ media: 'screen' });
+      expect(buttons === 0, `The printed Month by month should show no buttons, forms or menu; ${buttons} would print.`);
+      for (const format of ['A4', 'Letter']) {
+        await page.emulateMedia({ media: 'print' });  // as a printer sees it; page.pdf keeps an emulated screen
+        const buf = await page.pdf({ format });
+        await page.emulateMedia({ media: 'screen' });
+        const pdf = buf.toString('latin1');
+        const pages = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length;
+        expect(pages === 1, `The printable Month by month should be one ${format} page for six months; it is ${pages}.`);
+      }
+      ok(`Month by month at 320px: How worked out lists the ${number} counted entries of ${o.month}, and the printable view has no buttons and is one A4 and one Letter page (0190)`);
     } finally {
       await page.setViewportSize({ width: 1280, height: 720 });
     }

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Seasonal checklists · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="seasonal">Seasonal checklists</h1>
+<p class="lead">Short lists of things worth looking at around one time of year. Each one is off until you switch it on. Once on, it shows under <a href="/to-do/month">Things to do, This month</a> in its season only, and you can tick each item done for that season.</p>
+{% set season = {"notice": notice} %}{% include "_seasonal_notice.html" %}
+{% if not country %}
+<p class="card">Choose your household's country in <a href="/settings">Settings</a> to see the checklists written for it.</p>
+{% elif not lists %}
+<p class="card">There are no seasonal checklists for {{ country }} yet.{% if countries %} So far they are written for {{ countries | join(", ") }}.{% endif %}</p>
+{% else %}
+<p class="muted">Written for {{ country }}, with links to national sources. Where advice differs by place, follow your state or local emergency service. These are reminders to look, not a forecast: the weather can come outside any season.</p>
+{% for c in lists %}
+<section class="card seasonal-list" aria-labelledby="s-{{ c.key }}">
+  <h2 id="s-{{ c.key }}" style="margin-top:.2rem">{{ c.title }}</h2>
+  <p style="margin-top:0"><strong>{{ c.months }}.</strong> {{ c.about }}</p>
+  <p class="muted">{% if c.on %}Switched on{% if c.now %}: showing under This month now{% else %}: it shows under This month from {{ c.months }}{% endif %}.{% else %}Switched off.{% endif %}</p>
+  <form method="post" action="/to-do/seasonal/switch">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ path }}">
+    <input type="hidden" name="key" value="{{ c.key }}"><input type="hidden" name="on" value="{{ '0' if c.on else '1' }}">
+    <button type="submit"{% if c.on %} class="quiet"{% endif %} aria-label="{{ 'Switch off' if c.on else 'Switch on' }}: {{ c.title }}">{{ "Switch off" if c.on else "Switch on" }}</button>
+  </form>
+  <ul class="seasonal-items">
+    {% for i in c.entries %}<li>{{ i.words }}{% if i.source %} <span class="muted">Source: <a href="{{ i.source.url }}" rel="noopener noreferrer">{{ i.source.title }}</a> (checked {{ i.source.checked }})</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endif %}
+<style>
+  .seasonal-list { overflow-wrap: anywhere; }
+  .seasonal-items li { margin: .3rem 0; }
+</style>
+{% endblock %}

@@ -1,0 +1,12 @@
+{# The Help index (decision 0189): every topic with one line about it. #}
+{% extends "base.html" %}
+{% block title %}Help · Dashboard Plus{% endblock %}
+{% block body %}
+<h1>Help</h1>
+<p class="lead">Short pages about using Dashboard Plus, one task each. They work without the internet.</p>
+<ul class="help-list">
+  {% for t in topics %}<li><a href="/help/{{ t.slug }}">{{ t.title }}</a><p>{{ t.summary }}</p></li>{% endfor %}
+</ul>
+<p class="muted">The examples use made-up households, such as the Smiths and their dog Rex.</p>
+{% include "help/_style.html" %}
+{% endblock %}

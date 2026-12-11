@@ -143,6 +143,11 @@ def _view(window: str):
         months = [dict(m, name=dates.MONTHS[m["month"] - 1])
                   for m in checklist.by_month(conn, registry, today.year, only)]
     notice = _notice(store, registry)
+    season = None
+    if window == "month":  # seasonal checklists show under This month, in their season only (decision 0188)
+        from dashboard.web import seasonal_pages
+        season = dict(seasonal_pages.month_section(conn, registry, today, style),
+                      notice=seasonal_pages.notice(registry))
     open_count = sum(1 for r in rows if r["group"] in ("late", "earlier", "today") or
                      (window not in ("today", "undated") and r["group"] == "later"))
     if window == "year":
@@ -160,7 +165,7 @@ def _view(window: str):
                            open_count=open_count, only=only,
                            filters=[{"name": s.info.name, "title": _source_word(s, all_sources)} for s in all_sources],
                            has_sources=bool(all_sources), changed=request.args.get("changed") == "1",
-                           first_day=first_day.capitalize())
+                           first_day=first_day.capitalize(), season=season)
 
 
 def _groups(window, rows, today, start, end, first_day, style) -> list[dict]:

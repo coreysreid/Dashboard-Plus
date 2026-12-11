@@ -1,4 +1,4 @@
-"""Month by month (decision 0185): each declared count by month, a month's number only once the household said every entry is in through a date, with Take back and Undo."""
+"""Month by month (decision 0185): each declared count by month, a month's number only once the household said every entry is in through a date, with Take back and Undo; How worked out and a printable view (decision 0190)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -6,7 +6,9 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 
-from dashboard.core import calendars, daily, dates, outcomes
+from dashboard.core import calendars, daily, dates, naming, outcomes
+from dashboard.core.schema import target_table
+from dashboard.web import display
 from dashboard.web.display import module_title
 
 outcome_pages = Blueprint("outcome_pages", __name__)
@@ -60,14 +62,11 @@ def _section(conn, measure: outcomes.Measure, last: date, today: date, style: st
             words = measure.words(m.count)
         else:
             words = NOT_COUNTED
-        rows.append({"key": f"{m.start:%Y-%m}", "name": _month_name(m.start), "counted": m.counted, "words": words, "so_far": m.so_far,
-                     "changed": m.changed})
-    choices = []
-    for name, value in (measure.rule.get("where") or {}).items():
-        column = measure.info.table.columns[name]
-        if column.type == "choice":
-            wanted = value if isinstance(value, list) else [value]
-            choices += [c.label for c in column.choices if c.key in wanted]
+        rows.append({"key": f"{m.start:%Y-%m}", "name": _month_name(m.start), "counted": m.counted, "words": words,
+                     "so_far": m.so_far, "notes": notes(m),
+                     "how": f"/outcomes/{measure.key}/{m.start:%Y-%m}" if m.counted else None,
+                     "waiting": m.waiting and waiting_words(m.waiting)})
+    choices = _choices(measure)
     return {"key": measure.key, "anchor": _anchor(measure.key), "title": measure.title, "every": measure.every,
             "source": f"{module_title(measure.info.module.name)}, {measure.info.table.title}",
             "href": f"/t/{measure.info.name}", "choices": choices,
@@ -75,6 +74,42 @@ def _section(conn, measure: outcomes.Measure, last: date, today: date, style: st
                               "through": dates.long(said["through"], style),
                               "on": dates.long(daily.local_day(said["said_at"], daily.household_zone(conn)), style)},
             "since": since, "through": through, "error": errors.get(measure.key), "months": rows}
+
+
+def _choices(measure: outcomes.Measure) -> list[str]:
+    """The choice words a count is narrowed to, like ["Thrown away", "Expired"]."""
+    choices = []
+    for name, value in (measure.rule.get("where") or {}).items():
+        column = measure.info.table.columns[name]
+        if column.type == "choice":
+            wanted = value if isinstance(value, list) else [value]
+            choices += [c.label for c in column.choices if c.key in wanted]
+    return choices
+
+
+def _plural(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def notes(m: outcomes.Month) -> list[str]:
+    """What changed in a counted month after the household's word, in plain words, without judging it. A date moved
+    in is one of the changes; a date moved out is said on its own, as it is no longer counted here (0190)."""
+    if not m.counted:
+        return []
+    found = []
+    if m.changed:
+        words = f"{m.changed} added, changed or deleted after you said this"
+        if m.moved_in:
+            words += f" ({m.moved_in} moved here from another month)"
+        found.append(words)
+    if m.moved_out:
+        found.append(f"{_plural(m.moved_out, 'entry', 'entries')} moved to another month after you said this")
+    return found
+
+
+def waiting_words(n: int) -> str:
+    """Suggestions on Review that would fall in a month: said beside it, never counted (0190)."""
+    return f"{n} suggestion{'' if n == 1 else 's'} waiting on Review {'is' if n == 1 else 'are'} not counted"
 
 
 @outcome_pages.get("/outcomes")
@@ -157,3 +192,100 @@ def put_back():
     if row is None or not outcomes.put_back(_conn(), measure.key, row):
         return redirect(_back(done="stale"), 303)
     return redirect(_back(done="undone", measure=measure.key, row=row), 303)
+
+
+@outcome_pages.get("/outcomes/print")
+def print_view():
+    """A printable Month by month (decision 0190): the six months shown on the page, each count with what the
+    household said, one page on A4 or Letter for the three counts, with no buttons printed."""
+    conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
+    today, style = _today(), dates.household_style(conn)
+    last = _last_month(request.args.get("to"), today)
+    sections = [_section(conn, m, last, today, style, {}, {}) for m in outcomes.measures(registry)]
+    first = date(*calendars.shift(last.year, last.month, -(outcomes.SHOWN - 1)), 1)
+    return render_template("outcomes_print.html", sections=sections, to=request.args.get("to", ""),
+                           period=f"{_month_name(first)} to {_month_name(last)}",
+                           printed=dates.long(daily.today(conn).isoformat(), style))
+
+
+def _what(conn, registry: dict, measure: outcomes.Measure, row: dict, style: str, choices: list[str]) -> str:
+    """A short name for one entry on How worked out: the list's own record name when it has one, else its name
+    column, else the record it belongs to, with the choice that made it count when there are several."""
+    info = measure.info
+    if info.table.record_name:
+        return naming.record_name(conn, registry, info, row, style)
+    column = display.name_column(info)
+    if column is not None and column.required and row.get(column.name) not in (None, ""):
+        return str(row[column.name])
+    words = None
+    for column in info.table.columns.values():
+        if column.type == "link" and column.required and not column.sensitive and row.get(column.name):
+            target = registry.get(target_table(info.module.name, column))
+            if target is not None:
+                found = conn.execute(f"SELECT * FROM {target.name} WHERE id = ?", (row[column.name],)).fetchone()
+                if found is not None:
+                    words = display.display_name(target, dict(found))
+            break
+    words = words or display.display_name(info, row)
+    if len(choices) > 1:
+        for name in (measure.rule.get("where") or {}):
+            column = info.table.columns[name]
+            if column.type == "choice":
+                label = next((c.label for c in column.choices if c.key == row.get(name)), None)
+                if label:
+                    words += f": {label}"
+    return words
+
+
+@outcome_pages.get("/outcomes/<key>/<month>")
+def how_worked_out(key: str, month: str):
+    """How worked out (decision 0190): the entries that make one counted month's number, by the same rule as the
+    count (accepted, not deleted, from a list that is not private), each with its date and a link to it. A month
+    not counted yet lists nothing and says so."""
+    conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
+    measure = outcomes.find(registry, key)
+    try:
+        year, number = (int(p) for p in month.split("-"))
+        start = date(year, number, 1)
+    except ValueError:
+        abort(404)
+    if measure is None:
+        abort(404)
+    today, style = _today(), dates.household_style(conn)
+    end = outcomes.month_end(start)
+    said = outcomes.current(conn, measure.key)
+    counted = outcomes.covers(said, start, end)
+    choices = _choices(measure)
+    pending = outcomes.waiting(conn, measure).get(f"{start:%Y-%m}", 0)
+    page_data = {"title": measure.title, "month": _month_name(start), "counted": counted, "key": measure.key,
+                 "anchor": _anchor(measure.key), "to": f"{start:%Y-%m}",
+                 "source": f"{module_title(measure.info.module.name)}, {measure.info.table.title}",
+                 "href": f"/t/{measure.info.name}", "choices": choices,
+                 "so_far": start <= today <= end, "not_counted": NOT_COUNTED,
+                 "waiting": pending and waiting_words(pending), "entries": [], "moved_out": [], "deleted": []}
+    if counted:
+        when = measure.rule["when"]
+        moves = outcomes.date_moves(conn, measure, said["said_at"])
+        moved_in, moved_out = outcomes.moved(moves, start, end)
+        changed = outcomes.changed_rows(conn, measure, start, end, said["said_at"])
+        late = {r["id"] for r in changed}
+
+        def shown(row, flag=None):
+            return {"what": _what(conn, registry, measure, row, style, choices),
+                    "date": dates.long(str(row[when])[:10], style) if row[when] else "No date",
+                    "href": f"/t/{measure.info.name}/{row['id']}", "flag": flag}
+        rows = outcomes.entries(conn, measure, start, end)
+        page_data["entries"] = [shown(r, "Date moved here after you said this" if r["id"] in moved_in else
+                                      "Added or changed after you said this" if r["id"] in late else None)
+                                for r in rows]
+        page_data["words"] = measure.words(len(rows))
+        page_data["said"] = {"since": dates.long(said["since"], style), "through": dates.long(said["through"], style)}
+        if moved_out:
+            marks = ", ".join("?" for _ in moved_out)
+            page_data["moved_out"] = [shown(dict(r), f"Now dated {dates.long(moves[r['id']][1], style)}"
+                                            if moves[r["id"]][1] else "Its date was taken off") for r in
+                                      conn.execute(f"SELECT * FROM {measure.info.name} WHERE id IN ({marks}) "
+                                                   f"ORDER BY id", moved_out)]
+        counted_ids = {r["id"] for r in rows}
+        page_data["deleted"] = [shown(r) for r in changed if r["deleted_at"] and r["id"] not in counted_ids]
+    return render_template("outcome_how.html", page=page_data)

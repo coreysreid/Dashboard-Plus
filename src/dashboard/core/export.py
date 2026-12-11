@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Callable
 
-from dashboard.core import fraud_guard, optional_links, reminder_moves
+from dashboard.core import fraud_guard, optional_links, outcomes, reminder_moves
 from dashboard.core.records import Records, TableInfo
 from dashboard.core.schema import join_table_name, target_table
 from dashboard.web import display
@@ -241,6 +241,32 @@ def _table_file(snap: _Snapshot, info: TableInfo, include_deleted: bool) -> tupl
     return out.getvalue().encode("utf-8-sig"), {"rows": count, "columns": described, "left_out_as_private": private}
 
 
+STATEMENTS_FILE = "core__complete_through.csv"
+STATEMENTS_TITLE = "Month by month: every entry is in"
+
+
+def _statements_file(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> tuple[bytes, dict]:
+    """Month by month (decisions 0185 and 0190): every time the household said a count's entries were all in, and
+    when it was taken back, oldest first, written like any other list. Not private: it holds dates and a count's
+    name, never an entry. It does not say who said it (it is always someone in the household)."""
+    titles = {m.key: m.title for m in outcomes.measures(registry)}
+    cols = [Col("ID", "id", lambda r: r["id"]),
+            Col("Count", "measure_title", lambda r: _guard(titles.get(r["measure"], ""))),
+            Col("Count key", "measure", lambda r: _guard(r["measure"])),
+            Col("First day", "since", lambda r: r["since"]),
+            Col("Last day", "through", lambda r: r["through"]),
+            Col("Said on", "said_at", lambda r: r["said_at"]),
+            Col("Taken back on", "taken_back_at", lambda r: r["taken_back_at"] or "")]
+    out = io.StringIO(newline="")
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow([c.heading for c in cols])
+    rows = conn.execute("SELECT * FROM core__complete_through ORDER BY id").fetchall()
+    for row in rows:
+        writer.writerow([c.cell(dict(row)) for c in cols])
+    return out.getvalue().encode("utf-8-sig"), {
+        "rows": len(rows), "columns": [{"heading": c.heading, "key": c.key} for c in cols], "left_out_as_private": []}
+
+
 def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version: str,
           include_deleted: bool = False, now: datetime | None = None) -> bytes:
     """The export as the bytes of one zip file, read from one consistent moment in the database."""
@@ -259,6 +285,10 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
             files[f"{info.name}.csv"] = data
             tables.append({"file": f"{info.name}.csv", "module": info.module.name, "table": info.table.name,
                            "title": display.table_title(info), **facts})
+        data, facts = _statements_file(conn, registry)
+        files[STATEMENTS_FILE] = data
+        tables.append({"file": STATEMENTS_FILE, "module": "core", "table": "complete_through",
+                       "title": STATEMENTS_TITLE, **facts})
     finally:
         conn.execute("ROLLBACK")
     manifest = {

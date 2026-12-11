@@ -1,6 +1,7 @@
 """Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month."""
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -46,6 +47,9 @@ class Month:
     count: int | None
     changed: int = 0  # entries of this month added, changed or deleted after the household said it was complete
     so_far: bool = False  # the month holds today, so it has not ended yet
+    moved_in: int = 0  # of `changed`, entries whose date was moved into this month after the household's word (0190)
+    moved_out: int = 0  # entries whose date was moved out of this month after the household's word, not counted here
+    waiting: int = 0  # suggestions waiting on Review that would fall in this month, never counted (0190)
 
 
 def measures(registry: dict) -> list[Measure]:
@@ -139,38 +143,143 @@ def _where(measure: Measure) -> tuple[str, list]:
     return clause, params
 
 
-def count(conn: sqlite3.Connection, measure: Measure, start: date, end: date) -> int:
-    """Accepted, undeleted entries dated from `start` to `end`, read fresh: an edit, delete or restore shows at once."""
+def _counted(measure: Measure, start: date, end: date) -> tuple[str, list]:
+    """The one rule every count and its "How worked out" list share: accepted, undeleted entries of this count's
+    kind dated from `start` to `end`. The list itself is never private (refused when the module loads)."""
     when = measure.rule["when"]
     clause, params = _where(measure)
-    return conn.execute(
-        f"SELECT COUNT(*) FROM {measure.info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
-        f"AND substr({when}, 1, 10) BETWEEN ? AND ?{clause}", [start.isoformat(), end.isoformat(), *params]
-    ).fetchone()[0]
+    return (f"FROM {measure.info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
+            f"AND substr({when}, 1, 10) BETWEEN ? AND ?{clause}", [start.isoformat(), end.isoformat(), *params])
+
+
+def count(conn: sqlite3.Connection, measure: Measure, start: date, end: date) -> int:
+    """Accepted, undeleted entries dated from `start` to `end`, read fresh: an edit, delete or restore shows at once."""
+    sql, params = _counted(measure, start, end)
+    return conn.execute(f"SELECT COUNT(*) {sql}", params).fetchone()[0]
+
+
+def entries(conn: sqlite3.Connection, measure: Measure, start: date, end: date) -> list[dict]:
+    """How worked out (decision 0190): exactly the entries `count` counts, by date then id, so the list and the
+    number can never disagree."""
+    sql, params = _counted(measure, start, end)
+    when = measure.rule["when"]
+    return [dict(r) for r in conn.execute(f"SELECT * {sql} ORDER BY substr({when}, 1, 10), id", params)]
 
 
 def changed_since(conn: sqlite3.Connection, measure: Measure, start: date, end: date, said_at: str) -> int:
     """Entries dated in this month added, changed or deleted after the household said every entry was in."""
+    return len(changed_rows(conn, measure, start, end, said_at))
+
+
+def changed_rows(conn: sqlite3.Connection, measure: Measure, start: date, end: date, said_at: str) -> list[dict]:
+    """The entries `changed_since` counts, deleted ones too, by date then id."""
     when = measure.rule["when"]
     clause, params = _where(measure)
-    return conn.execute(
-        f"SELECT COUNT(*) FROM {measure.info.name} WHERE review_status = 'confirmed' AND updated_at > ? "
-        f"AND substr({when}, 1, 10) BETWEEN ? AND ?{clause}", [said_at, start.isoformat(), end.isoformat(), *params]
-    ).fetchone()[0]
+    return [dict(r) for r in conn.execute(
+        f"SELECT * FROM {measure.info.name} WHERE review_status = 'confirmed' AND updated_at > ? "
+        f"AND substr({when}, 1, 10) BETWEEN ? AND ?{clause} ORDER BY substr({when}, 1, 10), id",
+        [said_at, start.isoformat(), end.isoformat(), *params])]
+
+
+def _matches(measure: Measure, values: dict) -> bool:
+    """Whether stored or suggested values are of this count's kind (its `where`), read the same way as the SQL."""
+    for column, wanted in (measure.rule.get("where") or {}).items():
+        wanted = wanted if isinstance(wanted, list) else [wanted]
+        value = values.get(column)
+        if isinstance(wanted[0], bool):
+            if value in (None, ""):
+                return False
+            truth = value if isinstance(value, bool) else str(value).strip().lower() in ("1", "true", "yes")
+            if truth is not wanted[0]:
+                return False
+        elif value not in wanted:
+            return False
+    return True
+
+
+def _day(value) -> str | None:
+    """The date part of a stored or suggested date, or None when there is none."""
+    text = str(value or "").strip()[:10]
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError:
+        return None
+
+
+def date_moves(conn: sqlite3.Connection, measure: Measure, said_at: str) -> dict[int, tuple[str, str | None]]:
+    """Entries whose date was changed after the household's word (decision 0190): {id: (date when it was said, date
+    now)}, read from each entry's history. Only entries of this count's kind that had a date then are included; an
+    entry given its first date (a garden job marked done) is an added entry, not a moved one."""
+    when = measure.rule["when"]
+    then: dict[int, str | None] = {}
+    for row in conn.execute("SELECT record_id, before, after, action FROM core__audit WHERE table_name = ? "
+                            "AND action IN ('update', 'action') AND at > ? ORDER BY id",
+                            (measure.info.name, said_at)):
+        before = json.loads(row["before"]) if row["before"] else {}
+        if row["action"] == "action":
+            before = (json.loads(row["after"]) or {}).get("before") or before
+        if isinstance(before, dict) and when in before and row["record_id"] not in then:
+            then[row["record_id"]] = _day(before[when])
+    if not then:
+        return {}
+    marks = ", ".join("?" for _ in then)
+    found = {}
+    for row in conn.execute(f"SELECT * FROM {measure.info.name} WHERE review_status = 'confirmed' "
+                            f"AND id IN ({marks})", list(then)):
+        old, now = then[row["id"]], _day(row[when])
+        if old is not None and old != now and _matches(measure, dict(row)):
+            found[row["id"]] = (old, now)
+    return found
+
+
+def _inside(day: str | None, start: date, end: date) -> bool:
+    return day is not None and start.isoformat() <= day <= end.isoformat()
+
+
+def moved(moves: dict[int, tuple[str, str | None]], start: date, end: date) -> tuple[list[int], list[int]]:
+    """Of `date_moves`, the entries moved into this month and those moved out of it, by id."""
+    moved_in = [i for i, (old, now) in moves.items() if _inside(now, start, end) and not _inside(old, start, end)]
+    moved_out = [i for i, (old, now) in moves.items() if _inside(old, start, end) and not _inside(now, start, end)]
+    return moved_in, moved_out
+
+
+def waiting(conn: sqlite3.Connection, measure: Measure) -> dict[str, int]:
+    """New entries suggested by a helper or a spreadsheet and still waiting on Review that would count here once
+    accepted, by month ("2026-10"). They are never counted: only a person's Accept on Review makes them entries."""
+    found: dict[str, int] = {}
+    for row in conn.execute("SELECT values_json FROM core__proposals WHERE status = 'pending' AND entry_kind = 'record' "
+                            "AND table_name = ?", (measure.info.name,)):
+        try:
+            values = json.loads(row["values_json"])
+        except ValueError:
+            continue
+        day = _day(values.get(measure.rule["when"])) if isinstance(values, dict) else None
+        if day and _matches(measure, values):
+            found[day[:7]] = found.get(day[:7], 0) + 1
+    return found
+
+
+def covers(said: dict | None, start: date, end: date) -> bool:
+    """Whether the statement that holds now covers every day of this month."""
+    return said is not None and said["since"] <= start.isoformat() and end.isoformat() <= said["through"]
 
 
 def months(conn: sqlite3.Connection, measure: Measure, last: date, today: date, shown: int = SHOWN) -> list[Month]:
     """`shown` months, newest first, the first one holding `last`. A month is counted only when the statement that
     holds now covers every day of it; otherwise its count is None and the page says it is not counted yet."""
     said = current(conn, measure.key)
+    moves = date_moves(conn, measure, said["said_at"]) if said else {}
+    pending = waiting(conn, measure)
     found, start = [], month_start(last)
     for _ in range(shown):
         end = month_end(start)
-        covered = said is not None and said["since"] <= start.isoformat() and end.isoformat() <= said["through"]
-        month = Month(start, end, covered, None, so_far=start <= today <= end)
+        covered = covers(said, start, end)
+        month = Month(start, end, covered, None, so_far=start <= today <= end, waiting=pending.get(f"{start:%Y-%m}", 0))
         if covered:
             month.count = count(conn, measure, start, end)
             month.changed = changed_since(conn, measure, start, end, said["said_at"])
+            moved_in, moved_out = moved(moves, start, end)
+            month.moved_in, month.moved_out = len(moved_in), len(moved_out)
         found.append(month)
         start = month_start(start - timedelta(days=1))
     return found

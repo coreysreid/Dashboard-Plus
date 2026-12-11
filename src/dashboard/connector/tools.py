@@ -211,15 +211,18 @@ TOOLS = [
          "POST", lambda a: "/proposals", send_body=True),
     Tool("dashboard_list_suggestion_batches", "List my suggestions",
          "List this helper's own suggestion batches, newest first, with how many are still waiting, accepted or "
-         "rejected. " + REVIEW_NOTE,
+         "rejected. Use state \"waiting\" to see only batches with something still waiting on Review. " + REVIEW_NOTE,
          {"type": "object", "properties": {
              "after": {"type": "integer", "minimum": 0, "description": "Continue after this batch id."},
-             "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "How many (default 20)."}},
+             "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "How many (default 20)."},
+             "state": {"type": "string", "enum": ["waiting", "decided"],
+                       "description": "Only batches with something still waiting, or with everything decided."}},
           "additionalProperties": False},
-         "GET", lambda a: "/batches" + _query(a, "after", "limit")),
+         "GET", lambda a: "/batches" + _query(a, "after", "limit", "state")),
     Tool("dashboard_get_suggestion_batch", "Get one suggestion batch",
          "Read one of this helper's own suggestion batches: each suggestion's status (waiting, accepted or "
-         "rejected), once accepted the new record's id, and any warnings to tell the person about. Count accepted "
+         "rejected), once accepted the new record's id, an `outcome` sentence saying what happened to it, and any "
+         "warnings to tell the person about. Count accepted "
          "and waiting from here before you report back. This cannot accept or reject anything; only a person "
          "can, on the Review page. A person can undo an acceptance or a rejection on Review: the suggestion is "
          "then waiting again, and an undone acceptance's record is deleted, so read the status again before you "

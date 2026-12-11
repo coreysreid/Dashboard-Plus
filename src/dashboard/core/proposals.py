@@ -485,8 +485,7 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
     returns the first answer again. `registry` holds every table switched on. A request that would leave the
     helper with more than `queue_limit` suggestions waiting is refused whole (decision 0085)."""
     if not helper.may_suggest:
-        raise ProposalError(403, "look_only", "This helper may look but not suggest changes. "
-                                              "Ask the household to change its access in Settings.")
+        raise ProposalError(403, "look_only", helpers.LOOK_ONLY)
     if proposals_change.is_change_request(body):  # a change to a record already there (decision 0173)
         return proposals_change.submit_changes(conn, registry, helper, body, queue_limit)
     key, why, entries, sources, context = _read_body(body)
@@ -596,6 +595,38 @@ def _helper_reason(reason: str | None) -> str | None:
     return PERSON_STILL_DECIDING if reason and reason.startswith(PRICE_NOT_SAVED) else reason
 
 
+def outcome(item: dict) -> str:
+    """What happened to one of a helper's suggestions, in one plain sentence (decision 0191).
+
+    Built only from what the same row already tells the helper (status, kind, record id and reason), so it says
+    nothing new: it saves the assistant from working out what "rejected" with no reason, or "pending" with one, means."""
+    status, kind, reason = item["status"], item.get("kind"), item.get("reason")
+    record, made = item.get("record"), item.get("record_id")
+    if reason == PERSON_STILL_DECIDING:
+        reason = None
+    if status == "pending":
+        if kind == UNMATCHED_LINE:
+            waiting = "Waiting on Review for the household to choose which Stock item this line is."
+        elif kind == "change":
+            waiting = f"Waiting on Review. Record {record} has not been changed yet."
+        else:
+            waiting = "Waiting on Review. Nothing has been added yet."
+        return f"{waiting} When it was last tried: {reason}" if reason else waiting
+    if status == "accepted":
+        if kind == UNMATCHED_LINE:
+            return f"Accepted: the household added a Stock in for this line (record {made})."
+        if kind == "change":
+            return f"Accepted: record {record} was changed as suggested."
+        return f"Accepted: added as record {made}." if made else "Accepted."
+    if kind == UNMATCHED_LINE:
+        done = "Left out by the household. Nothing was added for this line."
+    elif kind == "change":
+        done = f"Rejected by the household. Record {record} was not changed."
+    else:
+        done = "Rejected by the household. Nothing was added."
+    return f"{done} {reason}" if reason else done
+
+
 def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, registry: dict | None = None) -> dict:
     """One batch as the helper sees it: its rows with their state. `detail` adds record ids, reasons and dates.
     With `registry`, a new item's starting amount sent with a Stock in for it is named under `warnings`."""
@@ -613,6 +644,7 @@ def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, 
             item["depends_on"] = depends
         if detail:
             item.update(record_id=r["record_id"], reason=_helper_reason(r["reason"]), decided_at=r["decided_at"])
+            item["outcome"] = outcome(item)
         proposals.append(item)
     waiting = sum(1 for r in rows if r["status"] == "pending")
     lines = sum(1 for r in rows if r["status"] == "pending" and r["entry_kind"] == "receipt_line")
@@ -638,14 +670,20 @@ def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, 
     return result
 
 
-def helper_batches(conn: sqlite3.Connection, helper: helpers.Helper, after: int | None, limit: int) -> list[dict]:
-    """This helper's own batches, newest first, with how many rows are in each state."""
+BATCH_STATES = ("waiting", "decided")
+
+
+def helper_batches(conn: sqlite3.Connection, helper: helpers.Helper, after: int | None, limit: int,
+                   state: str | None = None) -> list[dict]:
+    """This helper's own batches, newest first, with how many rows are in each state. `state` ("waiting" or
+    "decided") keeps only batches with something still waiting, or with nothing waiting (decision 0191)."""
+    having = {None: "", "waiting": "HAVING pending > 0 ", "decided": "HAVING pending = 0 "}[state]
     rows = conn.execute(
         "SELECT b.id, b.request_key, b.why, b.created_at, COUNT(p.id) AS total, "
         "COALESCE(SUM(p.status = 'pending'), 0) AS pending, COALESCE(SUM(p.status = 'accepted'), 0) AS accepted, "
         "COALESCE(SUM(p.status = 'rejected'), 0) AS rejected FROM core__helper_batches b "
         "LEFT JOIN core__proposals p ON p.batch_id = b.id WHERE b.helper_id = ? AND b.id < ? "
-        "GROUP BY b.id ORDER BY b.id DESC LIMIT ?", (helper.id, after or 2 ** 62, limit)).fetchall()
+        f"GROUP BY b.id {having}ORDER BY b.id DESC LIMIT ?", (helper.id, after or 2 ** 62, limit)).fetchall()
     return [{"id": r["id"], "request_key": r["request_key"], "why": r["why"], "created_at": r["created_at"],
              "state": "waiting" if r["pending"] else "decided", "total": r["total"], "pending": r["pending"],
              "accepted": r["accepted"], "rejected": r["rejected"]} for r in rows]

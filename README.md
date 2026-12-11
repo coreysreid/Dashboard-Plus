@@ -37,6 +37,10 @@ anything important somewhere else too. See
 - **People:** who lives here, family, neighbours, the doctor and the vet; *Who
   to call*, in order; important details such as allergies, hidden on screen
   until you choose to show them.
+- **Help:** short pages, one task each, from **Help** at the top of every page
+  or in Settings: getting started, private details and Show, what is never
+  kept, sharing, calendars, charts, the timeline, prices and bringing in an
+  old tracker. They work without the internet and print cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
   internet. A second version also lists the medical details.
 - **Set up my home:** one page, offered after the welcome questions and always
@@ -63,7 +67,11 @@ anything important somewhere else too. See
   to update). Something late shows once, as "Due since", never as a pile of
   missed days or a streak; a repeat only ever offers the next date, and Undo
   puts a tick (or a press of Mark done or Mark returned) back straight after.
-  Weeks start on the day you choose in Settings.
+  Weeks start on the day you choose in Settings. **Seasonal checklists**
+  (with Routines, for Australia, the United Kingdom and the United States) are
+  off until you switch one on; then This month shows it in its season only,
+  with a link to a national source beside each item, and each item can be
+  ticked done for this season and undone.
 - **Charts:** *What is counted* on Home's water card shows each
   water item behind the days of drinking water, as a bar with its litres, and
   every item left out with the reason (not safe to drink, or not in litres).

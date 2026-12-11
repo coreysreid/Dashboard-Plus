@@ -60,6 +60,37 @@
   </ul>
 </section>
 {% endfor %}
+{% if season and (season.shown or season.offered) %}
+<section id="seasonal" aria-labelledby="seasonal-title">
+  <h3 id="seasonal-title">Seasonal checklists</h3>
+  {% include "_seasonal_notice.html" %}
+  {% for c in season.shown %}
+  <h4 style="margin-bottom:.2rem">{{ c.title }}</h4>
+  <p class="muted" style="margin-top:0">For this season, {{ c.months }}. {{ c.about }} {{ c.open }} of {{ c.total }} still to look at.</p>
+  <ul class="todo">
+    {% for i in c.entries %}
+    <li class="todo-row">
+      <div class="todo-words">
+        <span>{{ i.words }}</span>
+        {% if i.source %}<span class="muted">Source: <a href="{{ i.source.url }}" rel="noopener noreferrer">{{ i.source.title }}</a> (checked {{ i.source.checked }})</span>{% endif %}
+        {% if i.done %}<span class="todo-when">Done for this season on {{ i.done.on }}</span>{% endif %}
+      </div>
+      <div class="todo-actions">
+        {% if i.done %}
+        <form method="post" action="/to-do/seasonal/undo"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ path }}"><input type="hidden" name="row" value="{{ i.done.row }}">
+          <button type="submit" class="quiet" aria-label="Undo: {{ i.words }}">Undo</button></form>
+        {% else %}
+        <form method="post" action="/to-do/seasonal/done"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ path }}"><input type="hidden" name="item" value="{{ i.key }}"><input type="hidden" name="season" value="{{ c.season }}">
+          <button type="submit" aria-label="Done for this season: {{ i.words }}">Done for this season</button></form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+  <p class="muted">{% if season.shown %}Ticks are your own note for this season; they start again next season. {% endif %}<a href="/to-do/seasonal">Seasonal checklists you can switch on or off</a>.</p>
+</section>
+{% endif %}
 {% if finished %}
 <section aria-labelledby="done-title">
   <h3 id="done-title">{{ "Done today" if window == "today" else "Done this week" if window == "week" else "Done this month" }}</h3>

@@ -315,6 +315,10 @@ NEEDS_PRIVATE = "Helpers cannot add to this list, because it needs a private det
 NEEDS_FILE = "Helpers cannot add to this list, because it needs a file."
 NEEDS_HIDDEN_LINK = ("This helper cannot add to this list, because it needs a link to a part of the records this "
                      "helper was not given.")
+# A look-only helper: one sentence for /tables' `reason` and a refused send alike (decision 0191). It used to say
+# "may look but not suggest changes" on a send, which read as if new records were still allowed.
+LOOK_ONLY = ("This helper may only look: it cannot suggest new records or changes. "
+             "Ask the household to change its access in Settings.")
 
 
 def allowed_registry(registry: dict, helper: Helper) -> dict:
