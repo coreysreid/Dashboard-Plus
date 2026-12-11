@@ -243,6 +243,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0189](0189-help-pages-in-the-app.md) | Help in the app: a Help link in the header and Settings opens nine short pages, one task each, rewritten from Lane B's guide drafts against today's screens; offline, 320px and print-clean; bold words are control names listed per page and a test proves each still exists in the templates, code or labels; open questions for User 1 | Accepted |
 | [0190](0190-month-by-month-how-worked-out-print-export.md) | Month by month, 0185's follow-ups: How worked out lists a counted month's entries by the same rule as its number, each dated and linked; suggestions waiting on Review are said beside their month and never counted; entries whose date moved into or out of a counted month after the household's word are said, read from history; a printable view, one A4 or Letter page for six months with no buttons; the statements and take-backs in Export my records; no comparisons or baselines; open questions for User 1 | Accepted |
 | [0191](0191-helper-api-audit-limits-refusals-and-outcomes.md) | The helper API audited again against 0066-0069 and DESIGN 9 (table of every promise, shipped or missing, with its test): one look-only sentence on `/tables` and a refused send; an address or method no route takes says so and points at `/api/v1/openapi.json`, never repeating the method; each suggestion in a batch gets an `outcome` sentence built from its own row; `/batches?state=waiting` (and the connector's `state`); limits in one DESIGN table and held to the code by tests, with every query value a route reads described; nothing widened; open questions for User 1 (amend or withdraw, private grant, single lists, refs across sends, Change then accept, saying undone, a reject note) | Accepted |
+| [0194](0194-help-pages-for-money-review-views-to-do-months-backups.md) | Six more Help pages in 0189's pattern (Money, helpers and Review, My views and arranging, Things to do with routines and seasonal checklists, Month by month, backups and restore), each written from today's screens with its bold control names listed in TOPICS and tested; a sensible index order, links between help pages checked, the 320px sweep limit raised to 76 | changing a Help page, its order or the sweep limit |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -1011,6 +1012,12 @@ Add a new file with the next number instead of changing an old one.
 | timeline.html | What happened, newest first, for a pet, person, car, job or routine | changing the timeline |
 | prices.html | What you paid on a Stock in, Spent per month and money back | changing prices or money back |
 | bring-in.html | Bring in earlier entries, step by step, with one Undo | changing Bring in earlier entries |
+| things-to-do.html | Things to do's tabs, finishing a task, Routines and the seasonal checklists (0107, 0179, 0188) | changing Things to do, Routines or the seasonal checklists |
+| my-views.html | My views, its panels and private views, Arrange this page and Arrange Home (0149, 0153, 0155) | changing My views or arranging |
+| month-by-month.html | Month by month: every entry is in, Take this back, How worked out and printing (0185, 0190) | changing Month by month |
+| money.html | Money: accounts, months, plans, a bank file, linked money back, a year in Money and Show (0147-0172) | changing a Money page |
+| helpers-and-review.html | Helpers and their keys, Review with Undo, suggested changes and what helpers never see | changing helpers or Review |
+| backups.html | Backups, a copy's preview, Restore this backup and Undo restore (0079, 0186) | changing backups or restore |
 
 ## tests/  (summary: automatic tests; synthetic data only; AGENTS.md says how to run them)
 | Entry | What it is | Open it when |

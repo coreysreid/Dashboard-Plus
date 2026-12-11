@@ -324,7 +324,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
                            job=AU["job"], collections=AU["collections"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
                            receiptIntake=AU["receiptIntake"], shopping=AU["shopping"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=70,
+                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=76,
                            widthPages=phone_pages(data_dir), bankFile=bank_file_plan(date.today()),
                            moneyPlan=AU["moneyPlan"], moneyBack=money_back,
                            moneyYear={"first": (date.today() - timedelta(days=400)).isoformat(),
@@ -351,7 +351,7 @@ def run_us(work: Path, executable: str | None) -> list[str]:
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
                       "bills": US["bills"], "doses": US["doses"], "visits": US["visits"], "bringIn": US["bringIn"], "grid": US["grid"],
                       "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"],
-                      "foodFromStock": from_stock, "widths": 70, "widthPages": pages}, work, "main")
+                      "foodFromStock": from_stock, "widths": 76, "widthPages": pages}, work, "main")
         closed = True
     finally:
         stop_server(process, closed)
@@ -367,7 +367,7 @@ def run_uk(work: Path, executable: str | None) -> list[str]:
     closed = False
     try:
         done = drive({"base": base, "launch": launch, "locale": UK["locale"], "timezone": UK["timezone"],
-                      "executablePath": executable, "dates": UK["dates"], "widths": 70, "widthPages": pages}, work,
+                      "executablePath": executable, "dates": UK["dates"], "widths": 76, "widthPages": pages}, work,
                      "main")
         closed = True
     finally:

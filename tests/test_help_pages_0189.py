@@ -101,6 +101,12 @@ class HelpPagesTest(TempDirTestCase):
             self.assertIn("@media print", body, path)
             self.assertIn("header, footer, .help-trail, .help-more { display: none; }", body, path)
 
+    def test_links_between_help_pages_lead_to_a_topic(self):
+        """A help page that points to another (decision 0194) must name a topic that still exists."""
+        for topic in TOPICS:
+            for slug in re.findall(r'href="/help/([^"#]+)"', ARTICLE.search(self.page(f"/help/{topic.slug}")).group(1)):
+                self.assertIn(slug, BY_SLUG, topic.slug)
+
     def test_help_pages_use_only_invented_names(self):
         """Examples come from the made-up households; nothing names the project's hosting or a real place."""
         text = "\n".join(p.read_text(encoding="utf-8") for p in HELP_TEMPLATES.glob("*.html"))
