@@ -3,7 +3,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from support import ROOT, TempDirTestCase
+from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase
 from dashboard.core import bars_question as question, helpers, modules, proposals, sync_sharing
 from dashboard.core.checklist import week_start
 from test_compare_food_weight_0151 import BASE, FEED, NOW, CompareTestCase, week_of, words
@@ -309,7 +309,7 @@ class ExampleTests(QuestionTestCase):
         whiskers = found["Whiskers"]
         self.assertEqual((whiskers.food_way, whiskers.weight_way, whiskers.unit), ("down", "down", "g"))
         self.assertEqual(question.answers(conn, registry, registry[FEED], 1), [])
-        for name in ("garcia", "taylor"):
+        for name in (h for h in EXAMPLE_HOUSEHOLDS if h != "smith"):  # no checked weeks: never asked
             conn, registry = self.household(name)
             for (pet_id,) in conn.execute("SELECT id FROM pets__pets WHERE deleted_at IS NULL"):
                 self.assertIsNone(question.notice(conn, registry, registry[FEED], pet_id, week_start(conn),

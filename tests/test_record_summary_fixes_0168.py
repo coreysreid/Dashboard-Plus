@@ -1,7 +1,7 @@
 """Tests for record summaries with many linked dates: own date kept, "and 6 more", private markers closed (decision 0168)."""
 from datetime import timedelta
 
-from support import ROOT, TempDirTestCase, freeze_today
+from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase, freeze_today
 from test_bar_charts import BASE, PORT, SYDNEY_NOON, TODAY, BarsTestCase
 from test_record_read_first import plain, section
 from dashboard.core import db, records, settings, startup
@@ -119,7 +119,7 @@ class ExampleHouseholdsTests(TempDirTestCase):
         return records.Records(conn, registry), registry, client
 
     def test_each_example_summary_keeps_its_own_date_and_the_soonest_linked_ones(self):
-        for name in ("smith", "garcia", "taylor"):
+        for name in EXAMPLE_HOUSEHOLDS:
             store, registry, client = self.household(name)
             for table in ("pets__pets", "vehicles__vehicles", "people__people"):
                 if table not in registry:

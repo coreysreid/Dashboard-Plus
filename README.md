@@ -17,7 +17,8 @@ another computer of your own.
 **See it first:** [`docs/EXAMPLES.md`](docs/EXAMPLES.md) shows three made-up
 households (a family with pets in Australia, three generations in the United
 States, one person in the United Kingdom) at every stage, from the first start
-to saving and exiting.
+to saving and exiting. A fourth, the Nguyen household, has four years of records for
+charts and timelines: `python tools/load_example.py nguyen --data <an empty folder>`.
 
 **Status: an early test version.** It works, but it is new: keep a copy of
 anything important somewhere else too. See

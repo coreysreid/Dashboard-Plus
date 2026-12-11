@@ -7,6 +7,8 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
+# Every made-up household in examples/households, so a test that loops over them covers a new one (decision 0192).
+EXAMPLE_HOUSEHOLDS = tuple(sorted(p.stem for p in (ROOT / "examples" / "households").glob("*.toml")))
 for extra in (ROOT / "src", ROOT / "tools"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
