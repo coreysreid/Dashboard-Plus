@@ -29,7 +29,7 @@
   <p>You haven't said {{ s.every }} is in for any dates yet.</p>
   {% endif %}
   <ul class="outcome-months">
-    {% for m in s.months %}<li data-month="{{ m.key }}"{% if not m.counted %} class="muted"{% endif %}><strong>{{ m.name }}{% if m.so_far %} (so far){% endif %}:</strong> {{ m.words }}{% if m.counted and m.changed %} <span class="outcome-changed">· {{ m.changed }} added, changed or deleted after you said this</span>{% endif %}</li>
+    {% for m in s.months %}<li data-month="{{ m.key }}"{% if not m.counted %} class="muted"{% endif %}><strong>{{ m.name }}{% if m.so_far %} (so far){% endif %}:</strong> {{ m.words }}{% if m.how %} <a href="{{ m.how }}" class="outcome-how" data-outcome-how>How worked out<span class="vh">: {{ s.title }}, {{ m.name }}</span></a>{% endif %}{% for note in m.notes %} <span class="outcome-changed">· {{ note }}</span>{% endfor %}{% if m.waiting %} <span class="outcome-waiting" data-outcome-waiting>· <a href="/review">{{ m.waiting }}</a></span>{% endif %}</li>
     {% endfor %}
   </ul>
   <details class="outcome-say"{% if s.error %} open{% endif %}>
@@ -53,10 +53,14 @@
 <nav class="cal-nav" aria-label="Months">
   <a href="/outcomes?to={{ earlier }}">Earlier months</a>{% if later %} · <a href="/outcomes?to={{ later }}">Later months</a>{% endif %}
 </nav>
+<p class="outcome-print-link"><a class="button quiet" href="/outcomes/print{% if to %}?to={{ to }}{% endif %}" data-outcome-print>Print these months</a></p>
 <p class="muted">These are counts of what was recorded, not of everything that happened. Private and health lists are not counted here.</p>
 {% endif %}
 <style>
   .outcome-months { list-style: none; padding: 0; margin: .5rem 0; } .outcome-months li { margin: .25rem 0; overflow-wrap: anywhere; }
   .outcome-say input { width: 100%; max-width: 12rem; display: block; margin-bottom: .4rem; }
+  @media print {  /* the printable view is /outcomes/print; printing this page leaves out its forms all the same (0190) */
+    .outcome form, .outcome-say, .notice form, .cal-nav, .outcome-print-link, .outcome-how { display: none; }
+  }
 </style>
 {% endblock %}
