@@ -1,0 +1,30 @@
+# Country pack for New Zealand (decision 0193, from decision 0025). National level only: no region, district or
+# city is named or linked. Every item names the official page it came from and the date that page was last
+# checked (Lane B, November 2026; not re-checked for this release). Words are our own short summary.
+schema = 1
+country = "New Zealand"
+review_by = "2027-02-16"
+local_question = "Have you checked your local emergency authority's advice for your address and current conditions?"
+local_source = { url = "https://getready.govt.nz/prepared/household/make-a-plan", checked = "2026-11-16" }
+reuse = "Links and short summaries in our own words only. Get Ready Crown content is generally CC BY 4.0, logos and design excluded."
+
+[[number]]
+number = "111"
+service = "Police, fire and ambulance"
+source = { url = "https://www.police.govt.nz/call-111", checked = "2026-11-16" }
+
+[[body]]
+name = "National Emergency Management Agency"
+about = "New Zealand's national civil defence and emergency management agency."
+source = { url = "https://www.civildefence.govt.nz/about/what-we-do", checked = "2026-11-16" }
+
+[[body]]
+name = "Your local Civil Defence Emergency Management group"
+about = "Find yours in the national list."
+source = { url = "https://www.civildefence.govt.nz/about/contact-us/find-your-emergency-management-committee", checked = "2026-11-17" }
+
+[water]
+amount = 3
+unit = "litres"
+about = "drinking water for each day without water"
+source = { url = "https://getready.govt.nz/prepared/household/impacts/no-water", checked = "2026-11-16" }

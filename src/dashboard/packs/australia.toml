@@ -1,0 +1,17 @@
+# Country pack for Australia (decision 0193, from decision 0025). National level only: no state, territory,
+# region or city is named or linked. Every item names the official page it came from and the date that page was
+# last checked (Lane B, November 2026; not re-checked for this release). Words are our own short summary.
+# The emergency number is not here yet: the only checked pages that give it belong to a state government, so the
+# program keeps using the readiness module's checked number until a national page is checked (see the decision).
+# There is no drinking water amount: the only checked figure came from one state's fire service.
+schema = 1
+country = "Australia"
+review_by = "2027-02-16"
+local_question = "Have you checked your local emergency authority's advice for your address and current conditions?"
+local_source = { url = "https://www.disasterassist.gov.au/", checked = "2026-11-16" }
+reuse = "Links and short summaries in our own words only. Australian Government pages are generally CC BY 3.0 AU."
+
+[[body]]
+name = "National Emergency Management Agency"
+about = "The Australian Government's emergency management agency."
+source = { url = "https://www.homeaffairs.gov.au/about-us/our-portfolios/emergency-management", checked = "2026-11-16" }

@@ -56,7 +56,7 @@
 | test_exit_sketch.py | Tests for the way-out sketch (decision 0118): Lane B's exit map checks, steady layout, continuation pages and privacy. | changing the way-out sketch |
 | test_home_setup.py | Tests for Set up my home: rooms, storage spots inside them and the connections between rooms (decision 0103). | changing Set up my home or connections between places |
 | test_setup.py | Tests for the first-run wizard and the settings page. | changing setup or settings |
-| test_sheets.py | Tests for printable sheets: checking sheets.toml and printing the emergency sheet. | changing sheets |
+| test_sheets*.py | Two parts: "Tests for printable sheets: checking sheets.toml and printing the emergency sheet." (test_sheets) and "Tests for country packs (decision 0193): the right pack per country, none invented for others, a source and check date on every item, no state or regional names, the due-for-a-re-check line, and the emergency sheet using the pack." (test_sheets_country_packs_0193) | changing sheets or country packs |
 | test_module_confinement.py | A module's database changes may touch only its own tables (security review, decision 0055). | changing how module migrations run |
 | test_module_*.py | Tests that run a real module end to end, one file per module | changing a module |
 | test_workbench_drafts.py | Check every draft module in workbench/drafts: it loads, its migrations match, and it starts cleanly. | a draft module fails |

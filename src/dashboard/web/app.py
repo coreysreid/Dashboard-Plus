@@ -249,6 +249,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     def attention_page():
         conn, tables = connection(), registry()
         from dashboard.core.shopping import tables as shopping_tables  # the Shopping list (decision 0177)
+        from dashboard.web.country_pack_pages import view as pack_view  # the pack's water amount (decision 0193)
         return render_template("attention.html", low=watch.running_low(conn, tables),
                                shopping=shopping_tables(tables)[1] is not None,
                                expiring=watch.expiring(conn, tables), supplies=watch.supplies(conn, tables),
@@ -258,7 +259,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                                weight_pet=request.args.get("pet", type=int),
                                weight_key=request.args.get("episode", ""),
                                asked=questions.next_up(conn, tables, limit=3, today=app.config["TODAY"]()),
-                               review_words=REVIEW_WORDS)
+                               review_words=REVIEW_WORDS,
+                               country_pack=pack_view(conn, app.config["TODAY"]()))
 
     @app.get("/close")
     def close_page():
@@ -315,6 +317,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(checklist_pages)
     from dashboard.web.seasonal_pages import seasonal_pages  # seasonal checklists under This month (decision 0188)
     app.register_blueprint(seasonal_pages)
+    from dashboard.web.country_pack_pages import country_pack_pages  # country packs (decision 0193)
+    app.register_blueprint(country_pack_pages)
     from dashboard.web.moves_pages import moves_pages  # one reminder per policy (decision 0117)
     app.register_blueprint(moves_pages)
     from dashboard.web.chart_pages import chart_pages

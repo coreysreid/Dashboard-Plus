@@ -1472,6 +1472,22 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`arrange Home (0153): Needs attention moved earlier and two wide, ${first} hidden, with the keyboard; kept after a reload, one column and no sideways scroll at 320px, Tab in the arranged order, then put back as it was`);
   }
 
+  async function checkEmergencySheet() {  // the fridge sheet prints the country pack's number (decision 0193) on one page
+    const e = plan.emergencySheet;
+    await goto('/sheet/people/emergency');
+    const block = await text('[data-sheet-pack]');
+    expect(block.includes(`Emergency number`) && block.includes(e.number), `The emergency sheet should print ${e.number} from the country pack; it says "${block}".`);
+    expect(block.includes('checked'), 'The emergency sheet should say when the number\'s source was checked.');
+    for (const format of e.formats) {
+      await page.emulateMedia({ media: 'print' });
+      const buf = await page.pdf({ format });
+      await page.emulateMedia({ media: 'screen' });
+      const pages = (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+      expect(pages === 1, `The emergency sheet with its country pack number should print on one ${format} page; it is ${pages}.`);
+    }
+    ok(`emergency sheet: ${e.number} with its source and check date (country pack, else the readiness list), on one ${e.formats.join(' and one ')} page (0193)`);
+  }
+
   async function checkPrivateSheet() {
     const p = plan.private;
     await goto('/sheet/people/emergency_medical');
@@ -1934,6 +1950,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.bills) await checkBills();
       if (plan.optional) await checkOptionalLink();
       if (plan.private) { await checkPrivateDetail(); await checkPrivateSheet(); }
+      if (plan.emergencySheet) await checkEmergencySheet();
       if (plan.grid) await checkRecordGrid();
       if (plan.arrangeHome) await checkArrangeHome();
       if (plan.receiptIntake) await checkReceiptIntake();

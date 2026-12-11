@@ -2977,7 +2977,7 @@ def _check_under(where: str, raw, table: Table, problems: list[str]) -> None:
         problems.append(f"{where}: 'reveal' is the words for showing private columns, and none are listed.")
 
 
-SHEET_KEYS = ("name", "title", "intro", "section")
+SHEET_KEYS = ("name", "title", "intro", "section", "country_pack")
 SECTION_KEYS = ("title", "table", "where", "columns", "order_by", "group_by", "complete", "count")
 
 
@@ -3007,6 +3007,8 @@ def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> 
         names.add(name)
         if "title" not in raw:
             problems.append(f"{where}: 'title' is missing.")
+        if not isinstance(raw.get("country_pack", False), bool):
+            problems.append(f"{where}: 'country_pack' must be true or false.")
         sections = []
         raw_sections = raw.get("section", [])
         if not isinstance(raw_sections, list) or not raw_sections:
@@ -3089,7 +3091,7 @@ def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> 
                              "order_by": order_by, "group_by": group_by, "complete": complete,
                              "count": list(count) if count else None})
         sheets.append({"name": name, "title": str(raw.get("title", name)), "intro": raw.get("intro"),
-                       "sections": sections})
+                       "sections": sections, "country_pack": raw.get("country_pack") is True})
     return sheets
 
 

@@ -9,3 +9,4 @@
 | core/ | Core services: records, links, review, audit, backups | changing anything topic-neutral |
 | web/ | Web layer: pages, forms, Agent API | changing screens or the API |
 | connector/ | The local connector an AI assistant's app starts to use the helper API (MCP over stdio) | changing how assistants connect |
+| packs/ | Country packs: national emergency numbers, bodies and water amounts, each sourced and dated (decision 0193) | changing a country's pack |
