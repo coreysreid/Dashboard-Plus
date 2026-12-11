@@ -8,6 +8,7 @@ from flask import Blueprint, abort, current_app, render_template, request
 from dashboard.core import records, reminder_moves
 from dashboard.core.schema import join_table_name, table_name, target_table
 from dashboard.web import display
+from dashboard.web.country_pack_pages import sheet_numbers
 
 sheet_pages = Blueprint("sheets", __name__)
 ROW_LIMIT = 200
@@ -129,5 +130,7 @@ def show_sheet(module, name):
         # A sheet with private details opens only by choice (decision 0071): the button POSTs, so no
         # address, bookmark or shared link can open it, and ?show=1 does nothing.
         return render_template("private_sheet.html", sheet=sheet, module=module, name=name)
-    return render_template("sheet.html", sheet=sheet, sections=sections, private=private,
+    # The emergency numbers from the household's country pack (decision 0193), with their check dates.
+    pack = sheet_numbers(conn, registry, current_app.config["TODAY"]()) if sheet.get("country_pack") else None
+    return render_template("sheet.html", sheet=sheet, sections=sections, private=private, pack=pack,
                            printed=date.today().strftime("%d %B %Y"))

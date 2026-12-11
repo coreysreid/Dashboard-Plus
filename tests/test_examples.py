@@ -107,7 +107,7 @@ class ExampleHouseholdTests(TempDirTestCase):
     def test_unknown_household_lists_the_real_ones(self):
         with self.assertRaises(load_example.ExampleError) as caught:
             load_example.read("jones")
-        self.assertIn("garcia, smith, taylor", str(caught.exception))
+        self.assertIn("garcia, nguyen, smith, taylor", str(caught.exception))
 
     def test_every_screenshot_stage_is_in_the_gallery(self):
         import make_screenshots

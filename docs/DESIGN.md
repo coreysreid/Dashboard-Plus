@@ -324,6 +324,8 @@ only.
 
 A section prints at most 200 rows and says how many are left out, unless it says `complete = true`, which prints every row (decision 0175). `group_by = "<link column>"` (a printed link column) groups and sorts the rows by the text that column shows, such as "Kitchen › Pantry › Shelf 3", with a blank last; each group is its own table so a printed page break repeats the group's heading. `count = ["belonging", "belongings"]` prints the true total, such as "201 belongings". Home inventory uses all three.
 
+A sheet may say `country_pack = true` (decision 0193): it then prints, under its intro, the emergency numbers from the household's country pack (`src/dashboard/packs/`), each with its source site and check date, or the readiness module's own checked number while the pack has none, or "No country pack yet" for a country without one. The People module's two emergency sheets use it.
+
 ### 5.3 Records that change a count (stock in and out)
 
 A table may declare that each of its records adds to or takes from a number on a

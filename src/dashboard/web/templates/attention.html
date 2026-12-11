@@ -21,6 +21,8 @@
   <p><a href="/supplies/{{ s.table }}">See each item counted or left out</a></p>
 </div>
 {% endfor %}
+{% set cp = country_pack.pack if country_pack else none %}
+{% if cp and cp.water %}<p class="muted" data-pack-water>Your country pack: {{ cp.water.words }}, {{ cp.water.about }}. <a href="{{ cp.water.source.url }}" rel="noopener noreferrer">{{ cp.water.source.site }}</a>, checked {{ cp.water.source.checked }}.{% if cp.due %} Due for a re-check.{% endif %} <a href="/country-pack">See your country pack</a></p>{% endif %}
 <p class="muted">Household: {% if household.people %}{{ household.people }} {{ "person" if household.people == 1 else "people" }} ({{ household.source }}){% else %}not set yet{% endif %}{% if household.pets %}, {{ household.pets }} pet{{ "" if household.pets == 1 else "s" }}{% endif %}.</p>
 {% endif %}
 

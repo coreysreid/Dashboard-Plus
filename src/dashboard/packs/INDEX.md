@@ -1,0 +1,9 @@
+# src/dashboard/packs/  (summary: country packs: national emergency numbers, bodies and water amounts, each sourced and dated)
+Read by `core/country_packs.py` (decision 0193). National level only; a test keeps state and regional names out.
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| australia.toml | Australia: one national body and the local-authority question (no number or water amount yet) | changing the Australian pack |
+| new_zealand.toml | New Zealand: 111, national bodies, 3 litres a day, the local-authority question | changing the New Zealand pack |
+| united_kingdom.toml | United Kingdom: 999 and 112, a national body, 3 litres a day, the local-authority question | changing the UK pack |
+| united_states.toml | United States: 911, two federal bodies, 1 US gallon a day, the local-authority question | changing the US pack |

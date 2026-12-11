@@ -17,7 +17,8 @@ another computer of your own.
 **See it first:** [`docs/EXAMPLES.md`](docs/EXAMPLES.md) shows three made-up
 households (a family with pets in Australia, three generations in the United
 States, one person in the United Kingdom) at every stage, from the first start
-to saving and exiting.
+to saving and exiting. A fourth, the Nguyen household, has four years of records for
+charts and timelines: `python tools/load_example.py nguyen --data <an empty folder>`.
 
 **Status: an early test version.** It works, but it is new: keep a copy of
 anything important somewhere else too. See
@@ -39,10 +40,18 @@ anything important somewhere else too. See
   until you choose to show them.
 - **Help:** short pages, one task each, from **Help** at the top of every page
   or in Settings: getting started, private details and Show, what is never
-  kept, sharing, calendars, charts, the timeline, prices and bringing in an
-  old tracker. They work without the internet and print cleanly.
+  kept, Things to do and routines, calendars, charts, the timeline, My views,
+  Month by month, prices, Money, bringing in an old tracker, helpers and
+  Review, sharing, and backups. They work without the internet and print
+  cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
-  internet. A second version also lists the medical details.
+  internet. A second version also lists the medical details. It prints your
+  country's emergency number from its country pack, with where it came from.
+- **Your country pack** (Australia, New Zealand, the United Kingdom and the
+  United States so far): national emergency numbers, national bodies and the
+  drinking water amount an official page gives, each linked to that page with
+  the day it was checked, ending with a question to check with your local
+  authority. Other countries see "No country pack yet".
 - **Set up my home:** one page, offered after the welcome questions and always
   on Home and in Settings, to add your rooms and areas, the storage spots inside
   them (Kitchen › Pantry › Shelf 3), and which rooms connect, through a door,
@@ -280,7 +289,7 @@ anything important somewhere else too. See
   with a link to add it. Your own words stay private on this computer: never
   exported, sent or shown to a helper. Stop part-way and continue later, or
   save the practice with the date you choose to look again. Every drill first
-  says to phone the emergency service if anyone is in danger (000, 911 or 999
+  says to phone the emergency service if anyone is in danger (000, 111, 911 or 999
   by country, otherwise your local number) and lists its sources with the date
   each was checked; it never says your home is safe.
 - **Helpers (early):** give an assistant, such as an AI program, a key in

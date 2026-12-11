@@ -208,8 +208,10 @@ class ReadyAndFlatTests(SketchTestCase):
             for words in (exit_sketch.PRACTICE, exit_sketch.TWO_WAYS, "get out, stay out, and call 000",
                           exit_sketch.FOOTER):
                 self.assertIn(words, page, path)
-        settings.put(self.conn, "household.country", "New Zealand")
+        settings.put(self.conn, "household.country", "Canada")  # no country pack and no checked number
         self.assertIn("call your local emergency number", self.text("/exit-sketch/text"))
+        settings.put(self.conn, "household.country", "New Zealand")  # from its country pack (decision 0193)
+        self.assertIn("get out, stay out, and call 111", self.text("/exit-sketch/text").replace("&#39;", "'"))
 
 
 class DrawingTests(SketchTestCase):

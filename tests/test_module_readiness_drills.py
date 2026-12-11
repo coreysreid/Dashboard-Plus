@@ -276,11 +276,13 @@ class DrillCheckTests(DrillTestCase):
         body = page.split("<main>")[1]  # the page's colours may contain digits like 999
         self.assertNotIn("911", body)
         self.assertNotIn("999", body)
-        settings.put(self.conn, "household.country", "New Zealand")
+        settings.put(self.conn, "household.country", "Canada")  # no country pack and no checked number
         page = self.page("/drills/readiness/break-in-night", client)
         self.assertIn("Use your local emergency number", page)
-        for number in ("000", "911", "999"):
+        for number in ("000", "911", "999", "111"):
             self.assertNotIn(number, page.split("<main>")[1])
+        settings.put(self.conn, "household.country", "New Zealand")  # from its country pack (decision 0193)
+        self.assertIn("phone the emergency service first: 111", self.page("/drills/readiness/break-in-night", client))
         settings.put(self.conn, "household.country", "United States")
         self.assertIn("phone the emergency service first: 911", self.page("/drills/readiness/break-in-night", client))
 

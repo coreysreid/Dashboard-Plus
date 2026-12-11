@@ -43,7 +43,7 @@
 | test_done_days_corrections.py | Tests for correcting earlier done days: Not a done day with Undo, a cleared date kept, and a press with its typed date counted once (decision 0132). | changing Not a done day, which cleared dates count or how a press and a typed date are joined |
 | test_module_vehicle_running.py | Tests for the Vehicle running log: odometer readings and service estimates beside Vehicles (decision 0111). | changing readings, estimates, gentle checks or listed-under sections |
 | test_gaps.py | Tests for gaps: details worth filling in, declared in a table's `watch.gaps` and asked as questions. | changing gaps |
-| test_examples.py | Tests for the example households: each loads cleanly and shows exactly what it was written to show. | changing an example household |
+| test_example[s_][.n]*py | "Tests for the example households: each loads cleanly and shows exactly what it was written to show." (test_examples) and "Tests for the Nguyen example household (decision 0192): the same file every run, no real places, loads cleanly, years of records on a chart and a timeline." (test_example_nguyen_0192) | changing an example household or tools/make_demo_household.py |
 | test_suggest.py | Tests for suggestions while typing: matching, the household's own records first, and module catalogues. | changing picking from a list |
 | test_dates.py | Tests for dates the household's way (Lane B's stock lots acceptance checks 8 to 11, decision 0052). | changing how dates are typed or shown |
 | test_stock_batches.py | Tests for batches: layered use-by dates in Household stock (decision 0053, DESIGN.md 5.7). | changing batches, stock in and out or use-by warnings |
@@ -56,7 +56,7 @@
 | test_exit_sketch.py | Tests for the way-out sketch (decision 0118): Lane B's exit map checks, steady layout, continuation pages and privacy. | changing the way-out sketch |
 | test_home_setup.py | Tests for Set up my home: rooms, storage spots inside them and the connections between rooms (decision 0103). | changing Set up my home or connections between places |
 | test_setup.py | Tests for the first-run wizard and the settings page. | changing setup or settings |
-| test_sheets.py | Tests for printable sheets: checking sheets.toml and printing the emergency sheet. | changing sheets |
+| test_sheets*.py | Two parts: "Tests for printable sheets: checking sheets.toml and printing the emergency sheet." (test_sheets) and "Tests for country packs (decision 0193): the right pack per country, none invented for others, a source and check date on every item, no state or regional names, the due-for-a-re-check line, and the emergency sheet using the pack." (test_sheets_country_packs_0193) | changing sheets or country packs |
 | test_module_confinement.py | A module's database changes may touch only its own tables (security review, decision 0055). | changing how module migrations run |
 | test_module_*.py | Tests that run a real module end to end, one file per module | changing a module |
 | test_workbench_drafts.py | Check every draft module in workbench/drafts: it loads, its migrations match, and it starts cleanly. | a draft module fails |

@@ -1,0 +1,34 @@
+{% extends "help/_help.html" %}
+{% block help %}
+<p class="lead">Dashboard Plus makes a backup copy of your records every day and each time you close it with <strong>Save and exit</strong>. If something went wrong, you can look at a copy and put it back.</p>
+
+<h2>Where the copies are</h2>
+<ul>
+  <li>Copies are kept in your data folder. In Settings, under <strong>Backups</strong>, you can also tick <strong>Also keep a copy on this computer</strong>, so a lost USB stick does not lose everything.</li>
+  <li>Settings shows when the last copy was made, and says so if the second copy failed.</li>
+  <li>A copy is also made before an update and before some bigger changes, such as tidying a sensitive detail. Older copies are cleared away over time, so a very old one may no longer be there.</li>
+  <li><strong>Export my records</strong> makes a copy for a spreadsheet. It is not a backup and cannot be put back.</li>
+</ul>
+
+<h2>Look at a copy first</h2>
+<ol>
+  <li>In Settings, open <strong>Restore from a backup</strong>. <strong>Your backups</strong> lists every copy with the day it was made, the month spelled out, and what kind it is.</li>
+  <li>Each copy is checked without changing it: <strong>Check passed</strong>, or <strong>Cannot use this copy</strong>.</li>
+  <li>Press <strong>See what is in it</strong>. <strong>What is in it</strong> shows how many records each list has in the copy and now. Looking changes nothing. It shows only how many, never what is in a list.</li>
+</ol>
+
+<h2>Put a copy back</h2>
+<ol>
+  <li>Read <strong>What will happen</strong>. Anything added or changed after the copy was made is replaced.</li>
+  <li>Press <strong>Restore this backup</strong>, or <strong>Keep my records as they are</strong> to leave everything alone.</li>
+  <li>Before anything changes, your records as they are now are copied, as a backup called "Before a restore". If anything goes wrong, your records are not touched and the page says "Nothing was changed."</li>
+</ol>
+
+<h2>Undo a restore</h2>
+<ul>
+  <li><strong>Undo restore</strong> puts your records back as they were just before the restore. It still works after you close and open Dashboard Plus again.</li>
+  <li>Anything changed since the restore is kept in a backup called "Before an undo".</li>
+  <li>Happy with the restored records? Press <strong>Keep the restored records</strong>.</li>
+</ul>
+<p>Helper keys are not part of a backup. A restore never brings back a key you turned off, and a helper added after the copy was made needs a new key. Helpers can never see or use your backups.</p>
+{% endblock %}

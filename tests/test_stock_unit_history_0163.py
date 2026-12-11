@@ -5,7 +5,7 @@ import shutil
 import zipfile
 from datetime import date
 
-from support import ROOT, TempDirTestCase, freeze_today, stock_before_unit_history
+from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase, freeze_today, stock_before_unit_history
 from dashboard.core import actions, db, export, records, settings, startup, unit_change
 from dashboard.web.app import create_app
 
@@ -269,7 +269,7 @@ class UpgradeAndExampleTests(TempDirTestCase):
 
     def test_example_households_keep_each_entry_in_its_item_unit(self):
         import load_example
-        for household in ("smith", "garcia", "taylor"):
+        for household in EXAMPLE_HOUSEHOLDS:
             load_example.load(household, self.tmp / household, today=TODAY)
             conn = db.connect(self.tmp / household / "dashboard.db")
             self.addCleanup(conn.close)
