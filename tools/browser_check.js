@@ -877,6 +877,28 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok(`Add a visit at 320px: ${v.person} already chosen, saved back to their page, the reason hidden before Show, fits the screen (0181)`);
   }
 
+  async function checkWeightWatch() {  // "Tell me if the weight goes below" (decision 0183): one plain line, stopped for this crossing and undone, at 320px
+    const w = plan.weightWatch;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/attention');
+      const line = page.locator('[data-weight-line]');
+      expect(await line.count() === 1, `Needs attention should show one weight line for ${w.pet}.`);
+      const said = await line.innerText();
+      expect(said.includes(`${w.pet} weighed`) && said.includes(`below the ${w.below} kg you chose`), `The line should give the weight, the date and the bound: "${said}".`);
+      expect(!/should|vet|healthy|advice|danger/i.test(said), 'The weight line should give no advice or conclusion.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px Needs attention with a weight line is ${wide}px wide; it should not scroll sideways.`);
+      await Promise.all([page.waitForNavigation(), page.click('button[data-weight-stop]')]);
+      expect(await page.locator('[data-weight-line]').count() === 0, 'Stop telling me about this one should take the line away.');
+      await Promise.all([page.waitForNavigation(), page.click('button[data-weight-undo]')]);
+      expect(await page.locator('[data-weight-line]').count() === 1, 'Undo should bring the weight line back.');
+      ok(`weight watch at 320px: ${w.pet}'s weigh-in below the ${w.below} kg chosen is one plain line on Needs attention, stopped for this crossing and put back with Undo (0183)`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   async function checkDoses() {  // Medicine doses (decision 0120): Record a dose at 320px, medicine behind Show, repeat asks
     const d = plan.doses;
     await page.setViewportSize({ width: 320, height: 800 });
@@ -1783,6 +1805,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.foodFromStock) await checkFoodFromStock();
       if (plan.calendar) await checkCalendar();
       if (plan.compare) await checkCompare();
+      if (plan.weightWatch) await checkWeightWatch();
       if (plan.myViews) await checkMyViews();
       if (plan.doses) await checkDoses();
       if (plan.visits) await checkVisits();

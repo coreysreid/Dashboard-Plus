@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, adding a visit from a person's page at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, food put out taken from Stock when pressed at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a pet weight line on Needs attention stopped and undone at 320px, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, adding a visit from a person's page at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, food put out taken from Stock when pressed at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -61,6 +61,8 @@ AU = {"household": "smith", "locale": "en-AU", "timezone": "Australia/Sydney",
       # Food and weight (decision 0151): Whiskers has months of feedings, checked weeks and weigh-ins; the change
       # in them is asked about with "Do you know why?" (decision 0171).
       "compare": {"pet": "Whiskers"},
+      # Tell me if the weight goes below (decision 0183): Whiskers' latest weigh-in is under the 5 kg her household chose.
+      "weightWatch": {"pet": "Whiskers", "below": "5"},
       # Vehicle running log (decision 0111): the Family car's two readings in km, a lower one asks first.
       "running": {"vehicle": "Family car", "service": "Family car: Routine service", "last": "48,500 km",
                   "lower": "48000", "amount": "410.00"},
@@ -295,6 +297,9 @@ def run_au(work: Path, executable: str | None) -> list[str]:
             found, _ = modules.discover(ROOT / "modules")
             registry = records.build_registry(found)
             load_example.load_records(conn, registry, example)
+            whiskers = conn.execute("SELECT id FROM pets__pets WHERE name = ?", (AU["weightWatch"]["pet"],)).fetchone()
+            records.Records(conn, registry).update("pets__pets", whiskers["id"], {
+                "weight_below": AU["weightWatch"]["below"], "weight_watch_unit": "kg"})
             money_back = money_back_plan(conn)
             suggest_receipt(conn, registry, data_dir)
         finally:
@@ -303,7 +308,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
                            job=AU["job"], collections=AU["collections"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
                            receiptIntake=AU["receiptIntake"], shopping=AU["shopping"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           compare=AU["compare"], drills=AU["drills"], myViews=AU["myViews"], widths=60,
+                           compare=AU["compare"], weightWatch=AU["weightWatch"], drills=AU["drills"], myViews=AU["myViews"], widths=60,
                            widthPages=phone_pages(data_dir), bankFile=bank_file_plan(date.today()),
                            moneyPlan=AU["moneyPlan"], moneyBack=money_back,
                            moneyYear={"first": (date.today() - timedelta(days=400)).isoformat(),

@@ -219,7 +219,10 @@ class OlderWeighInsSayKg(TempDirTestCase):
             shutil.copytree(ROOT / "modules" / name, folder / name)
         pets = folder / "pets"
         (pets / "migrations" / "0002_weight_unit_kept.sql").unlink()
+        (pets / "migrations" / "0003_tell_me_if_the_weight_crosses.sql").unlink()  # the older module had neither (0183)
         text = (pets / "tables.toml").read_text(encoding="utf-8")
+        mark = text.index('# "Tell me if the weight goes below')
+        text = text[:mark] + text[text.index("[tables.pets.watch]"):]
         start = text.index("# Each weigh-in keeps the unit")
         text = text[:start] + text[text.index("columns.notes", start):]
         text = text.replace('columns.weight = { type = "decimal", required = true, min = 0 }',
@@ -229,7 +232,9 @@ class OlderWeighInsSayKg(TempDirTestCase):
         (pets / "tables.toml").write_text(text, encoding="utf-8")
         labels = (pets / "labels.toml").read_text(encoding="utf-8").replace('"weight", "unit", "notes"',
                                                                             '"weight", "notes"')
-        labels = "\n".join(line for line in labels.splitlines() if not line.startswith('columns.unit = { label = "Unit"'))
+        labels = labels.replace(', "weight_below", "weight_above", "weight_watch_unit"', "")
+        labels = "\n".join(line for line in labels.splitlines() if not line.startswith(
+            ('columns.unit = { label = "Unit"', "columns.weight_below", "columns.weight_above", "columns.weight_watch_unit")))
         (pets / "labels.toml").write_text(labels + "\n", encoding="utf-8")
         data = self.tmp / "data"
         report = startup.prepare(data, folder)

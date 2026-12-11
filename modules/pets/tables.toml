@@ -21,6 +21,24 @@ columns.owner = { type = "link", to = "people.people", on_delete = "clear" }
 columns.vet = { type = "link", to = "people.people", on_delete = "clear" }
 columns.vaccinations_due = { type = "date" }
 columns.notes = { type = "longtext" }
+# "Tell me if the weight goes below X or above Y" (decision 0183): the household's own choice, either bound optional,
+# in kg or lb. Needs attention compares the latest weigh-in and says the numbers; it never says what a weight means.
+columns.weight_below = { type = "decimal", min = 0 }
+columns.weight_above = { type = "decimal", min = 0 }
+columns.weight_watch_unit = { type = "choice", default = "kg", default_from = "weight_unit", choices = [{ key = "kg", label = "kg" }, { key = "lb", label = "lb" }] }
+# Which crossing the household chose to stop hearing about (written by the Stop button, never typed).
+columns.weight_watch_stopped = { type = "text" }
+
+[tables.pets.weight_watch]
+weigh_ins = "weigh_ins"
+per = "pet"
+day = "day"
+weight = "weight"
+unit = "unit"
+below = "weight_below"
+above = "weight_above"
+bounds_unit = "weight_watch_unit"
+stopped = "weight_watch_stopped"
 
 [tables.pets.watch]
 expiring = { date = "vaccinations_due", warn_days = 30, wording = "due", what = "vaccinations" }

@@ -14,7 +14,7 @@ from flask import Flask, abort, g, jsonify, redirect, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from dashboard import __version__
-from dashboard.core import backups, db, proposals, questions, records, watch
+from dashboard.core import backups, db, proposals, questions, records, watch, weight_watch
 from dashboard.core.startup import database_path
 from dashboard.web.api import QUEUE_LIMIT_KEY, REQUESTS_PER_MINUTE, api_error
 from dashboard.web.questions import REVIEW_WORDS
@@ -212,7 +212,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             groups = home_groups(registry(), records.Records(conn, registry()).count, available_sheets(registry()))
             attention = {"low": watch.running_low(conn, registry()), "expiring": watch.expiring(conn, registry()),
                          "supplies": watch.supplies(conn, registry()),
-                         "gaps": watch.gaps(conn, registry())}
+                         "gaps": watch.gaps(conn, registry()),
+                         "weights": [w for w in weight_watch.lines(conn, registry()) if not w.stopped]}
             asked = questions.next_up(conn, registry(), today=app.config["TODAY"]())
             from dashboard.web.home_setup import summary
             my_home = summary(conn, registry())
@@ -247,6 +248,10 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                                shopping=shopping_tables(tables)[1] is not None,
                                expiring=watch.expiring(conn, tables), supplies=watch.supplies(conn, tables),
                                gaps=watch.gaps(conn, tables), household=watch.household(conn, tables),
+                               weights=[w for w in weight_watch.lines(conn, tables) if not w.stopped],
+                               weight_said=request.args.get("weight"),
+                               weight_pet=request.args.get("pet", type=int),
+                               weight_key=request.args.get("episode", ""),
                                asked=questions.next_up(conn, tables, limit=3, today=app.config["TODAY"]()),
                                review_words=REVIEW_WORDS)
 
@@ -300,6 +305,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(restore_pages)
     app.register_blueprint(helper_api)
     app.register_blueprint(question_pages)
+    from dashboard.web.weight_watch_pages import weight_watch_pages  # Stop telling me about this weight (0183)
+    app.register_blueprint(weight_watch_pages)
     app.register_blueprint(checklist_pages)
     from dashboard.web.moves_pages import moves_pages  # one reminder per policy (decision 0117)
     app.register_blueprint(moves_pages)
