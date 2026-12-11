@@ -9,7 +9,7 @@ import time
 from datetime import date
 from unittest import mock
 
-from support import ROOT, TempDirTestCase
+from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase
 from dashboard.core import actions, backups, db, migrations, modules, proposals, records, restore, settings, startup
 from dashboard.core import sync
 from dashboard.core.schema import table_name
@@ -146,7 +146,7 @@ class UpgradeTests(TempDirTestCase):
 
     def test_each_example_household_gets_permanent_ids_once_and_no_record_changes(self):
         expected_old = old_schema()
-        for name in ("smith", "garcia", "taylor"):
+        for name in EXAMPLE_HOUSEHOLDS:
             with self.subTest(household=name):
                 data = self.household(name)
                 path = data / "dashboard.db"

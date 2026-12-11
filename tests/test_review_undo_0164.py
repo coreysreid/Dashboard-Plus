@@ -5,6 +5,7 @@ from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
 from dashboard.core import db, helpers, proposals, proposals_undo, records, startup
+from support import EXAMPLE_HOUSEHOLDS
 from test_module_vehicle_running import BASE, LOWER, READINGS, ROOT, RunningTestCase
 
 ITEMS, LOTS, MOVES = "stock__items", "stock__lots", "stock__movements"
@@ -246,7 +247,7 @@ class TheCheckIsInsideTheSave(ReviewUndoTestCase):
 class ExampleHouseholds(RunningTestCase):
     def test_accept_and_undo_leave_each_example_household_as_it_was(self):
         import load_example
-        for household in ("smith", "garcia", "taylor"):
+        for household in EXAMPLE_HOUSEHOLDS:
             data = self.tmp / household
             load_example.load(household, data, today=date(2026, 11, 19))
             conn = db.connect(data / "dashboard.db")

@@ -5,7 +5,7 @@ import shutil
 import zipfile
 from datetime import date, datetime, timezone
 
-from support import ROOT, TempDirTestCase, stock_before_unit_history
+from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase, stock_before_unit_history
 from test_receipt_review import ReceiptTestCase
 from dashboard import __version__
 from dashboard.core import db, export, helpers, modules, proposals, records, settings, startup, sync
@@ -349,7 +349,7 @@ from dashboard.core.proposals import ProposalError  # noqa: E402
 class ExampleTests(TempDirTestCase):
     def test_each_example_household_has_at_most_one_invented_refund_on_a_priced_stock_in(self):
         import load_example
-        for household in ("smith", "garcia", "taylor"):
+        for household in EXAMPLE_HOUSEHOLDS:
             with self.subTest(household=household):
                 load_example.load(household, self.tmp / household, today=TODAY)
                 conn = db.connect(self.tmp / household / "dashboard.db")

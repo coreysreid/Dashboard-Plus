@@ -43,7 +43,7 @@
 | test_done_days_corrections.py | Tests for correcting earlier done days: Not a done day with Undo, a cleared date kept, and a press with its typed date counted once (decision 0132). | changing Not a done day, which cleared dates count or how a press and a typed date are joined |
 | test_module_vehicle_running.py | Tests for the Vehicle running log: odometer readings and service estimates beside Vehicles (decision 0111). | changing readings, estimates, gentle checks or listed-under sections |
 | test_gaps.py | Tests for gaps: details worth filling in, declared in a table's `watch.gaps` and asked as questions. | changing gaps |
-| test_examples.py | Tests for the example households: each loads cleanly and shows exactly what it was written to show. | changing an example household |
+| test_example[s_][.n]*py | "Tests for the example households: each loads cleanly and shows exactly what it was written to show." (test_examples) and "Tests for the Nguyen example household (decision 0192): the same file every run, no real places, loads cleanly, years of records on a chart and a timeline." (test_example_nguyen_0192) | changing an example household or tools/make_demo_household.py |
 | test_suggest.py | Tests for suggestions while typing: matching, the household's own records first, and module catalogues. | changing picking from a list |
 | test_dates.py | Tests for dates the household's way (Lane B's stock lots acceptance checks 8 to 11, decision 0052). | changing how dates are typed or shown |
 | test_stock_batches.py | Tests for batches: layered use-by dates in Household stock (decision 0053, DESIGN.md 5.7). | changing batches, stock in and out or use-by warnings |

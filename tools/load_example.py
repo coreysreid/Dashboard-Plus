@@ -290,7 +290,7 @@ def load(name: str, data_dir: Path, modules_dir: Path = ROOT / "modules", today:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("household", help="smith, garcia or taylor (see examples/households)")
+    parser.add_argument("household", help="smith, garcia, taylor or nguyen (see examples/households)")
     parser.add_argument("--data", required=True, help="an empty folder to create the example's data in")
     args = parser.parse_args(argv)
     try:
