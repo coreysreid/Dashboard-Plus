@@ -401,18 +401,23 @@ def month(conn: sqlite3.Connection, led: Ledger, first: date, currency: str) -> 
             "unsorted": sum(g["count"] for side in sides.values() for g in side["groups"] if not g["key"])}
 
 
+def _cost_rows(conn: sqlite3.Connection, led: Ledger, per: str, record_id: int, first: date, last: date) -> list:
+    """The confirmed, undeleted Money out linked to one record through a declared `costs` link, between two days."""
+    if per not in {c["per"] for c in led.rule.get("costs") or []}:
+        return []
+    return conn.execute(
+        f"SELECT t.category, t.amount, t.happened_on, a.currency FROM {led.table('transactions')} t "
+        f"JOIN {led.table('accounts')} a ON a.id = t.account WHERE t.deleted_at IS NULL "
+        f"AND t.review_status = 'confirmed' AND t.direction = 'out' AND t.{per} = ? AND t.happened_on >= ? "
+        f"AND t.happened_on <= ?", (int(record_id), first.isoformat(), last.isoformat())).fetchall()
+
+
 def costs(conn: sqlite3.Connection, led: Ledger, per: str, record_id: int, first: date, last: date) -> list[dict]:
     """Running costs (decision 0166): the confirmed Money out linked to one record through the declared link `per`,
     from `first` to `last`, by category, one block per currency (nothing is converted or added across currencies).
     Money in, money back and moves between accounts are never taken off or added; every amount is whole cents."""
-    if per not in {c["per"] for c in led.rule.get("costs") or []}:
-        return []
     names = category_names(conn, led)
-    rows = conn.execute(
-        f"SELECT t.category, t.amount, a.currency FROM {led.table('transactions')} t JOIN {led.table('accounts')} a "
-        f"ON a.id = t.account WHERE t.deleted_at IS NULL AND t.review_status = 'confirmed' AND t.direction = 'out' "
-        f"AND t.{per} = ? AND t.happened_on >= ? AND t.happened_on <= ?",
-        (int(record_id), first.isoformat(), last.isoformat())).fetchall()
+    rows = _cost_rows(conn, led, per, record_id, first, last)
     order = list(led.leaves) + [""]
     blocks: dict[str, dict] = {}
     for row in rows:
@@ -426,4 +431,27 @@ def costs(conn: sqlite3.Connection, led: Ledger, per: str, record_id: int, first
             part["count"] += 1
     for block in blocks.values():
         block["categories"] = [block["categories"][k] for k in sorted(block["categories"], key=order.index)]
+    return [blocks[c] for c in sorted(blocks)]
+
+
+def costs_by_month(conn: sqlite3.Connection, led: Ledger, per: str, record_id: int, first: date,
+                   last: date) -> list[dict]:
+    """Running costs month by month (decision 0187): the same Money out as `costs`, one block per currency, each with
+    every calendar month from `first` to `last` in order, a month with nothing recorded kept with a count of 0 (it
+    is never called missed or zero spending). Nothing is converted or added across currencies."""
+    months, day = [], date(first.year, first.month, 1)
+    while day <= last:
+        months.append(day)
+        day = date(day.year + day.month // 12, day.month % 12 + 1, 1)
+    blocks: dict[str, dict] = {}
+    for row in _cost_rows(conn, led, per, record_id, first, last):
+        currency = row["currency"] or ""
+        block = blocks.setdefault(currency, {"currency": currency, "total": 0, "count": 0,
+                                             "months": {m: {"first": m, "total": 0, "count": 0} for m in months}})
+        happened = date.fromisoformat(str(row["happened_on"])[:10])
+        for part in (block, block["months"][date(happened.year, happened.month, 1)]):
+            part["total"] += row["amount"]
+            part["count"] += 1
+    for block in blocks.values():
+        block["months"] = list(block["months"].values())
     return [blocks[c] for c in sorted(blocks)]

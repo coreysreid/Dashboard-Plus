@@ -107,6 +107,7 @@
       .chart-table td::before { content: attr(data-label) ": "; font-weight: 600; }
       .chart-table td:not([data-label])::before { content: none; }  /* a full-width note has no column name */
       .chart-table caption { display: block; width: 100%; text-align: left; }  /* the caption keeps the phone's width */
+      .chart-table caption.vh { width: 1px; }  /* a caption for screen readers only stays 1px wide (0187) */
       .chart-footer { grid-template-columns: 1fr; } .chart-footer dd { margin-bottom: .4rem; }
     }
     @media (forced-colors: active) {

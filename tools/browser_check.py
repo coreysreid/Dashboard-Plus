@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a pet weight line on Needs attention stopped and undone at 320px, a 320px width sweep of the main pages and Change unit in all three households, medicine doses at 320px, a medicine plan beside them on the Dose calendar at 320px, adding a visit from a person's page at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, food put out taken from Stock when pressed at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views with running costs month by month shown at 320px, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a pet weight line on Needs attention stopped and undone at 320px, Month by month at 320px with a month said complete, taken back and undone, a 320px width sweep of the main pages, Change unit, the backup list and a backup's preview in all three households, medicine doses at 320px, a medicine plan beside them on the Dose calendar at 320px, adding a visit from a person's page at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, food put out taken from Stock when pressed at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, vehicle running log, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -49,7 +49,9 @@ AU = {"household": "smith", "locale": "en-AU", "timezone": "Australia/Sydney",
       "charts": {"pet": "Rex", "dots": 3},  # the first charts (decision 0109): Rex has three weigh-ins
       # My views (decision 0155): a view of Rex's weigh-ins and a table of the pets' treatments, then deleted.
       "myViews": {"name": "Browser check view", "pet": "Rex", "chart": "pets__weigh_ins", "table": "pets__treatments",
-                  "columns": ["name", "next_due"]},
+                  "columns": ["name", "next_due"],
+                  # Decision 0187: the Family car's running costs month by month, 12 rows after Show at 320px.
+                  "costs": {"source": "costs:money__transactions:vehicle", "subject": "Family car", "months": 12}},
       # Money plans (decision 0154): the Smiths plan 600.00 a month for Groceries, hidden until Show at 320px.
       "moneyPlan": {"name": "Groceries", "planned": "600.00 AUD"},
       # The way-out sketch (decision 0118): the Smiths' upstairs bedroom, with the warnings every version carries.
@@ -251,6 +253,14 @@ def food_from_stock(data_dir: Path) -> dict:
     return dict(s, pet=pet)
 
 
+def outcomes_plan(today: date) -> dict:
+    """Month by month (decision 0185): last month, typed day first as the Smiths do, said complete for Stock."""
+    last = today.replace(day=1) - timedelta(days=1)
+    return {"section": "m-stock--movements-thrown-away", "month": f"{last:%Y-%m}",
+            "since": last.replace(day=1).strftime("%d/%m/%y"), "through": last.strftime("%d/%m/%y"),
+            "notCounted": "Not counted yet: you haven't said every entry is in"}
+
+
 def bank_file_plan(today: date) -> dict:
     """A made-up bank CSV for the Smiths' Everyday account (decision 0150): two rows dated this week, a test card
     number in one description and a BSB column, which must never reach the page."""
@@ -263,7 +273,8 @@ def bank_file_plan(today: date) -> dict:
 
 def phone_pages(data_dir: Path) -> list[str]:
     """Pages the 320px sweep opens by address, besides those it finds from Home (decision 0165): Stock's Change unit
-    page (decision 0163) for the first item that holds some, which no ordinary link reaches without a click."""
+    page (decision 0163) for the first item that holds some, which no ordinary link reaches without a click, and the
+    backup list with the preview of today's daily copy, which the program makes as it starts (decision 0186)."""
     conn = db.connect(data_dir / "dashboard.db")
     try:
         row = conn.execute("SELECT item FROM stock__lots WHERE deleted_at IS NULL AND quantity > 0 "
@@ -273,7 +284,8 @@ def phone_pages(data_dir: Path) -> list[str]:
     if row is None:
         raise CheckFailed("The example household has no Stock batch holding some, so Change unit can't be checked "
                           "at 320px. Add one to the example.")
-    return [f"/t/stock__items/{row['item']}/unit", "/receipt"]  # and Bring in a receipt (decision 0170)
+    return [f"/t/stock__items/{row['item']}/unit", "/receipt",  # and Bring in a receipt (decision 0170)
+            "/settings/backups", f"/settings/backups/data/daily-{date.today().isoformat()}.db"]
 
 
 def money_back_plan(conn) -> dict:
@@ -308,7 +320,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
                            job=AU["job"], collections=AU["collections"], routine=AU["routine"], csv=AU["csv"], review=AU["review"], questions=AU["questions"],
                            receiptIntake=AU["receiptIntake"], shopping=AU["shopping"],
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           compare=AU["compare"], weightWatch=AU["weightWatch"], drills=AU["drills"], myViews=AU["myViews"], widths=60,
+                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=60,
                            widthPages=phone_pages(data_dir), bankFile=bank_file_plan(date.today()),
                            moneyPlan=AU["moneyPlan"], moneyBack=money_back,
                            moneyYear={"first": (date.today() - timedelta(days=400)).isoformat(),

@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from flask import Blueprint, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, g, has_app_context, redirect, render_template, request, url_for
 
-from dashboard.core import records, restore
+from dashboard.core import dates, records, restore
+from dashboard.web.daily_pages import clock_text
 from dashboard.web.display import table_title
 
 restore_pages = Blueprint("restore", __name__)
@@ -20,14 +21,26 @@ def _tracks() -> dict:
     return restore.known_tracks(current_app.config["LOADED"])
 
 
-def when(moment: datetime | str | None) -> str:
-    """A time the way the backup pages show it: 18 Nov 2026 at 14:35."""
+def _style() -> str:
+    """The household's date order (decision 0052), read once per request; day first outside a request."""
+    if not has_app_context():
+        return dates.DAY_FIRST
+    if "backup_date_style" not in g:
+        g.backup_date_style = dates.household_style(current_app.config["CONNECT"]())
+    return g.backup_date_style
+
+
+def when(moment: datetime | str | None, style: str | None = None) -> str:
+    """A time the way the backup pages show it, in the household's date order with the year in words, so two
+    copies are never confused (decision 0186): 18 November 2026 at 2:35 pm, or November 18, 2026 at 2:35 pm."""
     if isinstance(moment, str):
         try:
             moment = datetime.fromisoformat(moment)
         except ValueError:
             return moment
-    return moment.strftime("%d %b %Y at %H:%M").lstrip("0") if moment else ""
+    if not moment:
+        return ""
+    return f"{dates.long(moment.date(), style or _style())} at {clock_text(moment)}"
 
 
 def size(count: int) -> str:

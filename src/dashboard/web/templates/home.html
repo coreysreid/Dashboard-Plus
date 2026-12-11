@@ -185,6 +185,7 @@
   <p><strong>Nothing is switched on yet.</strong> Choose what to track in <a href="/settings">Settings</a>.</p>
 </div>
 {% endif %}
+{% if month_by_month %}<p class="muted" id="month-by-month"><a href="/outcomes">Month by month</a>: how many entries your lists hold each month, once you say every entry is in.</p>{% endif %}
 {% if last_backup %}<p class="muted">Last backup: {{ last_backup[1].strftime("%d %b %Y %H:%M") }}.</p>{% endif %}
 {% if backup and backup.second_state == "failed" %}<p class="problem" role="alert">The second backup copy on this computer could not be made. Your data folder copy is fine. <a href="/settings#backup-status">See Settings</a>.</p>{% endif %}
 {% if report %}

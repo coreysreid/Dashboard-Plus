@@ -234,7 +234,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
                               daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
                               my_views=my_views, week=week)
-        return {"report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
+        from dashboard.core.outcomes import measures  # Month by month (decision 0185): one quiet link on Home
+        month_by_month = bool(groups) and bool(measures(registry()))
+        return {"month_by_month": month_by_month, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
                 "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy}
 
@@ -350,6 +352,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(arrange_pages)
     from dashboard.web.my_views_pages import my_views_pages  # My views (decision 0155)
     app.register_blueprint(my_views_pages)
+    from dashboard.web.outcome_pages import outcome_pages  # Month by month (decision 0185)
+    app.register_blueprint(outcome_pages)
 
     def for_helpers() -> bool:
         return request.path.startswith("/api/v1/")
