@@ -654,6 +654,37 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     }
   }
 
+  async function checkFoodFromStock() {  // Taken from Stock (decision 0182): asked on the same save at 320px, Undo once
+    const s = plan.foodFromStock;
+    const fits = async (what) => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px ${what} is ${wide}px wide; it should not scroll sideways.`);
+    };
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto(`/t/pet_feeding__servings/new?pet=${s.pet}`);
+      await page.fill('#f-food', s.food);
+      await page.fill('#f-amount', s.amount);
+      await page.selectOption('#f-unit', s.unit);
+      await Promise.all([page.waitForNavigation(), page.click('button[name=then][value=back]')]);
+      const asked = await text('#stock-box');
+      expect(asked.includes('Nothing is saved yet.') && asked.includes(s.question), `Saving food put out as ${s.food} should ask "${s.question}" first; it says "${asked}".`);
+      expect(!/\beaten\b/.test(asked.replace('not food eaten', '')), `The question should say "put out", never "eaten": "${asked}".`);
+      await fits('the question before saving');
+      const box = await page.locator('#stock-take').boundingBox();
+      expect(box && box.height >= 40, 'The take button should be easy to press with one thumb (at least 40px tall).');
+      await submit('#stock-take');
+      const saved = await text('main');
+      expect(saved.includes(s.taken), `After "Save and take", the feeding's page should say "${s.taken}"; it says "${saved.slice(0, 300)}".`);
+      await fits("the feeding's page after taking from Stock");
+      await submit('button[data-undo]');
+      expect((await text('main')).includes(s.undone), `Undo should say "${s.undone}".`);
+      ok(`taken from Stock at 320px: ${s.food} asked first on the same save, ${s.amount} ${s.unit} taken off Stock when pressed, and put back with Undo`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   async function checkCalendar() {  // Calendars and trends (decision 0119): month grids and range presets at 320px
     const c = plan.calendar;
     const fits = async (what) => {
@@ -1749,6 +1780,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.charts) await checkCharts();
       if (plan.exit) await checkExitSketch();
       if (plan.feeding) await checkFeeding();
+      if (plan.foodFromStock) await checkFoodFromStock();
       if (plan.calendar) await checkCalendar();
       if (plan.compare) await checkCompare();
       if (plan.myViews) await checkMyViews();

@@ -231,9 +231,20 @@
   </div>
 </div>
 {% endif %}
+{% if stock_question %}{# taken from Stock: asked on the same save, taken only when pressed (decision 0182) #}
+<div class="problem" role="alert" id="stock-box" tabindex="-1" data-stock-question>
+  <p style="margin:0">Nothing is saved yet.</p>
+  <p style="margin:.3rem 0 0"><strong>{{ stock_question.words }}</strong></p>
+  <div class="actions">
+    <a class="button quiet" href="#f-{{ stock_question.column }}" id="stock-back">Go back</a>
+    {% if stock_question.take %}<button type="submit" form="record-form" name="_stock" value="{{ stock_question.take_value }}" id="stock-take">{{ stock_question.take }}</button>{% endif %}
+    <button type="submit" form="record-form" name="_stock" value="{{ stock_question.skip_value }}" id="stock-skip"{% if stock_question.take %} class="quiet"{% endif %}>{{ stock_question.skip }}</button>
+  </div>
+</div>
+{% endif %}
 <form class="record" id="record-form" method="post" action="{% if record %}/t/{{ info.name }}/{{ record.id }}{% else %}/t/{{ info.name }}/new{% endif %}">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  {% if confirm and then %}<input type="hidden" name="_then" value="{{ then }}">{% endif %}
+  {% if (confirm or stock_question) and then %}<input type="hidden" name="_then" value="{{ then }}">{% endif %}
   {% if record %}{% set no_secrets_for = (fields | selectattr("free_text") | map(attribute="name") | first) %}{% else %}{{ no_secrets() }}{% endif %}{# decision 0146: once per form #}
   {% set shown_fields = fields | rejectattr("more") | list %}{% set more_fields = fields | selectattr("more") | list %}
   {% for f in shown_fields %}
