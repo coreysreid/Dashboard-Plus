@@ -1893,6 +1893,13 @@ Comparisons, baselines and wins above are still to come.
 > `write_in`. Answers are Yes / Not relevant / Not yet. Drills will be ordered `[[scenario]]`
 > runs of these prompts.
 
+> **Seasonal checklists (decision 0188).** A module may ship `seasonal.toml` (`schema = 1`,
+> `[sources.<key>]` with `title`, https `url` and `checked`, and `[[checklists]]` with `key`,
+> `country`, `season` (winter, spring, summer or autumn, read for the country's half of the world),
+> `title`, `about` and `items`, each a `key`, `words` and optional `source`). National sources only.
+> Each checklist is off until the household switches it on; This month then shows it in its season,
+> and an item ticked done for this season is kept in `core__seasonal_ticks` with Undo.
+
 The question loop (10.2) explains a change in the numbers. **Prompts** surface
 blind spots before anything has changed. They are a small core feature (an
 engine that reads prompt files, matches them to the household, records answers,

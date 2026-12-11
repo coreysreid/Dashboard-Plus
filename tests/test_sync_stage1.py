@@ -24,7 +24,8 @@ LATER_CORE_TABLES = ("core__helper_allowances",  # core 0008 (decision 0101), re
                      "core__page_layouts",  # core 0012 (decision 0149)
                      "core__views",  # core 0013 (decision 0155)
                      "core__shopping_lines",  # core 0015 (decision 0177)
-                     "core__complete_through")  # core 0016 (decision 0185)
+                     "core__complete_through",  # core 0016 (decision 0185)
+                     "core__seasonal_ticks")  # core 0017 (decision 0188)
 LATER_CORE_COLUMNS = {"core__proposals": ("entry_kind",  # core 0009 (decision 0105), released after stage 1
                                           "target_revision", "before_json"),  # core 0014 (decision 0173)
                       "core__helper_batches": ("receipt_json", "finished_at", "repeat_ok_json")}
