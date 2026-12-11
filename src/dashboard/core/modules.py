@@ -36,7 +36,7 @@ MODULE_KEYS = ("name", "title", "version", "description", "core_api", "kind", "r
 MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind")
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
-              "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change")
+              "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "weight_watch")
 # Change unit (decision 0163): the record's unit column, its own amounts converted with it, and the tables whose rows
 # keep the unit they were saved in (a text column of the same name, filled in by the program, never typed).
 UNIT_CHANGE_KEYS = ("unit", "scales", "kept_on")
@@ -85,6 +85,7 @@ BARS_MEASURES = ("count", "sum")
 # Compare two things (decision 0151): one subject's weekly sum from this table's `bars` beside another list's dots
 # chart of the same subject, a week counted only once a person checks it complete (`confirm`). `explain`, `caption`,
 # `closing` and `advice` are the plain words around it, with {name} for the subject's name.
+WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
 COMPARE_KEYS = ("key", "title", "bars", "with", "confirm", "ask", "explain", "caption", "closing", "advice")
 # "Do you know why?" (decision 0171): the four answers a household may give, and the columns `ask` names.
 COMPARE_ANSWERS = ("yes", "no", "not_sure", "looks_wrong")
@@ -286,6 +287,7 @@ class Table:
     takes_over: dict = field(default_factory=dict)  # checked `takes_over`: one reminder per policy (0117)
     calendar: dict = field(default_factory=dict)  # checked `calendar`: a month grid by the household's day (0119)
     bars: list = field(default_factory=list)  # checked `bars`: how often or how much per day, week or month (0124)
+    weight_watch: dict = field(default_factory=dict)  # checked `weight_watch`: the one pet-weight rule (0183)
     timeline: dict = field(default_factory=dict)  # checked `timeline`: its entries on a record's timeline (0126)
     price: dict = field(default_factory=dict)  # checked `price`: a confirmed purchase price on a Stock in (0128)
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
@@ -1771,6 +1773,43 @@ def _compare_unit_ok(target: Table, chart: dict) -> bool:
     return bool(target.columns[chart["y"]].unit)
 
 
+def _check_weight_watch(file: str, module: str, table: Table, tables: dict[str, Table], raw,
+                        problems: list[str]) -> dict:
+    """Check `weight_watch` (decision 0183): a pet's own "Tell me if the weight goes below X or above Y", kept in
+    this table's own columns and read against the weigh-ins that link to it. Nothing here is a health rule."""
+    where = f"In {file}, table '{table.name}', weight_watch"
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it as weigh_ins = \"weigh_ins\", per = \"pet\", day = \"day\", ...")
+        return {}
+    problems.extend(_unknown_keys(where, raw, WEIGHT_WATCH_KEYS))
+    before = len(problems)
+    entries = tables.get(raw.get("weigh_ins")) if isinstance(raw.get("weigh_ins"), str) else None
+    if entries is None:
+        problems.append(f"{where}: 'weigh_ins' must name a table of this module.")
+        return {}
+
+    def column(owner: Table, key: str, kinds: tuple, label: str):
+        found = owner.columns.get(raw.get(key)) if isinstance(raw.get(key), str) else None
+        if found is None or found.type not in kinds or found.sensitive:
+            problems.append(f"{where}: '{key}' must name {label} of table '{owner.name}' that is not private.")
+        return found
+
+    link = column(entries, "per", ("link",), "a link column")
+    if link is not None and link.to != table.name:
+        problems.append(f"{where}: 'per' must link to this table, '{table.name}'.")
+    column(entries, "day", ("date",), "a date column")
+    column(entries, "weight", ("decimal",), "a decimal column")
+    unit = column(entries, "unit", ("choice",), "a choice column")
+    column(table, "below", ("decimal",), "a decimal column")
+    column(table, "above", ("decimal",), "a decimal column")
+    kept = column(table, "bounds_unit", ("choice",), "a choice column")
+    column(table, "stopped", ("text",), "a text column")
+    for found in (unit, kept):
+        if found is not None and {c.key for c in found.choices} != {"kg", "lb"}:
+            problems.append(f"{where}: '{found.name}' must offer exactly kg and lb.")
+    return dict(raw) if len(problems) == before else {}
+
+
 def _check_timeline(file: str, module: str, table: Table, tables: dict[str, Table], raw,
                     problems: list[str]) -> dict:
     """Check `timeline`: this table's dated entries on the timeline of the record `per` points at, like a pet's
@@ -2095,6 +2134,9 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             if "compare" in raw:  # after `bars`, which it names
                 tables[tname].compare = _check_compare(file, module, tables[tname], tables, raw["compare"],
                                                        problems)
+            if "weight_watch" in raw:
+                tables[tname].weight_watch = _check_weight_watch(file, module, tables[tname], tables,
+                                                                 raw["weight_watch"], problems)
             if "timeline" in raw:
                 tables[tname].timeline = _check_timeline(file, module, tables[tname], tables, raw["timeline"],
                                                          problems)

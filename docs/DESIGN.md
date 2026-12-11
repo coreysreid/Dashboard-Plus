@@ -280,6 +280,10 @@ supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 0,
   unit, like "6 bottles", are left out and named until their total is
   entered in the supply's unit).
 - Watch results always leave out deleted rows.
+- `weight_watch` (decision 0183), on a table such as Pets, names the pet's own lower and upper weight columns, their
+  kg or lb unit, the column that remembers a stopped crossing, and the weigh-in list (its link, date, weight and unit).
+  Needs attention then says, for the latest accepted weigh-in outside a bound, one plain line with the number, date
+  and bound, once per crossing; units are compared by exact conversion and shown in both; it is never a verdict.
 
 ### 5.2 Printable sheets
 

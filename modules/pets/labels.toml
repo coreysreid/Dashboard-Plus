@@ -1,7 +1,10 @@
 [tables.pets]
 empty = "Add your pets, with their vet."
-form = ["name", "species", "breed", "birthday", "microchip", "vet", "owner", "vaccinations_due", "notes"]
+form = ["name", "species", "breed", "birthday", "microchip", "vet", "owner", "vaccinations_due", "weight_below", "weight_above", "weight_watch_unit", "notes"]
 list = ["name", "species", "breed", "vet", "vaccinations_due"]
+columns.weight_below = { label = "Tell me if the weight goes below", help = "Optional. Needs attention will say when the latest weigh-in is under this. It only compares your own weigh-ins; it does not say what a weight means." }
+columns.weight_above = { label = "Tell me if the weight goes above", help = "Optional. Needs attention will say when the latest weigh-in is over this." }
+columns.weight_watch_unit = { label = "Those weights are in", help = "kg or lb. A weigh-in in the other unit is still compared, after an exact conversion." }
 columns.species = { label = "Kind of animal" }
 columns.microchip = { label = "Microchip number", help = "On the registration papers or the vet's records. Useful if the pet goes missing." }
 columns.owner = { label = "Looked after by", help = "The person in the household who looks after this pet day to day." }
