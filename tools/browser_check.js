@@ -818,6 +818,36 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     }
   }
 
+  async function checkMedicinePlan() {  // Medicine plan (decision 0184): planned times beside doses, never missed, closed until Show
+    const d = plan.doses;
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/t/people__people');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${d.person}"]`)]);
+      const personId = new URL(page.url()).pathname.split('/').pop();
+      await goto(`/t/medicine_plan__plans/new?person=${personId}`);
+      await page.selectOption('#f-medication', { index: 1 });
+      await page.fill('#f-times', '8:00 am, 8:00 pm');
+      await Promise.all([page.waitForNavigation(), page.click('button[name=then][value=back]')]);
+      await goto(`/calendar/medicine_doses__doses?subject=${personId}`);
+      const cal = page.locator('section.cal-wrap[id^="cal-medicine_doses__doses-"]');
+      expect(await cal.locator('td[aria-current="date"] .cal-chip.cal-planned').count() >= 1, "Today's cell should show the ◇ mark for a planned time.");
+      expect(await cal.locator('td[aria-current="date"] .cal-chip.cal-recorded').count() === 1, "Today's cell should still show the ● mark for recorded doses.");
+      expect((await cal.innerText()).includes("Planned in this person's medication plan"), 'The legend should say what ◇ means.');
+      expect(!(await html()).includes(d.secret), `${d.person}'s Dose calendar sent the medicine before Show was pressed.`);
+      expect(!/missed|overdue/i.test((await cal.innerText()).replace(/does not mean anything was missed/g, '')), 'The Dose calendar must never say a planned time was missed or overdue.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px the Dose calendar with a plan is ${wide}px wide; it should not scroll sideways.`);
+      await submit('button[data-show-calendar]');
+      expect((await text('main')).includes('8:00 pm'), 'Show on the Dose calendar should list the planned times.');
+      const shown = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(shown <= 320, `At 320px the shown Dose calendar with a plan is ${shown}px wide; it should not scroll sideways.`);
+      ok('medicine plan at 320px: planned times beside the doses on the Dose calendar, medicine and times only after Show, never missed or overdue (0184)');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   async function checkDoses() {  // Medicine doses (decision 0120): Record a dose at 320px, medicine behind Show, repeat asks
     const d = plan.doses;
     await page.setViewportSize({ width: 320, height: 800 });
@@ -1725,6 +1755,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.compare) await checkCompare();
       if (plan.myViews) await checkMyViews();
       if (plan.doses) await checkDoses();
+      if (plan.doses) await checkMedicinePlan();
       if (plan.bringIn) await checkBringIn();
       if (plan.bankFile) await checkBankFile();
       if (plan.moneyPlan) await checkMoneyPlan();

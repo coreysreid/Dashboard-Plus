@@ -658,6 +658,23 @@ class Records:
         if problems:
             raise ValidationError(problems)
 
+    @staticmethod
+    def _check_plan_words(info: TableInfo, record: dict) -> None:
+        """A medicine plan's times of day and weekdays must be readable, so a plan never silently shows nothing (0184)."""
+        rule = info.table.plan
+        if not rule:
+            return
+        from dashboard.core import plans
+        problems = {}
+        for key, read in (("times", plans.parse_times), ("days", plans.parse_days)):
+            if rule.get(key):
+                try:
+                    read(record.get(rule[key]))
+                except ValueError as error:
+                    problems[rule[key]] = str(error)
+        if problems:
+            raise ValidationError(problems)
+
     def pair_problems(self, info: TableInfo, record_id: int | None, record: dict) -> dict[str, str]:
         """What is wrong with a record that joins two others (`pair` in tables.toml, decision 0103): a place
         joined to itself, a pair already joined (either way round), or the second left blank when it may not be."""
@@ -776,6 +793,7 @@ class Records:
         self._check_goes_with(info, cleaned, cleaned)
         self._check_guard_when(info, cleaned, cleaned)
         self._check_date_order(info, cleaned)
+        self._check_plan_words(info, cleaned)
         self._check_nesting(info, None, cleaned)
         self._check_pair(info, None, cleaned)
         self._check_link_rules(info, cleaned)
@@ -1159,6 +1177,7 @@ class Records:
         self._check_guard_when(info, dict(current, **cleaned),
                                {k: v for k, v in cleaned.items() if current.get(k) != v})
         self._check_date_order(info, dict(current, **cleaned))
+        self._check_plan_words(info, dict(current, **cleaned))
         self._check_nesting(info, record_id, cleaned)
         self._check_pair(info, record_id, dict(current, **cleaned))
         self._check_link_rules(info, dict(current, **cleaned))

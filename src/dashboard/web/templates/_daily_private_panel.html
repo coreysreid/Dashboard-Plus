@@ -13,6 +13,15 @@
     {% for g in view.groups %}<li><strong>{{ g.name }}</strong>: {{ g.words }}</li>{% endfor %}
   </ul>
   {% endif %}
+  {% if view.plan and view.plan.any %}
+  <h3 style="margin:.6rem 0 .2rem">Planned times</h3>{# the household's own plan (decision 0184): never missed, late or overdue #}
+  {% if view.show %}<ul class="daily-rows" data-plan>
+    {% for l in view.plan.lines %}<li><span class="cal-chip cal-planned" aria-hidden="true">&#9671;</span> {{ l.words }}</li>{% endfor %}
+  </ul>
+  {% elif view.plan.words %}<ul class="daily-rows" data-plan>{% for w in view.plan.words %}<li><span class="cal-chip cal-planned" aria-hidden="true">&#9671;</span> {{ w }}</li>{% endfor %}</ul>
+  {% else %}<p class="muted">Every planned time this day has a dose recorded near it.</p>{% endif %}
+  {% if view.plan.unmet %}<p class="muted">{{ view.plan.explain }}</p>{% endif %}
+  {% endif %}
   {% if view.first_add %}
   <p class="muted">There is nothing to choose yet. First add it to {{ "this person's" if view.name_hidden else view.name ~ "'s" }} {{ view.first_add.title | lower }}: <a href="{{ view.first_add.href }}">add one</a>.</p>
   {% else %}

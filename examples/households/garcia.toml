@@ -16,7 +16,7 @@ home_type = "apartment"
 storeys = 1
 mobility_needs = true
 hazards = ["earthquake", "heat", "power"]
-modules = ["bills_insurance", "documents", "garden", "grab_list", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "medicine_doses", "people", "pet_feeding", "pets", "readiness", "routines", "site_capabilities", "stock", "utilities", "vehicle_running", "vehicles"]
+modules = ["bills_insurance", "documents", "garden", "grab_list", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "medicine_doses", "medicine_plan", "people", "pet_feeding", "pets", "readiness", "routines", "site_capabilities", "stock", "utilities", "vehicle_running", "vehicles"]
 
 # ---- People -----------------------------------------------------------------
 

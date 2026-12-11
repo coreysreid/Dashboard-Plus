@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 
-from dashboard.core import calendars, daily, dates, calendars_corrections, records, watch
+from dashboard.core import calendars, daily, dates, calendars_corrections, plans, records, watch
 from dashboard.core.modules import CALENDAR_ENTRY_LOOKS
 from dashboard.core.checklist import week_start
 from dashboard.web import display
@@ -175,6 +175,15 @@ def _private_lines(store: records.Records, info, subject_id: int | None, first: 
     return found
 
 
+def plan_line(store: records.Records, info, item) -> str:
+    """One planned time after Show: "8:00 pm · the medicine · 1 tablet · Not recorded yet" (decision 0184)."""
+    from dashboard.web import private_daily
+    state = {"planned": "planned", "not_recorded": plans.NOT_RECORDED,
+             "recorded": f"recorded at {plans.clock(item.dose_at)}" if item.dose_at else "recorded"}[item.state]
+    return " · ".join(p for p in (plans.clock(item.at), private_daily.group_words(store, info, item.group, True),
+                                  item.amount, state) if p)
+
+
 def month_view(store: records.Records, info, year: int, month: int, today: date, subject_id: int | None = None,
                link=None, full_href: str | None = None, show: bool = False, show_action: str | None = None,
                corrections: bool = False) -> dict:
@@ -198,6 +207,15 @@ def month_view(store: records.Records, info, year: int, month: int, today: date,
         for result in daily.days(store.conn, info, subject_id, found.days[0].day.isoformat(), last, zone):
             if result.totals:
                 totals_by_day[result.day] = daily.totals_words(info.table.daily, result)
+    planned, has_plan = {}, False  # the household's own medicine plan beside the doses (decision 0184)
+    if private and info.table.daily and subject_id is not None and rule["show"] == "one" \
+            and info.table.daily["per"] == rule["per"]:
+        from dashboard.web.daily_pages import _now
+        has_plan = plans.has_plan(store.conn, store.registry, info, subject_id)
+        for item in (plans.between(store.conn, store.registry, info, subject_id, found.days[0].day, found.days[-1].day,
+                                   daily.local(_now(), daily.household_zone(store.conn))) if has_plan else []):
+            planned.setdefault(item.day, []).append(item)
+    met = {p.dose_id: p for items in planned.values() for p in items if p.state == "recorded"}
     weeks, listed = [], []
     for week in found.weeks:
         row = []
@@ -208,6 +226,8 @@ def month_view(store: records.Records, info, year: int, month: int, today: date,
             counts = cell.counts()
             chips = [{"look": look, "symbol": calendars.SYMBOLS[look], "count": n,
                       "words": words.count(look, n, cell.day, today)} for look, n in counts]
+            for look, said_words, n in plans.counts_words(planned.get(cell.day, [])):
+                chips.append({"look": "planned", "symbol": calendars.SYMBOLS["planned"], "count": n, "words": said_words})
             said = "; ".join(c["words"] for c in chips)
             anchor = f"{cal_id}-d-{cell.day.isoformat()}"
             row.append({"day": cell.day.day, "iso": cell.day.isoformat(), "today": cell.day == today,
@@ -224,8 +244,15 @@ def month_view(store: records.Records, info, year: int, month: int, today: date,
                 elif private and cell.day.isoformat() in lines:
                     shown = lines[cell.day.isoformat()]
                     marks = [{"look": m.look, "symbol": calendars.SYMBOLS[m.look], "href": f"/t/{info.name}/{m.record_id}",
-                              "words": shown.get(m.record_id) or words.item(m, today, style)["words"]}
+                              "words": (shown.get(m.record_id) or words.item(m, today, style)["words"])
+                              + (f" · for the planned {plans.clock(met[m.record_id].at)}" if m.record_id in met else "")}
                              for m in cell.marks]
+                    keyed = [(m.moment, mark) for m, mark in zip(cell.marks, marks)]
+                    for item in planned.get(cell.day, []):
+                        if item.state != "recorded":
+                            keyed.append((item.at, {"look": "planned", "symbol": calendars.SYMBOLS["planned"],
+                                                    "href": None, "words": plan_line(store, info, item)}))
+                    marks = [mark for _, mark in sorted(keyed, key=lambda k: k[0])]
                 else:
                     marks = [words.item(m, today, style) for m in cell.marks]
                     if corrections:  # a day read from history can be taken off; today's own date is edited instead
@@ -261,7 +288,9 @@ def month_view(store: records.Records, info, year: int, month: int, today: date,
             "headers": [{"short": DAY_NAMES[i][:3], "long": DAY_NAMES[i]} for i in order],
             "weeks": weeks, "days": listed, "blank": blank,
             "legend": [{"look": look, "symbol": calendars.SYMBOLS[look], "words": words.legend(look)}
-                       for look in words.looks()],
+                       for look in words.looks()] + ([{"look": "planned", "symbol": calendars.SYMBOLS["planned"],
+                                                       "words": "Planned in this person's medication plan"}]
+                                                     if has_plan else []),
             "prev": link(prev_y, prev_m) if link else None, "prev_words": month_words(prev_y, prev_m),
             "next": link(next_y, next_m) if link and (next_y, next_m) <= latest else None,
             "next_words": month_words(next_y, next_m),
