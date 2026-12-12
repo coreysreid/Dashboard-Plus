@@ -1645,6 +1645,19 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await a11y(path);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       if (width > 320) wide.push(`${path} (${width}px)`);
+      // Decision 0203: "Help with this page" sits in main's top padding, so it covers nothing on the page.
+      const covers = await page.evaluate(() => {
+        const help = document.querySelector('.page-help');
+        if (!help) return '';
+        const a = help.getBoundingClientRect();
+        const hit = [...document.querySelectorAll('main > *')].find((el) => {
+          if (el === help || el.id === 'main') return false;
+          const b = el.getBoundingClientRect();
+          return b.height > 0 && a.bottom > b.top && a.top < b.bottom && a.right > b.left && a.left < b.right;
+        });
+        return hit ? hit.tagName.toLowerCase() + (hit.className ? '.' + hit.className : '') : '';
+      });
+      if (covers) wide.push(`${path} (Help with this page covers ${covers})`);
       // Decision 0135: a generic link word (Look at this, Fill this in, Open, See this day) must not lead to two places under one name.
       const same = await page.evaluate(() => {
         const names = {};
@@ -1658,7 +1671,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       const links = await page.evaluate(() => [...document.querySelectorAll('a[href^="/"]')].map((a) => a.getAttribute('href').split('#')[0]));
       for (const link of links) if (!seen.has(link) && !skip.test(link)) queue.push(link);
     }
-    expect(!wide.length, `At 320px these pages are wider than the screen: ${wide.join(', ')}.`);
+    expect(!wide.length, `At 320px these pages are wider than the screen, or their help link covers a part: ${wide.join(', ')}.`);
     expect(!repeated.length, `The same link words lead to different places (a screen reader hears them alike): ${repeated.join('; ')}.`);
     expect(seen.has('/to-do/year'), 'The 320px sweep should have reached Things to do, This year.');
     const missed = named.filter((p) => !opened.has(p));
