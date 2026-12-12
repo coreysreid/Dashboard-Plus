@@ -63,7 +63,7 @@
 | test_workbench_drafts.py | Check every draft module in workbench/drafts: it loads, its migrations match, and it starts cleanly. | a draft module fails |
 | test_web.py | Tests for the screens: sign-in by launch link, grid paging, forms, history and reports. | changing a screen |
 | test_units.py | Tests for singular units: "1 tube", not "1 tubes", in batch names and item summaries. | changing unit wording |
-| test_browser_check.py | Run the real-browser check (tools/browser_check.py) when Node, Playwright and Chromium are here; skip otherwise. | changing a screen or its browser code |
+| test_browser_check*.py | Two parts: "Run the real-browser check (tools/browser_check.py) when Node, Playwright and Chromium are here; skip otherwise." (test_browser_check) and "Tests for the accessibility sweep (decision 0201): contrast maths, headings, target spacing, and a made-up page whose every fault is found." (test_browser_check_a11y) | changing a screen or its browser code, or the accessibility sweep |
 | test_main.py | Tests for the command-line entry point and its plain-language messages. | changing the command line |
 | test_home_page.py | Tests for the grouped home page: one group per area, main lists large, other lists as links, all reachable. | changing the home page or `home` in labels.toml |
 | test_build_portable.py | Tests for the portable Windows build, using a stand-in for the Python download. | changing the build |

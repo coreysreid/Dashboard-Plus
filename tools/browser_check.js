@@ -2,8 +2,10 @@
 // Called by tools/browser_check.py, which starts the server and writes the plan; not run on its own.
 // Usage: node tools/browser_check.js <plan.json>
 // Prints "ok <what was checked>" for each check; on a failure prints "FAILED: <plain words>" and exits 1.
+// Prints "a11y <facts>" for each page it reads for accessibility (decision 0201); browser_check.py judges them.
 const fs = require('fs');
 const { chromium } = require('playwright');
+const { readA11y } = require('./browser_a11y');
 
 class Failed extends Error {}
 function expect(condition, message) { if (!condition) throw new Failed(message); }
@@ -16,7 +18,8 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
   page.setDefaultTimeout(10000);
   const problems = [];  // browser console errors and refused requests, reported together at the end
   let refusalExpected = false;  // set around the one save that is meant to be refused
-  const expected = (text) => refusalExpected && /\b422\b/.test(text);
+  let revisiting = false;  // opening earlier pages again for accessibility: one deleted since may answer 404
+  const expected = (text) => (refusalExpected && /\b422\b/.test(text)) || (revisiting && /\b404\b/.test(text));
   page.on('console', (msg) => {
     if (msg.type() === 'error' && !expected(msg.text())) problems.push(`console error on ${page.url()}: ${msg.text()}`);
   });
@@ -37,6 +40,21 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     }
   });
   const ok = (what) => console.log('ok ' + what);
+  // Accessibility (decision 0201): every page this run opens is read once, as it was opened (the setup pages) or
+  // opened again by its address at the end of the 320px sweep, in the light and the dark colour scheme.
+  const visited = [];
+  page.on('request', (request) => {  // pages opened by address or link; a page shown after a form is sent is not
+    if (!request.isNavigationRequest() || request.method() !== 'GET' || request.frame() !== page.mainFrame()) return;
+    if (!request.url().startsWith(base)) return;
+    const url = new URL(request.url());
+    visited.push(url.pathname + url.search);
+  });
+  const a11yRead = new Set();
+  const a11y = async (path) => {
+    if (a11yRead.has(path)) return;
+    a11yRead.add(path);
+    console.log('a11y ' + JSON.stringify(await readA11y(page, path)));
+  };
   const goto = async (path) => {
     const response = await page.goto(base + path);
     expect(response && response.ok(), `Opening ${path} answered ${response ? response.status() : 'nothing'}.`);
@@ -65,7 +83,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
 
   async function steps(list) {  // the wizard's steps, written by make_screenshots.wizard_steps
     for (const step of list) {
-      if (step.goto) await goto(step.goto);
+      if (step.goto) { await goto(step.goto); await a11y(step.goto); }
       if (step.fill) await page.fill(step.fill, String(step.value));
       if (step.select) await page.selectOption(step.select, String(step.value));
       if (step.check) await page.setChecked(step.check, step.value !== false);
@@ -118,6 +136,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await steps(plan.wizard);
     await submit('form.record button[type=submit]');
     expect(new URL(page.url()).pathname === '/set-up-home', `After setup the browser should offer Set up my home, but is on ${page.url()}.`);
+    await a11y('/set-up-home');
     await checkHomeSetup();
     await Promise.all([page.waitForNavigation(), page.click('#skip')]);
     expect(new URL(page.url()).pathname === '/', `"Skip for now" should go to Home, but went to ${page.url()}.`);
@@ -1623,6 +1642,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       const response = await page.goto(base + path);
       if (!response || !response.ok() || !(response.headers()['content-type'] || '').includes('html')) continue;
       opened.add(path);
+      await a11y(path);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       if (width > 320) wide.push(`${path} (${width}px)`);
       // Decision 0135: a generic link word (Look at this, Fill this in, Open, See this day) must not lead to two places under one name.
@@ -1643,6 +1663,15 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(seen.has('/to-do/year'), 'The 320px sweep should have reached Things to do, This year.');
     const missed = named.filter((p) => !opened.has(p));
     expect(!missed.length, `The 320px sweep should have opened ${missed.join(', ')}.`);
+    // Then every other page this run went to, opened again by its address (a page that has gone since is skipped).
+    const again = [...new Set(visited)].filter((p) => !seen.has(p) && !skip.test(p.split('?')[0]) && !p.includes('key='));
+    revisiting = true;
+    for (const path of again) {
+      const response = await page.goto(base + path);
+      if (!response || !response.ok() || !(response.headers()['content-type'] || '').includes('html')) continue;
+      await a11y(path);
+    }
+    revisiting = false;
     await page.setViewportSize({ width: 1280, height: 900 });
     ok(`${plan.locale}: ${seen.size} pages fit a 320 pixel phone screen`);
   }
