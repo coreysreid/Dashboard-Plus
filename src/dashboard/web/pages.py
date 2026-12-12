@@ -90,6 +90,13 @@ def _rows(store, info, offset, sort, desc):
 PRIVATE_WORDS = "Private history — press Show to see it."
 
 
+def _empty(info) -> dict:
+    """What an empty list says (decision 0198): "Nothing in <list> yet.", the module's own first-step words if it
+    declares them (labels.toml `empty`), and the list's add words."""
+    return {"words": display.empty_words(display.table_title(info)), "hint": display.empty_hint(info),
+            "add": display.add_words(info)}
+
+
 def _private_grid(info, store, show: bool):
     """A private table's list (decision 0121): before Show only how many and the private words; after a pressed
     Show (a POST with the session check, never a link, as in decision 0071) one page of rows, unsorted, with the
@@ -102,6 +109,7 @@ def _private_grid(info, store, show: bool):
     after = offset + len(rows)
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
                            total=total, next_offset=None, sort="id", desc=True, moves_choice=None, moves_review=None,
+                           empty=_empty(info),
                            private={"show": show, "words": PRIVATE_WORDS, "offset": offset,
                                     "next": after if show and after < total else None,
                                     "range": f"{offset + 1} to {after}" if rows else None})
@@ -125,7 +133,7 @@ def grid(table):
                            receipt_link=receipt_offered(store.registry, info),
                            sort=sort, desc=desc, moves_choice=moves_pages.choice_box(store, info),
                            moves_review=moves_pages.review_link(store, info), see_also=_see_also(store, info),
-                           guided=guided(store, info))
+                           guided=guided(store, info), empty=_empty(info))
 
 
 def _see_also(store, info) -> list[dict]:
@@ -354,12 +362,14 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
             words = next((a["adds"]["add_button"] for a in info.table.actions if a.get("adds") and
                           a["adds"]["table"] == other.table.name and a["adds"]["link"] == column.name), None)
             words = words or display.labels_for(other).get("add_button")  # "Add a reading" (decision 0111)
+            plain = not words
             related.append({"href": f"/t/{other.name}/new?{column.name}={record['id']}",
-                            "label": display.table_title(other), "words": words, "table": other.name,
+                            "label": display.table_title(other), "words": words or display.add_words(other),
+                            "plain": plain, "table": other.name,
                             "column": display.column_label(other, column)})
-    for button in related:  # two buttons to one list say which link each fills in, e.g. "Add to pets (vet)" (decision 0131)
-        if not button["words"] and sum(1 for r in related if r["table"] == button["table"]) > 1:
-            button["words"] = f"Add to {button['label'].lower()} ({button['column'].lower()})"
+    for button in related:  # two buttons to one list say which link each fills in, e.g. "Add to Pets (vet)" (decision 0131)
+        if button["plain"] and sum(1 for r in related if r["table"] == button["table"]) > 1:
+            button["words"] = f"Add to {button['label']} ({button['column'].lower()})"
     looking = reading and not record.get("deleted_at")
     panels = _read_panels(store, info, record) if looking else dict.fromkeys(PANELS, [])
     charts = panels["charts"]
@@ -378,6 +388,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
     if reading and not record.get("deleted_at"):
         summary = record_page.summary(store, info, record, current_app.config["TODAY"](), charts)
     return render_template("form.html", info=info, title=display.table_title(info), fields=fields, record=record,
+                           add_heading=display.add_words(info),
                            reading=reading, summary=summary,
                            line_total=line_total,
                            record_name=record_name, errors=errors, history=history, saved=saved, charts=charts,

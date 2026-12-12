@@ -70,7 +70,7 @@ class WineModuleTests(WineTestCase):
         self.records.delete("wine__wines", self.wine)
         client = self.client()
         for path in ("/t/wine__wines", "/t/wine__bottles", "/t/wine__tastings"):
-            self.assertIn("Nothing here yet.", self.page(path, client))
+            self.assertIn("Nothing in ", self.page(path, client))
         self.assertIn("Add a wine you want to remember.", self.page("/", client))
         for table, values in (("wines", {"name": ""}), ("bottles", {"quantity": "1"}), ("bottles", {"wine": str(self.wine)}),
                               ("tastings", {"wine": str(self.wine), "tasted_on": "2026-11-20"}),

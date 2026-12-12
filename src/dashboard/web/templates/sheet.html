@@ -73,7 +73,7 @@
   </table>
   {% if section.more %}<p><strong>Not complete:</strong> only the first {{ section.rows | length }} of {{ section.total }} are printed here. Open the list in Dashboard Plus for the rest.</p>{% endif %}
   {% else %}
-  <p class="empty">Nothing recorded yet.</p>
+  <p class="empty" data-empty-list>{{ empty_words(section.title) }}</p>
   {% endif %}
   {% endfor %}
 </div>

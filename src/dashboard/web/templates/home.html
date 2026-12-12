@@ -33,7 +33,7 @@
 {% if card.kind == "start" %}
   <div class="muted" id="{{ name_id }}">Start here</div>
   <h2 style="margin-top:.2rem">{{ item.empty }}</h2>
-  <a class="button" href="/t/{{ item.name }}/new">Add to {{ item.title }}</a>
+  <a class="button" href="/t/{{ item.name }}/new">{{ item.add }}</a>
 {% elif card.kind == "helpers" %}
   <div class="muted" id="{{ name_id }}">Helpers</div>
   <h2 style="margin-top:.2rem"><a href="/review">{{ suggestions }} suggestion{{ " needs" if suggestions == 1 else "s need" }} a look</a></h2>
@@ -118,7 +118,7 @@
       <li>
         <span><a class="list-name" href="/t/{{ t.name }}">{{ t.title }}</a>
         <span class="muted">{{ t.count }} record{{ "" if t.count == 1 else "s" }}</span></span>
-        <a class="button quiet" href="/t/{{ t.name }}/new" aria-label="Add to {{ t.title }}">Add</a>
+        <a class="button quiet" href="/t/{{ t.name }}/new" aria-label="{{ t.add }}">Add</a>
       </li>
       {% endfor %}
     </ul>

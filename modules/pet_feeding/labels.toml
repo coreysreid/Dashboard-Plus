@@ -34,7 +34,7 @@ columns.noticed = { label = "What was noticed", help = "The records as they were
 [tables.stock_foods]
 home = "more"
 add_button = "Take food put out from this item"
-empty = "Nothing is taken from Stock. Add a food here only if you want feedings of it to offer to take the amount off a Stock item."
+empty = "Feedings take nothing from Stock until a food is added here. Add one only if you want feedings of it to offer to take the amount off a Stock item."
 form = ["food", "item", "notes"]
 list = ["food", "item"]
 columns.food = { label = "Food, as written on feedings", help = "The same words you use in Food on each feeding, such as Example dry dog food. Capital letters do not matter." }

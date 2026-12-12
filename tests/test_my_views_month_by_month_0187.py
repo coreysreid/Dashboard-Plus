@@ -76,7 +76,7 @@ class DueUseByTests(UseByCase):
         settings.set_module_enabled(self.conn, "stock", False)  # lists that need Stock go too
         page = self.view(view)
         self.assertNotIn("tinned beans", page)
-        self.assertIn("Nothing you recorded falls due in November 2026.", page)
+        self.assertIn("Nothing due in November 2026, from the dates you recorded.", page)
         settings.set_module_enabled(self.conn, "stock", True)
         self.assertIn("tinned beans", self.view(view), "and come back with it")
 

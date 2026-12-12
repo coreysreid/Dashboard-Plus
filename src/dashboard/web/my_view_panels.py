@@ -426,6 +426,7 @@ def table_view(store: records.Records, info, panel: dict, today: date, show: boo
     rows, total = my_views.table_rows(store.conn, info, panel, today)
     columns = [info.table.columns[c] for c in panel["columns"]]
     view = {"table": info.name, "total": total, "list": f"/t/{info.name}", "more": total > len(rows),
+            "list_title": display.table_title(info),
             "filter": filter_words(store, info, panel.get("filter")), "sort": sort_words(info, panel.get("sort")),
             "labels": [display.column_label(info, c) for c in columns], "rows": [],
             "closed": bool(info.table.private and not show), "shown": bool(info.table.private and show)}

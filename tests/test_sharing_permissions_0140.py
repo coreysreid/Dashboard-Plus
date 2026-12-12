@@ -235,7 +235,10 @@ class WebTests(SharingTestCase):
         page = asked.get_data(as_text=True)
         self.assertEqual(asked.status_code, 200)
         self.assertIn("Start sharing these private things?", page)
-        self.assertIn("that its records exist", page)
+        # the things themselves, not field names (decision 0198); the amount staying here is said
+        self.assertIn("<strong>Money back</strong>: Money back for ", page)
+        self.assertIn("These stay on this computer: Money back, ", page)
+        self.assertNotIn("that its records exist", page)
         self.assertIn("Yes, start sharing these", page)
         now = sharing.current(self.conn, self.registry)
         self.assertEqual((now[REFUNDS], now[ITEMS]), ("local", "local"))  # keeping here was saved at once

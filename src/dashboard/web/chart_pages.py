@@ -160,7 +160,7 @@ def supply_view(store: records.Records, supply: watch.Supply) -> dict:
             "place_label": display.column_label(info, place_column) if place_column is not None else "",
             "latest": _local_time(latest, style) if latest else "",
             "days": _days_text(supply.days) if supply.days is not None else None,
-            "title": f"{supply.label.capitalize()} counted today"}
+            "title": f"{supply.label.capitalize()} counted today", "add": display.add_words(info)}
 
 
 @chart_pages.get("/supplies/<table>")

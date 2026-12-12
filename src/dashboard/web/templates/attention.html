@@ -40,7 +40,7 @@
 <h2>Use-by and due dates</h2>
 {% if expiring %}
 <ul>{% for item in expiring %}<li><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
-{% else %}<p class="muted">Nothing expires or falls due in the coming weeks.</p>{% endif %}
+{% else %}<p class="muted">{{ nothing_due("or expiring in the coming weeks") }}</p>{% endif %}
 
 <h2>Worth filling in</h2>
 {% if gaps %}

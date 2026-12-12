@@ -78,7 +78,7 @@ when = "done_on"
 per = "job"
 measure = "count"
 by = ["month", "week"]
-entry = ["work done", "work done"]
+entry = ["time done", "times done"]  # "1 time recorded as done", "3 times recorded as done" (decision 0198)
 subject = "job"
 
 # Month by month (decision 0185): how many Work done entries are dated in each month, counted only once the household

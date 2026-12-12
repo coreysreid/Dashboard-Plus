@@ -22,7 +22,7 @@ columns.planted_on = { label = "Planted on" }
 
 [tables.harvests]
 home = "more"
-empty = "No harvest recorded yet. Add one after picking."
+empty = "Add a harvest after picking."
 form = ["planting", "harvested_on", "amount", "unit", "notes"]
 list = ["planting", "harvested_on", "amount", "unit"]
 columns.amount = { label = "How much" }

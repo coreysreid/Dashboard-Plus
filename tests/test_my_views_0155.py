@@ -235,7 +235,7 @@ class PanelKindTests(ViewsTestCase):
         page = self.page(f"/views/{view}", self.web)
         self.assertNotIn("Worm tablet", page)
         self.assertNotIn("Flea chew", page)
-        self.assertIn("No records match.", page)
+        self.assertIn("Nothing in Treatments and medicine yet.", page)
 
 
 class PrivacyTests(ViewsTestCase):

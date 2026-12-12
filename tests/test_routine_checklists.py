@@ -14,7 +14,7 @@ from support import ROOT, TempDirTestCase
 from dashboard.core import actions, checklist, dates, db, export, records, settings, startup, sync, watch
 from dashboard.core.records import ActionNotAvailable
 from dashboard.web.app import create_app
-from dashboard.web.checklist import EMPTY, week_range
+from dashboard.web.checklist import empty_words, week_range
 
 PORT = 5141
 BASE = f"http://127.0.0.1:{PORT}"
@@ -309,10 +309,12 @@ class AcceptanceChecks(ChecklistTestCase):
         for path, key in (("/to-do", "today"), ("/to-do/week", "week"), ("/to-do/month", "month"),
                           ("/to-do/year", "year")):
             html = self.page(client, path)
-            self.assertIn(EMPTY[key], html)
+            self.assertIn(empty_words(key), html)
             for claim in ("safe", "all done", "all caught up", "everything is done"):
                 self.assertNotIn(claim, html.lower())
-        self.assertIn("This does not mean every household task is done.", EMPTY["today"])
+        self.assertIn("This does not mean every household task is done.", empty_words("today"))
+        self.assertEqual(empty_words("week"), "Nothing due or late this week, from the dates you recorded. This does not "
+                                              "mean every household task is done.")
         undated = self.store.create(JOBS, {"name": "Service the heater", "kind": "heating_cooling"})
         self.assertNotIn((JOBS, undated), self.keys("year"))
         self.assertIn((JOBS, undated), self.keys("undated"))
