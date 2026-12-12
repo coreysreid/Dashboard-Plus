@@ -7,6 +7,7 @@ when a person accepts them on Review (decision 0080). The file itself is never w
 from __future__ import annotations
 
 import csv
+import json
 import io
 import re
 from dataclasses import dataclass, field
@@ -64,10 +65,10 @@ class DateOrder:
 class DryRun:
     """What would happen: rows ready to send (row number, values) and rows that need fixing (row number, reasons).
 
-    Three things the person should see before sending (decisions 0094 and 0180): `same_name` maps a ready row to the
-    existing record it shares a name with, `date_orders` says for each date column whether it is read day first or
-    month first (and why, or that the person must say), and `unmatched` maps a link field to the (row, text) of
-    every value that matched nothing."""
+    Three things the person should see before sending (decisions 0094 and 0180): `same_name` maps a ready row to what
+    already uses its name (a record, a row waiting on Review or an earlier row of the file, decision 0206),
+    `date_orders` says for each date column whether it is read day first or month first (and why, or that the person
+    must say), and `unmatched` maps a link field to the (row, text) of every value that matched nothing."""
     ready: list[tuple[int, dict]] = field(default_factory=list)
     problems: list[tuple[int, list[str]]] = field(default_factory=list)
     same_name: dict[int, str] = field(default_factory=dict)
@@ -330,6 +331,9 @@ class SameName:
         self.column = column if column is not None and column.required and not info.table.record_name else None
         self.parent = info.table.parent
         self.known: dict[tuple, str] = {}
+        self.conn = store.conn
+        self.waiting: dict[tuple, str] | None = None  # read on the first repeat() only: Review never needs it
+        self.in_file: dict[tuple, tuple[int, str]] = {}
         if self.column is not None:
             wanted = [self.column.name] + ([self.parent] if self.parent else [])
             for row in store.conn.execute(f"SELECT {', '.join(wanted)} FROM {info.name} WHERE deleted_at IS NULL"):
@@ -345,6 +349,40 @@ class SameName:
     def message(self, name: str) -> str:
         """"Already in your list: Rice — adding this makes a second one." for Import."""
         return f"Already in your list: {name} — adding this makes a second one."
+
+    def _waiting(self) -> dict[tuple, str]:
+        """Names of this list waiting on Review, from an earlier import or a helper (decision 0206): once both are
+        accepted they would make a second record, as a name repeated within one file would."""
+        found: dict[tuple, str] = {}
+        for row in self.conn.execute("SELECT values_json FROM core__proposals WHERE status = 'pending' AND "
+                                     "table_name = ? AND entry_kind = 'record'", (self.info.name,)):
+            try:
+                values = json.loads(row[0])
+            except ValueError:
+                continue
+            if isinstance(values, dict) and _name_key(values.get(self.column.name)):
+                key = (_name_key(values[self.column.name]), values.get(self.parent) if self.parent else None)
+                found.setdefault(key, str(values[self.column.name]).strip())
+        return found
+
+    def repeat(self, number: int, values: dict) -> str | None:
+        """What to say about a ready row whose name is already used: in the list, waiting on Review, or on an
+        earlier row of this file (decisions 0094 and 0206). None when the name is new."""
+        existing = self.find(values)
+        if existing:
+            return self.message(existing)
+        if self.column is None or not _name_key(values.get(self.column.name)):
+            return None
+        key = (_name_key(values[self.column.name]), values.get(self.parent) if self.parent else None)
+        if self.waiting is None:
+            self.waiting = self._waiting()
+        if key in self.waiting:
+            return f"Already waiting on Review: {self.waiting[key]} — adding this makes a second one."
+        if key in self.in_file:
+            row, name = self.in_file[key]
+            return f"Already in this file on row {row}: {name} — adding this makes a second one."
+        self.in_file[key] = (number, str(values[self.column.name]).strip())
+        return None
 
 
 def date_question_open(run: DryRun) -> bool:
@@ -400,9 +438,9 @@ def dry_run(store: Records, info: TableInfo, sheet: Sheet, mapping: list[str],
             result.problems.append((number, [say(info, f, m) for f, m in wrong[position].items()]))
             continue
         result.ready.append((number, values))
-        existing = same.find(values)
-        if existing:
-            result.same_name[number] = same.message(existing)
+        repeated = same.repeat(number, values)
+        if repeated:
+            result.same_name[number] = repeated
     result.problems.sort()
     return result
 
