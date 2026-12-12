@@ -15,7 +15,8 @@ columns.notes = { help = "Anything that helps next time, such as which ladder or
 
 [tables.work_done]
 home = "more"
-empty = "Nothing logged yet. Add a dated note when a job is done."
+add_button = "Add a time the work was done"
+empty = "Use Mark done on a job when it is done, or add a dated note here."
 form = ["job", "done_on", "done_by", "notes"]
 list = ["done_on", "job", "done_by", "notes"]
 columns.done_on = { label = "Done on" }

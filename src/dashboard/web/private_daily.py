@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from urllib.parse import urlencode
 
-from dashboard.core import daily, dates, plans, records
+from dashboard.core import daily, dates, db, plans, records
 from dashboard.core.schema import target_table
 from dashboard.web import display
 
@@ -25,8 +25,8 @@ def group_rows(store: records.Records, info: records.TableInfo, subject_id: int)
         if mine == rule["per"]:
             clauses.append(f"{theirs} = ?")
             params.append(subject_id)
-    return [dict(r) for r in store.conn.execute(
-        f"SELECT * FROM {target.name} WHERE {' AND '.join(clauses)} ORDER BY id", params)]
+    return [dict(r) for r in db.kept_rows(
+        store.conn, f"SELECT * FROM {target.name} WHERE {' AND '.join(clauses)} ORDER BY id", params)]
 
 
 def applies(store: records.Records, info: records.TableInfo, subject_id: int) -> bool:

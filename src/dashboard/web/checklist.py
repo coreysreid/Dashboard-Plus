@@ -14,13 +14,23 @@ checklist_pages = Blueprint("checklist", __name__)
 TABS = [("today", "/to-do", "Today"), ("week", "/to-do/week", "This week"), ("month", "/to-do/month", "This month"),
         ("year", "/to-do/year", "This year"), ("undated", "/to-do/no-date", "No date yet"),
         ("calendar", "/to-do/calendar", "Calendar")]  # only while a list keeps a calendar of due dates (0119)
-EMPTY = {"today": "Nothing is due or late from the dates you recorded. This does not mean every household task "
-                  "is done.",
-         "week": "Nothing is due or late this week from the dates you recorded. This does not mean every household "
-                 "task is done.",
-         "month": "No recorded dates fall in this month. Add a date to a task you want to see here.",
-         "year": "No dated work is recorded for this year.",
-         "undated": "Every task in these lists has a date recorded."}
+# One pattern for nothing due (decision 0198): "Nothing due <when>, from the dates you recorded.", then what it means.
+EMPTY_WHEN = {"today": "or late today", "week": "or late this week", "month": "this month", "year": "this year"}
+EMPTY_AFTER = {"today": " This does not mean every household task is done.",
+               "week": " This does not mean every household task is done.",
+               "month": " Add a date to a task you want to see here.", "year": ""}
+
+
+def empty_words(window: str, only_title: str | None = None) -> str:
+    """What a Things to do page says when nothing is in it: "Nothing due or late this week, from the dates you
+    recorded." With Show: one list chosen, it names that list: "Nothing due this month in Home care jobs, ..."."""
+    where = f" in {only_title}" if only_title else ""
+    if window == "undated":
+        return f"Every task in {only_title} has a date recorded." if only_title else \
+            "Every task in these lists has a date recorded."
+    return display.nothing_due(EMPTY_WHEN[window] + where) + EMPTY_AFTER[window]
+
+
 CHANGED = "This task changed while you were looking at it. Check the current date and try again. Nothing was saved."
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 SHORT_MONTHS = [m[:3] for m in dates.MONTHS]
@@ -161,7 +171,9 @@ def _view(window: str):
     else:
         heading = "Tasks in lists that keep a due date, with no date recorded yet"
     return render_template("checklist.html", window=window, tabs=visible_tabs(registry), path=path, groups=groups, rows=rows,
-                           finished=finished, months=months, notice=notice, heading=heading, empty=EMPTY[window],
+                           finished=finished, months=months, notice=notice, heading=heading,
+                           empty=empty_words(window, next((_source_word(x, all_sources) for x in all_sources
+                                                           if x.info.name == only), None)),
                            open_count=open_count, only=only,
                            filters=[{"name": s.info.name, "title": _source_word(s, all_sources)} for s in all_sources],
                            has_sources=bool(all_sources), changed=request.args.get("changed") == "1",

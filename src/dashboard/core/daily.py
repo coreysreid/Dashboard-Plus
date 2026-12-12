@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone, tzinfo
 from decimal import Decimal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from dashboard.core import settings
+from dashboard.core import db, settings
 
 ZONE_KEY = "household.timezone"  # the household's time zone, saved from the browser in setup and Settings
 UNPLURAL = ("g", "kg", "mg", "ml", "l", "oz", "lb", "gal")  # short units read the same for any amount
@@ -168,12 +168,19 @@ def summary(rule: dict, result: Day, when: str = "today") -> str:
     return text
 
 
+def waiting_values(conn: sqlite3.Connection, table: str) -> tuple[str, ...]:
+    """The values (as saved JSON text) of every new entry for this list still waiting on Review, read once per page
+    (decision 0199): a record page's cards each ask the same question."""
+    return db.kept_read(conn, ("waiting", table), lambda: tuple(r[0] for r in conn.execute(
+        "SELECT values_json FROM core__proposals WHERE status = 'pending' AND entry_kind = 'record' "
+        "AND table_name = ?", (table,))))
+
+
 def waiting(conn: sqlite3.Connection, info, subject_id: int) -> int:
     """Suggestions for this subject still waiting on Review: shown apart, never added to a total."""
     rule = info.table.daily
     count_ = 0
-    for (values_json,) in conn.execute("SELECT values_json FROM core__proposals WHERE status = 'pending' "
-                                       "AND entry_kind = 'record' AND table_name = ?", (info.name,)):
+    for values_json in waiting_values(conn, info.name):
         try:
             if int(json.loads(values_json).get(rule["per"])) == subject_id:
                 count_ += 1

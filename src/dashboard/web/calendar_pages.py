@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 
-from dashboard.core import calendars, daily, dates, calendars_corrections, plans, records, watch
+from dashboard.core import calendars, daily, dates, calendars_corrections, db, plans, records, watch
 from dashboard.core.modules import CALENDAR_ENTRY_LOOKS
 from dashboard.core.checklist import week_start
 from dashboard.web import display
@@ -119,7 +119,7 @@ class Words:
     def _row(self, record_id: int) -> dict:
         """One of a table's own records, for a calendar without `per` (decision 0122), read once per page."""
         if record_id not in self._rows:
-            row = self.store.conn.execute(f"SELECT * FROM {self.info.name} WHERE id = ?", (record_id,)).fetchone()
+            row = db.row_by_id(self.store.conn, self.info.name, record_id)
             self._rows[record_id] = dict(row) if row else {"id": record_id}
         return self._rows[record_id]
 
@@ -197,6 +197,9 @@ def month_view(store: records.Records, info, year: int, month: int, today: date,
     style = dates.household_style(store.conn)
     first_day = week_start(store.conn)
     found = calendars.month(store.conn, store.registry, info, year, month, today, first_day, subject_id)
+    # every record the month names, read in one go instead of one by one (decision 0199)
+    db.prime_rows(store.conn, calendars.subject_table(store.registry, info).name,
+                  {m.subject_id for day in found.days for m in day.marks})
     cal_id = f"cal-{info.name}" + (f"-{subject_id}" if subject_id is not None else "")
     name = words.subject(subject_id, private and not show) if subject_id is not None else None
     totals_by_day = {}

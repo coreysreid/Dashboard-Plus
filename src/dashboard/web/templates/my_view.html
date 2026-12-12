@@ -78,7 +78,7 @@
   </tbody>
 </table>
 {% if card.more %}<p class="muted">The first {{ card.rows | length }} of {{ card.total }} are shown. <a href="{{ card.list }}">Open Things to do</a> for the rest.</p>{% endif %}
-{% elif not card.hidden %}<p class="muted">Nothing you recorded falls due in {{ card.month }}. This does not mean every household task is done.</p>{% endif %}
+{% elif not card.hidden %}<p class="muted">{{ nothing_due("in " ~ card.month) }} This does not mean every household task is done.</p>{% endif %}
 {% if card.late %}<p class="muted">{{ card.late_words }} late from before this month. <a href="{{ card.list }}">Open Things to do</a> to see them.</p>{% endif %}
 {% if card.shown %}<p class="print-only">Private items are not printed.</p>{% endif %}
 {% elif card.kind == "table" %}
@@ -100,7 +100,7 @@
   </tbody>
 </table>
 {% if card.more %}<p class="muted">The first {{ card.rows | length }} of {{ card.total }} are shown. <a href="{{ card.list }}">Open the list</a> for the rest.</p>{% endif %}
-{% else %}<p class="muted">No records match.</p>{% endif %}
+{% else %}<p class="muted" data-empty-list>{% if card.filter %}{{ filtered_words(card.list_title, card.filter) }}{% else %}{{ empty_words(card.list_title) }}{% endif %}</p>{% endif %}
 </div>
 {% if card.shown %}<p class="print-only">This private list is not printed.</p>{% endif %}
 {% endif %}

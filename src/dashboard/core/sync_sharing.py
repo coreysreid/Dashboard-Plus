@@ -242,8 +242,8 @@ def _with(conn, registry, wanted: dict) -> dict:
 
 def starts(conn, registry, wanted: dict) -> list[dict]:
     """What would start travelling with these choices, list by list: [{"table", "columns": [Column...],
-    "list_starts": bool, "private": bool}]. A list that starts being shared also tells another computer that
-    its records exist."""
+    "list_starts": bool, "private": bool, "kept": [Column...]}]. A list that starts being shared also tells another
+    computer that its records exist. `kept` is only for the words: the private details that still stay here."""
     before = {t: rules(conn, registry[t]) for t in {k.partition(".")[0] for k in wanted}}
     after = _with(conn, registry, wanted)
     found = []
@@ -257,8 +257,9 @@ def starts(conn, registry, wanted: dict) -> list[dict]:
             # (another computer would learn, say, that money came back)
             private = bool(info.table.private or any(c.sensitive for c in columns) or
                            (list_starts and any(c.sensitive for c in info.table.columns.values())))
+            kept = [c for c in info.table.columns.values() if c.sensitive and new.status(c) == 0]
             found.append({"table": table, "info": info, "columns": columns, "list_starts": list_starts,
-                          "private": private})
+                          "private": private, "kept": kept})
     return found
 
 

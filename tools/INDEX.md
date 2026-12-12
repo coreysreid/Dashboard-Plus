@@ -5,6 +5,7 @@
 | check_all.py | Run every check a change must pass before it is pushed, with one command. | before every push |
 | check_privacy.py | Fail the build if anything private or machine-specific is committed. | tuning what counts as private |
 | check_indexes.py | Check that every folder has a short, complete and current INDEX.md. | changing the index rules |
+| check_sources.py | List every official page the app links to, which are due for a re-check, and (with --online) whether each still opens. Offline in check_all.py, where a link without https or a check date fails; --online is run by hand (decision 0200). | re-checking sources, or adding a file with links |
 | lock_requirements.py | Write requirements.lock: every pinned library with the checksums PyPI publishes. | updating a library |
 | build_portable.py | Build the portable Windows folder and zip: bundled Python, libraries and launchers. | changing what ships in the folder |
 | portable.toml | Pinned Python version, download address and checksum for the build | updating the bundled Python |

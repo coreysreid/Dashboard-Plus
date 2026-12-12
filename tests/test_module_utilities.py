@@ -78,7 +78,7 @@ class UtilitiesModuleTests(UtilitiesTestCase):
         from dashboard.web import display
         self.assertEqual(display.empty_hint(self.registry["utilities__services"]),
                          "Add one household service and who to contact about a fault.")  # the Home page shows the first such prompt
-        self.assertIn("Nothing here yet.", self.page("/t/utilities__services", client))
+        self.assertIn("Nothing in Utilities and household accounts yet.", self.page("/t/utilities__services", client))
         for path in ("/t/utilities__services/new", "/sheet/utilities/utility_contacts"):
             self.assertEqual(client.get(path, base_url=BASE).status_code, 200, path)
 

@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = [
     ("Privacy check", [sys.executable, "tools/check_privacy.py"]),
     ("Index check", [sys.executable, "tools/check_indexes.py"]),
+    ("Official sources are well formed", [sys.executable, "tools/check_sources.py"]),
     ("Project map is up to date", [sys.executable, "tools/make_project_map.py", "--check"]),
     ("Tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests"]),
 ]

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from dashboard.core import bars_compare as compare
+from dashboard.core import bars_compare as compare, db
 from dashboard.core.schema import table_name
 
 # A change is noticed only when it is clear in the records, never a small wobble: the average food put out a week in
@@ -50,8 +50,8 @@ def answers(conn: sqlite3.Connection, registry: dict, info, subject_id: int) -> 
     if holder is None:
         return []
     ask = info.table.compare["ask"]
-    rows = conn.execute(f"SELECT * FROM {holder.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' AND "
-                        f"{ask['per']} = ? ORDER BY {ask['on']} DESC, id DESC", (subject_id,)).fetchall()
+    rows = db.kept_rows(conn, f"SELECT * FROM {holder.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' AND "
+                        f"{ask['per']} = ? ORDER BY {ask['on']} DESC, id DESC", (subject_id,))
     found = []
     for row in rows:
         entry = dict(row)

@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, render_template, request
 
-from dashboard.core import daily, dates, records
+from dashboard.core import daily, dates, db, records
 from dashboard.core.schema import target_table
 from dashboard.web import display
 
@@ -46,7 +46,7 @@ def _subject_info(store: records.Records, info: records.TableInfo) -> records.Ta
 
 def _subjects(store: records.Records, info: records.TableInfo) -> list[dict]:
     subject_info = _subject_info(store, info)
-    rows = [dict(r) for r in store.conn.execute(f"SELECT * FROM {subject_info.name} WHERE deleted_at IS NULL "
+    rows = [dict(r) for r in db.kept_rows(store.conn, f"SELECT * FROM {subject_info.name} WHERE deleted_at IS NULL "
                                                 f"ORDER BY id")]
     found = [{"id": r["id"], "name": display.display_name(subject_info, r, store)} for r in rows]
     return sorted(found, key=lambda s: (s["name"].lower(), s["id"]))

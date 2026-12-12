@@ -273,7 +273,7 @@ class GrabListSheetTests(GrabListCase):
         self.assertEqual(sheet.count("1 thing<"), 2)
 
     def test_a_moved_place_prints_its_new_full_path_and_an_empty_sheet_says_so(self):
-        self.assertIn("Nothing recorded yet.", self.sheet())
+        self.assertIn("data-empty-list", self.sheet())
         kitchen, garage = self.place("Kitchen"), self.place("Garage")
         shelf = self.place("Shelf 3", kitchen)
         self.row("Torch", place=shelf)

@@ -19,7 +19,7 @@ columns.price = { label = "Price paid", help = "For this entry, in your househol
 
 [tables.tastings]
 home = "more"
-empty = "No tasting notes yet. Add one when you want to remember a wine."
+empty = "Add a tasting note when you want to remember a wine."
 form = ["wine", "tasted_on", "notes"]
 list = ["wine", "tasted_on", "notes"]
 columns.tasted_on = { label = "Tasted on" }
