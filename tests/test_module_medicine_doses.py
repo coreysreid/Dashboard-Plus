@@ -317,7 +317,7 @@ class DayAndRepeatTests(DoseTestCase):
         self.assertNotIn(AMOUNT, form)
         self.assertIn(f'name="back" value="/t/people__people/{self.rosa}"', form)  # Save goes back to Rosa
         self.assertNotIn("Medicine given today", self.page(f"/t/people__people/{self.maria}", client))  # no medicine
-        self.assertNotIn("Add to medicine doses", page)  # no second, confusing add button
+        self.assertNotIn("Add to Medicine doses", page)  # no second, confusing add button
 
 
 class ModuleTests(DoseTestCase):

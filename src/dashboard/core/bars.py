@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta, tzinfo
 from decimal import Decimal
 
-from dashboard.core import calendars, daily
+from dashboard.core import calendars, daily, db
 
 PERIODS = ("day", "week", "month")
 # How many periods one chart shows: two weeks of days, about a quarter of weeks, a year of months. Earlier and
@@ -104,10 +104,10 @@ def entries(conn: sqlite3.Connection, info, rule: dict, subject_id: int | None, 
         low, high = (start - timedelta(days=1)).isoformat(), (end + timedelta(days=2)).isoformat()
     clause, params = subject_clause(rule, subject_id, group_id, info)
     group = f", {group_sql(info, rule)} AS _group" if rule.get("group") else ""
-    rows = conn.execute(
-        f"SELECT *{group} FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
+    rows = db.kept_rows(
+        conn, f"SELECT *{group} FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
         f"AND {rule['when']} >= ? AND {rule['when']} < ?{clause} ORDER BY {rule['when']}, id",
-        [low, high, *params]).fetchall()
+        [low, high, *params])
     found = []
     for row in rows:
         entry = dict(row)
@@ -160,8 +160,7 @@ def _count_waiting(conn: sqlite3.Connection, info, rule: dict, subject_id: int |
     """Say how many suggestions waiting on Review fall in each period, so "Nothing recorded" can add that one is
     waiting. They are not entries: no bar, total or amount ever includes them."""
     when = info.table.columns[rule["when"]]
-    for values_json, in conn.execute("SELECT values_json FROM core__proposals WHERE status = 'pending' "
-                                     "AND entry_kind = 'record' AND table_name = ?", (info.name,)):
+    for values_json in daily.waiting_values(conn, info.name):
         try:
             values = json.loads(values_json)
             if rule.get("per") and int(values.get(rule["per"])) != subject_id:
@@ -182,8 +181,18 @@ def most_recent_subject(conn: sqlite3.Connection, registry: dict, info, rule: di
     """The subject whose latest accepted entry is the most recent, or None when none has an entry (the page then
     keeps its first subject). Read fresh from the records, as the chart is (decision 0142)."""
     best, best_day = None, ""
+    newest = None
+    if not rule.get("history") and rule.get("per"):  # every subject's latest entry in one read (decision 0199)
+        where, params = "", []
+        for column, value in (rule.get("where") or {}).items():
+            where, params = where + f" AND {column} = ?", params + [value]
+        newest = {row[0]: row[1] for row in conn.execute(
+            f"SELECT {rule['per']}, MAX({rule['when']}) FROM {info.name} WHERE deleted_at IS NULL "
+            f"AND review_status = 'confirmed'{where} GROUP BY {rule['per']}", params)}
     for subject_id in subject_ids:
-        if rule.get("history"):
+        if newest is not None:
+            day = str(newest.get(subject_id) or "")[:10]
+        elif rule.get("history"):
             days = [d["_day"].isoformat() for d in done_days(conn, registry, info, rule, subject_id,
                                                               date(1900, 1, 1), date(9999, 12, 31))]
             day = max(days) if days else ""

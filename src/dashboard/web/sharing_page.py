@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, redirect, render_template, request
 
-from dashboard.core import dates
+from dashboard.core import dates, records
 from dashboard.core import sync_sharing as sharing
-from dashboard.web.display import column_label, table_title
+from dashboard.core.schema import target_table
+from dashboard.web.display import column_label, display_name, name_column, table_title
 
 sharing_pages = Blueprint("sharing_pages", __name__)
 PREFIX = "c:"
@@ -144,14 +145,113 @@ def _wanted(form, registry, now: dict) -> dict:
     return wanted
 
 
-def _starts_words(found: list[dict]) -> list[dict]:
-    """What will start going to the other computers, list by list, in plain words."""
+NAMES_SHOWN = 4  # "Rex's vet visits, Bella's vet visits, … and 3 more"
+ROWS_READ = 500  # enough to name the first few groups; more only adds to "and N more"
+
+
+def _and(parts: list[str]) -> str:
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def _lower_first(words: str) -> str:
+    """"Amount" → "amount" inside a sentence; a word in capitals, like "CPR", stays as written."""
+    first = words.split(" ", 1)[0]
+    return words if first.isupper() and len(first) > 1 else words[:1].lower() + words[1:]
+
+
+def _owner(info):
+    """The record each record of this list belongs to (a vet visit's pet), when the list has one: its first required
+    link to another list."""
+    return next((c for c in info.table.columns.values() if c.type == "link" and c.required
+                 and target_table(info.module.name, c) != info.name), None)
+
+
+def _name_of(store: records.Records, info, row: dict, depth: int = 0) -> str | None:
+    """A record's name as the household knows it, or None. A record with no name of its own (a Stock in line) is
+    named by the record it belongs to (its item, "Kidney beans"); a private list's record is never named (0121)."""
+    if info.table.private:
+        return None
+    column = name_column(info)
+    if info.table.record_name or (column is not None and column.required):
+        return display_name(info, row, store)
+    owner = _owner(info)
+    target = store.registry.get(target_table(info.module.name, owner)) if owner is not None else None
+    if target is None or depth > 1 or row.get(owner.name) in (None, ""):
+        return None
+    try:
+        return _name_of(store, target, store.get(target.name, int(row[owner.name]), include_deleted=True), depth + 1)
+    except records.RecordNotFound:
+        return None
+
+
+def _proper(name: str) -> bool:
+    """A name like Rex or Sofia Garcia, that reads well as "Rex's"; not "Clean the gutters" or "3 tins of beans"."""
+    words = name.split()
+    return bool(words) and not any(ch.isdigit() for ch in name) and all(w[:1].isupper() for w in words)
+
+
+def _belonging(owners: list[str], title: str, more: int) -> str:
+    """"Rex's vet visits and Bella's vet visits", or "Work done for Clean the gutters and Mow the lawn": one form for
+    the whole list, so the line reads the same way all through."""
+    tail = [f"{more:,} more"] if more > 0 else []
+    if all(_proper(o) for o in owners):
+        return _and([f"{o}'{'' if o.endswith('s') else 's'} {_lower_first(title)}" for o in owners] + tail)
+    return f"{title} for {_and(owners + tail)}"
+
+
+def _things(store: records.Records, info) -> tuple[str, bool]:
+    """The records of a list in the household's own words (decision 0198): "Rex's vet visits and Bella's vet visits",
+    "Family car and Ute", or for a private list only how many, "12 entries" (decision 0121). (words, empty)."""
+    title = table_title(info)
+    total = store.count(info.name)
+    if not total:
+        return "nothing in it yet, only what is added from now on", True
+    counted = f"{total:,} entr{'y' if total == 1 else 'ies'}"
+    owner = _owner(info)
+    owner_info = store.registry.get(target_table(info.module.name, owner)) if owner is not None else None
+    if info.table.private or (owner_info is not None and owner_info.table.private):
+        return counted, False
+    rows = [dict(r) for r in store.conn.execute(
+        f"SELECT * FROM {info.name} WHERE deleted_at IS NULL ORDER BY id LIMIT ?", (ROWS_READ,))]
+    names: list[str] = []
+    for row in rows:
+        if owner_info is not None:
+            try:
+                owned = store.get(owner_info.name, int(row[owner.name]), include_deleted=True)
+            except (records.RecordNotFound, TypeError, ValueError):
+                continue
+            name = _name_of(store, owner_info, owned)
+        else:
+            name = _name_of(store, info, row)
+        if name and name not in names:
+            names.append(name)
+    if not names:
+        return counted, False
+    more = len(names) - NAMES_SHOWN + (0 if owner_info is not None else total - len(rows))
+    if owner_info is not None:
+        return _belonging(names[:NAMES_SHOWN], title, more), False
+    return _and(names[:NAMES_SHOWN] + ([f"{more:,} more"] if more > 0 else [])), False
+
+
+def _starts_words(store: records.Records, found: list[dict]) -> list[dict]:
+    """What will start going to the other computers, list by list, naming the household's own things rather than
+    the details' field names (decision 0198): "Rex's vet visits and Bella's vet visits. This stays on this computer:
+    Cost." What is shared is decided by the choices alone; these are only the words for it."""
     lines = []
     for item in found:
         info = item["info"]
-        parts = [_label(info, c) for c in item["columns"]]
-        lines.append({"title": table_title(info), "list_starts": item["list_starts"], "details": parts,
-                      "private": item["private"]})
+        things, empty = _things(store, info)
+        # a list that starts names only its private details; its ordinary ones go with the things themselves
+        named = [_label(info, c) for c in item["columns"] if c.sensitive or not item["list_starts"]]
+        if item["list_starts"]:
+            words = things + (f", including {_and(named)}" if named else "") + "."
+            kept = [column_label(info, c) for c in item["kept"]]
+            if kept:
+                words += f" {'This stays' if len(kept) == 1 else 'These stay'} on this computer: {_and(kept)}."
+        else:
+            joined = "in" if things.startswith(f"{table_title(info)} for ") else "for"  # not "for … for …"
+            words = f"{_and(named)}, {joined} {'anything added from now on' if empty else things}."
+        lines.append({"title": table_title(info), "words": words, "private": item["private"]})
     return lines
 
 
@@ -175,7 +275,7 @@ def sharing_save():
         found = sharing.starts(conn, registry, looser)
         if sharing.needs_confirmation(found):
             now = sharing.current(conn, registry)
-            return render_template("sharing_confirm.html", starts=_starts_words(found),
+            return render_template("sharing_confirm.html", starts=_starts_words(records.Records(conn, registry), found),
                                    items=[{"key": k, "want": v, "was": now[k], "name": _name(registry, k),
                                            "words": _words(registry, k, v)} for k, v in sorted(looser.items())],
                                    kept_now=bool(saved))
@@ -224,7 +324,7 @@ def sharing_answer():
     if choice == "shared":
         found = sharing.starts(conn, registry, wanted)
         if sharing.needs_confirmation(found):
-            return render_template("sharing_confirm.html", starts=_starts_words(found),
+            return render_template("sharing_confirm.html", starts=_starts_words(records.Records(conn, registry), found),
                                    items=[{"key": key, "want": choice, "was": now[key], "name": _name(registry, key),
                                            "words": _words(registry, key, choice)}], kept_now=False)
     try:

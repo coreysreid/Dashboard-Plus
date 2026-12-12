@@ -11,8 +11,13 @@ from dashboard.core import db
 
 def get(conn: sqlite3.Connection, key: str, default=None):
     """Return a setting's value, or `default` if it has never been set."""
+    text = db.kept_read(conn, ("setting", key), lambda: _read(conn, key))
+    return json.loads(text) if text is not None else default
+
+
+def _read(conn: sqlite3.Connection, key: str) -> str | None:
     row = conn.execute("SELECT value FROM core__settings WHERE key = ?", (key,)).fetchone()
-    return json.loads(row["value"]) if row else default
+    return row["value"] if row else None
 
 
 def put(conn: sqlite3.Connection, key: str, value) -> None:

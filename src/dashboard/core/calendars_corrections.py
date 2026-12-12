@@ -19,7 +19,7 @@ NOT_EARLIER = ("Nothing was changed. That day is not an earlier done day from hi
 
 
 def _rows(conn: sqlite3.Connection, table: str, extra: str = "", params: tuple = ()):
-    for row in conn.execute(f"SELECT id, record_id, action, after FROM core__audit WHERE table_name = ? "
+    for row in db.kept_rows(conn, f"SELECT id, record_id, action, after FROM core__audit WHERE table_name = ? "
                             f"AND action IN (?, ?){extra} ORDER BY id", (table, *KINDS, *params)):
         try:
             after = json.loads(row["after"] or "{}")

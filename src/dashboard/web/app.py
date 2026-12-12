@@ -16,6 +16,7 @@ from werkzeug.exceptions import HTTPException
 from dashboard import __version__
 from dashboard.core import backups, db, proposals, questions, records, watch, weight_watch
 from dashboard.core.startup import database_path
+from dashboard.web import display
 from dashboard.web.api import QUEUE_LIMIT_KEY, REQUESTS_PER_MINUTE, api_error
 from dashboard.web.questions import REVIEW_WORDS
 
@@ -50,6 +51,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     from dashboard.web.csv_import import UploadRequest
     app.request_class = UploadRequest  # import uploads stay in memory; other requests are unchanged
     from dashboard.web.module_icons import module_icon
+    app.jinja_env.globals["empty_words"] = display.empty_words  # one pattern for every empty list (decision 0198)
+    app.jinja_env.globals["filtered_words"] = display.filtered_words
+    app.jinja_env.globals["nothing_due"] = display.nothing_due
     app.jinja_env.globals["module_icon"] = module_icon  # each area's outline beside its name on Home (decision 0169)
     app.config["PORT"] = None  # set by the server once it knows its port
     app.config["SESSION_KEY"] = session_key or secrets.token_urlsafe(32)
@@ -118,7 +122,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
             return 0  # not signed in (for example the "how to get in" page): show nothing about the household
         try:
-            return proposals.pending_count(connection())
+            conn = connection()
+            return db.kept_read(conn, ("pending_count",), lambda: proposals.pending_count(conn))
         except sqlite3.Error:
             return 0
 
@@ -151,12 +156,15 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 gate.leave()
                 raise
             g.db_gate = gate
+            if request.method in ("GET", "HEAD"):  # a page that only shows reads a setting or record once (0199)
+                db.keep_reads(g.db)
         return g.db
 
     def release_connection():
         """Close this request's connection now, instead of at the end of the request."""
         conn, gate = g.pop("db", None), g.pop("db_gate", None)
         if conn is not None:
+            db.forget_reads(conn)
             conn.close()
         if gate is not None:
             gate.leave()

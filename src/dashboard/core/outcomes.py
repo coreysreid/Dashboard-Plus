@@ -6,7 +6,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from dashboard.core import calendars
+from dashboard.core import calendars, daily
 from dashboard.core.records import _now
 
 SHOWN = 6  # months on one page, newest first; Earlier and Later move by the same number
@@ -247,10 +247,9 @@ def waiting(conn: sqlite3.Connection, measure: Measure) -> dict[str, int]:
     """New entries suggested by a helper or a spreadsheet and still waiting on Review that would count here once
     accepted, by month ("2026-10"). They are never counted: only a person's Accept on Review makes them entries."""
     found: dict[str, int] = {}
-    for row in conn.execute("SELECT values_json FROM core__proposals WHERE status = 'pending' AND entry_kind = 'record' "
-                            "AND table_name = ?", (measure.info.name,)):
+    for values_json in daily.waiting_values(conn, measure.info.name):
         try:
-            values = json.loads(row["values_json"])
+            values = json.loads(values_json)
         except ValueError:
             continue
         day = _day(values.get(measure.rule["when"])) if isinstance(values, dict) else None

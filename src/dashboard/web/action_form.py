@@ -86,7 +86,7 @@ def _render(info, store, action, record, other, values, errors=None, from_form=F
         next_box=next_box, save=f"Save {display.table_title(other).lower()}",
         last_text=(f"{display.column_label(info, info.table.columns[latest['into']])}: {dates.show(last, style)}"
                    if last else None),
-        older=adds["add_button"] or f"Add to {display.table_title(other).lower()}",
+        older=adds["add_button"] or display.add_words(other),
         older_href=f"/t/{other.name}/new?{adds['link']}={record['id']}",
         record_href=f"/t/{info.name}/{record['id']}", table_title=display.table_title(info),
         date_field=latest["date"] if latest else None, back=back_to(),

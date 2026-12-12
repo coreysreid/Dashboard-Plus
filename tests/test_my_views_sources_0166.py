@@ -255,7 +255,7 @@ class DueThisMonthTests(SourcesCase):
         self.assertNotIn("late from before", page)
         self.conn.execute(f"UPDATE {JOBS} SET deleted_at = '2026-11-20' WHERE name = 'Paint the fence'")
         page = self.view(view)
-        self.assertIn("Nothing you recorded falls due in December 2026. This does not mean every household task is "
+        self.assertIn("Nothing due in December 2026, from the dates you recorded. This does not mean every household task is "
                       "done.", page)
 
     def test_a_module_switched_off_leaves_the_table_and_all_off_explains_itself(self):

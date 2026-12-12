@@ -125,4 +125,5 @@ class BarsTests(RestCase):
                       "august 2026: nothing recorded"):
             self.assertIn(words, text.lower())
         self.assertIn("work done per month", text.lower())
+        self.assertIn("4 times recorded as done", text.lower())  # one and many said apart (decision 0198)
         self.assertNotIn("<script", main(page))
