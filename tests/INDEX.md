@@ -20,8 +20,7 @@
 | test_schema.py | Tests for turning declared tables into SQL and generating the next migration. | changing table building |
 | test_speed_0136.py | Tests for the speed work (decision 0136): faster reads give exactly the answers the full reads gave, and pages stay within loose query limits. | changing how a timeline, calendar or bars chart reads history |
 | test_startup.py | Tests for preparing the database at start-up with the modules found. | changing start-up |
-| test_check_privacy.py | Tests for the privacy check. | changing privacy rules |
-| test_check_indexes.py | Tests for the index check. | changing index rules |
+| test_check_*.py | Three checks: "Tests for the privacy check." (test_check_privacy), "Tests for the index check." (test_check_indexes) and "Tests for the official source check (decision 0200): every source collected, due ones oldest first, malformed entries fail, --online reported with a fake fetcher, and nothing written." (test_check_sources_0200) | changing privacy rules, index rules, or how official sources are collected and checked |
 | test_project_map.py | Tests for the project map generator. | changing the map |
 | test_server.py | Tests for starting, protecting and safely closing the local web server. | changing startup or closing |
 | test_watch.py | Tests for running low, expiring soon and days of cover, and for checking `watch` sections. | changing watch rules |
