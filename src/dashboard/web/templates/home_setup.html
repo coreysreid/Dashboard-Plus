@@ -113,13 +113,13 @@ Come back any time: this page is on Home and in Settings.</p>
           <select id="join-{{ r.id }}" name="connects_to">
             <option value="">(choose)</option>
             <option value="{{ outside }}">Outside</option>
-            {% for p in places if p.id != r.id %}<option value="{{ p.id }}">{{ p.path }}</option>{% endfor %}
+            {% for p in room.move_to if p.id != r.id %}<option value="{{ p.id }}">{{ p.path }}</option>{% endfor %}
           </select></div>
         <div><label for="join-kind-{{ r.id }}">Through</label>
           <select id="join-kind-{{ r.id }}" name="kind">
             {% for key, label in kinds %}<option value="{{ key }}" {% if key == "door" %}selected{% endif %}>{{ label }}</option>{% endfor %}
           </select>
-          <p class="help">Choosing Outside saves it as a door to outside. A door into a yard you have listed is a door to outside too.</p></div>
+          <p class="help">Choosing Outside saves it as a door to outside. A door into a yard you have listed is a door to outside too.{% if not few %} The list has the rooms and areas, and the spots in {{ r.name }}.{% endif %}</p></div>
         <div><button type="submit" class="small">Add connection</button></div>
       </form>
     </details>
@@ -135,8 +135,9 @@ Come back any time: this page is on Home and in Settings.</p>
         <div><label for="inside-{{ p.id }}">Inside</label>
           <select id="inside-{{ p.id }}" name="inside">
             <option value="" {% if not p.inside %}selected{% endif %}>Nothing: it is a room or area</option>
-            {% for o in places if o.id != p.id %}<option value="{{ o.id }}" {% if o.id == p.inside %}selected{% endif %}>{{ o.path }}</option>{% endfor %}
-          </select></div>
+            {% for o in room.move_to if o.id != p.id %}<option value="{{ o.id }}" {% if o.id == p.inside %}selected{% endif %}>{{ o.path }}</option>{% endfor %}
+          </select>
+          {% if not few %}<p class="help">The rooms and areas, and the spots in {{ r.name }}. To put it in a spot in another room, choose that room and save, then move it again from there.</p>{% endif %}</div>
         <div><button type="submit" class="small">Save {{ p.name }}</button></div>
       </form>
       <form method="post" action="/set-up-home/places/{{ p.id }}/delete" style="margin:.2rem 0 .5rem">

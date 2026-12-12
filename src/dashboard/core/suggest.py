@@ -15,14 +15,15 @@ def normalise(text: str) -> str:
 
 
 def _score(query: str, name: str, also: list[str]) -> int | None:
-    """0: the name starts with what was typed; 1: a word in the name does; 2: another name for it does."""
+    """0: the name starts with what was typed; 1: a word in the name does, or several words from that word on,
+    such as "top shelf" in "Garage › Top shelf" (decision 0202); 2: another name for it does."""
     singular = query[:-1] if len(query) > 3 and query.endswith("s") else query
     words = normalise(name)
     for q in (query, singular):
         if words.startswith(q):
             return 0
     for q in (query, singular):
-        if any(word.startswith(q) for word in words.split()):
+        if f" {q}" in f" {words}":
             return 1
     for alias in also:
         alias = normalise(alias)

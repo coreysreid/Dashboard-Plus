@@ -153,6 +153,16 @@ class Records:
             (limit, max(0, int(offset))))
         return [_without_retired(info, dict(r)) for r in rows]
 
+    def every(self, name: str) -> list[dict]:
+        """Every record of a table that is not deleted, oldest first, read a page at a time, for a page that needs
+        them all at once, such as every place's full path (decision 0202: a page of 500 used to be all there was)."""
+        found: list[dict] = []
+        while True:
+            rows = self.page(name, offset=len(found), limit=MAX_PAGE)
+            found += rows
+            if len(rows) < MAX_PAGE:
+                return found
+
     def after(self, name: str, after_id: int = 0, limit: int = 50) -> list[dict]:
         """Records with an id above `after_id`, oldest first, deleted ones left out (for paging by id)."""
         info = self.info(name)
@@ -415,12 +425,31 @@ class Records:
         chain, seen = [], set()
         while record_id is not None and record_id not in seen and len(chain) <= self.MAX_DEPTH + 1:
             seen.add(record_id)
-            row = self.conn.execute(f"SELECT * FROM {info.name} WHERE id = ?", (record_id,)).fetchone()
+            row = db.row_by_id(self.conn, info.name, record_id)  # kept for one page (decision 0202)
             if row is None:
                 break
             chain.append(dict(row))
             record_id = row[info.table.parent]
         return list(reversed(chain))
+
+    def prime(self, info: TableInfo, record_ids) -> list[dict]:
+        """Read these records in one go, and for a table whose records nest the places around them one level at a
+        time, so a page that then names each of them asks nothing more (decision 0202). Returns the records found,
+        deleted ones too. Does nothing, and returns [], where the connection does not keep reads."""
+        if not db.keeps_reads(self.conn):
+            return []
+        wanted = {int(r) for r in record_ids if isinstance(r, int) or (isinstance(r, str) and r.isdecimal())}
+        db.prime_rows(self.conn, info.name, wanted)
+        found = [dict(r) for r in (db.row_by_id(self.conn, info.name, i) for i in sorted(wanted)) if r is not None]
+        parent, seen, level = info.table.parent, set(wanted), found
+        for _ in range(self.MAX_DEPTH + 1 if parent else 0):
+            above = {r[parent] for r in level if isinstance(r.get(parent), int)} - seen
+            if not above:
+                break
+            seen |= above
+            db.prime_rows(self.conn, info.name, above)
+            level = [dict(r) for r in (db.row_by_id(self.conn, info.name, i) for i in sorted(above)) if r is not None]
+        return found
 
     def _check_nesting(self, info: TableInfo, record_id: int | None, cleaned: dict) -> None:
         """Refuse putting a record inside itself, or nesting deeper than MAX_DEPTH."""

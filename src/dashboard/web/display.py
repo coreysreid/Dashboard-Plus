@@ -192,6 +192,20 @@ class Formatter:
     def target(self, info: TableInfo, column: Column) -> TableInfo:
         return self.records.registry[target_table(info.module.name, column)]
 
+    def prime(self, info: TableInfo, rows, depth: int = 0) -> None:
+        """Read every record these rows link to in one go per list, with the places around a nested one and the
+        records a linked record's own name mentions (a batch's item and place), so a page of 50 rows asks a
+        handful of questions rather than several per row (decision 0202). Nothing changes in what is shown."""
+        for column in info.table.columns.values():
+            if column.type != "link" or column.optional:
+                continue
+            target = self.records.registry.get(target_table(info.module.name, column))
+            if target is None:
+                continue
+            found = self.records.prime(target, {dict(r).get(column.name) for r in rows})
+            if found and target.table.record_name and depth < 2:
+                self.prime(target, found, depth + 1)
+
     def link_name(self, target: TableInfo, record_id) -> str:
         key = (target.name, int(record_id))
         if key not in self._names:
