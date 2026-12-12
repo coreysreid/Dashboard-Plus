@@ -1745,10 +1745,22 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       const labels = await page.evaluate(() => [...document.querySelectorAll('[data-plan-table] tbody td')]
         .map((td) => getComputedStyle(td, '::before').content).filter((c) => c !== 'none'));
       expect(labels.length > 0 && labels.every((c) => /^"[A-Z]/.test(c)), `On a phone each plan value should start with its column name, not a bare colon; they start ${labels.join(', ')}.`);
+      // Paper (decisions 0159 and 0196): no button, link bar or menu, and the plan with Outside these plans on one page.
+      await page.emulateMedia({ media: 'print' });
+      const controls = await page.locator('button:visible, header:visible, .cal-nav:visible, .plan-tools:visible').count();
+      await page.emulateMedia({ media: 'screen' });
+      expect(controls === 0, `The printed Money plan should show no buttons, month links or menu; ${controls} would print.`);
+      for (const format of ['A4', 'Letter']) {
+        await page.emulateMedia({ media: 'print' });
+        const buf = await page.pdf({ format });
+        await page.emulateMedia({ media: 'screen' });
+        const pages = (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+        expect(pages === 1, `The shown Money plan should print on one ${format} page, Outside these plans included; it is ${pages}.`);
+      }
     } finally {
       await page.setViewportSize({ width: 1280, height: 900 });
     }
-    ok(`money plan at 320px: ${m.name} named, amounts hidden until Show pressed with the keyboard, then a bar chart and the same facts in a table (0154)`);
+    ok(`money plan at 320px: ${m.name} named, amounts hidden until Show pressed with the keyboard, then a bar chart and the same facts in a table, printed with no buttons on one A4 and one Letter page (0154, 0196)`);
   }
 
   async function checkInventorySheet() {  // Home inventory (decision 0175): every belonging under its full place path, at 320px

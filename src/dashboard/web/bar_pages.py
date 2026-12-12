@@ -86,6 +86,16 @@ def _entries(n: int, rule: dict) -> str:
     return f"{n:,} {one if n == 1 else many}"
 
 
+def _recorded(n: int, rule: dict) -> str:
+    """"3 feedings recorded", or for a count of things done, "3 times recorded as done" and "1 service recorded as
+    done" rather than "3 times done recorded" (decision 0196, Lane B's words audit). Words the same for one and many,
+    such as "work done", keep "3 work done recorded"."""
+    one, many = rule["entry"]
+    if one != many and one.endswith(" done") and many.endswith(" done"):
+        return f"{n:,} {(one if n == 1 else many).removesuffix(' done')} recorded as done"
+    return f"{_entries(n, rule)} recorded"
+
+
 def _waiting_words(waiting: int) -> str:
     return f"{waiting} waiting on Review, not counted yet"
 
@@ -246,7 +256,7 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
             if period.waiting and "waiting on Review" not in said:
                 details.append(_waiting_words(period.waiting))
             if n:
-                details.append(f"{_entries(n, rule)} recorded")
+                details.append(_recorded(n, rule))
             if part.unmeasured:
                 details.append(f"{part.unmeasured} with no {rule['missing']}")
             if part.others:
@@ -254,7 +264,7 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
         else:
             value = float(n) if n else None
             text = f"{n:,}" if n else "nothing recorded"
-            said = f"{_entries(n, rule)} recorded" if n else _nothing_accepted(period.waiting)
+            said = _recorded(n, rule) if n else _nothing_accepted(period.waiting)
         href = None
         if group_id is not None:
             pass  # one group's rows sit under the whole chart, whose rows carry the links
@@ -291,7 +301,7 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
             summary = (f"{lead} · {span} · {worded(total, chosen)} {rule['verb']}, from "
                        f"{_entries(added, rule)}")
         else:
-            summary = f"{lead} · {span} · {_entries(total_n, rule)} recorded; no {rule['missing']} recorded"
+            summary = f"{lead} · {span} · {_recorded(total_n, rule)}; no {rule['missing']} recorded"
         if unmeasured:
             notes.append(f"{_entries(unmeasured, rule)} {'has' if unmeasured == 1 else 'have'} no "
                          f"{rule['missing']}, so {'it is' if unmeasured == 1 else 'they are'} counted but not "
@@ -307,7 +317,7 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
             notes.append(f"Also refunded in another currency, not taken off and never converted: "
                          f"{_and([worded(v, u) for u, v in back_others.items()])}.")
     else:
-        summary = f"{lead} · {span} · {_entries(total_n, rule)} recorded"
+        summary = f"{lead} · {span} · {_recorded(total_n, rule)}"
     unit_links = [{"words": f"In {u}", "current": u == chosen,
                    "href": _link(info, rule, subject_id, by=by, end=None if last.so_far else last.end.isoformat(),
                                  unit=u)} for u in units] if len(units) > 1 else []
@@ -341,9 +351,8 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
                                     drawn, axis, unit_words, whole=not is_sum)
     caveat = " ".join(c for c in (rule.get("caveat"), (
         "Each bar adds up the amounts written down, in one unit only; other units are never converted or added in."
-        if is_sum else "Each bar counts the days each was recorded as done, earlier ones from each one's history; "
-                       "a date typed back, a date cleared the day it was typed, an undone press and a day taken off "
-                       "the calendar are never counted." if rule.get("history")
+        if is_sum else "Each bar counts the days something was marked done. Undone presses and days you took off "
+                       "the calendar are not counted." if rule.get("history")
         else "Each bar counts the entries written down.")
         + " A period with nothing recorded only means nothing was written down.") if c)
     groups = []
