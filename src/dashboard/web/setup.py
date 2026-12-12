@@ -81,6 +81,12 @@ def _pets_info():
     return info if info and {"name", "species"} <= set(info.table.columns) else None
 
 
+def _fuel_table() -> bool:
+    """Whether a switched-on list asks for fuel in the household's usual unit (decision 0197)."""
+    return any(c.default_from == "fuel_unit" for info in current_app.config["REGISTRY_FOR_REQUEST"]().values()
+               for c in info.table.columns.values())
+
+
 def _pet_count(conn) -> int:
     return conn.execute(f"SELECT COUNT(*) FROM {PETS_TABLE} WHERE deleted_at IS NULL").fetchone()[0]
 
@@ -126,6 +132,7 @@ def _current() -> dict:
             "week_starts": checklist.week_start(_conn()),
             "distance_unit": settings.household_choice(conn, "distance_unit"),
             "weight_unit": settings.household_choice(conn, "weight_unit"),
+            "fuel_unit": settings.household_choice(conn, "fuel_unit"),
             "currency": settings.household_choice(conn, "currency")}
 
 
@@ -173,6 +180,8 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
                            regions=REGIONS, timezone_guess=TIMEZONE_GUESS,
                            distance_units=list(settings.HOUSEHOLD_CHOICES["distance_unit"].items()),
                            weight_units=list(settings.HOUSEHOLD_CHOICES["weight_unit"].items()),
+                           fuel_units=list(settings.HOUSEHOLD_CHOICES["fuel_unit"].items()),
+                           fuel_table=_fuel_table(),
                            currencies=list(settings.HOUSEHOLD_CHOICES["currency"].items()),
                            data_backups=current_app.config["DATA_DIR"] / "backups",
                            extra_backups=default_extra_dir(),
@@ -218,6 +227,9 @@ def _save(form, mode: str):
     weight_unit = form.get("weight_unit")
     if weight_unit is not None and weight_unit not in settings.HOUSEHOLD_CHOICES["weight_unit"]:
         errors["weight_unit"] = "Choose kilograms or pounds."
+    fuel_unit = form.get("fuel_unit")
+    if fuel_unit is not None and fuel_unit not in settings.HOUSEHOLD_CHOICES["fuel_unit"]:
+        errors["fuel_unit"] = "Choose litres, US gallons or UK gallons."
     currency = form.get("currency")
     if currency and currency not in settings.HOUSEHOLD_CHOICES["currency"]:
         errors["currency"] = "Choose one of the listed currencies."
@@ -254,6 +266,8 @@ def _save(form, mode: str):
         values["household.distance_unit"] = distance_unit
     if weight_unit:  # only Settings asks; until then it follows the country (decision 0165)
         values["household.weight_unit"] = weight_unit
+    if fuel_unit:  # only Settings asks; until then it follows the country (decision 0197)
+        values["household.fuel_unit"] = fuel_unit
     if currency:  # only Settings asks; until then it follows the country (decision 0128)
         values["household.currency"] = currency
     if form.get("timezone"):
@@ -298,7 +312,7 @@ def _form_values(form) -> dict:
             "storeys": form.get("storeys"), "mobility_needs": bool(form.get("mobility_needs")),
             "hazards": form.getlist("hazards"), "second_copy": bool(form.get("second_copy")),
             "week_starts": form.get("week_starts", ""), "distance_unit": form.get("distance_unit", ""),
-            "weight_unit": form.get("weight_unit", ""),
+            "weight_unit": form.get("weight_unit", ""), "fuel_unit": form.get("fuel_unit", ""),
             "currency": form.get("currency", ""),
             "names": [form.get(f"name_{i}", "") for i in range(1, NAME_SLOTS + 1)],
             "pet_names": [form.get(f"pet_{i}", "") for i in range(1, PET_SLOTS + 1)],

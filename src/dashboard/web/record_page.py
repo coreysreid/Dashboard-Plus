@@ -104,7 +104,8 @@ def cards(batches: list, count_href, charts: list, feeding: list, calendars: lis
                "width": 1, "item": b} for i, b in enumerate(bars, start=1)]
     # Food and weight (decision 0151): one card per comparison, keyed by its list and measure; two columns once
     # there is enough to draw the charts.
-    found += [{"key": f"compare:{c['table']}:{c['key']}", "kind": "compare", "id": f"sec-compare-{i}",
+    found += [{"key": f"compare:{c['table']}:{c['key']}", "kind": c.get("kind", "compare"),
+               "id": f"sec-compare-{i}",
                "title": c["title"], "width": 2 if c["met"] else 1, "item": c} for i, c in enumerate(comparisons, start=1)]
     if what_happened:
         found.append({"key": "timeline", "kind": "timeline", "id": "sec-what-happened",

@@ -298,6 +298,11 @@ def convert(store: Records, names: LinkNames, info: TableInfo, column: Column, c
         try:
             return dates.parse(text, style)
         except ValueError:
+            found = dates.written(text)  # "15 Aug 2026": a month's name is never in doubt (decision 0196)
+            if found and not found[1]:
+                return found[0]
+            if dates.has_no_year(text):
+                raise ValueError(f"has no year: “{text}”. Write it like {dates.show('2027-05-20', style)}.") from None
             raise ValueError(f"must be a date like {dates.show('2027-05-20', style)} or 2027-05-20.") from None
     if column.type in ("integer", "decimal", "measure", "money"):
         return _number(column, text)

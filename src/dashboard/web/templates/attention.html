@@ -1,10 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Needs attention · Dashboard Plus
-<h2>Worth filling in</h2>
-{% if gaps %}
-<ul>{% for gap in gaps %}<li>{{ gap.message }} <a href="{{ gap.fix }}" aria-label="Fill this in: {{ gap.message }}">Fill this in</a></li>{% endfor %}</ul>
-{% else %}<p class="muted">Nothing obvious is missing.</p>{% endif %}
-{% endblock %}
+{% block title %}Needs attention · Dashboard Plus{% endblock %}
 {% block body %}
 <p class="muted"><a href="/">Home</a></p>
 <h1>Needs attention</h1>

@@ -31,3 +31,21 @@ intro = "Check what each quote includes. These are estimates, not a final price.
 columns = ["kind", "provider", "quoted_on", "good_until", "amount", "scope"]
 order = "quoted_on"
 reveal = "Show estimated cost and scope"
+
+[tables.fuel]
+empty = "Add the fuel you put into a vehicle you have recorded."
+add_button = "Add fuel"
+form = ["vehicle", "filled_at", "amount", "unit", "notes"]
+list = ["vehicle", "filled_at", "amount", "unit"]
+columns.vehicle = { label = "Vehicle" }
+columns.filled_at = { label = "Filled on", help = "When the fuel went in. Writing down the odometer at the same time lets Fuel and distance compare them." }
+columns.amount = { label = "Fuel put in", help = "Copy the amount from the pump or receipt. What you paid goes in Money." }
+columns.unit = { label = "Unit", help = "Litres, US gallons or UK gallons, as the pump showed. The usual unit is set in Settings." }
+columns.notes = { help = "Optional; leave card details and registration numbers out." }
+
+[tables.complete_months]
+empty = "Check a month as complete from a vehicle's Fuel and distance page."
+form = ["vehicle", "month_of"]
+list = ["month_of", "vehicle"]
+columns.vehicle = { label = "Vehicle" }
+columns.month_of = { label = "Month that includes", help = "Any day of that month. Check a month only when every time fuel was put in is written down. Delete this to take it back." }

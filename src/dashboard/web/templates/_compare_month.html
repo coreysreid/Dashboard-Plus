@@ -1,0 +1,57 @@
+{# Fuel and distance (decision 0197): the permanent words, the compared months or "Not enough to compare yet", the two charts on one month axis (only once a month is compared) and, on its own page, the same months in a table with Check as complete. Needs `cv`; `level` is the heading level inside. On a record's page (`cv.full`) the table is on the full page. #}
+<section class="chart-page compare" id="{{ cv.id }}" aria-labelledby="{{ cv.id }}-heading">
+<p class="muted" data-compare-explain>{{ cv.explain }}</p>
+<p id="{{ cv.id }}-heading"><strong data-compare-caption>{{ cv.caption }}</strong></p>
+{% if not cv.full %}
+<nav class="chart-ranges" aria-label="Choose the months shown: {{ cv.title }}"><ul>
+  {% for s in cv.span_links %}<li><a href="{{ s.href }}"{% if s.current %} aria-current="page"{% endif %}>{{ s.words }}</a></li>{% endfor %}
+  <li><a href="{{ cv.earlier }}" rel="prev">Earlier</a></li>
+  {% if cv.later %}<li><a href="{{ cv.later }}" rel="next">Later</a></li>{% endif %}
+  {% if cv.today_href %}<li><a href="{{ cv.today_href }}">Up to today</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+<div class="compare-words" {% if cv.met %}data-compare-met{% else %}data-compare-missing{% endif %}>
+{% for w in cv.words %}<p>{% if loop.first %}<strong>{{ w }}</strong>{% else %}{{ w }}{% endif %}</p>{% endfor %}
+</div>
+<p class="muted" data-compare-units>{{ cv.units }}</p>
+{% if not cv.met %}
+<p class="muted">Until then, see each on its own: <a href="{{ cv.bars_href }}">fuel put in per month</a> · <a href="{{ cv.readings_href }}">odometer readings</a>.</p>
+{% endif %}
+{% if cv.fuel_chart %}
+<figure class="chart">
+  {{ cv.fuel_chart }}
+  {{ cv.distance_chart }}
+  <figcaption class="muted">Two charts on the same months, each with its own unit and its own scale starting at 0. A striped column is a month not compared; a dashed box is a month with nothing to show, not zero. Choose a column to go to its row.</figcaption>
+</figure>
+{% endif %}
+{% if not cv.full %}
+<h{{ level or 3 }} id="{{ cv.id }}-months">{{ cv.heading }}</h{{ level or 3 }}>
+<p class="muted">A month is compared only once someone in the household checks that every time fuel was put in that month is written down, and it has two odometer readings. The fuel counted is what went in after the first reading, up to and including the last.</p>
+<table class="grid chart-table compare-table">
+  <thead><tr><th scope="col">Month</th><th scope="col">Fills</th><th scope="col">{{ cv.fuel_label }}</th><th scope="col">Fuel log complete?</th><th scope="col">Odometer readings</th><th scope="col">Fuel put in between them</th><th scope="col">{{ cv.rate_label }}</th></tr></thead>
+  <tbody>
+  {% for r in cv.rows %}
+  <tr id="{{ r.id }}"{% if r.empty %} class="bars-empty"{% elif r.partial %} class="left-out"{% endif %}>
+    <td data-label="Month">{{ r.month }}</td>
+    <td data-label="Fills">{{ r.entries }}</td>
+    <td data-label="{{ cv.fuel_label }}">{{ r.fuel }}</td>
+    <td data-label="Fuel log complete?">{{ r.complete }}
+      {% if r.can_check or r.can_uncheck %}<form method="post" action="{{ cv.action }}/{{ 'check' if r.can_check else 'uncheck' }}" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="subject" value="{{ cv.subject_id }}">
+        <input type="hidden" name="month" value="{{ r.start }}">
+        <input type="hidden" name="months" value="{{ cv.span }}">
+        {% if cv.end %}<input type="hidden" name="end" value="{{ cv.end }}">{% endif %}
+        <button type="submit" class="quiet" {% if r.can_check %}data-check-month{% else %}data-uncheck-month{% endif %} aria-label="{{ ('Check again as complete' if r.again else 'Check as complete') if r.can_check else 'Take back the check' }}: {{ r.month }}">{{ ('Check again' if r.again else 'Check as complete') if r.can_check else 'Take back' }}</button>
+      </form>{% endif %}</td>
+    <td data-label="Odometer readings">{{ r.between }}</td>
+    <td data-label="Fuel put in between them">{{ r.fuel_between }}</td>
+    <td data-label="{{ cv.rate_label }}">{{ r.rate }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+<p class="muted" data-compare-advice>{{ cv.advice }}</p>
+{% if cv.full %}<p><a href="{{ cv.full }}">See {{ cv.title | lower }} by month</a></p>{% endif %}
+</section>

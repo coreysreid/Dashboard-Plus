@@ -35,11 +35,11 @@ title = "Mark “{record}” done"
 intro = "Record the work and choose when you want a reminder to do it again. Nothing changes until you save."
 done = "Marked done on {done_on}. Work done was saved."
 undo = "Undo this completion"
-adds = { table = "work_done", link = "job", ask = ["done_on", "done_by", "notes"], add_button = "Add an older Work done entry (does not change the job dates)" }
+adds = { table = "work_done", link = "job", ask = ["done_on", "done_by", "notes"], add_button = "Add an earlier time it was done (does not change the job dates)" }
 latest = { date = "done_on", into = "last_done" }
 next_date = { into = "next_due", question = "When do you want to do it again?", repeat = { count = "repeat_count", unit = "repeat_unit" } }
 help = { done_on = "The day the work was finished.", done_by = "Choose one of your People if you know who did it. It starts blank even if someone usually does this job.", notes = "This is saved in Work done. Do not include alarm or access codes." }
-messages = { stale = "This job changed while you were marking it done. Check its dates and try again. Nothing was saved.", same_day = "Work done is already recorded for this job on {date}. Add an older Work done entry if you need another note.", undo_refused = "This job has changed since that completion. Nothing was undone. Check the job dates and Work done history before changing them." }
+messages = { stale = "This job changed while you were marking it done. Check its dates and try again. Nothing was saved.", same_day = "Work done is already recorded for this job on {date}. Add an earlier time it was done if you need another note.", undo_refused = "This job has changed since that completion. Nothing was undone. Check the job dates and Work done history before changing them." }
 
 [tables.jobs.watch]
 expiring = { date = "next_due", warn_days = 30, wording = "due", what = "job" }

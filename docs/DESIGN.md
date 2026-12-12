@@ -597,7 +597,7 @@ intro = "Nothing changes until you save."           # optional
 done = "Marked done on {done_on}. Work done was saved."  # may name asked fields
 undo = "Undo this completion"                       # optional: offers Undo after saving
 adds = { table = "work_done", link = "job", ask = ["done_on", "done_by", "notes"],
-         values = { }, add_button = "Add an older Work done entry (does not change the job dates)" }
+         values = { }, add_button = "Add an earlier time it was done (does not change the job dates)" }
 latest = { date = "done_on", into = "last_done" }   # optional: the asked date becomes this record's
 next_date = { into = "next_due", question = "When do you want to do it again?",
               repeat = { count = "repeat_count", unit = "repeat_unit" } }  # optional; repeat optional

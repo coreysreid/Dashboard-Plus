@@ -27,6 +27,7 @@ UNDO_ACTION = "bring_in_undo"
 PRIVATE_ACTOR = "import:earlier-entries"  # a private list's history never names the file
 TIME = "@time"  # the mapping value for a separate time-of-day column, after the date-and-time field's name
 SKIP = "skip"  # the person's choice to leave the rows with one unknown name out
+CHOICE_LENGTH = 60  # a private detail on the choice list is cut to this many characters, ending "…"
 _TIME = re.compile(r"(\d{1,2})(?:[:.](\d{2}))?(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?")
 _NUMBER_UNIT = re.compile(r"^([+-]?[\d.,]+)\s*([^\d\s].*)?$")
 _DATE_WORDS = {"date", "day", "when", "date and time", "datetime", "date time"}
@@ -161,11 +162,18 @@ def parse_when(text: str, time_text: str, style: str) -> str:
             return datetime.fromisoformat(text).isoformat(timespec="minutes")
         except ValueError:
             raise ValueError(f"must be a date and time like {example} or 2027-05-20 08:00.") from None
-    day_text, _, rest = text.partition(" ")
-    try:
-        day = dates.parse(day_text, style)
-    except ValueError:
-        raise ValueError(f"must be a date and time like {example}.") from None
+    found = dates.written(text)  # "15 Aug 2026 7:00 am": a month's name is never in doubt (decision 0196)
+    if found:
+        day, rest = found
+    else:
+        day_text, _, rest = text.partition(" ")
+        try:
+            day = dates.parse(day_text, style)
+        except ValueError:
+            if dates.has_no_year(text) or dates.has_no_year(day_text) or dates.has_no_year(
+                    " ".join(text.split()[:3])) or dates.has_no_year(" ".join(text.split()[:2])):
+                raise ValueError(f"has no year: “{text}”. Write it like {example}.") from None
+            raise ValueError(f"must be a date and time like {example}.") from None
     rest = rest.strip()
     if rest and time_text:
         raise ValueError("has a time in two columns. Keep the time in one of them.")
@@ -291,8 +299,9 @@ class Names:
         Show), else its usual name."""
         shows = column.link_rule.get("shows")
         target = self.target(info, column)
-        if shows:
-            return f"{str(row.get(shows) or '').strip()} (#{row['id']})"
+        if shows:  # the first 60 characters, never a database number (decision 0196)
+            text = " ".join(str(row.get(shows) or "").split())
+            return text if len(text) <= CHOICE_LENGTH else text[:CHOICE_LENGTH].rstrip() + "…"
         return naming.record_name(self.store.conn, self.store.registry, target, row, self.style)
 
     def candidates(self, info: TableInfo, column: Column, values: dict) -> list[tuple[int, str]]:
@@ -302,7 +311,17 @@ class Names:
             target = self.target(info, column)
             rows = [dict(r) for r in self.store.conn.execute(
                 f"SELECT * FROM {target.name} WHERE deleted_at IS NULL ORDER BY id")]
-        return [(r["id"], self.words(info, column, r)) for r in rows]
+        found = [(r["id"], self.words(info, column, r)) for r in rows]
+        if column.link_rule.get("shows"):  # two details that start the same are told apart as "(1 of 2)"
+            counts: dict[str, int] = {}
+            for _id, words in found:
+                counts[words] = counts.get(words, 0) + 1
+            seen: dict[str, int] = {}
+            for i, (record_id, words) in enumerate(found):
+                if counts[words] > 1:
+                    seen[words] = seen.get(words, 0) + 1
+                    found[i] = (record_id, f"{words} ({seen[words]} of {counts[words]})")
+        return found
 
     def find(self, info: TableInfo, column: Column, values: dict, text: str) -> list[int]:
         """The ids of the records with exactly this name (for a `shows` rule, these private words)."""

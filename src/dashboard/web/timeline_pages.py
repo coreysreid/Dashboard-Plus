@@ -18,7 +18,7 @@ timeline_pages = Blueprint("timeline_pages", __name__)
 
 TITLE = "What happened, newest first"
 CAVEAT = ("Only what was written down and accepted is listed. A gap only means nothing was recorded; it does not "
-          "mean anything was missed.")
+          "mean anything was missed. Each line says what it is; the marks only help the eye.")
 PRIVATE_WORDS = "Private history — press Show to see what each one was, on that page only."
 
 

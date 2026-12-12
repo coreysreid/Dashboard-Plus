@@ -318,9 +318,9 @@ class RoutineTests(BarsTestCase):
         page = self.page(f"/t/{ROUTINES}/{bins}")
         text = words(page)
         self.assertIn("Times done per month", text)
-        self.assertIn("Put the bins out · 12 months, 01/12/25 to today · 3 times done recorded", text)
-        self.assertIn("November 2026 (so far) 2 times done recorded", text)
-        self.assertIn("October 2026 1 time done recorded", text)
+        self.assertIn("Put the bins out · 12 months, 01/12/25 to today · 3 times recorded as done", text)
+        self.assertIn("November 2026 (so far) 2 times recorded as done", text)
+        self.assertIn("October 2026 1 time recorded as done", text)
         svg = svg_of(page, f"bars-{TIMES}-done-{bins}")
         axis = [t.text for t in svg.iter(f"{SVG}text") if t.text and t.text[0].isdigit()]
         self.assertEqual(axis[-3:], ["0", "1", "2"], "a count's scale is whole times, from zero")

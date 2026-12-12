@@ -78,7 +78,7 @@ def parts(registry: dict, info) -> tuple[dict, dict, object, object] | None:
     """A table's compare rule, its bars rule, the compared list and the list of checked weeks, or None when one of
     them is switched off."""
     rule = info.table.compare
-    if not rule:
+    if not rule or rule.get("by") == "month":  # month by month is compare_months' (decision 0197)
         return None
     bars_rule = next(b for b in info.table.bars if b["key"] == rule["bars"])
     module, dot, name = rule["with"].partition(".")

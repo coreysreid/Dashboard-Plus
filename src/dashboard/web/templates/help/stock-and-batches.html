@@ -1,0 +1,48 @@
+{% extends "help/_help.html" %}
+{% block help %}
+<p class="lead">Household stock keeps what you have at home: food, water, batteries, first aid and more. Each thing has an amount, a minimum you choose and one or more batches. Nothing is bought, ordered or worked out for you.</p>
+
+<h2>Items and batches</h2>
+<ul>
+  <li>Open <strong>Stock items</strong> and add a thing, such as Rice, with its <strong>Amount on hand</strong>, its unit (kg, tins, packs or litres), <strong>Keep at least</strong> and <strong>Where it is</strong>.</li>
+  <li>The amount you type starts the item's first batch. After that, amounts live in <strong>Batches</strong>: each batch has its own <strong>Amount in this batch</strong>, <strong>Use by</strong> and place. The item's amount is its batches added up.</li>
+  <li>Two bags of rice with different use-by dates, or one in the pantry and one in the garage? Keep them as two batches.</li>
+</ul>
+
+<h2>Stock in and out</h2>
+<ol>
+  <li>Each time something comes in or goes out, add a line to <strong>Stock in and out</strong>. Choose the item and a reason, such as <strong>Bought or added</strong>, used, <strong>Thrown away</strong> or <strong>Returned to the shop</strong>.</li>
+  <li>Type the <strong>Amount to add or use</strong> in the item's own unit, and the day it happened, never its use-by date.</li>
+  <li>Under <strong>Which batch</strong>, choose the batch to take from or add to. Left blank, a Stock out takes from the batch with the earliest use-by date. For a Stock in, fill in <strong>Use by</strong> and <strong>Where you put it</strong> for the new batch.</li>
+  <li><strong>Save and add another</strong> keeps the form open for the next line.</li>
+</ol>
+<p>To type what you paid, see <a href="/help/prices">What you paid, and money back</a>.</p>
+
+<h2>Count this batch</h2>
+<p>After counting what is on the shelf, open the batch and press <strong>Count this batch</strong>. Type what <strong>You counted</strong>, press <strong>Review count</strong>, then <strong>Save correction</strong>. The difference is saved in Stock in and out as a stocktake correction, never as a purchase or as waste. Count each batch on its own.</p>
+
+<h2>Change unit</h2>
+<p>Once an item has stock recorded, change its unit with <strong>Change unit</strong> on the item's page, so amounts already saved keep their meaning. Type the <strong>New unit</strong>, then either say how many of the new unit make one of the old, or count each batch again. You see every batch before and after; press <strong>Change the unit</strong> to save. <strong>Undo this unit change</strong> puts it back. Earlier Stock in and out keep the unit they were saved in.</p>
+
+<h2>Running low</h2>
+<p>An item below its Keep at least shows under <strong>Running low</strong> on <strong>Needs attention</strong>, with <strong>Make a shopping list</strong> beside it. Keep at least is your own figure, not advice on how much to keep. See <a href="/help/needs-attention">Needs attention</a>.</p>
+
+<h2>Shopping list</h2>
+<ol>
+  <li>Open <strong>Shopping list</strong> from Stock items or Stock in and out.</li>
+  <li><strong>Add what is running low</strong> puts each item below its Keep at least on the list, with how much brings it back up, in the item's own unit: 2 tins at home and Keep at least 6 adds 4 tins. An item already on the list is not added twice.</li>
+  <li>Under <strong>Add something</strong>, choose <strong>One of your Stock items</strong> or write it in <strong>Or type it</strong>, like "Birthday candles", and press <strong>Add to the list</strong>.</li>
+  <li>In the shop, press <strong>Tick</strong> on each line you pick up; it then says <strong>Got it</strong>. <strong>Take off</strong> removes a line, and <strong>Put it back</strong> brings it back. <strong>Print the list</strong> gives one page with a box to tick by hand.</li>
+  <li>At home, press <strong>We're home: bring these in</strong>. Check the <strong>Day you shopped</strong> and press <strong>Send to Review</strong>. Stock changes only when you press <strong>Accept</strong> on <strong>Review</strong>, and <strong>Undo</strong> works there.</li>
+</ol>
+<p>Ticking, changing or taking off a line changes only the list. Unticked lines stay for next time. The list stays on this computer and keeps no prices.</p>
+
+<h2>Bring in a receipt</h2>
+<ol>
+  <li>On Stock items or Stock in and out, press <strong>Bring in a receipt</strong>.</li>
+  <li>Type or paste the <strong>Receipt lines</strong>, one good on each line, like "Kidney beans 400g x3 2.40". Check the <strong>Date on the receipt</strong> and, if you like, fill in <strong>Shop (optional)</strong>. Press <strong>Check the lines</strong>.</li>
+  <li>Each line shows how it was read. Under <strong>What is it?</strong> choose one of your items, a new item, <strong>Decide on Review (Choose item there)</strong> or <strong>Leave this line out</strong>, and check <strong>How much you brought home</strong>.</li>
+  <li>Press <strong>Send to Review</strong>. Nothing is added to Stock until you accept it there.</li>
+</ol>
+<p>Card, payment and total lines are left out before anything is shown, and a long number keeps only its last 4 digits. A price on a line is shown for checking only and is not saved. Photos of receipts can't be read yet.</p>
+{% endblock %}

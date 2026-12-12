@@ -11,7 +11,7 @@ from datetime import date
 from pathlib import Path
 
 from dashboard.core import fraud_guard, prompts as prompt_files, seasonal as seasonal_files
-from dashboard.core.settings import HOUSEHOLD_CHOICES
+from dashboard.core.settings import EXACT_SIZES, HOUSEHOLD_CHOICES
 from dashboard.core.migrations import Migration, load_track, MigrationError
 from dashboard.errors import PlainError
 
@@ -97,11 +97,14 @@ BARS_MEASURES = ("count", "sum")
 # sentence "You said ... is in", like "everything thrown away or expired"; `entry` is singular then plural.
 OUTCOME_KEYS = ("key", "title", "when", "where", "every", "entry")
 WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
-COMPARE_KEYS = ("key", "title", "bars", "with", "confirm", "ask", "explain", "caption", "closing", "advice")
+COMPARE_KEYS = ("key", "title", "by", "running", "bars", "with", "confirm", "ask", "explain", "caption", "closing",
+                "advice")
 # "Do you know why?" (decision 0171): the four answers a household may give, and the columns `ask` names.
 COMPARE_ANSWERS = ("yes", "no", "not_sure", "looks_wrong")
 COMPARE_ASK_KEYS = ("table", "per", "from", "to", "answer", "note", "noticed", "on")
 COMPARE_WORDS = ("explain", "caption", "closing", "advice")
+# Words a compare sentence may never use (decision 0197): records side by side never say what caused what.
+CAUSE_WORDS = re.compile(r"\b(because|caused?|causes|causing|due to|leads? to|led to|results? in|thanks to)\b", re.I)
 BARS_BY = ("day", "week", "month")
 # One timeline on a record's page (decision 0126): "What happened, newest first", every dated entry of every table
 # that links to the record and declares `timeline`. Each kind has a fixed look (a symbol beside its words, never a
@@ -1674,6 +1677,10 @@ def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems
         found.append({"key": key, "title": rule["title"].strip(), "when": rule["when"], "per": rule.get("per"),
                       "history": history, "measure": measure, "amount": rule.get("amount"),
                       "unit": rule.get("unit"),
+                      # a unit choice with its own short label ("US gal" for us_gallons) is said in it (0197)
+                      "unit_words": {c.key: c.label for c in unit.choices
+                                     if c.label != c.key.replace("_", " ").capitalize()}
+                      if unit is not None and unit.type == "choice" else {},
                       "fixed_unit": fixed, "where": dict(choices), "group": group, "by": list(by),
                       "entry": [w.strip() for w in rule["entry"]], "verb": (rule.get("verb") or "").strip(),
                       "subject": (rule.get("subject") or "").strip(),
@@ -1693,7 +1700,11 @@ def _check_compare(file: str, module: str, table: Table, tables: dict[str, Table
     """Check `compare` (decision 0151): this table's weekly `bars` sum for one subject beside the dots chart of
     another list (`with`, checked once its module is loaded), and the list of weeks a person checked as complete
     (`confirm`, in this module: a required link to the same subject and a required date). Nothing private may be
-    compared, since the comparison is on the subject's page before any Show."""
+    compared, since the comparison is on the subject's page before any Show.
+
+    With `by = "month"` and `running = true` (decision 0197) it compares month by month instead: the amount put in
+    between a month's first and last reading of a running total (an odometer) beside the distance between them, a
+    month checked complete by a person (`confirm` names `month`), both units of a known exact size, and no `ask`."""
     where = f"In {file}, table '{table.name}', compare"
     example = ('[tables.servings.compare] with key = "weight", title = "Food and weight", bars = "food", '
                'with = "pets.weigh_ins", confirm = { table = "complete_weeks", per = "pet", week = "week_of" }')
@@ -1702,6 +1713,18 @@ def _check_compare(file: str, module: str, table: Table, tables: dict[str, Table
         return {}
     problems.extend(_unknown_keys(where, raw, COMPARE_KEYS))
     before = len(problems)
+    by = raw.get("by", "week")
+    if by not in ("week", "month"):
+        problems.append(f"{where}: 'by' must be \"week\" or \"month\".")
+        by = "week"
+    monthly = by == "month"
+    if monthly and raw.get("running") is not True:
+        problems.append(f"{where}: by = \"month\" compares with a running total, like an odometer, so it needs "
+                        f"running = true.")
+    elif not monthly and "running" in raw:
+        problems.append(f"{where}: 'running' is only for by = \"month\".")
+    if monthly and "ask" in raw:
+        problems.append(f"{where}: 'ask' is only for weekly comparisons.")
     if table.private:
         problems.append(f"{where}: a private table can't be compared: the comparison shows on the subject's page "
                         f"before any Show.")
@@ -1710,38 +1733,47 @@ def _check_compare(file: str, module: str, table: Table, tables: dict[str, Table
     if not (isinstance(raw.get("title"), str) and raw["title"].strip()):
         problems.append(f"{where}: 'title' must be what is compared, like \"Food and weight\".")
     rule = next((b for b in table.bars if b["key"] == raw.get("bars")), None)
-    if rule is None or rule["measure"] != "sum" or not rule.get("per") or "week" not in rule["by"] \
+    if rule is None or rule["measure"] != "sum" or not rule.get("per") or by not in rule["by"] \
             or rule.get("group") or rule.get("hidden") or rule.get("money") or rule.get("history"):
         problems.append(f"{where}: 'bars' must name this table's bars that add up an amount for one subject by "
-                        f"week (measure = \"sum\", per, by including \"week\"), with no group, money or private "
+                        f"{by} (measure = \"sum\", per, by including \"{by}\"), with no group, money or private "
                         f"amount.")
         rule = None
+    if monthly and rule is not None:
+        unit = table.columns.get(rule.get("unit") or "")
+        if unit is None or unit.type != "choice" or not unit.required \
+                or not {c.key for c in unit.choices} <= set(EXACT_SIZES["volume"]):
+            problems.append(f"{where}: the bars' 'unit' must be a required choice column whose choices are units of "
+                            f"a known exact size: {', '.join(EXACT_SIZES['volume'])}.")
     other = raw.get("with")
     if not (isinstance(other, str) and NAME.match(other.partition(".")[0])
             and (not other.partition(".")[1] or NAME.match(other.partition(".")[2]))):
         problems.append(f"{where}: 'with' must name the list whose dots chart is compared, like "
                         f"\"pets.weigh_ins\".")
+    period = "month" if monthly else "week"
     confirm = raw.get("confirm")
     holder = tables.get(confirm.get("table")) if isinstance(confirm, dict) and isinstance(confirm.get("table"), str) \
         else None
-    if holder is None or set(confirm) - {"table", "per", "week"}:
-        problems.append(f"{where}: 'confirm' must name this module's list of weeks a person checked as complete, "
-                        f"like confirm = {{ table = \"complete_weeks\", per = \"pet\", week = \"week_of\" }}.")
+    if holder is None or set(confirm) - {"table", "per", period}:
+        problems.append(f"{where}: 'confirm' must name this module's list of {period}s a person checked as complete, "
+                        f"like confirm = {{ table = \"complete_{period}s\", per = \"pet\", {period} = "
+                        f"\"{period}_of\" }}.")
     else:
         per = holder.columns.get(confirm.get("per")) if isinstance(confirm.get("per"), str) else None
-        week = holder.columns.get(confirm.get("week")) if isinstance(confirm.get("week"), str) else None
+        day = holder.columns.get(confirm.get(period)) if isinstance(confirm.get(period), str) else None
         mine = table.columns.get(rule["per"]) if rule else None
         if per is None or per.type != "link" or not per.required or per.sensitive or (
                 mine is not None and _full_target(module, per) != _full_target(module, mine)):
             problems.append(f"{where}: confirm 'per' must name a required link column of '{holder.name}' that "
                             f"points at the same list as the bars' 'per'.")
-        if week is None or week.type != "date" or not week.required or week.sensitive:
-            problems.append(f"{where}: confirm 'week' must name a required date column of '{holder.name}' that is "
-                            f"not private: any day of the week that was checked.")
+        if day is None or day.type != "date" or not day.required or day.sensitive:
+            problems.append(f"{where}: confirm '{period}' must name a required date column of '{holder.name}' that "
+                            f"is not private: any day of the {period} that was checked.")
         if holder.suggestions or holder.private:
             problems.append(f"{where}: '{holder.name}' must say suggestions = false and not be private: only a "
-                            f"person can say a week is complete, never a helper or a spreadsheet.")
-    ask = _check_compare_ask(where, module, table, tables, rule, raw.get("ask"), problems) if "ask" in raw else None
+                            f"person can say a {period} is complete, never a helper or a spreadsheet.")
+    ask = _check_compare_ask(where, module, table, tables, rule, raw.get("ask"), problems) \
+        if "ask" in raw and not monthly else None
     for key in COMPARE_WORDS:
         words = raw.get(key)
         fields = []
@@ -1752,10 +1784,13 @@ def _check_compare(file: str, module: str, table: Table, tables: dict[str, Table
                 fields = None
         if not (isinstance(words, str) and words.strip()) or fields is None or any(f != "name" for f in fields):
             problems.append(f"{where}: '{key}' must be a plain sentence, with {{name}} for the subject's name.")
+        elif CAUSE_WORDS.search(words):
+            problems.append(f"{where}: '{key}' must not say what caused what (\"because\", \"caused\", \"due to\"): "
+                            f"records side by side never say why.")
     if len(problems) > before:
         return {}
-    return {"key": raw["key"], "title": raw["title"].strip(), "bars": rule["key"], "with": other,
-            "confirm": dict(confirm), "ask": ask, **{k: raw[k].strip() for k in COMPARE_WORDS}}
+    return {"key": raw["key"], "title": raw["title"].strip(), "by": by, "running": monthly, "bars": rule["key"],
+            "with": other, "confirm": dict(confirm), "ask": ask, **{k: raw[k].strip() for k in COMPARE_WORDS}}
 
 
 def _check_compare_ask(where: str, module: str, table: Table, tables: dict[str, Table], rule: dict | None, raw,
@@ -1824,7 +1859,8 @@ def _cross_module_confirm_problems(module: Module, by_name: dict[str, Module]) -
 def _cross_module_compare_problems(module: Module, by_name: dict[str, Module]) -> list[str]:
     """Check `compare`'s `with` (decision 0151) once its module is loaded: that list has a dots chart of the same
     subject, in one fixed unit (a weight in kg) or with each reading's unit in a required choice column (kg or lb,
-    decision 0165), and is not private."""
+    decision 0165), and is not private; a running total compared by month (decision 0197) says each reading's unit
+    from those of a known exact size (km or mi)."""
     problems = []
     for table in module.tables.values():
         rule = table.compare
@@ -1845,6 +1881,12 @@ def _cross_module_compare_problems(module: Module, by_name: dict[str, Module]) -
             problems.append(f"{where}: '{rule['with']}' must have a dots chart of the same subject, in one fixed "
                             f"unit (a number column with its own unit, like kg) or with a required choice column "
                             f"saying each reading's unit, and not be private.")
+        elif target.columns[chart["y"]].sensitive:
+            problems.append(f"{where}: '{rule['with']}' has a private number, which can't be compared.")
+        elif rule.get("running") and not (chart.get("unit") and {c.key for c in target.columns[chart["unit"]].choices}
+                                          <= set(EXACT_SIZES["distance"])):
+            problems.append(f"{where}: '{rule['with']}' must say each reading's unit with choices of a known exact "
+                            f"size: {', '.join(EXACT_SIZES['distance'])}.")
         elif dot and other != module.name and not _needs(by_name, module.name, other):
             problems.append(f"{where}: 'with' names the '{other}' module, which this module must require.")
     return problems

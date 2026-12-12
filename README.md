@@ -39,11 +39,13 @@ anything important somewhere else too. See
   to call*, in order; important details such as allergies, hidden on screen
   until you choose to show them.
 - **Help:** short pages, one task each, from **Help** at the top of every page
-  or in Settings: getting started, private details and Show, what is never
-  kept, Things to do and routines, calendars, charts, the timeline, My views,
-  Month by month, prices, Money, bringing in an old tracker, helpers and
-  Review, sharing, and backups. They work without the internet and print
-  cleanly.
+  or in Settings, under five plain headings: getting started, private details
+  and Show, what is never kept, stock and batches with the Shopping list and
+  receipts, Needs attention, Things to do and routines, calendars, records for
+  people, pets and vehicles, the timeline, charts, My views, Month by month,
+  prices, Money, bringing in an old tracker, getting ready for emergencies,
+  backups, helpers and Review, and sharing. They work without the internet and
+  print cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
   internet. A second version also lists the medical details. It prints your
   country's emergency number from its country pack, with where it came from.
@@ -155,6 +157,13 @@ anything important somewhere else too. See
   nothing written down says "No entries", never zero. Until there are 12 checked
   weeks and 6 weigh-ins over 12 weeks it draws nothing side by side and says
   what is missing. It never works out a correlation number.
+- **Fuel and distance:** write down each time fuel goes into a vehicle (L, US
+  or UK gallons). For each month someone checks as complete that has two
+  odometer readings, the vehicle's page shows the fuel put in between them
+  beside the distance, as L per 100 km (or miles per gallon), converted exactly
+  into your units. Any other month says why it is not compared, and with
+  nothing to compare yet it says "Not enough to compare yet". It never says why
+  the figures changed and gives no advice.
 - **My views:** make your own page from up to three panels: a chart, calendar,
   bars, timeline or food and weight for one pet, person or car and a period, or
   a simple table of one list (up to six of its columns, one filter such as

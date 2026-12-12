@@ -1,7 +1,8 @@
 # Built beside Vehicles from Lane B's draft (decision 0111). It links the shipped vehicle and service records and
 # never changes them: `vehicles.services.next_due` stays the only service reminder. Nothing here works out a
-# mileage, a distance due point, a service interval or which quote is better. Readings are observations;
-# estimates are quotes, never a bill or proof that the work was done.
+# distance due point, a service interval or which quote is better. Readings are observations; estimates are quotes,
+# never a bill or proof that the work was done. Only Fuel and distance (decision 0197, below) puts the distance
+# between two readings beside the fuel put in, in a month a person checked as complete.
 
 [tables.readings]
 title = "Odometer readings"
@@ -72,3 +73,65 @@ look = "recorded"
 [tables.readings.bring_in]
 when = "read_at"
 per = "vehicle"
+
+# Fuel put in (decision 0197): each time fuel went into a vehicle's tank, in litres or US or UK gallons. What was paid
+# stays in Money (decision 0166), so nothing here is a price or private. Fuel put in is not fuel used: it says only
+# what went into the tank.
+[tables.fuel]
+title = "Fuel put in"
+description = "Each time fuel was put into a vehicle, how much and in which unit. What you paid stays in Money."
+record_name = "{vehicle}, {amount} {unit}"
+columns.vehicle = { type = "link", to = "vehicles.vehicles", required = true, on_delete = "restrict" }
+columns.filled_at = { type = "datetime", required = true }
+columns.amount = { type = "decimal", required = true, min = 0.01 }
+columns.unit = { type = "choice", required = true, choices = [{ key = "litres", label = "L" }, { key = "us_gallons", label = "US gal" }, { key = "uk_gallons", label = "UK gal" }], default_from = "fuel_unit" }
+columns.notes = { type = "text" }
+
+# Fuel put in per month, one unit at a time, as any bars (decision 0124): nothing converted here.
+[[tables.fuel.bars]]
+key = "fuel"
+title = "Fuel put in"
+when = "filled_at"
+per = "vehicle"
+measure = "sum"
+amount = "amount"
+unit = "unit"
+verb = "put in"
+by = ["month"]
+entry = ["fill", "fills"]
+subject = "vehicle"
+caveat = "Fuel put in, not necessarily used."
+
+[tables.fuel.timeline]
+when = "filled_at"
+per = "vehicle"
+entry = ["fill", "fills"]
+words = "{amount} {unit} put in"
+look = "recorded"
+
+# Fuel and distance (decision 0197): month by month, the fuel put in between a month's first and last odometer
+# reading beside the distance between those readings, only in a month someone checked as complete and only when both
+# are recorded. Units are converted exactly (1 mi = 1.609344 km, 1 US gal = 3.785411784 L, 1 UK gal = 4.54609 L)
+# into the household's own. No cause, no advice, no score.
+[tables.fuel.compare]
+key = "distance"
+title = "Fuel and distance"
+by = "month"
+running = true
+bars = "fuel"
+with = "readings"
+confirm = { table = "complete_months", per = "vehicle", month = "month_of" }
+explain = "Fuel put in is what you recorded putting into {name}'s tank. It is not the fuel {name} used: the tank may hold more or less at each reading."
+caption = "These records happened in the same month. They cannot tell why {name} used more or less fuel."
+closing = "The records are shown side by side; they do not say why {name}'s figures went up or down."
+advice = "This is a record of what was written down, not driving or servicing advice."
+
+# A month someone in the household checked as complete: every time fuel was put in that month is written down. Only
+# a person can say it (suggestions = false); a helper or spreadsheet never can.
+[tables.complete_months]
+title = "Fuel months checked complete"
+description = "Months in which every time fuel was put into a vehicle is written down, as checked by someone in the household."
+record_name = "{vehicle}: month of {month_of}"
+suggestions = false
+columns.vehicle = { type = "link", to = "vehicles.vehicles", required = true, on_delete = "cascade" }
+columns.month_of = { type = "date", required = true, default = "today" }
