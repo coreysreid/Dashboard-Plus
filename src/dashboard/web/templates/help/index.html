@@ -1,12 +1,15 @@
-{# The Help index (decision 0189): every topic with one line about it. #}
+{# The Help index (decisions 0189, 0195): every topic with one line about it, under a few plain headings. #}
 {% extends "base.html" %}
 {% block title %}Help · Dashboard Plus{% endblock %}
 {% block body %}
 <h1>Help</h1>
 <p class="lead">Short pages about using Dashboard Plus, one task each. They work without the internet.</p>
+{% for heading, group in groups %}
+<h2>{{ heading }}</h2>
 <ul class="help-list">
-  {% for t in topics %}<li><a href="/help/{{ t.slug }}">{{ t.title }}</a><p>{{ t.summary }}</p></li>{% endfor %}
+  {% for t in group %}<li><a href="/help/{{ t.slug }}">{{ t.title }}</a><p>{{ t.summary }}</p></li>{% endfor %}
 </ul>
+{% endfor %}
 <p class="muted">The examples use made-up households, such as the Smiths and their dog Rex.</p>
 {% include "help/_style.html" %}
 {% endblock %}

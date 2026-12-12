@@ -327,7 +327,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
                            receiptIntake=AU["receiptIntake"], shopping=AU["shopping"],
                            emergencySheet={"number": "000", "formats": ["A4"]},
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=76,
+                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=80,
                            widthPages=phone_pages(data_dir), bankFile=bank_file_plan(date.today()),
                            moneyPlan=AU["moneyPlan"], moneyBack=money_back,
                            moneyYear={"first": (date.today() - timedelta(days=400)).isoformat(),
@@ -355,7 +355,7 @@ def run_us(work: Path, executable: str | None) -> list[str]:
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
                       "bills": US["bills"], "doses": US["doses"], "visits": US["visits"], "bringIn": US["bringIn"], "grid": US["grid"],
                       "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"],
-                      "foodFromStock": from_stock, "widths": 76, "widthPages": pages,
+                      "foodFromStock": from_stock, "widths": 80, "widthPages": pages,
                       "emergencySheet": {"number": "911", "formats": ["Letter"]}}, work, "main")
         closed = True
     finally:
@@ -372,7 +372,7 @@ def run_uk(work: Path, executable: str | None) -> list[str]:
     closed = False
     try:
         done = drive({"base": base, "launch": launch, "locale": UK["locale"], "timezone": UK["timezone"],
-                      "executablePath": executable, "dates": UK["dates"], "widths": 76, "widthPages": pages,
+                      "executablePath": executable, "dates": UK["dates"], "widths": 80, "widthPages": pages,
                       "emergencySheet": {"number": "999", "formats": ["A4"]}}, work, "main")
         closed = True
     finally:

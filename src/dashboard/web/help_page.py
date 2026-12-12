@@ -1,4 +1,4 @@
-"""Help (decision 0189): short pages a household opens from the header or Settings, one task each, with the control names they quote listed so tests keep them true."""
+"""Help (decisions 0189, 0194, 0195): short pages a household opens from the header or Settings, one task each, grouped on the index, with the control names they quote listed so tests keep them true."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -36,6 +36,27 @@ TOPICS = (
     Topic("never-kept", "What Dashboard Plus never keeps",
           "Passwords, codes, full card and account numbers and ID are never kept, and what to write instead.",
           ("Tidy sensitive details", "Show what is saved")),
+    Topic("stock-and-batches", "Stock and batches",
+          "Stock in and out, batches and use-by dates, Count this batch, Change unit, running low, the Shopping list "
+          "and bringing in a receipt.",
+          ("Stock items", "Amount on hand", "Keep at least", "Where it is", "Batches", "Amount in this batch", "Use by",
+           "Stock in and out", "Bought or added", "Thrown away", "Returned to the shop", "Amount to add or use",
+           "Which batch", "Where you put it", "Save and add another", "Count this batch", "You counted",
+           "Review count", "Save correction", "Change unit", "New unit", "Change the unit", "Undo this unit change",
+           "Running low", "Needs attention", "Shopping list", "Make a shopping list", "Add what is running low",
+           "Add something", "One of your Stock items", "Or type it", "Add to the list", "Tick", "Got it", "Take off",
+           "Put it back", "Print the list", "We're home: bring these in", "Day you shopped", "Send to Review",
+           "Review", "Accept", "Undo", "Bring in a receipt", "Receipt lines", "Date on the receipt",
+           "Shop (optional)", "Check the lines", "What is it?", "Decide on Review (Choose item there)",
+           "Leave this line out", "How much you brought home")),
+    Topic("needs-attention", "Needs attention",
+          "What shows there and why: running low, use-by and due dates, weights you asked about, Stop telling me "
+          "with Undo, and This week at a glance.",
+          ("Needs attention", "Days of cover", "See each item counted or left out", "Weights you asked about",
+           "Tell me if the weight goes below", "Tell me if the weight goes above", "Running low", "Keep at least",
+           "Make a shopping list", "Use-by and due dates", "Worth filling in", "Fill this in",
+           "Have you thought about…?", "Stop telling me about this one", "Undo", "Arrange Home",
+           "See what needs attention", "This week at a glance", "This week in words")),
     Topic("things-to-do", "Things to do, routines and seasonal checklists",
           "Today, This week, This month and This year, finishing a task, your own routines and the seasonal lists.",
           ("Things to do", "Today", "This week", "This month", "This year", "No date yet", "Show:", "Mark done",
@@ -46,14 +67,23 @@ TOPICS = (
           "Things to do's Calendar, each list's own calendar, what each mark means, and fixing a wrong day.",
           ("Things to do", "Calendar", "Show:", "Feeding calendar", "Dose calendar", "Not recorded yet", "Show",
            "Not a done day — remove from the calendar", "Undo")),
+    Topic("records", "Records for people, pets and vehicles",
+          "A person's, pet's or car's own page: Edit, what is coming up, the timeline, Food and weight, visits, a "
+          "medicine plan, and private parts behind Show.",
+          ("People", "Pets", "Vehicles", "Summary", "Coming up", "Details", "History", "Edit", "Save changes",
+           "Add a reading", "Arrange this page", "What happened, newest first", "Tell me if the weight goes below",
+           "Tell me if the weight goes above", "Food and weight", "Check as complete", "Add a visit",
+           "Who they saw", "Why, in your words", "Go back by", "Show", "Important details", "Medicine plans",
+           "Times of day", "Days (leave blank for every day)", "Until (optional)", "Dose calendar",
+           "Not recorded yet", "Hide details")),
+    Topic("timeline", "What happened: one list for a pet or a person",
+          "Everything recorded for one pet, person, car, job or routine, newest first.",
+          ("What happened, newest first", "Show", "Earlier")),
     Topic("charts", "Charts and bars",
           "A pet's weights, bars per day, week or month, Food and weight, and what an empty bar means.",
           ("Last 3 months", "Last year", "All dates", "By day", "By week", "By month", "Earlier", "Food put out",
            "Times done", "Work done", "Jobs done", "Services done", "Doses recorded", "Show", "Food and weight",
            "Check as complete", "Spent per month")),
-    Topic("timeline", "What happened: one list for a pet or a person",
-          "Everything recorded for one pet, person, car, job or routine, newest first.",
-          ("What happened, newest first", "Show", "Earlier")),
     Topic("my-views", "My views and arranging a page",
           "Your own page of up to three panels, private views, and moving or hiding cards on a page and on Home.",
           ("My views", "Make a new view", "Show a card for it on Home", "Make this view", "Add this panel",
@@ -90,6 +120,26 @@ TOPICS = (
            "Rows that need fixing", "Names to match", "Possible repeats", "Add anyway", "Check again",
            "Dates that could be read either way", "These dates are read the way I meant",
            "Import from a spreadsheet")),
+    Topic("emergencies", "Getting ready for emergencies",
+          "Questions to think through, practice runs, the emergency sheet, the way-out sketch and Home layout, a grab "
+          "list, your country pack and seasonal checklists.",
+          ("Have you thought about…?", "Yes", "Not relevant", "Not yet", "Look at this again on", "Tell me more",
+           "Look at this", "Not now", "Think it through", "Start this practice", "Save and continue later",
+           "Save this practice", "Sources and local limits", "Emergency sheet (fridge copy)", "Who to call",
+           "Call order", "Emergency sheet with private medical details", "Important details", "Set up my home",
+           "Our way-out sketch", "Outside meeting place", "Check together",
+           "We reviewed this sketch together today", "Print the sketch (A4)", "Print as text", "Home layout",
+           "Ways out", "Shut-offs and power board", "Alarms and safety equipment", "Meters", "Our home",
+           "Grab list", "Things to take", "What to take", "Take first", "Take next", "Only if there is time",
+           "Where it is (printed)", "Where it is, kept private", "Who would carry it", "Show", "Your country pack",
+           "Emergency numbers", "Drinking water", "One question for your household", "Due for a re-check",
+           "Seasonal checklists you can switch on or off", "Switch on")),
+    Topic("backups", "Backups and restore",
+          "Where the daily copies are, looking at one first, putting it back, and Undo restore.",
+          ("Save and exit", "Backups", "Also keep a copy on this computer", "Export my records",
+           "Restore from a backup", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
+           "What is in it", "What will happen", "Restore this backup", "Keep my records as they are",
+           "Undo restore", "Keep the restored records")),
     Topic("helpers-and-review", "Helpers and Review",
           "What a helper is, Look only or suggest, its key in Settings, accepting or rejecting on Review with Undo, "
           "and what helpers never see.",
@@ -103,19 +153,24 @@ TOPICS = (
            "Shared, but not the private details", "Shared, but not the amount", "Usual",
            "Share them or keep them here?", "Share them", "Keep them here", "Start sharing these private things?",
            "Undo", "Earlier sharing choices")),
-    Topic("backups", "Backups and restore",
-          "Where the daily copies are, looking at one first, putting it back, and Undo restore.",
-          ("Save and exit", "Backups", "Also keep a copy on this computer", "Export my records",
-           "Restore from a backup", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
-           "What is in it", "What will happen", "Restore this backup", "Keep my records as they are",
-           "Undo restore", "Keep the restored records")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
+# The Help index's plain headings (decision 0195), in a household's order; every topic is in exactly one, and TOPICS
+# follows the same order so each page's "Other help pages" list reads the same way.
+GROUPS = (
+    ("First steps", ("getting-started", "private-and-show", "never-kept")),
+    ("Every day", ("stock-and-batches", "needs-attention", "things-to-do", "calendars", "records", "timeline", "charts",
+                   "my-views")),
+    ("Money and looking back", ("month-by-month", "prices", "money", "bring-in")),
+    ("Being ready", ("emergencies", "backups")),
+    ("Helpers and other computers", ("helpers-and-review", "sharing")),
+)
 
 
 @help_pages.get("/help")
 def help_index():
-    return render_template("help/index.html", topics=TOPICS)
+    groups = [(heading, [BY_SLUG[slug] for slug in slugs]) for heading, slugs in GROUPS]
+    return render_template("help/index.html", topics=TOPICS, groups=groups)
 
 
 @help_pages.get("/help/<slug>")
