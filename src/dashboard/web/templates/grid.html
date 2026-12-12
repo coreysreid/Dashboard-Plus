@@ -20,7 +20,7 @@
   <button type="submit" class="quiet" data-show-list>Show</button> <span class="muted">Shows the latest entries, on this page only.</span>
 </form>
 {% else %}
-<div class="card"><p>Nothing here yet.</p></div>
+<div class="card" data-empty-list><p>{{ empty.words }}{% if empty.hint %} {{ empty.hint }}{% endif %}</p></div>
 {% endif %}
 {% elif total %}
 {% if private %}<p class="actions"><a class="button quiet" href="/t/{{ info.name }}" data-hide-details>Hide details</a> <span class="muted">Showing {{ private.range }}, latest first.</span></p>{% endif %}
@@ -47,6 +47,9 @@
 <script src="/static/more-rows.js" defer></script>
 {% endif %}
 {% else %}
-<div class="card"><p>Nothing here yet. {% if guided %}<a href="{{ guided.href }}">{{ guided.words }}</a>{% else %}<a href="/t/{{ info.name }}/new">Add the first one</a>{% endif %}.</p></div>
+{# one pattern for every empty list (decision 0198): "Nothing in <list> yet.", the module's own words if it has
+   them, then the same words as the list's add button #}
+<div class="card" data-empty-list><p>{{ empty.words }}{% if empty.hint %} {{ empty.hint }}{% endif %}</p>
+<p>{% if guided %}<a href="{{ guided.href }}">{{ guided.words }}</a>{% else %}<a href="/t/{{ info.name }}/new">{{ empty.add }}</a>{% endif %}</p></div>
 {% endif %}
 {% endblock %}

@@ -14,7 +14,7 @@
 {% if record %}
 <h1>{% if not reading and not record.deleted_at %}<span class="muted card-name">Edit<span class="vh">: </span></span>{% endif %}{{ record_name }}{% if record.deleted_at %} <span class="muted">(deleted)</span>{% endif %}</h1>
 {% else %}
-<h1>Add to {{ title | lower }}</h1>
+<h1>{{ add_heading }}</h1>
 {% endif %}
 {% if saved %}<p class="notice" role="status">{% if record %}Saved.{% else %}Saved "{{ saved }}". Add the next one.{% endif %}</p>{% endif %}
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
@@ -56,7 +56,7 @@
    keeps its own Add button; the other Add buttons sit beside Edit. Reading order is the page order. #}
 {% set placed = (charts | map(attribute="table") | list) + (feeding | map(attribute="table") | list) + (under | map(attribute="table") | list) %}
 {% set loose = related | rejectattr("table", "in", placed) | list %}
-{% macro add_button(r) %}<a class="button quiet" href="{{ r.href }}">{% if r.words %}{{ r.words }}{% else %}Add to {{ r.label | lower }}{% endif %}</a>{% endmacro %}
+{% macro add_button(r) %}<a class="button quiet" href="{{ r.href }}">{{ r.words }}</a>{% endmacro %}
 {% if arranging %}{# Arrange this page (decision 0149): plain buttons that post with the session check, saved for every page of this list #}
 <div class="notice arrange-bar" role="status" id="arrange-bar" tabindex="-1">
   <p class="arrange-words"><strong>Arranging the pages of {{ title | lower }}.</strong> Every record in this list shares this layout. Each press is saved straight away; nothing about the records changes.</p>
@@ -142,7 +142,7 @@
 {% elif card.kind == "batch" %}
 <p><strong>{{ item.summary }}</strong></p>
 {% if item.rows %}<ul>{% for r in item.rows %}<li><a href="{{ r.href }}">{{ r.name }}</a>{% if r.count %} · <a href="{{ r.count }}" aria-label="Count {{ r.name }}">Count</a>{% endif %}</li>{% endfor %}</ul>
-{% else %}<p class="muted">None recorded yet.</p>{% endif %}
+{% else %}<p class="muted" data-empty-list>{{ empty_words(item.title, record_name) }}</p>{% endif %}
 {% elif card.kind == "stocktake" %}
 <p>Counted this batch? Record what you found; the difference is saved as a stocktake correction in Stock in and out.</p>
 <div class="actions"><a class="button" href="{{ count_href }}">Count this batch</a></div>
@@ -189,7 +189,7 @@
   </tbody>
 </table>
 {% if u.more %}<p class="muted">The latest {{ u.rows | length }} of {{ u.total }} are shown. <a href="{{ u.list }}">Open {{ u.list_title | lower }}</a> for the rest.</p>{% endif %}
-{% else %}<p class="muted">None recorded yet.</p>{% endif %}
+{% else %}<p class="muted" data-empty-list>{{ empty_words(u.list_title, record_name) }}</p>{% endif %}
 {% for r in related if r.table == u.table %}<div class="actions">{{ add_button(r) }}</div>{% endfor %}
 {% elif card.kind == "details" %}{# the rarely changed details, notes last #}
   {% if summary.details %}

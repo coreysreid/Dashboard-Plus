@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dashboard.core.modules import HOME_PLACES
-from dashboard.web.display import empty_hint, table_title
+from dashboard.web.display import add_words, empty_hint, table_title
 
 # The areas a household meets first, in the order of decision 0056. Any other module follows, A to Z by title.
 HOUSEHOLD_FIRST = ("people", "stock", "home_layout", "medical", "pets")
@@ -48,7 +48,7 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
                 "charts": [c for c in charts if registry[c["table"]].module.name == module.name],
                 "ledger": ledger_links(registry, module.name)}  # Money's own pages (decision 0147)
         entry = {"name": name, "title": table_title(info), "module": module.title, "count": count(name),
-                 "empty": empty_hint(info)}
+                 "empty": empty_hint(info), "add": add_words(info)}
         group[group["places"][info.table.name]].append(entry)
 
     def position(group: dict):

@@ -16,7 +16,8 @@ columns.notes = { help = "Anything that helps, such as which tap or which bin. D
 
 [tables.times]
 home = "more"
-empty = "Nothing yet. Each time a routine is marked done or skipped, it is added here."
+add_button = "Add a time it was done or skipped"
+empty = "Each time a routine is marked done or skipped, it is added here."
 form = ["routine", "outcome", "planned_for", "done_on", "done_by", "notes"]
 list = ["done_on", "routine", "outcome", "planned_for", "done_by"]
 columns.outcome = { label = "Done or skipped" }

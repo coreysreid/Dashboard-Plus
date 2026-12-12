@@ -131,7 +131,7 @@ class FitPageTests(BarsTestCase):
         more = tools[tools.index('class="tools-more"'):tools.index("</details>", tools.index('class="tools-more"'))]
         self.assertIn("<summary>More<span class=\"vh\">: add something linked or arrange this page</span></summary>", more)
         self.assertIn('id="arrange-page-more"', more)
-        self.assertIn("Add to vet visits", more)
+        self.assertIn("Add to Vet visits", more)
         wide = tools[tools.index('class="tools-wide"'):tools.index('class="tools-more"')]
         self.assertIn('id="arrange-page"', wide)
         self.assertEqual(page.count('id="skip-to"'), 1)  # Skip to stays in the page, in its place

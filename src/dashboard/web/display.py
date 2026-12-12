@@ -30,6 +30,35 @@ def empty_hint(info: TableInfo) -> str | None:
     return _labels(info).get("empty")
 
 
+# One pattern per situation, for every list (decision 0198). A list's name is written as it is in its heading, as a
+# name ("Nothing in Work done yet"), so every list title reads plainly whatever it is.
+EMPTY_LIST = "Nothing in {list} yet."
+EMPTY_FOR = "Nothing in {list} for {record} yet."
+EMPTY_FILTER = "Nothing in {list} matches “{filter}”."
+NOTHING_DUE = "Nothing due {when}, from the dates you recorded."
+
+
+def empty_words(title: str, record: str | None = None) -> str:
+    """"Nothing in Vet visits yet." or, on a record's page, "Nothing in Vet visits for Rex yet." (decision 0198)."""
+    return EMPTY_FOR.format(list=title, record=record) if record else EMPTY_LIST.format(list=title)
+
+
+def filtered_words(title: str, chosen: str) -> str:
+    """"Nothing in Treatments and medicine matches “Kind is Worming”." when a filter leaves nothing (decision 0198)."""
+    return EMPTY_FILTER.format(list=title, filter=chosen)
+
+
+def nothing_due(when: str) -> str:
+    """"Nothing due this week, from the dates you recorded." (decision 0198)."""
+    return NOTHING_DUE.format(when=when)
+
+
+def add_words(info: TableInfo) -> str:
+    """How an offer to add to this list reads, on its button and its form's heading: the module's own words
+    (labels.toml `add_button`, such as "Add a time the work was done"), or "Add to <list>" (decision 0198)."""
+    return _labels(info).get("add_button") or f"Add to {table_title(info)}"
+
+
 def column_label(info: TableInfo, column: Column) -> str:
     """The friendly name of a column."""
     label = _labels(info).get("columns", {}).get(column.name, {}).get("label")
@@ -511,7 +540,7 @@ def build_fields(records: Records, info: TableInfo, values: dict, errors: dict, 
         if column.type in ("link", "links") and not options and not follows:
             # Nothing to choose yet: offer to add one in a new tab, so what is typed here is kept (Lane B, batch 18).
             target = formatter.target(info, column)
-            field.add_first = (f"/t/{target.name}/new", table_title(target).lower())
+            field.add_first = (f"/t/{target.name}/new", table_title(target))
         if follows:
             field.things = table_title(formatter.target(info, column)).lower() if not column.link_rule \
                 else column_label(info, column).lower()
