@@ -1,0 +1,248 @@
+"""Tests for Help with this page (decision 0203): every full page shows one quiet link to its help topic and section, each link leads to a topic and heading that exist, and a page with no topic falls back to the Help index."""
+import re
+from datetime import date
+from pathlib import Path
+
+import load_example
+from flask import render_template, request
+from support import TempDirTestCase
+from dashboard.core import backups, db, settings, startup
+from dashboard.web.app import create_app
+from dashboard.web.help_page import BY_SLUG, LIST_HELP, PAGE_HELP, SHEET_DEFAULT, SHEET_HELP, help_href, help_target
+
+ROOT = Path(__file__).resolve().parents[1]
+PORT = 5203
+BASE = f"http://127.0.0.1:{PORT}"
+LINK = re.compile(r'<p class="page-help"><a href="([^"]+)">Help with this page</a></p>')
+
+# GET routes that are not a full page of their own, each with the reason. Every other GET route must have a sample
+# address below, so a new page cannot be added without either showing the link or being named here.
+NOT_A_PAGE = {
+    "static": "the program's own scripts, not a page",
+    "ping": "a reply for the launcher, not a page",
+    "help_pages.help_index": "already help: the header's Help link is the way here",
+    "help_pages.help_topic": "already help: each topic lists the other topics",
+    "pages.more_rows": "a few more table rows added into the list page, not a page of its own",
+    "pages.suggest_names": "names suggested while typing, not a page",
+}
+NOT_A_PAGE_PREFIXES = {"helper_api.": "the helper API answers programs, not people"}
+# Full pages reached only straight after a pressed button (a bring-in, a bank file, a restore, a receipt line, an
+# earlier receipt). Their link comes from the same PAGE_HELP table, checked for every route by
+# test_every_route_has_a_topic_that_exists; rendering them needs that earlier action, so they are not opened here.
+AFTER_AN_ACTION = {
+    "bring_in.done": "shown after Bring in earlier entries adds its rows",
+    "ledger_import.done": "shown after a bank file's rows are brought in",
+    "restore.restored": "shown after Restore this backup",
+    "receipt_line.choose": "opened from Review for a receipt line a helper sent",
+    "review.earlier": "opened from Review for a receipt a helper sent earlier",
+}
+
+
+def skipped(endpoint: str) -> bool:
+    return endpoint in NOT_A_PAGE or endpoint.startswith(tuple(NOT_A_PAGE_PREFIXES))
+
+
+class HelpLinksTest(TempDirTestCase):
+    """The made-up Smith household with every module switched on, set up, with a signed-in browser."""
+
+    def setUp(self):
+        super().setUp()
+        self.data = self.tmp / "smith"
+        load_example.load("smith", self.data, today=date(2026, 6, 1))
+        report = startup.prepare(self.data, ROOT / "modules")
+        self.conn = db.connect(self.data / "dashboard.db")
+        self.addCleanup(self.conn.close)
+        settings.put(self.conn, "setup.done", True)
+        self.conn.execute("UPDATE core__modules SET enabled = 1")
+        self.conn.commit()
+        backups.daily(self.data, today=date(2026, 6, 1))
+        self.app = create_app("t", lambda: None, report, data_dir=self.data, session_key="k")
+        self.app.config["PORT"] = PORT
+        self.client = self.app.test_client()
+        self.client.get("/?key=k", base_url=BASE)
+
+    def get(self, path: str):
+        return self.client.get(path, base_url=BASE)
+
+    def first(self, sql: str) -> int:
+        row = self.conn.execute(sql).fetchone()
+        self.assertIsNotNone(row, sql)
+        return row[0]
+
+    def found(self, path: str, pattern: str) -> str:
+        match = re.search(pattern, self.get(path).get_data(as_text=True))
+        self.assertIsNotNone(match, f"{pattern} on {path}")
+        return match.group(1)
+
+    def view(self) -> int:
+        self.client.post("/views/new", data={"name": "Help check", "_csrf": self.app.config["CSRF_TOKEN"]},
+                         base_url=BASE)
+        return self.first("SELECT id FROM core__views ORDER BY id DESC")
+
+    def samples(self) -> dict[str, tuple[str, int]]:
+        """One real address for every full page, and the status it answers with."""
+        pet = self.first("SELECT id FROM pets__pets ORDER BY id")
+        car = self.first("SELECT id FROM vehicles__vehicles ORDER BY id")
+        item = self.first("SELECT id FROM stock__items ORDER BY id")
+        lot = self.first("SELECT id FROM stock__lots ORDER BY id")
+        job = self.first("SELECT id FROM home_care__jobs ORDER BY id")
+        account = self.first("SELECT id FROM money__accounts ORDER BY id")
+        money_in = self.first("SELECT id FROM money__transactions WHERE direction = 'in' ORDER BY id")
+        plan = self.first("SELECT id FROM money__budgets ORDER BY id")
+        drill = self.first("SELECT scenario FROM readiness__drill_runs ORDER BY id")
+        step = self.client.post(f"/drills/readiness/{drill}/start", data={"_csrf": self.app.config["CSRF_TOKEN"]},
+                                base_url=BASE).headers["Location"]
+        run = self.first("SELECT id FROM readiness__drill_runs ORDER BY id DESC")
+        view = self.view()
+        backup = self.found("/settings/backups", r'href="(/settings/backups/[^/"]+/[^/"]+)"')
+        category = self.found("/ledger/money/categories", r'href="(/ledger/money/categories/[^"/]+)"')
+        question = self.found("/questions/readiness", r'href="(/questions/readiness/[^"/?#]+)"')
+        ok = 200
+        return {
+            "home": ("/", ok), "start": ("/start", 403), "attention_page": ("/attention", ok),
+            "close_page": ("/close", ok), "setup.setup_page": ("/setup", ok), "setup.settings_page": ("/settings", ok),
+            "bar_pages.bars_page": ("/bars/garden__jobs/done", ok),
+            "bring_in.start": ("/bring-in/pet_feeding__servings", ok),
+            "calendar_pages.calendar_page": (f"/calendar/pet_feeding__servings?subject={pet}", ok),
+            "calendar_pages.todo_calendar": ("/to-do/calendar", ok),
+            "chart_pages.dots_page": (f"/charts/pets__weigh_ins?subject={pet}", ok),
+            "chart_pages.supply_page": ("/supplies/stock__items", ok),
+            "compare_month_pages.compare_page": (f"/compare-months/vehicle_running__fuel/distance?subject={car}", ok),
+            "compare_pages.compare_page": (f"/compare/pet_feeding__servings/weight?subject={pet}", ok),
+            "country_pack_pages.country_pack": ("/country-pack", ok),
+            "daily_pages.day_page": ("/daily/pet_feeding__servings", ok),
+            "daily_pages.sheet_page": ("/daily/pet_feeding__servings/sheet", ok),
+            "drills.all_drills": ("/drills", 302), "drills.drill_list": ("/drills/readiness", ok),
+            "drills.drill_page": (f"/drills/readiness/{drill}", ok),
+            "drills.run_page": (f"/drills/readiness/{drill}/runs/{run}", ok),
+            "drills.step_page": (step, ok),
+            "exit_sketch.page": ("/exit-sketch", ok), "exit_sketch.sheet": ("/exit-sketch/print", ok),
+            "exit_sketch.text": ("/exit-sketch/text", ok),
+            "ledger_pages.accounts_page": ("/ledger/money", ok),
+            "ledger_pages.account_page": (f"/ledger/money/account/{account}", ok),
+            "ledger_import.start": (f"/ledger/money/account/{account}/bring-in", ok),
+            "ledger_pages.categories_page": ("/ledger/money/categories", ok),
+            "ledger_pages.category_page": (category, ok),
+            "ledger_money_back.status_page": (f"/ledger/money/money-back/{money_in}", ok),
+            "ledger_pages.month_page": ("/ledger/money/month", ok),
+            "ledger_plans.plan_page": ("/ledger/money/plan", ok),
+            "ledger_plans.change_page": (f"/ledger/money/plan/{plan}/change", ok),
+            "ledger_plans.irregular_page": ("/ledger/money/plan/irregular", ok),
+            "ledger_year.year_page": ("/ledger/money/year", ok),
+            "moves.review": ("/moves/bills_insurance__commitments", ok),
+            "outcome_pages.page": ("/outcomes", ok),
+            "outcome_pages.how_worked_out": ("/outcomes/stock__movements.thrown_away/2026-05", ok),
+            "outcome_pages.print_view": ("/outcomes/print", ok),
+            "questions.all_questions": ("/questions", 302), "questions.question_list": ("/questions/readiness", ok),
+            "questions.question_page": (question, ok),
+            "receipt.start": ("/receipt", ok), "review.review": ("/review", ok),
+            "home_setup.page": ("/set-up-home", ok),
+            "restore.backup_list": ("/settings/backups", ok), "restore.preview": (backup, ok),
+            "export_pages.export_page": ("/settings/export", ok),
+            "helper_settings.helpers_page": ("/settings/helpers", ok),
+            "imports.choose": ("/settings/import", ok), "sharing_pages.sharing_page": ("/settings/sharing", ok),
+            "sheets.show_sheet": ("/sheet/people/emergency", ok),
+            "shopping.shopping_list": ("/shopping", ok), "shopping.home": ("/shopping/home", ok),
+            "shopping.print_list": ("/shopping/print", ok),
+            "pages.grid": ("/t/stock__items", ok), "pages.edit_record": (f"/t/pets__pets/{pet}", ok),
+            "pages.count_batch": (f"/t/stock__lots/{lot}/count", ok),
+            "pages.open_action_form": (f"/t/home_care__jobs/{job}/do/done", ok),
+            "pages.unit_change_form": (f"/t/stock__items/{item}/unit", ok),
+            "pages.new_record": ("/t/stock__movements/new", ok),
+            "tidy.page": ("/tidy", ok),
+            "timeline_pages.timeline_page": (f"/timeline/pets__pets/{pet}", ok),
+            "checklist.today_page": ("/to-do", ok), "checklist.week_page": ("/to-do/week", ok),
+            "checklist.month_page": ("/to-do/month", ok), "checklist.undated_page": ("/to-do/no-date", ok),
+            "checklist.year_page": ("/to-do/year", ok), "seasonal_pages.page": ("/to-do/seasonal", ok),
+            "my_views_pages.views_page": ("/views", ok), "my_views_pages.view_page": (f"/views/{view}", ok),
+            "my_views_pages.add_page": (f"/views/{view}/add", ok),
+            "my_views_pages.edit_page": (f"/views/{view}/edit", ok),
+        }
+
+    def get_routes(self) -> set[str]:
+        return {rule.endpoint for rule in self.app.url_map.iter_rules() if "GET" in rule.methods}
+
+    def anchors(self, slug: str) -> set[str]:
+        return set(re.findall(r'<h2 id="([^"]+)"', self.get(f"/help/{slug}").get_data(as_text=True)))
+
+    def assert_leads_somewhere(self, href: str, where: str):
+        """A link is the index, or a topic that exists, and its section is a heading on that topic's page."""
+        if href == "/help":
+            return
+        match = re.fullmatch(r"/help/([a-z-]+)(?:#([a-z0-9-]+))?", href)
+        self.assertIsNotNone(match, f"{where}: {href}")
+        slug, anchor = match.groups()
+        self.assertIn(slug, BY_SLUG, where)
+        if anchor:
+            self.assertIn(anchor, self.anchors(slug), f"{where}: {href}")
+
+    def test_every_full_page_shows_its_help_link(self):
+        samples = self.samples()
+        expected = {e for e in self.get_routes() if not skipped(e) and e not in AFTER_AN_ACTION}
+        self.assertEqual(set(samples), expected, "Each new page needs a sample address here, or a reason in "
+                                                 "NOT_A_PAGE or AFTER_AN_ACTION.")
+        for endpoint, (path, status) in sorted(samples.items()):
+            response = self.get(path)
+            self.assertEqual(response.status_code, status, f"{endpoint}: {path}")
+            if status == 302:  # with one module's questions or drills, the page for all goes straight to that module's
+                continue
+            links = LINK.findall(response.get_data(as_text=True))
+            self.assertEqual(len(links), 1, f"{endpoint}: {path}")
+            with self.app.test_request_context(path, base_url=BASE):
+                self.assertEqual(request.endpoint, endpoint, path)
+                self.assertEqual(links[0], help_href(request.endpoint, request.view_args), path)
+            self.assert_leads_somewhere(links[0], endpoint)
+
+    def test_every_route_has_a_topic_that_exists(self):
+        """Every page is named in PAGE_HELP or follows its list; every target named anywhere exists."""
+        for endpoint in self.get_routes():
+            if skipped(endpoint) or endpoint == "sheets.show_sheet":
+                continue
+            self.assertTrue(endpoint in PAGE_HELP or endpoint.startswith(("pages.", "daily_pages.")), endpoint)
+        unused = set(PAGE_HELP) - self.get_routes()
+        self.assertEqual(unused, set(), "PAGE_HELP names a page that no longer exists.")
+        targets = [t for t in PAGE_HELP.values() if t] + list(LIST_HELP.values()) + list(SHEET_HELP.values())
+        for target in set(targets + [SHEET_DEFAULT]):
+            self.assert_leads_somewhere(f"/help/{target}", target)
+
+    def test_every_list_and_sheet_points_to_a_topic(self):
+        """Each shipped module's lists and sheets have their own topic, so none falls back to the index by
+        accident; the table and module keys in LIST_HELP are real."""
+        names = set()
+        for folder in sorted((ROOT / "modules").iterdir()):
+            if not (folder / "tables.toml").is_file():
+                continue
+            tables = re.findall(r"^\[tables\.([a-z_]+)\]", (folder / "tables.toml").read_text(encoding="utf-8"), re.M)
+            names.add(folder.name)
+            for table in tables:
+                names.add(f"{folder.name}__{table}")
+                self.assertIsNotNone(help_target("pages.grid", {"table": f"{folder.name}__{table}"}), table)
+        self.assertEqual(set(LIST_HELP) - names, set(), "LIST_HELP names a list that does not exist.")
+        self.assertEqual(help_target("sheets.show_sheet", {"module": "people", "name": "emergency"}),
+                         "emergencies#the-emergency-sheet")
+        self.assertEqual(help_target("sheets.show_sheet", {"module": "wine", "name": "cellar"}), SHEET_DEFAULT)
+
+    def test_a_page_without_a_topic_falls_back_to_the_index(self):
+        self.assertEqual(help_href("a_new_page"), "/help")
+        self.assertEqual(help_href(None), "/help")
+        self.assertEqual(help_href("pages.grid", {"table": "new_module__things"}), "/help")
+        self.assertEqual(help_href("setup.settings_page"), "/help")  # on purpose: Settings reaches everything
+        # A real new route, added after the app is built and named nowhere, still renders with the index link.
+        self.app.url_map.add(self.app.url_rule_class("/brand-new", endpoint="brand_new_page", methods=["GET"]))
+        self.app.view_functions["brand_new_page"] = lambda: render_template("error.html", message="A new page.")
+        response = self.get("/brand-new")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(LINK.findall(response.get_data(as_text=True)), ["/help"])
+
+    def test_no_link_on_help_pages_and_none_on_paper(self):
+        self.assertNotIn('class="page-help"', self.get("/help").get_data(as_text=True))
+        self.assertNotIn('class="page-help"', self.get("/help/records").get_data(as_text=True))
+        home = self.get("/").get_data(as_text=True)
+        self.assertIn("@media print { .page-help { display: none; } }", home)
+        self.assertIn(".page-help { position: absolute;", home)  # sits in the top padding, taking no space
+
+    def test_a_missing_page_still_offers_the_index(self):
+        response = self.get("/no-such-page")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(LINK.findall(response.get_data(as_text=True)), ["/help"])
+

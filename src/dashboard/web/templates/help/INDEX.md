@@ -1,4 +1,4 @@
-# src/dashboard/web/templates/help/  (summary: the Help pages, one task each; bold words are control names listed in help_page.py)
+# src/dashboard/web/templates/help/  (summary: the Help pages, one task each; bold words are control names listed in help_page.py; each heading's id is a section other pages link to, 0203)
 | Entry | What it is | Open it when |
 |---|---|---|
 | index.html | The Help index: every topic with one line about it, under the headings in help_page.GROUPS (0195) | adding, renaming or regrouping a topic |

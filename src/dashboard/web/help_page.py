@@ -1,9 +1,9 @@
-"""Help (decisions 0189, 0194, 0195): short pages a household opens from the header or Settings, one task each, grouped on the index, with the control names they quote listed so tests keep them true."""
+"""Help (decisions 0189, 0194, 0195, 0203): short pages a household opens from the header, Settings or any page's "Help with this page", one task each, grouped on the index, with the control names they quote listed so tests keep them true."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from flask import Blueprint, abort, render_template
+from flask import Blueprint, abort, has_request_context, render_template, request
 
 help_pages = Blueprint("help_pages", __name__)
 
@@ -179,3 +179,152 @@ def help_topic(slug: str):
     if topic is None:
         abort(404)
     return render_template(f"help/{topic.slug}.html", topic=topic, topics=TOPICS)
+
+
+# Help with this page (decision 0203): the one place that says which help topic, and which of its sections, each page
+# points to. A target is "slug" or "slug#section-id"; None means the Help index on purpose (no one topic fits yet).
+# A page not named here follows the list it shows (LIST_HELP), and anything else falls back to the Help index.
+PAGE_HELP: dict[str, str | None] = {
+    "home": "getting-started",
+    "start": "getting-started",
+    "close_page": "getting-started#save-and-exit",
+    "setup.setup_page": "getting-started#your-first-ten-minutes",
+    "setup.settings_page": None,  # Settings reaches every part of the program, so the whole index is the best help
+    "attention_page": "needs-attention",
+    "chart_pages.supply_page": "needs-attention#what-shows-there-and-why",
+    "checklist.today_page": "things-to-do#today-this-week-this-month-this-year",
+    "checklist.week_page": "things-to-do#today-this-week-this-month-this-year",
+    "checklist.month_page": "things-to-do#today-this-week-this-month-this-year",
+    "checklist.year_page": "things-to-do#today-this-week-this-month-this-year",
+    "checklist.undated_page": "things-to-do#today-this-week-this-month-this-year",
+    "seasonal_pages.page": "things-to-do#seasonal-checklists",
+    "calendar_pages.todo_calendar": "calendars",
+    "calendar_pages.calendar_page": "calendars#calendars-for-one-pet-or-person",
+    "chart_pages.dots_page": "charts#a-pets-weight",
+    "bar_pages.bars_page": "charts#bars-over-time",
+    "compare_pages.compare_page": "charts#food-and-weight",
+    "compare_month_pages.compare_page": "charts",
+    "timeline_pages.timeline_page": "timeline",
+    "pages.count_batch": "stock-and-batches#count-this-batch",
+    "pages.unit_change_form": "stock-and-batches#change-unit",
+    "shopping.shopping_list": "stock-and-batches#shopping-list",
+    "shopping.home": "stock-and-batches#shopping-list",
+    "shopping.print_list": "stock-and-batches#shopping-list",
+    "receipt.start": "stock-and-batches#bring-in-a-receipt",
+    "receipt_line.choose": "stock-and-batches#bring-in-a-receipt",
+    "my_views_pages.views_page": "my-views",
+    "my_views_pages.view_page": "my-views#change-print-or-delete",
+    "my_views_pages.edit_page": "my-views#change-print-or-delete",
+    "my_views_pages.add_page": "my-views#kinds-of-panel",
+    "outcome_pages.page": "month-by-month",
+    "outcome_pages.how_worked_out": "month-by-month#how-a-number-was-worked-out",
+    "outcome_pages.print_view": "month-by-month#print-and-keep",
+    "ledger_pages.accounts_page": "money#accounts-and-each-month",
+    "ledger_pages.account_page": "money#accounts-and-each-month",
+    "ledger_pages.month_page": "money#accounts-and-each-month",
+    "ledger_pages.categories_page": "money#accounts-and-each-month",
+    "ledger_pages.category_page": "money#accounts-and-each-month",
+    "ledger_plans.plan_page": "money#monthly-plans",
+    "ledger_plans.change_page": "money#monthly-plans",
+    "ledger_plans.irregular_page": "money#monthly-plans",
+    "ledger_import.start": "money#bring-in-a-file-from-your-bank",
+    "ledger_import.done": "money#bring-in-a-file-from-your-bank",
+    "ledger_money_back.status_page": "money#money-back",
+    "ledger_year.year_page": "money#a-whole-year",
+    "bring_in.start": "bring-in",
+    "bring_in.done": "bring-in",
+    "imports.choose": "bring-in",
+    "questions.all_questions": "emergencies#questions-to-think-through",
+    "questions.question_list": "emergencies#questions-to-think-through",
+    "questions.question_page": "emergencies#questions-to-think-through",
+    "drills.all_drills": "emergencies#practice-think-it-through",
+    "drills.drill_list": "emergencies#practice-think-it-through",
+    "drills.drill_page": "emergencies#practice-think-it-through",
+    "drills.run_page": "emergencies#practice-think-it-through",
+    "drills.step_page": "emergencies#practice-think-it-through",
+    "exit_sketch.page": "emergencies#the-way-out-sketch-and-home-layout",
+    "exit_sketch.text": "emergencies#the-way-out-sketch-and-home-layout",
+    "exit_sketch.sheet": "emergencies#the-way-out-sketch-and-home-layout",
+    "home_setup.page": "emergencies#the-way-out-sketch-and-home-layout",
+    "country_pack_pages.country_pack": "emergencies#your-country-pack",
+    "moves.review": None,  # moving a reminder between lists has no help topic yet
+    "review.review": "helpers-and-review#checking-what-a-helper-sent",
+    "review.earlier": "helpers-and-review#checking-what-a-helper-sent",
+    "helper_settings.helpers_page": "helpers-and-review#add-a-helper-and-its-key",
+    "sharing_pages.sharing_page": "sharing",
+    "tidy.page": "never-kept",
+    "export_pages.export_page": "backups#where-the-copies-are",
+    "restore.backup_list": "backups#where-the-copies-are",
+    "restore.preview": "backups#look-at-a-copy-first",
+    "restore.restored": "backups#undo-a-restore",
+}
+# Pages that show one list or one of its records (the grid, a record's page, its forms, a daily page) point to the
+# topic for that list: a "module__table" entry first, then the module's own entry.
+LIST_HELP: dict[str, str] = {
+    "stock": "stock-and-batches#items-and-batches",
+    "stock__movements": "stock-and-batches#stock-in-and-out",
+    "stock__refunds": "prices",
+    "people": "records#a-records-page",
+    "people__important_info": "private-and-show",
+    "pets": "records#a-records-page",
+    "pets__weigh_ins": "records#pets-weights-and-food",
+    "pets__vet_visits": "records#visits-to-a-doctor-dentist-or-other-clinic",
+    "pet_feeding": "records#pets-weights-and-food",
+    "person_visits": "records#visits-to-a-doctor-dentist-or-other-clinic",
+    "medicine_plan": "records#a-medicine-plan",
+    "medicine_doses": "records#a-medicine-plan",
+    "vehicles": "records#a-records-page",
+    "vehicle_running": "records#a-records-page",
+    "routines": "things-to-do#routines",
+    "home_care": "things-to-do",
+    "garden": "things-to-do",
+    "money": "money#accounts-and-each-month",
+    "money__budgets": "money#monthly-plans",
+    "money__money_back": "money#money-back",
+    "readiness": "emergencies#questions-to-think-through",
+    "grab_list": "emergencies#a-grab-list",
+    "home_layout": "emergencies#the-way-out-sketch-and-home-layout",
+    "medical": "emergencies",
+    "site_capabilities": "emergencies",
+    "bills_insurance": "records#a-records-page",
+    "collections": "records#a-records-page",
+    "documents": "records#a-records-page",
+    "home_inventory": "records#a-records-page",
+    "lent_out": "records#a-records-page",
+    "utilities": "records#a-records-page",
+    "wine": "records#a-records-page",
+}
+# A printable sheet points to the part of help about it; any other sheet to printing one.
+SHEET_HELP: dict[str, str] = {
+    "people": "emergencies#the-emergency-sheet",
+    "stock": "emergencies#the-emergency-sheet",
+    "grab_list": "emergencies#a-grab-list",
+    "home_layout": "emergencies#the-way-out-sketch-and-home-layout",
+}
+SHEET_DEFAULT = "getting-started#print-a-sheet-to-keep-handy"
+
+
+def help_target(endpoint: str | None, view_args: dict | None = None) -> str | None:
+    """The help topic, with its section, for one page: "slug" or "slug#section", or None for the Help index."""
+    args = view_args or {}
+    if endpoint == "sheets.show_sheet":
+        return SHEET_HELP.get(str(args.get("module", "")), SHEET_DEFAULT)
+    if endpoint in PAGE_HELP:
+        return PAGE_HELP[endpoint]
+    table = str(args.get("table", ""))
+    module = str(args.get("module", "")) or table.split("__")[0]
+    return LIST_HELP.get(table) or LIST_HELP.get(module)
+
+
+def help_href(endpoint: str | None, view_args: dict | None = None) -> str:
+    """The address of the help for one page, falling back to the Help index when no topic is named."""
+    target = help_target(endpoint, view_args)
+    return f"/help/{target}" if target else "/help"
+
+
+@help_pages.app_context_processor
+def help_with_this_page():
+    """Every page's "Help with this page" address; none on the help pages themselves or outside a request."""
+    if not has_request_context() or (request.endpoint or "").startswith("help_pages."):
+        return {"page_help": None}
+    return {"page_help": help_href(request.endpoint, request.view_args)}
