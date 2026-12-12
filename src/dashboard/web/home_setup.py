@@ -13,6 +13,9 @@ PLACES = "stock__places"
 CONNECTIONS = "stock__connections"
 OUTSIDE = "outside"  # the "Connects to" choice for a door straight outside: no place is stored
 NAME_LIMIT = 80
+# Above this many places, each spot's "Inside" list offers the rooms and the spots in its own room, not every place:
+# 600 places made 360,000 choices and a 44 MB page (decision 0202). Any place is still two moves away.
+MOVE_ALL_LIMIT = 150
 
 
 def _store() -> records.Records:
@@ -49,11 +52,7 @@ def _common_names(info) -> dict[str, list[str]]:
 def _places(store: records.Records) -> tuple[list[dict], dict[int, dict]]:
     """Every place with its full path and depth, sorted so each room is followed by what is inside it."""
     info = store.registry[PLACES]
-    rows = {r["id"]: dict(r) for r in store.page(PLACES, limit=records.MAX_PAGE)}
-    offset = records.MAX_PAGE
-    while len(rows) == offset:  # a household with very many places: read them all
-        rows.update({r["id"]: dict(r) for r in store.page(PLACES, offset=offset, limit=records.MAX_PAGE)})
-        offset += records.MAX_PAGE
+    rows = {r["id"]: r for r in store.every(PLACES)}  # a household with very many places: read them all
     places = []
     for place_id, row in rows.items():
         path = display.path_name(info, rows, row)
@@ -77,7 +76,7 @@ def _connections(store: records.Records, by_id: dict[int, dict]) -> dict[int, li
     info = store.registry[CONNECTIONS]
     kinds = {c.key: c.label for c in info.table.columns["kind"].choices}
     found: dict[int, list[dict]] = {}
-    for row in store.page(CONNECTIONS, limit=records.MAX_PAGE):
+    for row in store.every(CONNECTIONS):  # every one, not the first 500 (decision 0202)
         ends = [(row["place"], row["connects_to"]), (row["connects_to"], row["place"])]
         for here, there in ends:
             if here not in by_id:
@@ -102,11 +101,6 @@ def _rooms(places: list[dict], by_id: dict[int, dict], joined: dict[int, list[di
     return [rooms[p["id"]] for p in places if p["id"] in rooms]
 
 
-def _within(places: list[dict], by_id: dict[int, dict], room_id: int) -> list[dict]:
-    """A room and everything inside it, for choosing where a new storage spot goes."""
-    return [p for p in places if _top(places, by_id, p) == room_id]
-
-
 def _problem_text(info, problems: dict[str, str]) -> str:
     """"Name is required." from a refused save, in the household's own labels."""
     parts = []
@@ -126,10 +120,14 @@ def _page(store: records.Records, problem: str | None = None, typed: dict | None
     info = store.registry[CONNECTIONS]
     kinds = [(c.key, c.label) for c in info.table.columns["kind"].choices]
     rooms = _rooms(places, by_id, joined)
+    tops = {p["id"]: _top(places, by_id, p) for p in places}
+    few = len(places) <= MOVE_ALL_LIMIT
     for room in rooms:
-        room["within"] = _within(places, by_id, room["place"]["id"])
+        here = room["place"]["id"]
+        room["within"] = [p for p in places if tops[p["id"]] == here]
+        room["move_to"] = places if few else [p for p in places if tops[p["id"]] in (p["id"], here)]
     every = {c["id"]: c for listed in joined.values() for c in listed}
-    return render_template("home_setup.html", ready=True, welcome=welcome, rooms=rooms, places=places,
+    return render_template("home_setup.html", ready=True, welcome=welcome, rooms=rooms, places=places, few=few,
                            kinds=kinds, outside=OUTSIDE, problem=problem, typed=typed or {},
                            names=_common_names(store.registry[PLACES]), notice=_notice(store, by_id),
                            connection_count=len(every), ways_out=sum(1 for c in every.values() if c["outside"])), status
