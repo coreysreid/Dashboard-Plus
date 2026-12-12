@@ -1,7 +1,7 @@
 # src/dashboard/web/templates/help/  (summary: the Help pages, one task each; bold words are control names listed in help_page.py)
 | Entry | What it is | Open it when |
 |---|---|---|
-| index.html | The Help index: every topic with one line about it | adding or renaming a topic |
+| index.html | The Help index: every topic with one line about it, under the headings in help_page.GROUPS (0195) | adding, renaming or regrouping a topic |
 | _help.html | One help page's frame: the trail back to Help, the title, the page's words and the other topics | changing every help page at once |
 | _style.html | The help pages' look: line length, wrapping at 320px and clean printing | changing how help looks or prints |
 | getting-started.html | Getting started: setup, people to call, places and stock, a printed sheet, Save and exit, backups, updating | the first-use steps change |
@@ -13,6 +13,10 @@
 | timeline.html | What happened, newest first, for a pet, person, car, job or routine | changing the timeline |
 | prices.html | What you paid on a Stock in, Spent per month and money back | changing prices or money back |
 | bring-in.html | Bring in earlier entries, step by step, with one Undo | changing Bring in earlier entries |
+| stock-and-batches.html | Stock items, batches, Stock in and out, Count this batch, Change unit, the Shopping list and Bring in a receipt (0195) | changing Stock, the Shopping list or receipts |
+| needs-attention.html | Needs attention's sections, Stop telling me about this one with Undo, and This week at a glance (0195) | changing Needs attention or This week at a glance |
+| records.html | A person's, pet's or car's page, Edit, Food and weight, visits, a medicine plan and Show (0195) | changing a record page, visits or the medicine plan |
+| emergencies.html | Questions, Think it through, the emergency sheets, the way-out sketch, Home layout, the Grab list, the country pack and seasonal lists (0195) | changing readiness, the sketch, the Grab list or country packs |
 | things-to-do.html | Things to do's tabs, finishing a task, Routines and the seasonal checklists (0107, 0179, 0188) | changing Things to do, Routines or the seasonal checklists |
 | my-views.html | My views, its panels and private views, Arrange this page and Arrange Home (0149, 0153, 0155) | changing My views or arranging |
 | month-by-month.html | Month by month: every entry is in, Take this back, How worked out and printing (0185, 0190) | changing Month by month |

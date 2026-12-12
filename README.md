@@ -39,11 +39,13 @@ anything important somewhere else too. See
   to call*, in order; important details such as allergies, hidden on screen
   until you choose to show them.
 - **Help:** short pages, one task each, from **Help** at the top of every page
-  or in Settings: getting started, private details and Show, what is never
-  kept, Things to do and routines, calendars, charts, the timeline, My views,
-  Month by month, prices, Money, bringing in an old tracker, helpers and
-  Review, sharing, and backups. They work without the internet and print
-  cleanly.
+  or in Settings, under five plain headings: getting started, private details
+  and Show, what is never kept, stock and batches with the Shopping list and
+  receipts, Needs attention, Things to do and routines, calendars, records for
+  people, pets and vehicles, the timeline, charts, My views, Month by month,
+  prices, Money, bringing in an old tracker, getting ready for emergencies,
+  backups, helpers and Review, and sharing. They work without the internet and
+  print cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
   internet. A second version also lists the medical details. It prints your
   country's emergency number from its country pack, with where it came from.
