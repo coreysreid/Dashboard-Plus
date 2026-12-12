@@ -117,7 +117,7 @@ class Records:
         return self.registry[name]
 
     def _row(self, info: TableInfo, record_id: int, include_deleted: bool = False) -> dict:
-        row = self.conn.execute(f"SELECT * FROM {info.name} WHERE id = ?", (record_id,)).fetchone()
+        row = db.row_by_id(self.conn, info.name, record_id)
         if row is None or (row["deleted_at"] and not include_deleted):
             raise RecordNotFound(f"That {info.table.title.lower()} record does not exist or has been deleted.")
         result = _without_retired(info, dict(row))
@@ -135,7 +135,8 @@ class Records:
     def count(self, name: str, include_deleted: bool = False) -> int:
         info = self.info(name)
         where = "" if include_deleted else " WHERE deleted_at IS NULL"
-        return self.conn.execute(f"SELECT COUNT(*) FROM {info.name}{where}").fetchone()[0]
+        sql = f"SELECT COUNT(*) FROM {info.name}{where}"
+        return db.kept_read(self.conn, ("count", sql), lambda: self.conn.execute(sql).fetchone()[0])
 
     def page(self, name: str, offset: int = 0, limit: int = 50, order_by: str = "id",
              descending: bool = False, include_deleted: bool = False) -> list[dict]:
@@ -147,8 +148,8 @@ class Records:
         limit = max(1, min(int(limit), MAX_PAGE))
         where = "" if include_deleted else " WHERE deleted_at IS NULL"
         direction = "DESC" if descending else "ASC"
-        rows = self.conn.execute(
-            f"SELECT * FROM {info.name}{where} ORDER BY {order_by} {direction}, id {direction} LIMIT ? OFFSET ?",
+        rows = db.kept_rows(
+            self.conn, f"SELECT * FROM {info.name}{where} ORDER BY {order_by} {direction}, id {direction} LIMIT ? OFFSET ?",
             (limit, max(0, int(offset))))
         return [_without_retired(info, dict(r)) for r in rows]
 

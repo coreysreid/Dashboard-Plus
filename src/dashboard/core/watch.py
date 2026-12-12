@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from urllib.parse import urlencode
 
-from dashboard.core import dates, naming, reminder_moves, schema, settings
+from dashboard.core import dates, db, naming, reminder_moves, schema, settings
 from dashboard.core.records import TableInfo
 
 PEOPLE_TABLE = "people__people"
@@ -95,21 +95,22 @@ def running_low(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> lis
 
 
 def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date | None = None,
-             until: date | None = None) -> list[WatchItem]:
+             until: date | None = None, only: set[str] | None = None) -> list[WatchItem]:
     """Records whose date is past or within the warning window, soonest first. `until` ends the window on that day
-    instead of the list's own warning days (My views' due table reads a whole calendar month, decision 0187)."""
+    instead of the list's own warning days (My views' due table reads a whole calendar month, decision 0187).
+    `only` reads just those lists, so a caller that keeps a few never asks the others (decision 0199)."""
     today = today or date.today()
     style = dates.household_style(conn)
     items = []
     for info in registry.values():
         rule = info.table.watch.get("expiring")
-        if not rule:
+        if not rule or (only is not None and info.name not in only):
             continue
         col, warn = rule["date"], rule["warn_days"]
         positive = f" AND {rule['only_positive']} > 0" if rule.get("only_positive") else ""  # used up: no warning
         clause, values = _where_sql(info, rule.get("where", {}))  # e.g. only loans still out (decision 0072)
         clause += reminder_moves.silent_clause(info.name)  # a reminder moved to another list (decision 0117)
-        rows = conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND {col} IS NOT NULL "
+        rows = db.kept_rows(conn, f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND {col} IS NOT NULL "
                             f"AND {col} != ''{positive}{clause}", values)
         for row in rows:
             try:
@@ -141,7 +142,7 @@ def other_dates(conn: sqlite3.Connection, registry: dict[str, TableInfo], today:
     ones included, soonest first. A private list or private date is left out unless `with_private`: This week at
     a glance never reads one (0179); My views' due table only counts it until a pressed Show (0187)."""
     wanted = {info.name for info in other_tables(registry) if with_private or not kept_private(info)}
-    return [item for item in expiring(conn, registry, today, until=until) if item.table in wanted]
+    return expiring(conn, registry, today, until=until, only=wanted) if wanted else []
 
 
 def coming_up(conn: sqlite3.Connection, registry: dict[str, TableInfo], info: TableInfo, record_id: int,
@@ -224,11 +225,11 @@ def household(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> House
     """How many people and pets the household has, for days-of-cover sums."""
     pets = int(settings.get(conn, "household.pets", 0) or 0)
     if "pets__pets" in registry:  # the Pets module is switched on: count the pets recorded there
-        pets = conn.execute("SELECT COUNT(*) FROM pets__pets WHERE deleted_at IS NULL").fetchone()[0]
+        pets = db.kept_rows(conn, "SELECT COUNT(*) FROM pets__pets WHERE deleted_at IS NULL")[0][0]
     info = registry.get(PEOPLE_TABLE)
     if info and "lives_here" in info.table.columns:
-        count = conn.execute(f"SELECT COUNT(*) FROM {PEOPLE_TABLE} WHERE deleted_at IS NULL AND lives_here = 1"
-                             ).fetchone()[0]
+        count = db.kept_rows(conn, f"SELECT COUNT(*) FROM {PEOPLE_TABLE} WHERE deleted_at IS NULL AND lives_here = 1"
+                             )[0][0]
         if count:
             return Household(count, pets, "people marked as living here")
     people = settings.get(conn, "household.people")
@@ -389,8 +390,8 @@ def gaps(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[Gap]:
                 continue
             filters = rule["where"]
             clause = "".join(f" AND {name} = ?" for name in filters)
-            rows = conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL{clause} ORDER BY id",
-                                [_filter_value(v) for v in filters.values()]).fetchall()
+            rows = db.kept_rows(conn, f"SELECT * FROM {info.name} WHERE deleted_at IS NULL{clause} ORDER BY id",
+                                [_filter_value(v) for v in filters.values()])
             if "missing_all" in rule:
                 paths = rule["missing_all"]
                 link, _, first_field = paths[0].partition(".")

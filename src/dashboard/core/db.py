@@ -1,6 +1,7 @@
 """Open the SQLite database with settings that are safe on USB drives."""
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import sqlite3
@@ -97,6 +98,68 @@ def operation(conn: sqlite3.Connection) -> Iterator[str]:
 def current_operation(conn: sqlite3.Connection) -> str | None:
     """The ID of the operation the open transaction on `conn` belongs to, or None outside one."""
     return _operations.get(id(conn)) if conn.in_transaction else None
+
+
+# Reads kept for the rest of one page (decision 0199), by connection: the page's own connection is
+# registered while it answers a GET, and forgotten when it closes. A kept read is used again only while
+# nothing has changed through that connection since it was read (`total_changes` is unchanged), so a page
+# that saves something reads afresh. Connections that are not registered always read from the file.
+_kept_reads: dict[int, tuple[sqlite3.Connection, dict]] = {}
+
+
+def keep_reads(conn: sqlite3.Connection) -> None:
+    """Let repeated reads on this connection be answered once, until `forget_reads` (decision 0199)."""
+    _kept_reads[id(conn)] = (conn, {})
+
+
+def forget_reads(conn: sqlite3.Connection) -> None:
+    """Stop keeping reads for this connection and drop the ones kept."""
+    _kept_reads.pop(id(conn), None)
+
+
+def kept_read(conn: sqlite3.Connection, key, read):
+    """`read()`, or the value it gave earlier on this page if the connection keeps reads and nothing has
+    changed since. The value must not be changed by the caller (keep rows as sqlite3.Row or text)."""
+    held = _kept_reads.get(id(conn))
+    if held is None or held[0] is not conn:
+        return read()
+    kept, stamp = held[1], conn.total_changes
+    found = kept.get(key)
+    if found is not None and found[0] == stamp:
+        return found[1]
+    value = read()
+    kept[key] = (stamp, value)
+    return value
+
+
+def kept_rows(conn: sqlite3.Connection, sql: str, params=()) -> tuple:
+    """Every row of a read, as a tuple of rows, read once per page where the connection keeps reads. Rows cannot
+    be changed, so a caller that builds dicts from them gets fresh ones each time."""
+    params = tuple(params)
+    return kept_read(conn, ("rows", sql, params), lambda: tuple(conn.execute(sql, params).fetchall()))
+
+
+def row_by_id(conn: sqlite3.Connection, table: str, record_id) -> sqlite3.Row | None:
+    """`SELECT * FROM table WHERE id = ?`, read once per page where the connection keeps reads."""
+    return kept_read(conn, ("row", table, record_id),
+                     lambda: conn.execute(f"SELECT * FROM {table} WHERE id = ?", (record_id,)).fetchone())
+
+
+def prime_rows(conn: sqlite3.Connection, table: str, record_ids) -> None:
+    """Read many records of one table in one go, so the `row_by_id` reads a page then makes for each of them are
+    already answered (a calendar naming forty routines asks once, not forty times). Does nothing where the
+    connection does not keep reads."""
+    held = _kept_reads.get(id(conn))
+    if held is None or held[0] is not conn:
+        return
+    wanted = sorted({int(r) for r in record_ids if r is not None} - {k[2] for k in held[1] if k[:2] == ("row", table)})
+    if not wanted:
+        return
+    found = {r["id"]: r for r in conn.execute(f"SELECT * FROM {table} WHERE id IN (SELECT value FROM json_each(?))",
+                                              (json.dumps(wanted),))}
+    stamp = conn.total_changes
+    for record_id in wanted:
+        held[1][("row", table, record_id)] = (stamp, found.get(record_id))
 
 
 def split_statements(sql: str) -> list[str]:

@@ -19,6 +19,7 @@
 | test_records.py | Tests for saving, checking, linking, deleting and restoring records, and their history. | changing how records are saved |
 | test_schema.py | Tests for turning declared tables into SQL and generating the next migration. | changing table building |
 | test_speed_0136.py | Tests for the speed work (decision 0136): faster reads give exactly the answers the full reads gave, and pages stay within loose query limits. | changing how a timeline, calendar or bars chart reads history |
+| test_kept_reads_0199.py | Tests for reads kept for one page (decision 0199): every example household's pages are the same with and without them, and a change is never hidden. | changing kept reads, settings.get, row_by_id or a page's query count |
 | test_startup.py | Tests for preparing the database at start-up with the modules found. | changing start-up |
 | test_check_privacy.py | Tests for the privacy check. | changing privacy rules |
 | test_check_indexes.py | Tests for the index check. | changing index rules |

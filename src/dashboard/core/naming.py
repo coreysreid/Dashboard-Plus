@@ -11,7 +11,7 @@ import sqlite3
 import string
 from decimal import Decimal
 
-from dashboard.core import dates
+from dashboard.core import dates, db
 from dashboard.core.schema import target_table
 from dashboard.core.units import unit_for
 
@@ -48,7 +48,7 @@ def _linked(conn, registry, info, column, record_id):
     target = registry.get(target_table(info.module.name, column))
     if target is None or record_id in (None, ""):
         return None, None
-    found = conn.execute(f"SELECT * FROM {target.name} WHERE id = ?", (record_id,)).fetchone()
+    found = db.row_by_id(conn, target.name, record_id)
     return target, (dict(found) if found else None)
 
 
@@ -59,7 +59,7 @@ def _path(conn, registry, info, row, style, depth) -> str:
         seen.add(row["id"])
         names.append(record_name(conn, registry, info, row, style, depth + 1))
         parent = row.get(info.table.parent)
-        row = conn.execute(f"SELECT * FROM {info.name} WHERE id = ?", (parent,)).fetchone() if parent else None
+        row = db.row_by_id(conn, info.name, parent) if parent else None
         row = dict(row) if row else None
     return PATH_SEPARATOR.join(reversed(names))
 

@@ -118,7 +118,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
             return 0  # not signed in (for example the "how to get in" page): show nothing about the household
         try:
-            return proposals.pending_count(connection())
+            conn = connection()
+            return db.kept_read(conn, ("pending_count",), lambda: proposals.pending_count(conn))
         except sqlite3.Error:
             return 0
 
@@ -151,12 +152,15 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 gate.leave()
                 raise
             g.db_gate = gate
+            if request.method in ("GET", "HEAD"):  # a page that only shows reads a setting or record once (0199)
+                db.keep_reads(g.db)
         return g.db
 
     def release_connection():
         """Close this request's connection now, instead of at the end of the request."""
         conn, gate = g.pop("db", None), g.pop("db_gate", None)
         if conn is not None:
+            db.forget_reads(conn)
             conn.close()
         if gate is not None:
             gate.leave()

@@ -190,6 +190,10 @@ def pages(conn: sqlite3.Connection, app) -> list[tuple[str, str, str]]:
     routine = one("SELECT MIN(id) FROM routines__routines")
     person = one("SELECT MIN(id) FROM people__people")
     job = one("SELECT MIN(id) FROM home_care__jobs")
+    item = one("SELECT MIN(id) FROM stock__items")
+    garden_job = one("SELECT MIN(id) FROM garden__jobs")
+    alarm = one("SELECT MIN(id) FROM home_layout__equipment")
+    loan = one("SELECT MIN(id) FROM lent_out__loans")
     return [
         ("Home", "GET", "/"),
         ("Needs attention", "GET", "/attention"),
@@ -200,6 +204,9 @@ def pages(conn: sqlite3.Connection, app) -> list[tuple[str, str, str]]:
         ("Vehicle services calendar", "GET", "/calendar/vehicles__services?month=2026-11"),
         ("Routines calendar", "GET", "/calendar/routines__times?month=2026-11"),
         ("Home care calendar", "GET", "/calendar/home_care__work_done?month=2026-11"),
+        ("Garden calendar", "GET", "/calendar/garden__jobs?month=2026-11"),
+        ("Alarm checks calendar", "GET", "/calendar/home_layout__equipment?month=2026-11"),
+        ("Lent out calendar", "GET", "/calendar/lent_out__loans?month=2026-11"),
         ("Things to do: Today", "GET", "/to-do"),
         ("Things to do: Calendar, all lists", "GET", "/to-do/calendar?month=2026-11"),
         ("Feeding bars by day", "GET", "/bars/pet_feeding__servings/food?by=day"),
@@ -219,6 +226,11 @@ def pages(conn: sqlite3.Connection, app) -> list[tuple[str, str, str]]:
         ("Service page (history)", "GET", f"/t/vehicles__services/{service}"),
         ("Routine page with panels", "GET", f"/t/routines__routines/{routine}"),
         ("Home care job page", "GET", f"/t/home_care__jobs/{job}"),
+        ("Person page with panels", "GET", f"/t/people__people/{person}"),
+        ("Stock item page", "GET", f"/t/stock__items/{item}"),
+        ("Garden job page", "GET", f"/t/garden__jobs/{garden_job}"),
+        ("Alarm page", "GET", f"/t/home_layout__equipment/{alarm}"),
+        ("Lent out page", "GET", f"/t/lent_out__loans/{loan}"),
         ("Stock items list", "GET", "/t/stock__items"),
     ]
 

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from dashboard.core import bars, daily
+from dashboard.core import bars, daily, db
 from dashboard.core.schema import table_name, target_table
 
 # Lane B's display gate (workbench/drafts/correlations/PLAN.md): at least 12 checked complete weeks and six distinct
@@ -109,11 +109,11 @@ def readings(conn: sqlite3.Connection, other, subject_id: int, start: date, end:
     chart = other.table.chart
     x = chart["x"]
     unit = f", {chart['unit']} AS unit" if chart.get("unit") else ""
-    rows = conn.execute(
-        f"SELECT id, substr({x}, 1, 10) AS day, {chart['y']} AS value{unit} FROM {other.name} WHERE deleted_at IS NULL "
+    rows = db.kept_rows(
+        conn, f"SELECT id, substr({x}, 1, 10) AS day, {chart['y']} AS value{unit} FROM {other.name} WHERE deleted_at IS NULL "
         f"AND review_status = 'confirmed' AND {chart['per']} = ? AND substr({x}, 1, 10) >= ? "
         f"AND substr({x}, 1, 10) <= ? AND {chart['y']} IS NOT NULL ORDER BY {x}, id",
-        (subject_id, start.isoformat(), end.isoformat())).fetchall()
+        (subject_id, start.isoformat(), end.isoformat()))
     found = []
     for row in rows:
         try:
@@ -127,11 +127,11 @@ def readings(conn: sqlite3.Connection, other, subject_id: int, start: date, end:
 def checked(conn: sqlite3.Connection, checks, rule: dict, subject_id: int, start: date, end: date) -> list[dict]:
     """The household's accepted checks that a week of this subject is complete, dated in these weeks."""
     per, week = rule["confirm"]["per"], rule["confirm"]["week"]
-    rows = conn.execute(f"SELECT c.id, c.{week} AS day, c.created_at, (SELECT MAX(a.id) FROM core__audit a WHERE "
+    rows = db.kept_rows(conn, f"SELECT c.id, c.{week} AS day, c.created_at, (SELECT MAX(a.id) FROM core__audit a WHERE "
                         f"a.table_name = ? AND a.record_id = c.id) AS audit FROM {checks.name} c WHERE "
                         f"c.deleted_at IS NULL AND c.review_status = 'confirmed' AND c.{per} = ? AND c.{week} >= ? "
                         f"AND c.{week} <= ? ORDER BY c.id",
-                        (checks.name, subject_id, start.isoformat(), end.isoformat())).fetchall()
+                        (checks.name, subject_id, start.isoformat(), end.isoformat()))
     found = []
     for row in rows:
         try:

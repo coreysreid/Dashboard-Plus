@@ -14,7 +14,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from dashboard.core import dates, reminder_moves, settings, watch
+from dashboard.core import dates, db, reminder_moves, settings, watch
 from dashboard.core.records import TableInfo
 
 WINDOWS = ("today", "week", "month", "year")
@@ -169,7 +169,7 @@ def done(conn: sqlite3.Connection, registry: dict[str, TableInfo], start: date, 
     since = (start - timedelta(days=1)).isoformat()
     rows = conn.execute(f"SELECT table_name, record_id, after FROM core__audit WHERE action = 'action' AND at >= ? "
                         f"AND table_name IN ({marks}) ORDER BY id", [since, *by_table]).fetchall()
-    undone = {r[0] for r in conn.execute("SELECT json_extract(after, '$.operation') FROM core__audit "
+    undone = {r[0] for r in db.kept_rows(conn, "SELECT json_extract(after, '$.operation') FROM core__audit "
                                          "WHERE action = 'undo' AND at >= ?", (since,))}
     picked, wanted, added = [], {}, {}
     for row in rows:
@@ -194,6 +194,8 @@ def done(conn: sqlite3.Connection, registry: dict[str, TableInfo], start: date, 
     live_added = {t: _live(conn, t, {i for i in ids if isinstance(i, int)}) for t, ids in added.items()
                   if t in registry}
     names: dict[tuple[str, int], str] = {}
+    for table, ids in live.items():  # each record named below, read in one go (decision 0199)
+        db.prime_rows(conn, table, ids)
     found = []
     for source, record_id, on, result, action in picked:
         if record_id not in live.get(source.info.name, ()) or (result.get("added_table") and
@@ -202,7 +204,7 @@ def done(conn: sqlite3.Connection, registry: dict[str, TableInfo], start: date, 
             continue
         key = (source.info.name, record_id)
         if key not in names:
-            row = conn.execute(f"SELECT * FROM {source.info.name} WHERE id = ?", (record_id,)).fetchone()
+            row = db.row_by_id(conn, source.info.name, record_id)
             names[key] = watch._name(source.info, row, conn, registry, (source.date,))
         planned = next((v for v in (result.get("copied") or {}).values() if v), None)
         found.append(Done(source, record_id, names[key], on, result.get("counts_as") or
