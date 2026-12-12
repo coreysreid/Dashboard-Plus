@@ -115,6 +115,12 @@
     </select>
     {% if errors.weight_unit %}<p class="error">{{ errors.weight_unit }}</p>{% endif %}
     <p class="help">The unit a new weigh-in starts with. Each weigh-in keeps the unit it was saved in; nothing is converted.</p></div>{% endif %}
+  {% if fuel_table %}<div id="fuel-unit" class="{% if errors.fuel_unit %}has-error{% endif %}"><label for="fuel_unit">Fuel is usually put in</label>
+    <select id="fuel_unit" name="fuel_unit">
+      {% for key, label in fuel_units %}<option value="{{ key }}" {% if values.fuel_unit == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if errors.fuel_unit %}<p class="error">{{ errors.fuel_unit }}</p>{% endif %}
+    <p class="help">The unit new fuel starts with. Each entry keeps the unit it was saved in. Fuel and distance converts exactly into this unit and your odometer unit.</p></div>{% endif %}
   <div id="currency" class="{% if errors.currency %}has-error{% endif %}"><label for="currency_choice">Prices you type are usually in</label>
     <select id="currency_choice" name="currency">
       {% if not values.currency %}<option value="" selected>Not chosen yet</option>{% endif %}

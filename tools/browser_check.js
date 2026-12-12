@@ -1054,6 +1054,43 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     }
   }
 
+  async function checkFuelDistance() {  // Fuel and distance (decision 0197): month by month at 320px, a month taken back and checked again
+    const f = plan.fuelDistance;
+    const fits = async (what) => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px ${what} is ${wide}px wide; it should not scroll sideways.`);
+    };
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/t/vehicles__vehicles');
+      await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${f.vehicle}"]`)]);
+      const card = page.locator('section[data-card="compare:vehicle_running__fuel:distance"]');
+      expect(await card.count() === 1, `${f.vehicle}'s page should have one Fuel and distance card.`);
+      const said = await card.innerText();
+      expect(said.includes('It is not the fuel') && said.includes('not driving or servicing advice'), 'The Fuel and distance card should say fuel put in is not fuel used and that it is not advice.');
+      expect(said.includes('L per 100 km'), `The Smiths' checked months should be compared in L per 100 km on ${f.vehicle}'s card.`);
+      expect(!/\b(because|caused|due to|correlat)/i.test(said), 'The Fuel and distance card should never claim a cause.');
+      expect(await card.locator('svg.chart-svg').count() === 2, `With months to compare, ${f.vehicle}'s card should draw two charts.`);
+      await fits(`${f.vehicle}'s page with Fuel and distance`);
+      await Promise.all([page.waitForNavigation(), card.locator('a:has-text("See fuel and distance by month")').click()]);
+      await fits('the Fuel and distance page');
+      const rows = await page.locator('table.compare-table tbody tr').count();
+      expect(rows === 6, `Fuel and distance should list 6 months in its table; it lists ${rows}.`);
+      const takeBack = page.locator('button[data-uncheck-month]').first();
+      const row = await takeBack.evaluate((b) => b.closest('tr').id);
+      await Promise.all([page.waitForNavigation(), takeBack.click()]);
+      expect((await text('main')).includes('Taken back'), 'Pressing Take back should say the month is no longer checked.');
+      expect((await page.locator(`tr[id="${row}"]`).innerText()).includes('Partial — not compared'), 'A month taken back should read "Partial — not compared".');
+      await fits('the Fuel and distance page after taking a month back');
+      await Promise.all([page.waitForNavigation(), page.click(`tr[id="${row}"] button[data-check-month]`)]);
+      expect((await text('main')).includes('Checked as complete'), 'Pressing Check as complete should say so.');
+      expect((await page.locator(`tr[id="${row}"]`).innerText()).includes('L per 100 km'), 'A month checked again should be compared again.');
+      ok(`fuel and distance at 320px: ${f.vehicle}'s card says fuel put in is not fuel used and draws two charts, the page lists ${rows} months, and a month is taken back and checked again (0197)`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
+  }
+
   async function checkRunning() {  // Vehicle running log (decision 0111): a lower reading asks first, quotes behind Show
     const r = plan.running;
     await goto('/t/vehicles__vehicles');
@@ -1069,7 +1106,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(asked.includes('This is lower than the last reading.'), `A lower reading should ask first; the page says "${asked}".`);
     await Promise.all([page.waitForNavigation(), page.click('#confirm-save')]);
     expect(new URL(page.url()).pathname === carUrl, `Save as entered should go back to ${r.vehicle}'s page; it is at ${page.url()}.`);
-    expect((await text('main')).includes('3 readings recorded'), 'After Save as entered the vehicle should have 3 readings.');
+    expect((await text('main')).includes(`${r.readings} readings recorded`), `After Save as entered the vehicle should have ${r.readings} readings.`);
     await page.setViewportSize({ width: 320, height: 800 });
     try {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -1945,6 +1982,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.moneyBack) await checkMoneyBack();
       if (plan.moneyYear) await checkMoneyYear();
       if (plan.running) await checkRunning();
+      if (plan.fuelDistance) await checkFuelDistance();
       if (plan.sitePlans) await checkSitePlans();
       if (plan.drills) await checkDrills();
       if (plan.bills) await checkBills();

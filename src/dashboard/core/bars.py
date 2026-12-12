@@ -200,7 +200,8 @@ def most_recent_subject(conn: sqlite3.Connection, registry: dict, info, rule: di
 def unit_of(rule: dict, entry: dict) -> str:
     """An entry's unit: its own unit column, or the amount column's one fixed unit."""
     if rule.get("unit"):
-        return str(entry.get(rule["unit"]) or "").strip()
+        key = str(entry.get(rule["unit"]) or "").strip()
+        return (rule.get("unit_words") or {}).get(key, key)
     return rule.get("fixed_unit") or ""
 
 

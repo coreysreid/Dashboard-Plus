@@ -4,3 +4,4 @@ Generate the next one with: python tools/make_migration.py vehicle_running --nam
 | Entry | What it is | Open it when |
 |---|---|---|
 | 0001_update_tables.sql | The readings and estimates tables with their indexes, generated from tables.toml | checking how the tables are stored |
+| 0002_fuel_and_complete_months.sql | Fuel put in and Fuel months checked complete (decision 0197), generated from tables.toml | checking how the fuel lists are stored |

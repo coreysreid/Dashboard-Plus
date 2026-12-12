@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from dashboard.core import settings
 
 ZONE_KEY = "household.timezone"  # the household's time zone, saved from the browser in setup and Settings
-UNPLURAL = ("g", "kg", "mg", "ml", "l", "oz", "lb")  # short units read the same for any amount
+UNPLURAL = ("g", "kg", "mg", "ml", "l", "oz", "lb", "gal")  # short units read the same for any amount
 
 
 def household_zone(conn: sqlite3.Connection) -> tzinfo | None:
@@ -65,7 +65,7 @@ def amount_words(amount, unit: str) -> str:
     if "." in text:
         text = text.rstrip("0").rstrip(".")
     word = (unit or "").strip()
-    if number != 1 and word and word.lower() not in UNPLURAL and not word.endswith("s"):
+    if number != 1 and word and word.lower().split()[-1] not in UNPLURAL and not word.endswith("s"):
         word += "es" if word.endswith(("ch", "sh", "x")) else "s"
     return f"{text} {word}".strip()
 

@@ -185,7 +185,8 @@ class AcceptanceTests(RunningTestCase):
         for claim in ("48,500", "48500", "km", "410", "estimate", "Service due at"):
             self.assertNotIn(claim, attention)
         module = modules.load_module(ROOT / "modules" / "vehicle_running")
-        self.assertEqual({t: tb.watch for t, tb in module.tables.items()}, {"readings": {}, "estimates": {}})
+        self.assertEqual({t: tb.watch for t, tb in module.tables.items()},  # fuel lists too (decision 0197)
+                         {"readings": {}, "estimates": {}, "fuel": {}, "complete_months": {}})
         self.assertNotIn("due_at_distance", modules.load_module(ROOT / "modules" / "vehicles").tables["services"].columns)
 
     def test_5_private_amount_scope_and_notes_stay_behind_show_and_out_of_lists_exports_helpers_and_the_change_log(self):

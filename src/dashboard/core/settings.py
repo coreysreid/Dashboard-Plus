@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from dashboard.core import db
 
@@ -34,12 +35,18 @@ def enabled_modules(conn: sqlite3.Connection) -> set[str]:
 # The household's currency (decision 0128) is the one a typed purchase price is saved in when none is typed. Until
 # Settings says, it follows the country; for a country the program does not know there is none, so none is guessed.
 # The unit a pet's scale shows (decision 0165): pounds in the United States, kilograms elsewhere, until Settings says.
+# The unit fuel is put in (decision 0197): US gallons in the United States, litres elsewhere, until Settings says.
 HOUSEHOLD_CHOICES = {"distance_unit": {"km": "Kilometres (km)", "mi": "Miles (mi)"},
                      "weight_unit": {"kg": "Kilograms (kg)", "lb": "Pounds (lb)"},
+                     "fuel_unit": {"litres": "Litres (L)", "us_gallons": "US gallons", "uk_gallons": "UK gallons"},
                      "currency": {"AUD": "Australian dollars (AUD)", "CAD": "Canadian dollars (CAD)",
                                   "EUR": "Euros (EUR)", "GBP": "Pounds sterling (GBP)",
                                   "NZD": "New Zealand dollars (NZD)", "USD": "US dollars (USD)",
                                   "ZAR": "South African rand (ZAR)"}}
+# Exact sizes (decision 0197), by definition: an international mile is 1.609344 km, a US gallon 3.785411784 litres
+# and a UK (imperial) gallon 4.54609 litres. Fuel and distance converts with these only, never with a rounded factor.
+EXACT_SIZES = {"distance": {"km": Decimal(1), "mi": Decimal("1.609344")},
+               "volume": {"litres": Decimal(1), "us_gallons": Decimal("3.785411784"), "uk_gallons": Decimal("4.54609")}}
 MILES_COUNTRIES = {"United States", "United Kingdom"}
 POUNDS_COUNTRIES = {"United States"}
 COUNTRY_CURRENCY = {"Australia": "AUD", "Canada": "CAD", "Ireland": "EUR", "New Zealand": "NZD",
@@ -56,6 +63,8 @@ def household_choice(conn: sqlite3.Connection, name: str) -> str:
         return COUNTRY_CURRENCY.get(get(conn, "household.country"), "")
     if name == "weight_unit":
         return "lb" if get(conn, "household.country") in POUNDS_COUNTRIES else "kg"
+    if name == "fuel_unit":
+        return "us_gallons" if get(conn, "household.country") in POUNDS_COUNTRIES else "litres"
     return "mi" if get(conn, "household.country") in MILES_COUNTRIES else "km"
 
 

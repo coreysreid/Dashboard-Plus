@@ -200,7 +200,7 @@ class QueryLimitTests(SpeedCase):
     LIMITS = {"Home": 200, "Needs attention": 100, "Feeding calendar, this month": 30,
               "Vehicle services calendar": 150, "Things to do: Calendar, all lists": 200,
               "Feeding bars by month": 30, "Spent per month: after Show": 80, "Pet timeline, first page": 30,
-              "Pet timeline, Earlier": 30, "Pet page with panels": 90, "Vehicle page with panels": 50}
+              "Pet timeline, Earlier": 30, "Pet page with panels": 90, "Vehicle page with panels": 70}  # fuel bars and Fuel and distance (0197)
 
     def test_pages_answer_within_their_query_limits(self):
         app, client, bucket = time_pages.client_for(self.root / "data", self.root / "modules")

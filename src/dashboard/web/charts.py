@@ -261,6 +261,7 @@ class WeekMark:
     complete: bool
     text: str
     href: str
+    end: date | None = None  # a longer period's last day, such as a month's (decision 0197); a week otherwise
 
 
 @dataclass
@@ -322,7 +323,8 @@ def week_columns_chart(chart_id: str, title: str, description: str, marks: list[
     _value_axis(body, axis, top_pad, plot_h, top, step, unit)
     base = top_pad + plot_h
     for mark in marks:
-        x0, x1 = axis.x_of(mark.start, 0), axis.x_of(mark.start + timedelta(days=7), 0)
+        last = mark.end or mark.start + timedelta(days=6)
+        x0, x1 = axis.x_of(mark.start, 0), axis.x_of(last + timedelta(days=1), 0)
         width = max(2.0, (x1 - x0) * 0.72)
         x = x0 + ((x1 - x0) - width) / 2
         body.append(f'<a href="{escape(mark.href)}" class="chart-mark" aria-label="{escape(mark.text)}">'

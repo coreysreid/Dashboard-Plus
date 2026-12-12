@@ -277,11 +277,12 @@ PANELS = ("charts", "feeding", "month_calendars", "period_bars", "comparisons", 
 
 def _read_panels(store, info, record) -> dict:
     """The read view's panels for one record: its charts (0109), today's log (0110), calendars (0119), bars (0124),
-    food and weight (0151), timeline (0126) and the lists shown under it (0111)."""
+    food and weight (0151), fuel and distance (0197), timeline (0126) and the lists shown under it (0111)."""
     from dashboard.web.bar_pages import record_panels as bar_panels
     from dashboard.web.calendar_pages import record_panels as calendar_panels
     from dashboard.web.chart_pages import chart_tables, dots_view
     from dashboard.web.bar_compare_pages import record_panels as compare_panels
+    from dashboard.web.compare_month_pages import record_panels as month_panels
     from dashboard.web.daily_pages import record_panels
     from dashboard.web.timeline_pages import record_panel
     charts = [{"title": f"Recorded {other.table.chart['what'][1]}", "info": other, "table": other.name,
@@ -289,7 +290,7 @@ def _read_panels(store, info, record) -> dict:
                "href": f"/charts/{other.name}?subject={record['id']}"} for other in chart_tables(store.registry, info)]
     return {"charts": charts, "feeding": record_panels(store, info, record),
             "month_calendars": calendar_panels(store, info, record), "period_bars": bar_panels(store, info, record),
-            "comparisons": compare_panels(store, info, record),
+            "comparisons": compare_panels(store, info, record) + month_panels(store, info, record),
             "what_happened": None if info.table.private else record_panel(store, info, record),
             "under": _under(store, info, record)}
 

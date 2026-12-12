@@ -982,8 +982,80 @@ next_due = "today+12"
 
 [[vehicle_running.readings]]
 vehicle = "Family car"
+read_at = "today-131 08:30"
+distance = 45030
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-121 08:30"
+distance = 45300
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-111 08:30"
+distance = 45560
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-101 08:30"
+distance = 45830
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-91 08:30"
+distance = 46100
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-81 08:30"
+distance = 46370
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-71 08:30"
+distance = 46640
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
 read_at = "today-61 08:15"
 distance = 46900
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-51 08:30"
+distance = 47170
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-41 08:30"
+distance = 47440
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-31 08:30"
+distance = 47700
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-21 08:30"
+distance = 47960
+unit = "km"
+
+[[vehicle_running.readings]]
+vehicle = "Family car"
+read_at = "today-11 08:30"
+distance = 48230
 unit = "km"
 
 [[vehicle_running.readings]]
@@ -1005,6 +1077,32 @@ kind = "independent"
 quoted_on = "today-2"
 amount = 330
 scope = "Example routine service scope; may differ from dealer quote"
+
+# Fuel the family wrote down at the pump, one fill at each odometer reading (decision 0197), and three months they
+# checked as complete, so Fuel and distance on the Family car's page compares those months. Invented amounts.
+
+[vehicle_running]
+fuel = [
+  { vehicle = "Family car", filled_at = "today-131 08:30", amount = 40.0, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-121 08:30", amount = 19.6, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-111 08:30", amount = 20.1, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-101 08:30", amount = 19.8, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-91 08:30", amount = 20.4, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-81 08:30", amount = 19.9, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-71 08:30", amount = 20.6, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-61 08:15", amount = 19.3, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-51 08:30", amount = 20.2, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-41 08:30", amount = 19.7, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-31 08:30", amount = 20.0, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-21 08:30", amount = 19.5, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-11 08:30", amount = 20.3, unit = "litres" },
+  { vehicle = "Family car", filled_at = "today-1 09:00", amount = 19.9, unit = "litres" },
+]
+complete_months = [
+  { vehicle = "Family car", month_of = "today-40" },
+  { vehicle = "Family car", month_of = "today-70" },
+  { vehicle = "Family car", month_of = "today-100" },
+]
 
 # ---- Important documents --------------------------------------------------------
 # Where the papers are and the dates the family chose. No document numbers are written down.
