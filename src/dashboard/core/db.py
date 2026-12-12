@@ -117,6 +117,12 @@ def forget_reads(conn: sqlite3.Connection) -> None:
     _kept_reads.pop(id(conn), None)
 
 
+def keeps_reads(conn: sqlite3.Connection) -> bool:
+    """True while this connection keeps reads for one page (so reading ahead in one go saves questions)."""
+    held = _kept_reads.get(id(conn))
+    return held is not None and held[0] is conn
+
+
 def kept_read(conn: sqlite3.Connection, key, read):
     """`read()`, or the value it gave earlier on this page if the connection keeps reads and nothing has
     changed since. The value must not be changed by the caller (keep rows as sqlite3.Row or text)."""

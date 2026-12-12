@@ -21,7 +21,7 @@
   <input type="hidden" name="subject" value="{{ view.subject_id }}"><input type="hidden" name="day" value="{{ view.day }}">
   <button type="submit" class="quiet" data-show-details>Show details</button> <span class="muted">Shows what was given, how much and who gave it, on this page only.</span>
 </form>{% endif %}{% endif %}
-{% include "_daily_private_panel.html" %}
+{% set panel_heading = "h2" %}{% include "_daily_private_panel.html" %}
 <p>{% if view.calendar %}<a href="{{ view.calendar }}">See the month as a calendar</a> · {% endif %}<a href="{{ view.subject_href }}">{% if view.name_hidden %}Open the person's page{% else %}Back to {{ view.name }}{% endif %}</a></p>
 {% else %}
 {% include "_daily_panel.html" %}

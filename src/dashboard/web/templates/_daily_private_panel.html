@@ -1,4 +1,5 @@
 {# One person's private day (decision 0120), such as medicine doses: how many and when until Show; never a missed dose. #}
+{% set h = panel_heading or "h3" %}{# h2 on the day's own page, h3 inside a record's card, so no level is skipped (0201) #}
 <div class="daily" data-daily data-private-daily>
   <p class="daily-summary"><strong>{{ view.summary }}</strong></p>
   <p class="muted daily-note">{{ view.rule.caveat }}</p>
@@ -8,13 +9,13 @@
   </ul>
   {% endif %}
   {% if view.groups %}
-  <h3 style="margin:.6rem 0 .2rem">{{ view.group_title }}</h3>
+  <{{ h }} style="margin:.6rem 0 .2rem">{{ view.group_title }}</{{ h }}>
   <ul class="daily-rows" data-groups>
     {% for g in view.groups %}<li><strong>{{ g.name }}</strong>: {{ g.words }}</li>{% endfor %}
   </ul>
   {% endif %}
   {% if view.plan and view.plan.any %}
-  <h3 style="margin:.6rem 0 .2rem">Planned times</h3>{# the household's own plan (decision 0184): never missed, late or overdue #}
+  <{{ h }} style="margin:.6rem 0 .2rem">Planned times</{{ h }}>{# the household's own plan (decision 0184): never missed, late or overdue #}
   {% if view.show %}<ul class="daily-rows" data-plan>
     {% for l in view.plan.lines %}<li><span class="cal-chip cal-planned" aria-hidden="true">&#9671;</span> {{ l.words }}</li>{% endfor %}
   </ul>

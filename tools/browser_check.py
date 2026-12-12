@@ -1,4 +1,4 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views with running costs month by month shown at 320px, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a pet weight line on Needs attention stopped and undone at 320px, Month by month at 320px with a month said complete, taken back and undone, its How worked out list and its printable view on one A4 and one Letter page, a 320px width sweep of the main pages and the seasonal checklists, Change unit, the backup list and a backup's preview in all three households, medicine doses at 320px, a medicine plan beside them on the Dose calendar at 320px, adding a visit from a person's page at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px and printed on one A4 and one Letter page, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, food put out taken from Stock when pressed at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, the emergency sheet with its country pack number on one printed page in all three households, vehicle running log, fuel and distance at 320px with a month taken back and checked again, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing) and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views with running costs month by month shown at 320px, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a pet weight line on Needs attention stopped and undone at 320px, Month by month at 320px with a month said complete, taken back and undone, its How worked out list and its printable view on one A4 and one Letter page, a 320px width sweep of the main pages and the seasonal checklists, Change unit, the backup list and a backup's preview in all three households, medicine doses at 320px, a medicine plan beside them on the Dose calendar at 320px, adding a visit from a person's page at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px and printed on one A4 and one Letter page, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, food put out taken from Stock when pressed at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, the emergency sheet with its country pack number on one printed page in all three households, vehicle running log, fuel and distance at 320px with a month taken back and checked again, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing), read every page it opened for accessibility in the light and dark colours (names, pictures, links, headings, contrast, target size and focus, decision 0201) and fail loudly."""
 from __future__ import annotations
 
 import argparse
@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "src"))
 
+import a11y  # noqa: E402
 import load_example  # noqa: E402
 from make_screenshots import wizard_steps  # noqa: E402
 from dashboard.core import db, helpers, modules, proposals, proposals_change, records  # noqa: E402
@@ -201,9 +202,17 @@ def drive(plan: dict, work: Path, phase: str) -> list[str]:
         raise CheckFailed(f"The browser ({plan['locale']}, {phase}) took more than {TIME_LIMIT} seconds.") from None
     lines = result.stdout.splitlines()
     if result.returncode != 0:
-        said = "\n".join(line for line in lines if not line.startswith("ok ")) or result.stderr.strip()[-1500:]
+        said = "\n".join(line for line in lines if not line.startswith(("ok ", "a11y "))) or result.stderr.strip()[-1500:]
         raise CheckFailed(f"In the browser ({plan['locale']}): " + said.removeprefix("FAILED: "))
-    return [line for line in lines if line.startswith("ok ")]
+    pages = [json.loads(line.removeprefix("a11y ")) for line in lines if line.startswith("a11y ")]
+    failures = a11y.report(pages)
+    if failures:
+        raise CheckFailed(f"Accessibility problems ({plan['locale']}, {phase}; decision 0201):\n  " + "\n  ".join(failures))
+    done = [line for line in lines if line.startswith("ok ")]
+    if pages:
+        done.append(f"ok {plan['locale']} {phase}: {len(pages)} pages read for accessibility in the light and dark colours, "
+                    "no problems")
+    return done
 
 
 def suggest_receipt(conn, registry: dict, data_dir: Path) -> None:

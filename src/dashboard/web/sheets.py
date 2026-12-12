@@ -5,7 +5,7 @@ from datetime import date
 
 from flask import Blueprint, abort, current_app, render_template, request
 
-from dashboard.core import records, reminder_moves
+from dashboard.core import db, records, reminder_moves
 from dashboard.core.schema import join_table_name, table_name, target_table
 from dashboard.web import display
 from dashboard.web.country_pack_pages import sheet_numbers
@@ -93,13 +93,14 @@ def show_sheet(module, name):
                 return ""
             key = (owner.name, record_id)
             if key not in linked:
-                linked[key] = conn.execute(f"SELECT * FROM {owner.name} WHERE id = ?", (record_id,)).fetchone()
+                linked[key] = db.row_by_id(conn, owner.name, record_id)  # read ahead by formatter.prime
             target_row = linked[key]
             if target_row is None or target_row["deleted_at"]:
                 return ""
             return formatter.text(owner, column, dict(target_row).get(field_name))
 
         printed_rows = [dict(r) for r in rows]
+        formatter.prime(info, printed_rows)  # each item and place once per section, not once per row (0202)
         entry = {"title": section["title"], "headings": [c[0] for c in columns],
                  # never silently cut short: say how many are not printed (decision 0117)
                  "more": max(0, total - len(rows)), "total": total, "groups": None, "count": None}

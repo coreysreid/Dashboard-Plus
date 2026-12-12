@@ -53,7 +53,7 @@ def _sorting(info: records.TableInfo) -> tuple[str, bool]:
 
 def _paths(store, info) -> dict[int, str]:
     """Every record's full path ("Kitchen › Pantry › Shelf 3"), for a table whose records nest."""
-    rows = {r["id"]: dict(r) for r in store.page(info.name, limit=5000)}
+    rows = {r["id"]: r for r in store.every(info.name)}  # all of them, not the first 500 (decision 0202)
     return {rid: display.path_name(info, rows, row) for rid, row in rows.items()}
 
 
@@ -66,9 +66,11 @@ def _rows(store, info, offset, sort, desc):
     if paths and not request.args.get("sort"):
         # Nested records are listed by full path, so each room is followed by what is inside it.
         ordered = sorted(paths, key=lambda rid: paths[rid].lower())[offset:offset + PAGE_SIZE]
+        store.prime(info, ordered)  # the page's rows in one go (decision 0202)
         rows = [store.get(info.name, rid) for rid in ordered]
     else:
         rows = store.page(info.name, offset=offset, limit=PAGE_SIZE, order_by=sort, descending=desc)
+    formatter.prime(info, rows)  # what the rows link to, once per list rather than once per row (decision 0202)
     out = []
     for r in rows:
         label = paths.get(r["id"]) or display.display_name(info, dict(r), store)
@@ -194,9 +196,10 @@ def suggest_names(table):
     if query:
         conn = current_app.config["CONNECT"]()
         words = query.split()
+        # Every word typed narrows the search, so "supply 1234" finds it among 2,000 supplies (decision 0202).
         rows = conn.execute(f"SELECT id, {column} AS name FROM {info.name} WHERE deleted_at IS NULL "
-                            f"AND {column} IS NOT NULL AND lower({column}) LIKE ? LIMIT 50",
-                            (f"%{words[0][:3]}%",)).fetchall()
+                            f"AND {column} IS NOT NULL" + f" AND lower({column}) LIKE ?" * len(words[:4]) + " LIMIT 50",
+                            [f"%{word[:3]}%" for word in words[:4]]).fetchall()
         own = [{"id": r["id"], "name": r["name"]} for r in rows]
     if info.table.parent and query:
         # Nested records are found and shown by full path ("kitchen" finds Kitchen › Pantry › Shelf 3).
