@@ -16,7 +16,7 @@ class ServicesBarsTests(HistoryCase):
         page = self.page(f"/bars/{SERVICES}/done")
         text = re.sub(r"<[^>]+>", " ", main(page))
         self.assertIn("Services done per month", text)
-        self.assertIn("2 services done recorded", " ".join(text.split()))
+        self.assertIn("2 services recorded as done", " ".join(text.split()))
         self.assertNotIn("Oil change", text)  # a chart of every service together names no one service
         self.assertIn(f'<a href="/bars/{SERVICES}/done">Services done per month</a>', self.page(f"/t/{SERVICES}"))
         self.assertIn("<h2>Services done per month</h2>", self.page(f"/calendar/{SERVICES}"))

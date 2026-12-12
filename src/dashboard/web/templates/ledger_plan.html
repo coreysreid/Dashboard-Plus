@@ -71,10 +71,15 @@
 {% endif %}
 <p class="plan-tools"><a class="button quiet" href="{{ add }}">Plan an amount for a month</a> <a href="/ledger/{{ led.module }}/plan/irregular">A cost that comes once a year</a> · <a href="{{ every }}">Every plan</a></p>
 <style>
-  /* Paper keeps the comparison and its words, never the buttons and links that cannot work on it (decision 0159). */
+  /* Paper keeps the comparison and its words, never the buttons and links that cannot work on it (decision 0159), in
+     paper type with a smaller chart, as Month by month's printable view, so a household's few plans and Outside these
+     plans share one A4 or Letter page instead of leaving a short second page (decision 0196). */
   @media print {
     header, .plan-tools, .cal-nav { display: none; }
-    h2 { break-after: avoid; } [data-outside], [data-coverage] { break-inside: avoid; }
+    body { font-size: 10pt; line-height: 1.3; } main { padding: 0; max-width: none; }
+    h1 { font-size: 15pt; margin: 0 0 4pt; } p { margin: 3pt 0; } .chart-svg { max-width: 20rem; }
+    h2 { font-size: 11.5pt; margin: 8pt 0 2pt; break-after: avoid; } [data-outside], [data-coverage] { break-inside: avoid; }
+    [data-plan-table] th, [data-plan-table] td { padding: 2pt 4pt; }
   }
 </style>
 {% endblock %}

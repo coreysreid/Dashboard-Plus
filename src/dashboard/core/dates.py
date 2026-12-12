@@ -62,6 +62,45 @@ def parse(text: str, style: str) -> str:
         raise ValueError(problem(style)) from None
 
 
+_WEEKDAY = r"(?:(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*,?\s+)?"
+_MONTH_WORD = r"([a-z]{3,9})\.?"
+_WRITTEN = re.compile(rf"^{_WEEKDAY}(?:(\d{{1,2}})(?:st|nd|rd|th)?\s+{_MONTH_WORD},?\s+(\d{{4}})"
+                      rf"|{_MONTH_WORD}\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(\d{{4}}))(?=\s|$)", re.I)
+_NO_YEAR = re.compile(rf"^{_WEEKDAY}(?:\d{{1,2}}\s*[/.\-]\s*\d{{1,2}}|\d{{1,2}}(?:st|nd|rd|th)?\s+[a-z]{{3,9}}\.?"
+                      rf"|[a-z]{{3,9}}\.?\s+\d{{1,2}}(?:st|nd|rd|th)?)$", re.I)
+
+
+def _month(word: str) -> int | None:
+    word = word.lower()
+    found = [i for i, name in enumerate(MONTHS, 1) if len(word) >= 3 and name.lower().startswith(word)
+             or (word == "sept" and i == 9)]
+    return found[0] if len(found) == 1 else None
+
+
+def written(text: str) -> tuple[str, str] | None:
+    """A date written with its month's name and a four-digit year at the start of a spreadsheet cell ("15 Aug 2026",
+    "Tue 4 Nov 2025", "August 15, 2026"), as (stored date, the rest of the cell), or None. A month's name cannot be
+    read either way round, so it is understood whatever the household's order (decision 0196)."""
+    match = _WRITTEN.match((text or "").strip())
+    if not match:
+        return None
+    if match.group(1):
+        day, month, year = int(match.group(1)), _month(match.group(2)), int(match.group(3))
+    else:
+        month, day, year = _month(match.group(4)), int(match.group(5)), int(match.group(6))
+    if month is None:
+        return None
+    try:
+        return date(year, month, day).isoformat(), (text or "").strip()[match.end():].strip()
+    except ValueError:
+        return None
+
+
+def has_no_year(text: str) -> bool:
+    """True for a date written without its year, such as "8/11", "4 Nov" or "Tue 4 Nov" (decision 0196)."""
+    return bool(_NO_YEAR.match((text or "").strip()))
+
+
 def ambiguous(text: str, style: str) -> str | None:
     """The stored date a short typed date is read as, when the other order would give a different real date.
 
