@@ -246,6 +246,7 @@ PAGE_HELP: dict[str, str | None] = {
     "exit_sketch.text": "emergencies#the-way-out-sketch-and-home-layout",
     "exit_sketch.sheet": "emergencies#the-way-out-sketch-and-home-layout",
     "home_setup.page": "emergencies#the-way-out-sketch-and-home-layout",
+    "home_setup.place_page": "emergencies#the-way-out-sketch-and-home-layout",
     "country_pack_pages.country_pack": "emergencies#your-country-pack",
     "moves.review": None,  # moving a reminder between lists has no help topic yet
     "review.review": "helpers-and-review#checking-what-a-helper-sent",

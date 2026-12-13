@@ -521,6 +521,20 @@ def gentle_checks(store: records.Records, item: dict) -> list:
     return confirm.for_suggestion(store, info, item["values"], lambda column, value: formatter.text(info, column, value))
 
 
+def _prime_links(store: records.Records, items: list[dict]) -> None:
+    """Read every record the waiting rows link to in one go per list (decision 0207), so naming each row's Stock
+    item asks nothing more: a spreadsheet of 150 rows asks once, not 300 times. Only where reads are kept."""
+    wanted: dict[str, list] = {}
+    for item in items:
+        info = store.registry.get(item["table_name"])
+        for column in (info.table.columns.values() if info is not None else ()):
+            if column.type == "link" and item["values"].get(column.name) is not None:
+                wanted.setdefault(target_table(info.module.name, column), []).append(item["values"][column.name])
+    for table, ids in wanted.items():
+        if table in store.registry:
+            store.prime(store.registry[table], ids)
+
+
 @review_pages.get("/review")
 def review():
     conn, store = current_app.config["CONNECT"](), _store()
@@ -532,6 +546,7 @@ def review():
     same = {}  # one look at each table's names, for imported rows that repeat one
     number = 0  # each row's place on the page, for the keys (Up, Down, A, R, Space)
     on_review = {b["id"] for b in batches}
+    _prime_links(store, [item for b in batches for item in b["proposals"]])
     for batch in batches:
         batch["when"] = dates.show(batch["created_at"][:10], style)
         batch["bought"] = dates.show(batch["receipt"]["purchase_date"], style) if batch["receipt"] else None

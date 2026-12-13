@@ -95,15 +95,17 @@ def group_names(conn: sqlite3.Connection, led: Ledger) -> dict[str, str]:
     return {key: group["names"][where] for key, group in led.groups.items()}
 
 
-def category_text(conn: sqlite3.Connection, led: Ledger, key, names: dict | None = None) -> str:
-    """"Groceries › Fruit and vegetables" for a key, "Not sorted yet" for none, the key itself if it is unknown."""
+def category_text(conn: sqlite3.Connection, led: Ledger, key, names: dict | None = None,
+                  groups: dict | None = None) -> str:
+    """"Groceries › Fruit and vegetables" for a key, "Not sorted yet" for none, the key itself if it is unknown.
+    A page naming many rows passes `names` and `groups` read once, so it asks nothing per row (decision 0207)."""
     if key in (None, ""):
         return UNSORTED
     names = names if names is not None else category_names(conn, led)
     leaf = led.leaves.get(key)
     if leaf is None:
         return str(key)
-    return f"{group_names(conn, led)[leaf['group']]} › {names[key]}"
+    return f"{(groups if groups is not None else group_names(conn, led))[leaf['group']]} › {names[key]}"
 
 
 def picker(conn: sqlite3.Connection, led: Ledger, current=None) -> list[tuple[str, list[tuple[str, str]]]]:
@@ -416,7 +418,7 @@ def costs(conn: sqlite3.Connection, led: Ledger, per: str, record_id: int, first
     """Running costs (decision 0166): the confirmed Money out linked to one record through the declared link `per`,
     from `first` to `last`, by category, one block per currency (nothing is converted or added across currencies).
     Money in, money back and moves between accounts are never taken off or added; every amount is whole cents."""
-    names = category_names(conn, led)
+    names, groups = category_names(conn, led), group_names(conn, led)
     rows = _cost_rows(conn, led, per, record_id, first, last)
     order = list(led.leaves) + [""]
     blocks: dict[str, dict] = {}
@@ -424,7 +426,7 @@ def costs(conn: sqlite3.Connection, led: Ledger, per: str, record_id: int, first
         block = blocks.setdefault(row["currency"] or "", {"currency": row["currency"] or "", "total": 0, "count": 0,
                                                           "categories": {}})
         key = row["category"] if row["category"] in led.leaves else ""
-        leaf = block["categories"].setdefault(key, {"key": key, "name": category_text(conn, led, key, names),
+        leaf = block["categories"].setdefault(key, {"key": key, "name": category_text(conn, led, key, names, groups),
                                                     "total": 0, "count": 0})
         for part in (block, leaf):
             part["total"] += row["amount"]

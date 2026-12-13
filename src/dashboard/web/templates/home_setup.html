@@ -15,6 +15,8 @@
   .room summary { cursor: pointer; color: var(--accent); padding: .15rem 0; }
   .room form.record { gap: .6rem; margin: .5rem 0; }
   .room h4 { font-size: 1rem; margin: .6rem 0 .2rem; }
+  .room a.change { font-size: .9rem; margin-left: .4rem; }
+  .room .place-change { border-top: 1px solid var(--line); margin: .3rem 0; }
 </style>
 <p class="muted"><a href="/">Home</a> · <a href="/settings">Settings</a></p>
 <h1>Set up my home</h1>
@@ -37,6 +39,8 @@ Come back any time: this page is on Home and in Settings.</p>
   Switch it on in <a href="/settings">Settings</a> to set up your home.</p>
 </div>
 {% else %}
+{# Over MOVE_ALL_LIMIT places, one small link per place to its own rename, move and delete form (decision 0207). #}
+{% macro change(p) %}<a class="change" href="/set-up-home/places/{{ p.id }}{{ '?welcome=1' if welcome else '' }}" data-place-form="change-{{ p.id }}" aria-label="Change {{ p.name }}: rename, move or delete">Change</a>{% endmacro %}
 <datalist id="room-names">{% for n in names.rooms %}<option value="{{ n }}">{% endfor %}</datalist>
 <datalist id="spot-names">{% for n in names.spots %}<option value="{{ n }}">{% endfor %}</datalist>
 
@@ -60,12 +64,13 @@ Come back any time: this page is on Home and in Settings.</p>
   {% set r = room.place %}
   <section class="card room" id="place-{{ r.id }}" aria-labelledby="room-{{ r.id }}">
     <h3 id="room-{{ r.id }}">{{ r.name }}</h3>
+    {% if not few %}<div>{{ change(r) }}</div>{% endif %}
 
     <h4>Inside it</h4>
     {% if room.inside %}
     <ul aria-label="Storage spots in {{ r.name }}">
       {% for s in room.inside %}
-      <li class="spot" style="margin-left:{{ (s.depth - 1) * 1.1 }}rem">{{ s.name }}
+      <li class="spot" style="margin-left:{{ (s.depth - 1) * 1.1 }}rem">{{ s.name }}{% if not few %}{{ change(s) }}{% endif %}
         {% for c in s.connections %}<br><span class="muted">Connects to {{ c.other or "outside" }} ({{ c.how | lower }})</span>{% endfor %}</li>
       {% endfor %}
     </ul>
@@ -124,7 +129,7 @@ Come back any time: this page is on Home and in Settings.</p>
       </form>
     </details>
 
-    {% for p in room.within %}
+    {% for p in room.within if few %}
     <details>
       <summary>Rename, move or delete {{ p.name }}</summary>
       <form class="record" method="post" action="/set-up-home/places/{{ p.id }}">
@@ -151,6 +156,7 @@ Come back any time: this page is on Home and in Settings.</p>
   </section>
   {% endfor %}
 </div>
+{% if not few %}<script src="/static/place-change.js" defer></script>{% endif %}
 {% else %}
 <p class="muted">No rooms or areas yet. Add one above.</p>
 {% endif %}

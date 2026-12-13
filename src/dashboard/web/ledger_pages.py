@@ -97,7 +97,7 @@ def _account(module: str, account_id: int, show: bool):
     if account is None:
         abort(404)
     style = dates.household_style(store.conn)
-    names = ledger.category_names(store.conn, led)
+    names, groups = ledger.category_names(store.conn, led), ledger.group_names(store.conn, led)
     account_names = {r["id"]: r["name"] for r in store.conn.execute(f"SELECT id, name FROM {led.table('accounts')}")}
     rows = []
     for entry in ledger.entries(store.conn, led, account):
@@ -106,7 +106,7 @@ def _account(module: str, account_id: int, show: bool):
             what = f"Move to {other}" if entry["direction"] == "out" else f"Move from {other}"
             href = f"/t/{led.table('transfers')}/{entry['id']}"
         else:
-            what = ledger.category_text(store.conn, led, entry["row"]["category"], names)
+            what = ledger.category_text(store.conn, led, entry["row"]["category"], names, groups)
             href = f"/t/{led.table('transactions')}/{entry['id']}"
         amount = ledger.money_words(entry["amount"], account["currency"])
         rows.append({"day": dates.show(entry["day"], style), "what": what, "href": href, "tags": entry["tags"],
@@ -195,12 +195,13 @@ def _linked_back(store, led, view: dict, first: date, currency: str) -> dict:
     separate comparison that never changes Money out recorded."""
     from dashboard.core import records_ledger_money_back as money_back
     style, names = dates.household_style(store.conn), ledger.category_names(store.conn, led)
+    groups = ledger.group_names(store.conn, led)
     found = money_back.received(store.conn, store.registry, led, first, _shift(first, 1), currency)
     total = sum(r["in_amount"] for r in found)
     after = view["out"]["total"] - total
     items = [{"amount": ledger.money_words(r["in_amount"], currency), "day": dates.show(r["in_day"], style),
               "out_day": dates.show(r["out_day"], style), "earlier": r["out_day"] < first.isoformat(),
-              "category": ledger.category_text(store.conn, led, r["out_category"], names), "stock": bool(r["stock"]),
+              "category": ledger.category_text(store.conn, led, r["out_category"], names, groups), "stock": bool(r["stock"]),
               "href": f"/ledger/{led.module}/money-back/{r['money_in']}"} for r in found]
     return {"count": len(found), "total": ledger.money_words(total, currency),
             "other": ledger.money_words(view["in"]["total"] - total, currency),

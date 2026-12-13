@@ -263,7 +263,7 @@ class Records:
         except (TypeError, ValueError):
             raise ValueError("must point at a record.") from None
         target = target_table(info.module.name, column)
-        row = self.conn.execute(f"SELECT deleted_at FROM {target} WHERE id = ?", (record_id,)).fetchone()
+        row = db.row_by_id(self.conn, target, record_id)  # kept for one page, so Review asks once (decision 0207)
         if row is None or row["deleted_at"]:
             raise ValueError("points at a record that does not exist or has been deleted.")
         return record_id

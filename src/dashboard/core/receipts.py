@@ -244,21 +244,21 @@ def finish(conn: sqlite3.Connection, batch_id: int) -> dict:
 # ----- a receipt sent twice ---------------------------------------------------------------------------
 
 class _Items:
-    """Item names and units looked up once each."""
+    """Item names and units, every item read in one question the first time one is needed (decision 0207), so
+    comparing a receipt with years of earlier ones asks nothing per line."""
 
     def __init__(self, conn, owner):
-        self.conn, self.owner, self.seen = conn, owner, {}
+        self.conn, self.owner, self.seen = conn, owner, None
 
     def get(self, item_id) -> tuple[str, str]:
-        if item_id not in self.seen:
-            row = None
+        if self.seen is None:
+            self.seen = {}
             if self.owner is not None:
                 unit = "unit" if "unit" in self.owner.table.columns else "NULL"
                 name = next((c.name for c in self.owner.table.columns.values() if c.type == "text"), None)
-                row = self.conn.execute(f"SELECT {name or 'NULL'} AS name, {unit} AS unit FROM {self.owner.name} "
-                                        f"WHERE id = ?", (item_id,)).fetchone()
-            self.seen[item_id] = (row["name"] or "", row["unit"] or "") if row else ("", "")
-        return self.seen[item_id]
+                self.seen = {r["id"]: (r["name"] or "", r["unit"] or "") for r in self.conn.execute(
+                    f"SELECT id, {name or 'NULL'} AS name, {unit} AS unit FROM {self.owner.name}")}
+        return self.seen.get(item_id, ("", ""))
 
 
 def _receipt_rows(conn, registry, batch_ids: list[int]) -> dict[int, list]:
@@ -271,7 +271,27 @@ def _receipt_rows(conn, registry, batch_ids: list[int]) -> dict[int, list]:
     return rows
 
 
-def _basket(conn, registry, rows: list, context: dict | None, items: _Items) -> tuple[list[tuple], dict, bool]:
+def _live(conn, registry, rows: list) -> dict:
+    """Each decided row's record as it is now, {(table, id): row or None}, read in one question per table and 500
+    ids (decision 0207) instead of once per row of every earlier receipt."""
+    wanted: dict[str, set] = {}
+    for r in rows:
+        info = registry.get(r["table_name"])
+        if info is not None and r["record_id"] and r["status"] not in ("pending", "rejected"):
+            wanted.setdefault(info.name, set()).add(r["record_id"])
+    found = {}
+    for table, ids in wanted.items():
+        ids = sorted(ids)
+        for start in range(0, len(ids), 500):
+            chunk = ids[start:start + 500]
+            found.update({(table, i): None for i in chunk})
+            found.update({(table, r["id"]): r for r in conn.execute(
+                f"SELECT * FROM {table} WHERE id IN ({', '.join('?' * len(chunk))})", chunk)})
+    return found
+
+
+def _basket(conn, registry, rows: list, context: dict | None, items: _Items,
+            live: dict | None = None) -> tuple[list[tuple], dict, bool]:
     """What one batch would add or has added: ([(date, item, amount, unit)], {state: count}, lines waiting).
 
     `item` is ("id", record id) for an item already in Stock, or ("new", name, unit) for one suggested with it,
@@ -288,7 +308,7 @@ def _basket(conn, registry, rows: list, context: dict | None, items: _Items) -> 
             if r["status"] == "pending":
                 lines_waiting = True
                 continue
-            values = _movement(conn, info, r["record_id"])
+            values = _movement(conn, info, r["record_id"], live)
             if values is None:
                 states["undone"] += 1
                 continue
@@ -296,8 +316,10 @@ def _basket(conn, registry, rows: list, context: dict | None, items: _Items) -> 
             values = json.loads(r["values_json"])
         state = "waiting" if r["status"] == "pending" else "added"
         if r["status"] == "accepted" and info is not None and r["entry_kind"] == "record":
-            live = conn.execute(f"SELECT deleted_at FROM {info.name} WHERE id = ?", (r["record_id"],)).fetchone()
-            if live is None or live["deleted_at"]:
+            key = (info.name, r["record_id"])
+            now = live[key] if live is not None and key in live else conn.execute(
+                f"SELECT deleted_at FROM {info.name} WHERE id = ?", (r["record_id"],)).fetchone()
+            if now is None or now["deleted_at"]:
                 state = "undone"
         states[state] += 1
         rule = info.table.adjusts if info is not None else None
@@ -326,11 +348,13 @@ def _basket(conn, registry, rows: list, context: dict | None, items: _Items) -> 
     return basket, dict(states), lines_waiting
 
 
-def _movement(conn, info, record_id) -> dict | None:
+def _movement(conn, info, record_id, live: dict | None = None) -> dict | None:
     """A Stock in a person added for a receipt line, as values, or None if it was deleted since."""
     if info is None or not record_id:
         return None
-    row = conn.execute(f"SELECT * FROM {info.name} WHERE id = ?", (record_id,)).fetchone()
+    key = (info.name, record_id)
+    row = live[key] if live is not None and key in live else \
+        conn.execute(f"SELECT * FROM {info.name} WHERE id = ?", (record_id,)).fetchone()
     if row is None or row["deleted_at"]:
         return None
     return dict(row)
@@ -384,10 +408,11 @@ def _match(conn, registry, here: list[tuple], lines_waiting: bool, before: int |
     dates_here = {line[0] for line in here}
     earlier = _earlier(conn, before)
     rows = _receipt_rows(conn, registry, [b["id"] for b in earlier])
+    live = _live(conn, registry, [r for found in rows.values() for r in found])
     best = None
     for batch in earlier:
         basket, states, waiting_lines = _basket(conn, registry, rows[batch["id"]],
-                                                json.loads(batch["receipt_json"]), items)
+                                                json.loads(batch["receipt_json"]), items, live)
         if not basket or not ({line[0] for line in basket} & dates_here or None in dates_here):
             continue
         exact, matched, only_here, only_there = _compare(here, basket, items)

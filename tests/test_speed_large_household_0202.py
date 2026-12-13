@@ -155,6 +155,7 @@ class LargeHouseholdTests(TempDirTestCase):
             ("Places", "/t/stock__places", 15),
             ("Places, last page", "/t/stock__places/rows?offset=550", 15),
             ("Set up my home", "/set-up-home", 12),
+            ("Change one place (Set up my home)", "/set-up-home/places/600", 12),
             ("Shopping list", "/shopping", 15),
         ]
 
@@ -228,17 +229,28 @@ class LargeHouseholdTests(TempDirTestCase):
         self.assertEqual(len(re.findall(r'href="/t/stock__movements/\d+" aria-label="Open', last)), 50)
         self.assertNotIn("data-next", last)
 
-    def test_set_up_my_home_offers_rooms_and_the_spots_in_the_same_room(self):
+    def test_set_up_my_home_links_each_place_to_its_own_change_form(self):
         page, _, _ = self.get("/set-up-home")
-        self.assertLess(len(page), 6_000_000)  # it was 44 MB with every place in every list
+        self.assertLess(len(page), 500_000)  # 44 MB with every place in every list, 3.7 MB with a form each (0207)
         self.assertIn("20 rooms or areas · 580 storage spots", page)
-        spot = self.one("SELECT id FROM stock__places WHERE name = 'Level 5 place 300'")
-        choices = page.split(f'id="inside-{spot}"')[1].split("</select>")[0]
-        offered = re.findall(r"<option value=\"\d+\"[^>]*>([^<]+)</option>", choices)
-        rooms = [n for n in offered if SEPARATOR not in n]
-        self.assertEqual(len(rooms), 20)  # every room, so any place is two moves away
+        self.assertEqual(len(re.findall(r'data-place-form="change-\d+"', page)), 600)
+        self.assertNotIn('id="inside-', page)  # no rename form held on the page
+        self.assertIn('<script src="/static/place-change.js" defer></script>', page)
+        room = self.one("SELECT id FROM stock__places WHERE name = 'Level 1 place 020'")
+        joins = page.split(f'id="join-{room}"')[1].split("</select>")[0]
+        offered = re.findall(r"<option value=\"\d+\"[^>]*>([^<]+)</option>", joins)
+        self.assertEqual(len([n for n in offered if SEPARATOR not in n]), 19)  # every other room
         self.assertTrue(all(n.startswith("Level 1 place 020") for n in offered if SEPARATOR in n))
-        self.assertIn("then move it again from there", page)
+        spot = self.one("SELECT id FROM stock__places WHERE name = 'Level 5 place 300'")
+        self.assertIn(f'href="/set-up-home/places/{spot}" data-place-form="change-{spot}"', page)
+        form, asked, _ = self.get(f"/set-up-home/places/{spot}")
+        choices = form.split(f'id="inside-{spot}"')[1].split("</select>")[0]
+        offered = re.findall(r"<option value=\"(\d*)\"[^>]*>", choices)
+        self.assertEqual(len(offered), 600)  # Nothing, and every other place: any place in one save
+        self.assertIn(f'<option value="{self.one("SELECT inside FROM stock__places WHERE id = ?", (spot,))}" selected>',
+                      choices)
+        self.assertIn(deepest_path(1), choices)  # a spot in another room
+        self.assertIn(f'action="/set-up-home/places/{spot}/delete"', form)
 
 
 class MatchingTests(unittest.TestCase):

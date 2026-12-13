@@ -55,12 +55,18 @@ def _entry(store, led, record_id: int) -> dict:
     return found
 
 
-def _words(store, led, entry: dict, style: str, names: dict) -> dict:
+def _lookups(store, led) -> dict:
+    """The words every transaction on the page is named with, read once (decision 0207): category and group names,
+    and each account's name, so a list of 200 Money out asks nothing per row."""
+    return {"names": ledger.category_names(store.conn, led), "groups": ledger.group_names(store.conn, led),
+            "accounts": {r["id"]: r["name"] for r in store.conn.execute(f"SELECT id, name FROM {led.table('accounts')}")}}
+
+
+def _words(store, led, entry: dict, style: str, look: dict) -> dict:
     """One transaction as Review and the pages read it after Show: its day, account, category and amount."""
-    account = store.conn.execute(f"SELECT name FROM {led.table('accounts')} WHERE id = ?", (entry["account"],)).fetchone()
     return {"id": entry["id"], "day": dates.show(entry["happened_on"], style), "iso": entry["happened_on"],
-            "account": account["name"] if account else "", "payee": entry.get("payee") or "",
-            "category": ledger.category_text(store.conn, led, entry["category"], names),
+            "account": look["accounts"].get(entry["account"]) or "", "payee": entry.get("payee") or "",
+            "category": ledger.category_text(store.conn, led, entry["category"], look["names"], look["groups"]),
             "amount": ledger.money_words(entry["amount"], entry["currency"]), "currency": entry["currency"],
             "direction": "Money in" if entry["direction"] == "in" else "Money out",
             "href": f"/t/{led.table('transactions')}/{entry['id']}"}
@@ -97,8 +103,8 @@ def _render(module: str, record_id: int, show: bool, step: str = "status", notic
     store = _store()
     led = _ledger(store, module)
     entry = _entry(store, led, record_id)
-    style, names = dates.household_style(store.conn), ledger.category_names(store.conn, led)
-    me = _words(store, led, entry, style, names)
+    style, look = dates.household_style(store.conn), _lookups(store, led)
+    me = _words(store, led, entry, style, look)
     chosen = chosen or {}
     context = {"led": led, "entry": me, "show": show, "step": step, "notice": notice, "errors": errors or {},
                "hidden": HIDDEN, "closed": CLOSED, "is_in": entry["direction"] == "in", "words": {
@@ -110,20 +116,20 @@ def _render(module: str, record_id: int, show: bool, step: str = "status", notic
     context["saved"] = saved
     if show and entry["direction"] == "in" and saved:
         out = money_back._transaction(store.conn, led, saved["money_out"])
-        context["linked_to"] = _words(store, led, out, style, names) if out else None
+        context["linked_to"] = _words(store, led, out, style, look) if out else None
         context["linked_stock"] = _stock_words(store, led, money_back.stock_record(store.conn, store.registry, led,
                                                                               saved["stock_refund"]), style)
     if show and entry["direction"] == "out":
         context["backs"] = [dict(_words(store, led, money_back._transaction(store.conn, led, r["money_in"]), style,
-                                        names), stock=bool(r["stock"]))
+                                        look), stock=bool(r["stock"]))
                             for r in money_back.for_money_out(store.conn, store.registry, led, record_id)]
     stock_on = money_back.stock_info(store.registry, led) is not None
     context["stock_on"] = stock_on
     if step == "pick" and show:
         typed = " ".join(request.form.get("words", "").split())[:60]
         context["typed"] = typed
-        context["candidates"] = [dict(_words(store, led, dict(c, currency=entry["currency"]), style, names))
-                                 for c in money_back.candidates(store.conn, led, entry, typed, names)]
+        context["candidates"] = [dict(_words(store, led, dict(c, currency=entry["currency"]), style, look))
+                                 for c in money_back.candidates(store.conn, led, entry, typed, look["names"])]
         context["stocks"] = [_stock_words(store, led, s, style) for s in money_back.stock_choices(
             store.conn, store.registry, led, entry["currency"], record_id)]
         context["picked"] = chosen.get("money_out") or (saved or {}).get("money_out")
@@ -133,7 +139,7 @@ def _render(module: str, record_id: int, show: bool, step: str = "status", notic
         if out is None or out["direction"] != "out":
             return _render(module, record_id, True, "pick", errors={"money_out": "Choose the Money out this money "
                                                                                  "back was for."}, status=422)
-        context["out"] = _words(store, led, out, style, names)
+        context["out"] = _words(store, led, out, style, look)
         stock = money_back.stock_record(store.conn, store.registry, led, chosen.get("stock_refund")) \
             if chosen.get("stock_refund") and stock_on else None
         context["stock"] = _stock_words(store, led, stock, style)

@@ -242,9 +242,10 @@ class Formatter:
         from dashboard.core import records_ledger as ledger
         if not hasattr(self, "_categories"):
             led = ledger.of_module(self.records.registry, info.module.name)
-            self._categories = (led, ledger.category_names(self.records.conn, led) if led else {})
-        led, names = self._categories
-        return ledger.category_text(self.records.conn, led, key, names) if led else str(key)
+            self._categories = (led, ledger.category_names(self.records.conn, led) if led else {},
+                                ledger.group_names(self.records.conn, led) if led else {})
+        led, names, groups = self._categories
+        return ledger.category_text(self.records.conn, led, key, names, groups) if led else str(key)
 
     def text(self, info: TableInfo, column: Column, value) -> str:
         """The value as a person should read it."""
