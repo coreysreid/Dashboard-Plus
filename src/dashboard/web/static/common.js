@@ -55,3 +55,31 @@ document.addEventListener("submit", function (event) {
 // After "Not a done day" or its Undo, the notice (with Undo next to it) takes focus, so a keyboard or screen reader
 // user lands beside the Undo button instead of at the top of the page (decision 0144).
 (function () { var notice = document.querySelector("[data-focus-here]"); if (notice) notice.focus(); })();
+
+// After any form is sent (decision 0204), the page's message (Saved, Undone, or what went wrong) takes the keyboard,
+// so a keyboard or screen reader user hears what happened and carries on from there, not from the top of the page.
+// A page that puts the keyboard somewhere itself (a field to type in next, the list of errors) keeps its choice.
+document.addEventListener("submit", function (event) {
+  if (event.defaultPrevented) return;
+  try { sessionStorage.setItem("dashboard-sent", String(Date.now())); } catch (e) { /* storage off: nothing moves */ }
+});
+(function () {
+  var sent = null;
+  try { sent = sessionStorage.getItem("dashboard-sent"); sessionStorage.removeItem("dashboard-sent"); } catch (e) { return; }
+  if (!sent || Date.now() - Number(sent) > 30000) return;
+  if ((document.activeElement && document.activeElement !== document.body) || document.querySelector("[autofocus]")) return;
+  var place = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (place) {  // sent back to the part just changed (a room on Set up my home): the keyboard goes there too
+    if (!place.hasAttribute("tabindex")) place.setAttribute("tabindex", "-1");
+    place.focus();
+    return;
+  }
+  var main = document.querySelector("main");
+  if (!main) return;
+  var message = Array.prototype.find.call(main.querySelectorAll(".notice, .problem, [role=alert], [role=status]"), function (el) {
+    return el.textContent.trim() && el.getClientRects().length && !el.closest("td, th, [role=note]");
+  });
+  if (!message) return;
+  if (!message.hasAttribute("tabindex")) message.setAttribute("tabindex", "-1");
+  message.focus();
+})();

@@ -2,10 +2,10 @@
 // Called by tools/browser_check.py, which starts the server and writes the plan; not run on its own.
 // Usage: node tools/browser_check.js <plan.json>
 // Prints "ok <what was checked>" for each check; on a failure prints "FAILED: <plain words>" and exits 1.
-// Prints "a11y <facts>" for each page it reads for accessibility (decision 0201); browser_check.py judges them.
+// Prints "a11y <facts>" for each page it reads for accessibility (decisions 0201, 0204); browser_check.py judges them.
 const fs = require('fs');
 const { chromium } = require('playwright');
-const { readA11y } = require('./browser_a11y');
+const { readA11y, readKeyboard, readZoomed, readForced, hasForcedParts, sentScript } = require('./browser_a11y');
 
 class Failed extends Error {}
 function expect(condition, message) { if (!condition) throw new Failed(message); }
@@ -33,6 +33,21 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
   page.on('console', (msg) => {
     if (/Refused to|Content Security Policy/i.test(msg.text())) problems.push(`Content-Security-Policy message on ${page.url()}: ${msg.text()}`);
   });
+  // Messages after a form is sent (decision 0204): each page reports its messages and where the keyboard is as it
+  // finishes loading; the report is kept only when that page came from a form being sent (a POST, or its redirect).
+  let sending = false;
+  page.on('request', (request) => {
+    if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return;
+    if (request.method() === 'POST') sending = true;
+    else if (!request.redirectedFrom()) sending = false;
+  });
+  await page.exposeFunction('reportSent', (json) => {
+    if (!sending) return;
+    sending = false;
+    const url = new URL(page.url());
+    console.log('a11y ' + JSON.stringify({ path: `${url.pathname}${url.search} (after a form was sent)`, sent: JSON.parse(json) }));
+  });
+  await page.addInitScript(sentScript);
   page.on('pageerror', (error) => problems.push(`script error on ${page.url()}: ${error.message}`));
   page.on('response', (response) => {
     if (response.status() >= 400 && !expected(String(response.status()))) {
@@ -50,11 +65,20 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     visited.push(url.pathname + url.search);
   });
   const a11yRead = new Set();
+  const forcedRead = new Set();
+  const forced = async (path) => {
+    forcedRead.add(path);
+    console.log('a11y ' + JSON.stringify(await readForced(page, path)));
+  };
   const a11y = async (path) => {
     if (a11yRead.has(path)) return;
     a11yRead.add(path);
     console.log('a11y ' + JSON.stringify(await readA11y(page, path)));
+    // Forced colours (decision 0204) on pages with charts, calendars, toggles or Show, at most 30 a run.
+    if (forcedRead.size < 30 && await hasForcedParts(page)) await forced(path);
   };
+  // Tab through every control on the page as it is now (decision 0204): order, reach and no trap.
+  const keys = async (label) => console.log('a11y ' + JSON.stringify(await readKeyboard(page, `${label} (Tab order)`)));
   const goto = async (path) => {
     const response = await page.goto(base + path);
     expect(response && response.ok(), `Opening ${path} answered ${response ? response.status() : 'nothing'}.`);
@@ -133,10 +157,12 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
   async function checkSetup() {
     await goto(plan.launch);
     expect(new URL(page.url()).pathname === '/setup', `A new data folder should open the setup questions, but opened ${page.url()}.`);
+    await keys('/setup');
     await steps(plan.wizard);
     await submit('form.record button[type=submit]');
     expect(new URL(page.url()).pathname === '/set-up-home', `After setup the browser should offer Set up my home, but is on ${page.url()}.`);
     await a11y('/set-up-home');
+    await keys('/set-up-home');
     await checkHomeSetup();
     await Promise.all([page.waitForNavigation(), page.click('#skip')]);
     expect(new URL(page.url()).pathname === '/', `"Skip for now" should go to Home, but went to ${page.url()}.`);
@@ -187,8 +213,14 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
   async function checkDates() {
     const d = plan.dates;
     await goto('/t/stock__items/new');
-    await page.fill('#f-name', d.item);
-    await page.keyboard.press('Escape');
+    await page.focus('#f-name');
+    await page.keyboard.type(d.item);
+    await page.locator('#f-name-list:not([hidden])').waitFor({ timeout: 5000 });
+    await page.keyboard.press('Escape');  // Escape closes the suggestions and leaves the keyboard in the box (0204)
+    const closed = await page.evaluate(() => ({ hidden: document.getElementById('f-name-list').hidden,
+      expanded: document.getElementById('f-name').getAttribute('aria-expanded'), at: document.activeElement.id }));
+    expect(closed.hidden && closed.expanded === 'false' && closed.at === 'f-name',
+           `Escape should close the name suggestions and keep the keyboard in the box; the list is ${closed.hidden ? 'closed' : 'open'} and the keyboard is on "${closed.at}".`);
     // "Is this water safe to drink now?" is asked only for water (show_when in labels.toml).
     await page.selectOption('#f-category', 'water');
     expect(await page.isVisible('#f-drinking-yes'), 'Choosing "Water" should ask whether it is safe to drink; it did not.');
@@ -229,6 +261,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(itemId, `"${name}" is not offered as an Item on the stock in form.`);
     const before = (await itemCells(name)).quantity;
     await goto('/t/stock__movements/new');
+    await keys('/t/stock__movements/new');
     const note = await text('[data-follows-note="f-lot"]');
     expect(note.includes('Choose the item first'), `Before an item is chosen, "Which batch" should say to choose the item first; it said "${note}".`);
     // Typing in the find box picks the item, as a person would on a long list.
@@ -271,6 +304,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     const count = page.locator('a[aria-label^="Count "]').first();
     expect(await count.count(), `"${name}" should offer Count next to each batch; it does not.`);
     await Promise.all([page.waitForNavigation(), count.click()]);
+    await keys(new URL(page.url()).pathname);
     const recorded = Number(((await text('form.record')).match(/Recorded here: ([\d.]+)/) || [])[1]);
     expect(!Number.isNaN(recorded), 'Count this batch should say how many are recorded here.');
     await page.fill('#f-counted', String(recorded + 2));
@@ -481,6 +515,8 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
 
   async function checkReview() {  // a helper's receipt: fixed buttons, keys, group ticking, Accept all (decision 0101)
     const r = plan.review;
+    await goto('/review');
+    await keys('/review');
     await goto('/review');
     const rows = () => page.locator('[data-row]').count();
     expect(await rows() === r.rows, `Review should show ${r.rows} rows from ${r.helper}.`);
@@ -1271,9 +1307,13 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(!(await page.locator('#record-form').count()), 'A record should open on its summary, without its form (decision 0148).');
     const summaryShow = page.locator('#sec-summary button[data-reveal]');
     expect(await summaryShow.count() === 1, 'The summary should offer Show for the private detail.');
-    await summaryShow.click();
+    await keys(recordUrl);
+    await summaryShow.focus();
+    await page.keyboard.press('Enter');  // Show with the keyboard: the words appear where the keyboard is (0204)
     await page.locator('#sec-summary', { hasText: p.secret }).waitFor({ timeout: 5000 }).catch(() => {});
     expect((await text('#sec-summary')).includes(p.secret), 'Show in the summary did not show the private detail.');
+    const shownAt = await page.evaluate(() => (document.activeElement ? document.activeElement.textContent : ''));
+    expect(shownAt.includes(p.secret), `After Show with the keyboard, the keyboard should be on the private detail; it is on "${shownAt}".`);
     await goto(recordUrl);
     expect(!(await html()).includes(p.secret), 'After Show the private detail stayed in the page when it was opened again.');
     await editRecord();
@@ -1472,6 +1512,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await page.focus('#arrange-home');
     await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
     expect(new URL(page.url()).search === '?mode=arrange', 'Arrange Home should open the arrange view.');
+    await keys('/?mode=arrange');
     try {
       await page.setViewportSize({ width: 320, height: 800 });
       await fits('Arrange Home');
@@ -1687,6 +1728,46 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     revisiting = false;
     await page.setViewportSize({ width: 1280, height: 900 });
     ok(`${plan.locale}: ${seen.size} pages fit a 320 pixel phone screen`);
+    await checkZoom([...opened]);
+  }
+
+  // Decision 0204: Home with the Tab key, then one page of each kind with forced colours, and at 100%, 200% and 400%
+  // zoom of a 1280 pixel screen (1280, 640 and 320 CSS pixels) with the standard text spacing added.
+  async function checkZoom(opened) {
+    await goto('/');
+    await keys('/');
+    await page.setViewportSize({ width: 320, height: 800 });  // and at phone width, where the header wraps
+    await goto('/');
+    await keys('/ at 320px');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const kinds = [/^\/$/, /^\/t\/[^/?]+$/, /^\/t\/[^/]+\/\d+$/, /^\/t\/[^/]+\/new/, /^\/to-do/, /^\/calendar\//, /^\/bars\//,
+      /^\/(chart|dots|compare)/, /^\/attention/, /^\/views/, /^\/review/, /^\/settings$/, /^\/settings\/./, /^\/ledger/,
+      /^\/help/, /^\/shopping/, /sheet/, /^\/(questions|drills)/, /^\/exit/, /timeline|daily/];
+    const samples = [];
+    for (const kind of kinds) {
+      const path = opened.find((p) => kind.test(p) && !samples.includes(p));
+      if (path) samples.push(path);
+    }
+    for (const path of samples) {  // at 1280 pixels (100%): forced colours, then the text spacing, on one opening
+      await page.goto(base + path);
+      if (!forcedRead.has(path)) await forced(path);
+      console.log('a11y ' + JSON.stringify(await readZoomed(page, path, '100%')));
+    }
+    // 200% and 400% side by side, each in its own window sized and scaled as the zoom would be.
+    const state = await page.context().storageState();
+    await Promise.all([['200%', 640, 512, 2], ['400%', 320, 256, 4]].map(async ([zoom, width, height, scale]) => {
+      const context = await browser.newContext({ storageState: state, locale: plan.locale, timezoneId: plan.timezone,
+        viewport: { width, height }, deviceScaleFactor: scale });
+      const zoomed = await context.newPage();
+      zoomed.on('pageerror', (error) => problems.push(`script error at ${zoom} zoom on ${zoomed.url()}: ${error.message}`));
+      for (const path of samples) {
+        const response = await zoomed.goto(base + path);
+        if (!response || !response.ok()) continue;
+        console.log('a11y ' + JSON.stringify(await readZoomed(zoomed, path, zoom)));
+      }
+      await context.close();
+    }));
+    ok(`${plan.locale}: ${samples.length} kinds of page read with forced colours and at 100%, 200% and 400% zoom with wider text spacing (0204)`);
   }
 
   async function checkBringIn() {  // Bring in earlier entries (decision 0137): Show first, a medicine chosen, added, undone
