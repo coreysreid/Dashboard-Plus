@@ -157,6 +157,14 @@ def _live(conn: sqlite3.Connection, table: str, ids: set[int]) -> set[int]:
                                        list(ids))}
 
 
+def _stored_day(value) -> date | None:
+    """A stored date as a day, or None when it is blank or not a date."""
+    try:
+        return date.fromisoformat(str(value)[:10]) if value not in (None, "") else None
+    except ValueError:
+        return None
+
+
 def done(conn: sqlite3.Connection, registry: dict[str, TableInfo], start: date, end: date,
          only: str | None = None) -> list[Done]:
     """Mark done and Skip this time saved for dates from `start` to `end`, newest first, leaving out any that
@@ -184,7 +192,8 @@ def done(conn: sqlite3.Connection, registry: dict[str, TableInfo], start: date, 
             on = date.fromisoformat(str(day)[:10])
         except ValueError:
             continue
-        if not start <= on <= end:
+        # A form's entry keeps its own date: a correction to that entry moves the completion with it (0205).
+        if not start <= on <= end and not (result.get("added_table") and latest.get("date")):
             continue
         picked.append((source, row["record_id"], on, result, action))
         wanted.setdefault(source.info.name, set()).add(row["record_id"])
@@ -193,11 +202,25 @@ def done(conn: sqlite3.Connection, registry: dict[str, TableInfo], start: date, 
     live = {t: _live(conn, t, ids) for t, ids in wanted.items()}
     live_added = {t: _live(conn, t, {i for i in ids if isinstance(i, int)}) for t, ids in added.items()
                   if t in registry}
+    asked: dict[tuple[str, str], set[int]] = {}  # each added entry's date as it is now, one read per table
+    for _source, _record, _on, result, action in picked:
+        table, column = result.get("added_table"), ((action or {}).get("latest") or {}).get("date")
+        if table in registry and column in registry[table].table.columns and isinstance(result.get("added"), int):
+            asked.setdefault((table, column), set()).add(result["added"])
+    dated: dict[tuple[str, int], date] = {}
+    for (table, column), ids in asked.items():
+        for found_id, value in conn.execute(f"SELECT id, {column} FROM {table} WHERE id IN "
+                                            f"({','.join('?' * len(ids))})", sorted(ids)):
+            if (day := _stored_day(value)) is not None:
+                dated[(table, found_id)] = day
     names: dict[tuple[str, int], str] = {}
     for table, ids in live.items():  # each record named below, read in one go (decision 0199)
         db.prime_rows(conn, table, ids)
     found = []
     for source, record_id, on, result, action in picked:
+        on = dated.get((result.get("added_table"), result.get("added"))) or on
+        if not start <= on <= end:
+            continue
         if record_id not in live.get(source.info.name, ()) or (result.get("added_table") and
                                                                  result.get("added") not in
                                                                  live_added.get(result["added_table"], ())):

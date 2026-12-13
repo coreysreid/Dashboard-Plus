@@ -970,7 +970,31 @@ def _ready(conn, registry: dict, row) -> tuple:
     else:
         actor = f"agent:{row['slug']}"
         _check_helper_links(conn, registry, info, row, values, row["id"])
+    if info is not None:
+        _check_unit_when_staged(conn, registry, info, row, values)
     return row, info, values, actor
+
+
+def _check_unit_when_staged(conn, registry: dict, info, row, values: dict) -> None:
+    """An amount waiting here means the unit its item had when it was put on Review (decision 0205): if the unit
+    changed since (kg to g), it is refused with the reason kept, never added as if written in the new unit."""
+    store = Records(conn, registry)
+    kept = store._unit_owner(info)
+    if kept is None or not isinstance(values.get(kept[1]), int):
+        return
+    owner, link, unit = kept
+    path = f'$."{unit}"'
+    changed = conn.execute(
+        "SELECT json_extract(before, ?) FROM core__audit WHERE table_name = ? AND record_id = ? "
+        "AND json_type(before, ?) IS NOT NULL AND id > (SELECT MIN(id) FROM core__audit "
+        "WHERE action = 'propose' AND table_name = 'core__proposals' AND record_id = ?) ORDER BY id LIMIT 1",
+        (path, owner.name, values[link], path, row["id"])).fetchone()
+    now = store._owner_unit(info, values)
+    if changed is not None and now is not None and not store._same_unit(changed[0], now[1]):
+        _keep_reason(conn, row["id"], f"This can't be added as it is: the amount was written in "
+                                      f"{changed[0] or 'no unit'}, but the item is now counted in "
+                                      f"{now[1] or 'no unit'}. Reject it, and add it again in "
+                                      f"{now[1] or 'the new unit'}.")
 
 
 def _note_needed(conn, registry: dict, asked, failing) -> None:
