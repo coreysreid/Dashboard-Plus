@@ -327,7 +327,8 @@ def follow(store, info, entry_id: int, current: dict, changed: dict, actor: str)
     if found is None or store.taking_stock:
         return
     rule = found.rule
-    if not any(k in changed for k in (rule["food"], rule["amount"], rule["unit"], rule["when"])):
+    who = info.table.daily.get("per")  # a feeding moved to another pet changes the words on its Stock out
+    if not any(k in changed for k in (rule["food"], rule["amount"], rule["unit"], rule["when"], who)):
         return
     move = live_out(store, info, current)
     if move is None:
@@ -352,7 +353,7 @@ def follow(store, info, entry_id: int, current: dict, changed: dict, actor: str)
                                .replace("Not taken from Stock: ", "")}) from error
     finally:
         store.taking_stock = False
-    if changes:
+    if changes and any(k != "notes" for k in changes):
         _words_line(store, info, entry_id, rule["link"], move["id"], move["id"],
                     f"changed what is taken off {now.item_name} in Stock from {before} to {now.taken}", actor)
 
@@ -429,7 +430,7 @@ def undo(store, info, entry_id: int, op: str, actor: str = "person") -> str:
     """Undo one take: put its amount back in Stock. A second press, or one after the entry changed, does nothing."""
     with db.transaction(store.conn):
         move = operation_entry(store, info, entry_id, op)
-        entry = store._row(info, entry_id)
+        entry = store._row(info, entry_id, include_deleted=True)  # a feeding deleted since has nothing left to put back
         out = live_out(store, info, entry)
         if move is None or out is None or out["id"] != move:
             raise NothingToUndo(NOTHING_TO_UNDO)
