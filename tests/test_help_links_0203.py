@@ -84,6 +84,7 @@ class HelpLinksTest(TempDirTestCase):
         pet = self.first("SELECT id FROM pets__pets ORDER BY id")
         car = self.first("SELECT id FROM vehicles__vehicles ORDER BY id")
         item = self.first("SELECT id FROM stock__items ORDER BY id")
+        place = self.first("SELECT id FROM stock__places ORDER BY id")
         lot = self.first("SELECT id FROM stock__lots ORDER BY id")
         job = self.first("SELECT id FROM home_care__jobs ORDER BY id")
         account = self.first("SELECT id FROM money__accounts ORDER BY id")
@@ -136,7 +137,7 @@ class HelpLinksTest(TempDirTestCase):
             "questions.all_questions": ("/questions", 302), "questions.question_list": ("/questions/readiness", ok),
             "questions.question_page": (question, ok),
             "receipt.start": ("/receipt", ok), "review.review": ("/review", ok),
-            "home_setup.page": ("/set-up-home", ok),
+            "home_setup.page": ("/set-up-home", ok), "home_setup.place_page": (f"/set-up-home/places/{place}", ok),
             "restore.backup_list": ("/settings/backups", ok), "restore.preview": (backup, ok),
             "export_pages.export_page": ("/settings/export", ok),
             "helper_settings.helpers_page": ("/settings/helpers", ok),

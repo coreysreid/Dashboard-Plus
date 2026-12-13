@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from dashboard.core.records_ledger import Ledger, category_text, money_words
+from dashboard.core.records_ledger import Ledger, category_text, group_names, money_words
 from dashboard.core.schema import target_table
 
 # Lane B's words (workbench/drafts/money_refunds/FLOW.md), kept here so the pages and the checks say the same thing.
@@ -351,9 +351,9 @@ def candidates(conn: sqlite3.Connection, led: Ledger, money_in: dict, words: str
         f"a.currency = ? AND t.id != ? AND t.happened_on <= ? ORDER BY t.happened_on DESC, t.id DESC",
         (money_in["currency"], money_in["id"], money_in["happened_on"]))]
     wanted = " ".join(str(words or "").lower().split())
-    found = []
+    found, groups = [], group_names(conn, led)
     for row in rows:
-        row["category_words"] = category_text(conn, led, row["category"], names)
+        row["category_words"] = category_text(conn, led, row["category"], names, groups)
         if wanted and wanted not in " ".join([row["happened_on"], row["category_words"], row.get("payee") or "",
                                               row["account_name"]]).lower():
             continue
