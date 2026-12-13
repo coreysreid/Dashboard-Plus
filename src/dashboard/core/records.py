@@ -988,6 +988,52 @@ class Records:
             f"AND {rule['direction']} IN ({', '.join('?' for _ in adds)}) AND {rule['amount']} > 0 "
             f"AND {rule['dated_by']} <= ? LIMIT 1", (batch["id"], *adds, day)).fetchone() is not None
 
+    def _outs_with_stock(self, info: TableInfo, row: dict, record_id: int) -> tuple | None:
+        """Before a Stock in changes or goes (decision 0205): the batch it is on and the Stock outs on that batch
+        that had stock by their day. None when there is nothing to keep in order."""
+        rule = info.table.adjusts
+        if not rule or not rule.get("dated_by") or not rule.get("belongs_to") or row.get(rule["link"]) is None \
+                or row.get(rule["direction"]) not in rule["adds"]:
+            return None
+        batches = self.registry[table_name(info.module.name, rule["target"])]
+        outs = self.conn.execute(
+            f"SELECT id, {rule['dated_by']} AS day FROM {info.name} WHERE deleted_at IS NULL AND {rule['link']} = ? "
+            f"AND id != ? AND {rule['direction']} NOT IN ({', '.join('?' for _ in rule['adds'])}) "
+            f"AND {rule['dated_by']} IS NOT NULL ORDER BY {rule['dated_by']}, id",
+            (row[rule["link"]], record_id, *rule["adds"])).fetchall()
+        if not outs:
+            return None
+        batch = self.conn.execute(f"SELECT * FROM {batches.name} WHERE id = ?", (row[rule["link"]],)).fetchone()
+        return batch["id"], [o for o in outs if self._batch_has_stock_by(info, batches, batch, o["day"], rule)]
+
+    def _check_outs_keep_stock(self, info: TableInfo, before: tuple | None, field: str) -> None:
+        """After a Stock in changed or went: refuse if a Stock out that had stock by its day now has none, so a
+        history never says something was used before it came in (decision 0205)."""
+        if not before or not before[1]:
+            return
+        rule = info.table.adjusts
+        batches = self.registry[table_name(info.module.name, rule["target"])]
+        batch = self.conn.execute(f"SELECT * FROM {batches.name} WHERE id = ?", (before[0],)).fetchone()
+        for out in before[1]:
+            if not self._batch_has_stock_by(info, batches, batch, out["day"], rule):
+                shown = dates.show(out["day"], dates.household_style(self.conn))
+                start = "can't be done" if field == "delete" else "can't be changed this way"
+                raise ValidationError({field: f"{start}: stock from this batch was used on {shown}, and nothing else "
+                                              f"in the batch came in by then. Change that Stock out's day or batch "
+                                              f"first."})
+
+    def _check_restored_out_had_stock(self, info: TableInfo, row: dict) -> None:
+        """A Stock out brought back must still have had stock by its day, as when it was first saved (0205)."""
+        rule = info.table.adjusts
+        if not rule or not rule.get("dated_by") or not rule.get("belongs_to") or row.get(rule["link"]) is None \
+                or row.get(rule["direction"]) in rule["adds"] or not row.get(rule["dated_by"]):
+            return
+        batches = self.registry[table_name(info.module.name, rule["target"])]
+        batch = self.conn.execute(f"SELECT * FROM {batches.name} WHERE id = ?", (row[rule["link"]],)).fetchone()
+        if batch is not None and not self._batch_has_stock_by(info, batches, batch, row[rule["dated_by"]], rule):
+            raise ValidationError({"restore": "can't be done: its batch had no stock yet on that day, because what "
+                                              "came in has moved to a later day since. Add a new entry instead."})
+
     def _choose_batch(self, info: TableInfo, cleaned: dict, current: dict | None, actor: str,
                       review_status: str = "confirmed", batch_id: int | None = None) -> None:
         """For stock in and out: check the chosen batch is the item's, or choose one.
@@ -1238,6 +1284,10 @@ class Records:
                                       "or out." for c in derived})
         if not changed:
             return {}
+        adjusts = info.table.adjusts
+        in_order = self._outs_with_stock(info, current, record_id) if adjusts and any(
+            k in changed for k in (adjusts["link"], adjusts["amount"], adjusts["direction"],
+                                   adjusts.get("dated_by"))) else None
         stored = {k: v for k, v in changed.items() if info.table.columns[k].type != "links"}
         assignments = dict(stored, updated_at=self.clock())
         if actor == "person":
@@ -1258,6 +1308,9 @@ class Records:
             else:
                 self._adjust(info, current, -1, actor)
                 self._adjust(info, self._row(info, record_id), +1, actor)
+        if in_order:
+            dated = adjusts.get("dated_by")
+            self._check_outs_keep_stock(info, in_order, dated if dated in changed else adjusts["amount"])
         if info.table.total:
             link = info.table.total["link"]
             self._retotal(info, current.get(link), actor)
@@ -1345,9 +1398,11 @@ class Records:
         # Nothing to undo (its batch was deleted first and its link cleared): restoring must not add it again.
         kept = bool(rule and (self._effect(info, row) is None or
                               (table_name(info.module.name, rule["target"]), row[rule["link"]]) in seen))
+        in_order = self._outs_with_stock(info, row, record_id) if root == f"{info.name}:{record_id}" else None
         self._adjust(info, row, -1, actor, skip=seen)
         now = self.clock()
         self.conn.execute(f"UPDATE {info.name} SET deleted_at = ?, updated_at = ? WHERE id = ?", (now, now, record_id))
+        self._check_outs_keep_stock(info, in_order, "delete")
         # kept_effect: a stock movement deleted with its item still counts in the item's amount.
         self._audit(actor, "delete", info, record_id, None, {"with": root, "kept_effect": kept})
         if info.table.total:
@@ -1376,6 +1431,7 @@ class Records:
             if info.table.total and (problem := self._unit_kept_problem(info, row)):  # decision 0163
                 raise ValidationError({"restore": f"can't be done: this batch {problem}"})
             self._check_ledger_restore(info, row, record_id)
+            self._check_restored_out_had_stock(info, row)
             if self.link_rule_problems(info, row):  # its linked record changed since (decision 0120)
                 raise ValidationError({"restore": "can't be done: a record it links to has changed so that this "
                                                   "entry no longer fits it. Add a new entry instead."})
