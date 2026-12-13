@@ -13,8 +13,10 @@ PLACES = "stock__places"
 CONNECTIONS = "stock__connections"
 OUTSIDE = "outside"  # the "Connects to" choice for a door straight outside: no place is stored
 NAME_LIMIT = 80
-# Above this many places, each spot's "Inside" list offers the rooms and the spots in its own room, not every place:
-# 600 places made 360,000 choices and a 44 MB page (decision 0202). Any place is still two moves away.
+# Above this many places, each room's "Connects to" list offers the rooms and the spots in that room, not every place:
+# 600 places made 360,000 choices and a 44 MB page (decision 0202). Each place's rename, move and delete form is then
+# opened on its own (decision 0207): a Change link to its own page, opened in place where scripts run, so the page
+# holds one small link per place instead of a form with a list of places for each.
 MOVE_ALL_LIMIT = 150
 
 
@@ -173,6 +175,22 @@ def _place_id(text) -> int | None:
 @home_setup.get("/set-up-home")
 def page():
     return _page(_store())
+
+
+@home_setup.get("/set-up-home/places/<int:place_id>")
+def place_page(place_id):
+    """One place's rename, move and delete form on its own page (decision 0207): where Set up my home has more than
+    MOVE_ALL_LIMIT places it links here instead of holding a form for every place, and its script opens this form
+    in place. It offers every place to move into, so in a large home a spot moves anywhere in one save."""
+    store = _store()
+    if not _ready(store):
+        abort(404)
+    places, by_id = _places(store)
+    place = by_id.get(place_id)
+    if place is None:
+        abort(404)
+    return render_template("home_setup_place.html", p=place, places=places,
+                           welcome=request.args.get("welcome") == "1")
 
 
 @home_setup.post("/set-up-home/places")

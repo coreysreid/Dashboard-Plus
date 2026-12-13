@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Change {{ p.name }} · Set up my home · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/set-up-home{{ '?welcome=1' if welcome else '' }}#place-{{ p.id }}">Set up my home</a></p>
+<h1>Change {{ p.name }}</h1>
+<p class="lead">{{ p.path }}</p>
+<div id="place-change" class="place-change">
+  <form class="record" method="post" action="/set-up-home/places/{{ p.id }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    {% if welcome %}<input type="hidden" name="welcome" value="1">{% endif %}
+    <div><label for="name-{{ p.id }}">Name</label>
+      <input type="text" id="name-{{ p.id }}" name="name" maxlength="80" value="{{ p.name }}"></div>
+    <div><label for="inside-{{ p.id }}">Inside</label>
+      <select id="inside-{{ p.id }}" name="inside">
+        <option value="" {% if not p.inside %}selected{% endif %}>Nothing: it is a room or area</option>
+        {% for o in places if o.id != p.id %}<option value="{{ o.id }}" {% if o.id == p.inside %}selected{% endif %}>{{ o.path }}</option>{% endfor %}
+      </select></div>
+    <div><button type="submit" class="small">Save {{ p.name }}</button></div>
+  </form>
+  <form method="post" action="/set-up-home/places/{{ p.id }}/delete" style="margin:.2rem 0 .5rem">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    {% if welcome %}<input type="hidden" name="welcome" value="1">{% endif %}
+    <button type="submit" class="danger small">Delete {{ p.name }}</button>
+    <p class="help muted" style="margin:.2rem 0 0;font-size:.9rem">Its connections go with it. A place with things kept in it, or spots inside it, is not deleted.</p>
+  </form>
+</div>
+{% endblock %}

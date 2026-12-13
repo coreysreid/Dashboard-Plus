@@ -73,7 +73,7 @@
     <ul>{% for number, messages in fixes %}<li>Row {{ number }}: {% for m in messages %}<bdi>{{ m }}</bdi>{% if not loop.last %} {% endif %}{% endfor %}</li>{% endfor %}</ul>
     {% endif %}
     {% if same_name %}
-    <h3>Already in your list</h3>
+    <h3>Names already used</h3>
     <p class="muted" style="margin:.2rem 0">These rows are skipped unless you tick Add anyway. Two things can share a name, but a second one splits the count. Tick or untick, then press Check again to update the count below.</p>
     <ul style="list-style:none;padding:0">{% for number, text in same_name %}
       <li style="padding:.3rem 0;border-top:1px solid var(--line)"><label><input type="checkbox" name="add_{{ number }}" value="1"{% if number in add %} checked{% endif %}> Add anyway</label> Row {{ number }}: <bdi>{{ text }}</bdi></li>

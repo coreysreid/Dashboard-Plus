@@ -1,11 +1,13 @@
 """Tests for Set up my home: rooms, storage spots inside them and the connections between rooms (decision 0103)."""
 import json
 import shutil
+from unittest import mock
 from datetime import datetime, timezone
 
 from support import ROOT, TempDirTestCase
 from dashboard import __version__
 from dashboard.core import backups, db, export, helpers, modules, records, restore, settings, startup, sync
+from dashboard.web import home_setup
 from dashboard.web.app import create_app
 from test_export import read_csv, read_zip
 
@@ -123,6 +125,34 @@ class RoomsAndSpotsTests(HomeSetupTestCase):
         self.assertEqual(response.status_code, 409)
         self.assertIn("Kitchen was not deleted", response.get_data(as_text=True))
         self.assertEqual(len(self.live(PLACES)), 2)
+
+    def test_a_place_has_its_own_change_page_offering_every_place(self):
+        kitchen, shed = self.place("Kitchen"), self.place("Shed")
+        pantry = self.place("Pantry", kitchen)
+        page = self.get(f"/set-up-home/places/{pantry}").get_data(as_text=True)
+        self.assertIn("<h1>Change Pantry</h1>", page)
+        self.assertIn(f'<option value="{kitchen}" selected>Kitchen</option>', page)
+        self.assertIn(f'<option value="{shed}" >Shed</option>', page)
+        self.assertNotIn(f'<option value="{pantry}"', page)
+        self.assertIn(f'action="/set-up-home/places/{pantry}/delete"', page)
+        self.assertIn('href="/set-up-home?welcome=1#place-', self.get(
+            f"/set-up-home/places/{pantry}?welcome=1").get_data(as_text=True))
+        self.assertEqual(self.get("/set-up-home/places/999").status_code, 404)
+        home = self.get("/set-up-home").get_data(as_text=True)  # a small home keeps every form on the page
+        self.assertNotIn("data-place-form", home)
+        self.assertNotIn("place-change.js", home)
+
+    def test_a_large_home_links_each_place_to_its_change_form(self):
+        with mock.patch.object(home_setup, "MOVE_ALL_LIMIT", 2):
+            kitchen = self.place("Kitchen")
+            pantry = self.place("Pantry", kitchen)
+            self.place("Shed")
+            page = self.get("/set-up-home").get_data(as_text=True)
+        self.assertIn(f'href="/set-up-home/places/{pantry}" data-place-form="change-{pantry}" '
+                      f'aria-label="Change Pantry: rename, move or delete">Change</a>', page)
+        self.assertIn(f'data-place-form="change-{kitchen}"', page)
+        self.assertNotIn(f'id="name-{pantry}"', page)
+        self.assertIn('<script src="/static/place-change.js" defer></script>', page)
 
     def test_the_page_works_without_scripts_and_labels_every_field(self):
         kitchen = self.place("Kitchen")

@@ -149,12 +149,16 @@ def changes_since(conn: sqlite3.Connection, info, bars_rule: dict, subject_id: i
     per, when = bars_rule["per"], bars_rule["when"]
     timed = info.table.columns[when].type == "datetime"
     found, rows = [], {}
-    for line in conn.execute("SELECT id, record_id, before, after FROM core__audit WHERE table_name = ? AND id > ? "
-                             "ORDER BY id", (info.name, after)):
-        if line["record_id"] not in rows:
-            row = conn.execute(f"SELECT {per}, {when} FROM {info.name} WHERE id = ?", (line["record_id"],)).fetchone()
-            rows[line["record_id"]] = dict(row) if row else {}
-        states = [rows[line["record_id"]]]
+    lines = conn.execute("SELECT id, record_id, before, after FROM core__audit WHERE table_name = ? AND id > ? "
+                         "ORDER BY id", (info.name, after)).fetchall()
+    ids = sorted({line["record_id"] for line in lines if line["record_id"] is not None})
+    for start in range(0, len(ids), 500):  # each entry as it is now, 500 at a time, not once each (decision 0207)
+        chunk = ids[start:start + 500]
+        for row in conn.execute(f"SELECT id, {per}, {when} FROM {info.name} WHERE id IN "
+                                f"({', '.join('?' * len(chunk))})", chunk):
+            rows[row["id"]] = {per: row[per], when: row[when]}
+    for line in lines:
+        states = [rows.get(line["record_id"], {})]
         for side in (line["before"], line["after"]):
             try:
                 value = json.loads(side) if side else None
