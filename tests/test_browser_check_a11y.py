@@ -1,4 +1,4 @@
-"""Tests for the accessibility sweep (decision 0201): contrast maths, headings, target spacing, and a made-up page whose every fault is found."""
+"""Tests for the accessibility sweep (decisions 0201, 0204): contrast maths, headings, target spacing, Tab order, zoom, forced colours, messages after a send, and made-up pages whose every fault is found."""
 import json
 import subprocess
 import sys
@@ -136,6 +136,88 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(lines[-1], "... and 65 more")
 
 
+class SkipLinkTests(unittest.TestCase):
+    def test_a_page_whose_first_stop_is_not_a_skip_link_is_named(self):
+        page = {"path": "/", "light": {"headings": [[1, "T"]], "skip": 'a.brand "Dashboard Plus"'}, "dark": []}
+        self.assertEqual(a11y.page_problems(page), ['the first place Tab reaches is a.brand "Dashboard Plus", not a '
+                                                    "link that skips to the page's content"])
+        page["light"]["skip"] = ""
+        self.assertEqual(a11y.page_problems(page), [])
+
+
+def box(words: str, x: float, y: float, w: float = 40, h: float = 20, group: str = "") -> list:
+    return [words, x, y, w, h, group]
+
+
+def stops(*ats) -> list:
+    return [{"at": at, "shown": True} for at in ats]
+
+
+class TabOrderTests(unittest.TestCase):
+    LINE = [box("a.one", 0, 0), box("a.two", 50, 0), box("a.three", 0, 30)]
+
+    def test_forward_through_every_control_then_round_again_is_fine(self):
+        self.assertEqual(a11y.tab_problems(self.LINE, stops(0, 1, 2, None, 0)), [])
+        self.assertEqual(a11y.tab_problems(self.LINE, stops(0, 1, 2, None)), [])  # left the page: also fine
+
+    def test_a_control_never_reached_is_named(self):
+        self.assertEqual(a11y.tab_problems(self.LINE, stops(0, 2, 0)), ["Tab never reaches a.two"])
+
+    def test_coming_back_before_the_end_is_a_trap(self):
+        self.assertIn("the keyboard is stuck: Tab comes back to a.two before reaching every control",
+                      a11y.tab_problems(self.LINE, stops(0, 1, 1, 1)))
+
+    def test_a_jump_back_in_page_order_is_named(self):
+        self.assertIn("Tab jumps back from a.three to a.two, against the page order",
+                      a11y.tab_problems(self.LINE, stops(0, 2, 1, 0)))
+
+    def test_left_along_a_line_and_back_up_a_column_go_against_reading_order(self):
+        swapped = [box("a.right", 50, 0), box("a.left", 0, 0)]  # in page order, but drawn the other way round
+        self.assertEqual(a11y.tab_problems(swapped, stops(0, 1, 0)),
+                         ["Tab goes left along the same line, from a.right to a.left"])
+        column = [box("a.lower", 0, 40), box("a.upper", 0, 0)]
+        self.assertEqual(a11y.tab_problems(column, stops(0, 1, 0)),
+                         ["Tab goes back up the page, from a.lower to a.upper"])
+        cards = [box("a.card-one-end", 0, 300), box("a.card-two", 400, 0)]  # the next card, up in the next column
+        self.assertEqual(a11y.tab_problems(cards, stops(0, 1, 0)), [])
+
+    def test_unseen_stops_and_radio_groups(self):
+        radios = [box("input.a", 0, 0, group="radio size"), box("input.b", 50, 0, group="radio size"), box("button", 0, 30)]
+        self.assertEqual(a11y.tab_problems(radios, stops(0, 2, 0)), [])  # one stop for the group
+        hidden = [{"at": 0, "shown": True}, {"at": "a.offscreen", "shown": False}, {"at": 1, "shown": False}]
+        self.assertEqual(a11y.tab_problems([box("a.first", 0, 0), box("a.second", 0, 30)], hidden),
+                         ["Tab lands on a.offscreen, which cannot be seen", "Tab lands on a.second, which cannot be seen"])
+
+
+class ZoomForcedSentTests(unittest.TestCase):
+    def test_zoom_names_sideways_scroll_scrolling_boxes_and_cut_words(self):
+        zoom = {"zoom": "200%", "width": 640, "page": 700, "scrollers": ["div.wide"],
+                "spacing": {"cut": ['button "Save": words cut off'], "width": 640, "page": 700}}
+        self.assertEqual(a11y.zoom_problems(zoom), [
+            "at 200% zoom the page is 700px wide on a 640px screen, so it scrolls sideways",
+            "div.wide: scrolls sideways at 200% zoom but holds no table, chart or code",
+            'button "Save": words cut off at 200% zoom with wider text spacing'])
+        zoom.update(page=640, scrollers=[], spacing={"cut": [], "width": 640, "page": 660})
+        self.assertEqual(a11y.zoom_problems(zoom), [
+            "with wider text spacing at 200% zoom the page is 660px wide on a 640px screen, so it scrolls sideways"])
+
+    def test_forced_colours_problems_are_worded_for_each_part(self):
+        said = a11y.forced_problems({"controls": ["button"], "focus": ["a"], "marks": ["rect.chart-bar"],
+                                     "chips": ["span.cal-chip"], "pressed": ['button "1"']})
+        self.assertEqual(len(said), 5)
+        self.assertTrue(all("with forced colours" in s for s in said))
+
+    def test_messages_after_a_send_must_be_announced_and_have_the_keyboard(self):
+        fine = {"messages": ['p.notice "Saved."'], "unannounced": [], "focus": 'p.notice "Saved."', "focusOk": True}
+        self.assertEqual(a11y.sent_problems(fine), [])
+        bad = {"messages": ['p.notice "Saved."'], "unannounced": ['p.notice "Saved."'], "focus": "the top of the page",
+               "focusOk": False}
+        self.assertEqual(a11y.sent_problems(bad), [
+            'p.notice "Saved.": a message shown after a form is sent, not in a role=status or role=alert region, so a '
+            "screen reader may not say it",
+            'after a form is sent the keyboard is on the top of the page, not on the message p.notice "Saved."'])
+
+
 FIXTURE = """<!doctype html><html lang="en"><head><style>
   body { background: #fff; color: #000; font: 17px/1.5 sans-serif; }
   .faint { color: #777; }
@@ -143,7 +225,8 @@ FIXTURE = """<!doctype html><html lang="en"><head><style>
   .tiny { width: 10px; height: 10px; padding: 0; border: 0; margin: 0; }
   .no-ring:focus { outline: none; }
 </style></head><body>
-<h2>Before the title</h2><h1>Title</h1><h3>Skipped a level</h3>
+<a href="#title">Skip to the title</a>
+<h2>Before the title</h2><h1 id="title">Title</h1><h3>Skipped a level</h3>
 <p>Named: <label>Your name <input type="text" name="named"></label> and a <a href="#x">link in a sentence</a>.</p>
 <p><input type="text" name="nameless"> <button type="button" name="empty"></button></p>
 <p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="30" height="30"> <img alt="" width="30" height="30"
@@ -198,6 +281,74 @@ class BrowserFactsTests(unittest.TestCase):
             self.assertNotIn(fine, said)
         self.assertNotIn('p.dark-only "Faint only in the dark": text contrast', "\n".join(
             p for p in problems if "light" in p))
+
+
+ROUND_TWO = """<!doctype html><html lang="en"><head><style>
+  body { background: #fff; color: #000; font: 17px/1.15 sans-serif; margin: 0; }
+  .filled { border: 0; background: green; color: #fff; }
+  .tight { line-height: 1.1; height: 1.2em; overflow: hidden; }
+  .spill { display: block; line-height: 1.1; height: 1.2em; }
+  .chart-bar { fill: Canvas; stroke: none; }
+</style></head><body>
+<a href="#main" class="skip">Skip to main content</a>
+<main id="main"><h1>Round two</h1>
+<p class="notice">Saved, but said nowhere.</p>
+<div style="display:flex;flex-direction:row-reverse;width:300px"><a href="#1">First in page order</a> <a href="#2">Second</a></div>
+<p><a href="#early" tabindex="2">Jumps the queue</a></p>
+<p><button class="filled">Filled</button> <button class="filled" aria-pressed="true">Same</button>
+   <button class="filled" aria-pressed="false">Same</button></p>
+<p class="tight">Words that fit until spaced</p>
+<span class="spill">Spills</span>
+<div style="overflow-x:auto;width:100px"><span style="display:inline-block;width:300px">A wide line of words</span></div>
+<svg class="chart-svg" width="40" height="40" role="img" aria-label="A bar"><rect class="chart-bar" width="20" height="20"/></svg>
+</main></body></html>"""
+
+READ_TWO = """const { chromium } = require('playwright');
+const tools = require(process.argv[1]);
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const sent = [];
+  await page.exposeFunction('reportSent', (json) => sent.push(JSON.parse(json)));
+  await page.addInitScript(tools.sentScript);
+  await page.goto('file://' + process.argv[2]);
+  await page.waitForFunction(() => document.readyState === 'complete');
+  const out = [await tools.readKeyboard(page, '/two'), await tools.readZoomed(page, '/two', '100%'),
+               await tools.readForced(page, '/two')];
+  await new Promise((done) => setTimeout(done, 100));
+  out.push({ path: '/two', sent: sent[0] });
+  console.log(JSON.stringify(out));
+  await browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });"""
+
+
+class RoundTwoBrowserTests(unittest.TestCase):
+    """The round 2 readers (decision 0204) on a made-up page with one of each fault; skipped without a browser."""
+
+    def test_every_round_two_fault_on_the_made_up_page_is_reported(self):
+        reason = browser_check.unavailable()
+        if reason:
+            self.skipTest(f"No browser here: {reason}")
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "two.html"
+            page.write_text(ROUND_TWO, encoding="utf-8")
+            result = subprocess.run(["node", "-e", READ_TWO, str(ROOT / "tools" / "browser_a11y.js"), str(page)],
+                                    cwd=ROOT, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        said = "\n".join(p for facts in json.loads(result.stdout) for p in a11y.page_problems(facts))
+        expected = ['Tab goes left along the same line, from a "First in page order" to a "Second"',
+                    'Tab jumps back from', 'to a "Jumps the queue", against the page order',
+                    'p.tight "Words that fit until spaced": words cut off at 100% zoom with wider text spacing',
+                    'span.spill "Spills": words spill out of their box at 100% zoom',
+                    'div "A wide line of words": scrolls sideways at 100% zoom but holds no table, chart or code',
+                    'button.filled "Filled": with forced colours this control has no edge',
+                    'button.filled "Same": with forced colours a pressed button looks the same',
+                    "rect.chart-bar: with forced colours this chart mark is drawn in the background colour",
+                    'p.notice "Saved, but said nowhere.": a message shown after a form is sent, not in a role=status']
+        for words in expected:
+            self.assertIn(words, said)
+        self.assertNotIn("Tab never reaches", said)
+        self.assertNotIn("a.skip", said)
 
 
 if __name__ == "__main__":

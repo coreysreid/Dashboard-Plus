@@ -1,4 +1,4 @@
-"""Judge the accessibility facts browser_check.js reads from each page: contrast, headings, target sizes, names and focus (decision 0201)."""
+"""Judge the accessibility facts browser_check.js reads from each page: contrast, headings, target sizes, names and focus (decision 0201); Tab order, zoom, text spacing, forced colours and messages after a form is sent (decision 0204)."""
 from __future__ import annotations
 
 import math
@@ -144,10 +144,120 @@ def _contains(outer: tuple, inner: tuple) -> bool:
             and outer[1] + outer[3] >= inner[1] + inner[3] - 0.5)
 
 
+def _overlap(start_a: float, size_a: float, start_b: float, size_b: float) -> float:
+    """How far two stretches of one axis overlap, 0 when they do not."""
+    return max(0.0, min(start_a + size_a, start_b + size_b) - max(start_a, start_b))
+
+
+def _out_of_order(before: list, after: list) -> str:
+    """Why moving focus from box `before` to box `after` ([words, x, y, width, height, ...]) goes against the reading
+    order a sighted person follows, or "" when it does not: left along the same line, or back up the same column."""
+    _, ax, ay, aw, ah = before[:5]
+    _, bx, by, bw, bh = after[:5]
+    if min(aw, ah, bw, bh) <= 0:
+        return ""
+    if _overlap(ay, ah, by, bh) > 0.5 * min(ah, bh) and bx + bw <= ax + 1:
+        return "goes left along the same line"
+    if by + bh <= ay + 1 and _overlap(ax, aw, bx, bw) > 0:
+        return "goes back up the page"
+    return ""
+
+
+def tab_problems(expected: list, stops: list) -> list[str]:
+    """What is wrong with the Tab key on a page. `expected` lists the controls Tab should reach in page order, each
+    [words, x, y, width, height, group] (a radio group is one stop); `stops` is where focus was after each press,
+    {"at": index into expected, or words for something else, or None for nowhere, "shown": on screen}, starting on
+    the first control. Tab must reach every control, in page order, as a sighted person reads it, and never get stuck
+    or land on something that cannot be seen."""
+    problems: list[str] = []
+    reached: list[int] = []
+    for stop in stops:
+        at = stop.get("at")
+        if at is None:
+            continue
+        if isinstance(at, str):
+            if not stop.get("shown"):
+                problems.append(f"Tab lands on {at}, which cannot be seen")
+            continue
+        if at == 0 and reached:
+            break  # round to the first control again: the walk is complete
+        words = expected[at][0]
+        if at in reached:
+            problems.append(f"the keyboard is stuck: Tab comes back to {words} before reaching every control")
+            break
+        if not stop.get("shown"):
+            problems.append(f"Tab lands on {words}, which cannot be seen")
+        if reached:
+            last = expected[reached[-1]]
+            if at < reached[-1]:
+                problems.append(f"Tab jumps back from {last[0]} to {words}, against the page order")
+            else:
+                why = _out_of_order(last, expected[at])
+                if why:
+                    problems.append(f"Tab {why}, from {last[0]} to {words}")
+        reached.append(at)
+    groups = {expected[i][5] for i in reached if expected[i][5]}
+    for i, row in enumerate(expected):
+        if i not in reached and not (row[5] and row[5] in groups):
+            problems.append(f"Tab never reaches {row[0]}")
+    return problems
+
+
+def zoom_problems(zoom: dict) -> list[str]:
+    """Reflow (WCAG 1.4.10) and text spacing (1.4.12) at one zoom: {"zoom": "200%", "width", "page": the page's
+    width, "scrollers": boxes that scroll sideways holding no table, chart or code, "spacing": {"cut": words cut off
+    or spilling only once the spacing is added, "width", "page"}}."""
+    label = zoom["zoom"]
+    problems = []
+    if zoom["page"] > zoom["width"]:
+        problems.append(f"at {label} zoom the page is {zoom['page']}px wide on a {zoom['width']}px screen, so it scrolls sideways")
+    problems += [f"{box}: scrolls sideways at {label} zoom but holds no table, chart or code" for box in zoom["scrollers"]]
+    spacing = zoom["spacing"]
+    problems += [f"{cut} at {label} zoom with wider text spacing" for cut in spacing["cut"]]
+    if spacing["page"] > spacing["width"] and zoom["page"] <= zoom["width"]:
+        problems.append(f"with wider text spacing at {label} zoom the page is {spacing['page']}px wide on a "
+                        f"{spacing['width']}px screen, so it scrolls sideways")
+    return problems
+
+
+def forced_problems(forced: dict) -> list[str]:
+    """Forced colours (Windows High Contrast), as read by browser_a11y.js with them on."""
+    problems = [f"{e}: with forced colours this control has no edge, so it looks like plain words" for e in forced.get("controls", [])]
+    problems += [f"{e}: with forced colours no outline shows when the keyboard is on it" for e in forced.get("focus", [])]
+    problems += [f"{e}: with forced colours this chart mark is drawn in the background colour and disappears" for e in forced.get("marks", [])]
+    problems += [f"{e}: with forced colours this calendar or timeline mark has no edge" for e in forced.get("chips", [])]
+    problems += [f"{e}: with forced colours a pressed button looks the same as one not pressed" for e in forced.get("pressed", [])]
+    return problems
+
+
+def sent_problems(sent: dict) -> list[str]:
+    """A page shown after a form is sent (WCAG 4.1.3): every message on it is in a role=status or role=alert region,
+    and the keyboard is on the message (or on the field the page asks for next), not left at the top of the page."""
+    problems = [f"{m}: a message shown after a form is sent, not in a role=status or role=alert region, so a screen "
+                "reader may not say it" for m in sent.get("unannounced", [])]
+    if not sent.get("focusOk", True):
+        problems.append(f"after a form is sent the keyboard is on {sent['focus']}, not on the message {sent['messages'][0]}")
+    return problems
+
+
 def page_problems(facts: dict) -> list[str]:
-    """Every accessibility failure on one page, as read by browser_a11y.js in the light and dark colour schemes."""
+    """Every accessibility failure on one page, as read by browser_a11y.js: in the light and dark colour schemes,
+    and for round 2 (decision 0204) with the Tab key, at a zoom, with forced colours or after a form was sent."""
+    problems: list[str] = []
+    if "keyboard" in facts:
+        problems += tab_problems(facts["keyboard"]["expected"], facts["keyboard"]["stops"])
+    for zoom in facts.get("zoom", []):
+        problems += zoom_problems(zoom)
+    if "forced" in facts:
+        problems += forced_problems(facts["forced"])
+    if "sent" in facts:
+        problems += sent_problems(facts["sent"])
+    if "light" not in facts:
+        return problems
     light = facts["light"]
-    problems = [f"{e}: a form control or button with no name" for e in light.get("unnamed", [])]
+    if light.get("skip"):
+        problems.append(f"the first place Tab reaches is {light['skip']}, not a link that skips to the page's content")
+    problems += [f"{e}: a form control or button with no name" for e in light.get("unnamed", [])]
     problems += [f"{e}: a picture with no text and not hidden from screen readers" for e in light.get("pictures", [])]
     problems += [f"{e}: a link with no words a screen reader can say" for e in light.get("links", [])]
     problems += heading_problems(light.get("headings", []))
