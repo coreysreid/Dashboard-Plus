@@ -8,6 +8,9 @@ from datetime import date, datetime, timedelta
 from dashboard.core import daily
 
 WINDOW_MINUTES = 120  # a dose this close to a planned time meets it; the same two hours as the repeat question
+# Days read either side of the ones asked for, so a dose near midnight meets the same time on the day page, the
+# calendar and the next month (decision 0209): which time it meets never depends on which page asked.
+AROUND_DAYS = 2
 FULL_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 TIME = re.compile(r"^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$")
 EVERY_DAY = {"", "daily", "every day", "everyday", "each day"}
@@ -116,9 +119,13 @@ def _expand(conn, info, subject_id: int, start: date, end: date) -> list[tuple[d
 def between(conn, registry: dict, log_info, subject_id: int, start: date, end: date, now: datetime) -> list[Planned]:
     """Every planned time from `start` to `end` (the household's days) with what became of it. A dose of the same
     medicine within two hours meets the nearest planned time, one dose to one time; nothing else is worked out and
-    nothing is ever said about why a time has no dose. `now` is the household's clock."""
+    nothing is ever said about why a time has no dose. `now` is the household's clock. The days either side are read
+    too and then left out, so a dose near midnight meets the same planned time whichever range a page asks for."""
+    around = timedelta(days=AROUND_DAYS)
+    asked = (start, end)
+    start, end = start - around, end + around
     wanted = [t for info in plan_tables(registry, log_info) for t in _expand(conn, info, subject_id, start, end)]
-    if not wanted:
+    if not any(asked[0] <= t[0] <= asked[1] for t in wanted):
         return []
     wanted.sort(key=lambda t: (t[1], t[2]))
     zone = daily.household_zone(conn)
@@ -137,6 +144,8 @@ def between(conn, registry: dict, log_info, subject_id: int, start: date, end: d
     window = timedelta(minutes=WINDOW_MINUTES)
     found = []
     for i, (day, at, plan_id, group, amount) in enumerate(wanted):
+        if not asked[0] <= day <= asked[1]:
+            continue
         if i in met:
             found.append(Planned(day, at, plan_id, group, "recorded", doses[met[i]]["id"], doses[met[i]]["_local"],
                                  amount))
