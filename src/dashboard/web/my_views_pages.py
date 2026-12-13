@@ -171,6 +171,20 @@ def save_view(view_id):
     return redirect(f"/views/{view_id}/edit?done=saved" + (f"&op={op}" if op else ""))
 
 
+# Decision 0206: changing a private panel never names the record it is about or the record its filter picks. The
+# saved choice is offered as KEPT, without its name, the way a private view's name box is left empty (0159).
+KEPT = "kept"
+KEPT_FILTER = "Keep this panel's filter (not named here, because this list is private)"
+KEPT_SUBJECT = "Keep the one this panel is about (not named here, because this view is private)"
+
+
+def _kept(source: dict | None, saved: dict | None) -> dict | None:
+    """The saved panel when it is being changed on the same private source, so its choices are kept unnamed."""
+    if not source or not saved or not source["private"]:
+        return None
+    return saved if source["id"] == f"{saved['kind']}:{saved['table']}:{saved.get('key') or ''}" else None
+
+
 def _choice(store, view, index):
     """What the Add a panel page offers: every source, or, once one is chosen, its subject and period (or its
     columns, filter and sort), with a saved panel's choices filled in when it is being changed."""
@@ -184,6 +198,7 @@ def _choice(store, view, index):
     if source is None:
         return step
     posted = request.method == "POST"  # a refused save keeps what was chosen (only offered choices are shown)
+    kept = _kept(source, saved)
     if source["kind"] == "due":
         step.update(chosen={"period": request.form.get("period") if posted else
                             saved["period"] if saved and saved["kind"] == "due" else source["periods"][0][0]})
@@ -196,6 +211,10 @@ def _choice(store, view, index):
                             "sort": request.form.get("sort", "id|1")} if posted
                     else panels.table_tokens(saved) if saved and saved["kind"] == "table"
                     and saved["table"] == source["table"] else {"columns": [], "filter": "", "sort": "id|1"})
+        if kept and kept.get("filter"):
+            step["filters"] = step["filters"][:1] + [(KEPT, KEPT_FILTER)] + step["filters"][1:]
+            if not posted:
+                step["chosen"]["filter"] = KEPT
     else:
         step.update(subjects=panels.subjects(store, source["subject_table"]),
                     subject_word=display.table_title(store.registry[source["subject_table"]]),
@@ -203,6 +222,10 @@ def _choice(store, view, index):
                     if posted else
                     {"subject": saved["subject"]["id"] if saved and saved.get("subject") else None,
                      "period": saved["period"] if saved and saved.get("period") else source["periods"][0][0]})
+        if kept and step["subjects"]:
+            step["subjects"] = [{"id": KEPT, "name": KEPT_SUBJECT}] + step["subjects"]
+            if not posted or request.form.get("subject") == KEPT:
+                step["chosen"]["subject"] = KEPT
     return step
 
 
@@ -240,16 +263,26 @@ def save_panel(view_id):
     source = next((s for s in pool if s["id"] == request.form.get("source", "")), None)
     if source is None:
         abort(400)
+    kept = _kept(source, view["panels"][index] if index is not None else None)
     if source["kind"] == "table":
-        panel, problem = panels.parse_table(store, store.registry[source["table"]], request.form)
+        form = request.form
+        if form.get("filter") == KEPT and kept and kept.get("filter"):
+            form = form.copy()
+            form["filter"] = ""
+        panel, problem = panels.parse_table(store, store.registry[source["table"]], form)
+        if panel is not None and form is not request.form:
+            panel["filter"] = dict(kept["filter"])
     elif source["kind"] == "due":
         panel, problem = {"kind": "due", "table": "", "period": request.form.get("period", "")}, None
     else:
-        subject = request.form.get("subject", type=int)
-        if subject is None or subject not in {s["id"] for s in panels.subjects(store, source["subject_table"])}:
-            return add_page(view_id, problem="Choose who or what this panel is about.", status=400)
-        panel = {"kind": source["kind"], "table": source["table"], "key": source["key"],
-                 "subject": my_views.subject_ref(store.conn, source["subject_table"], subject),
+        if request.form.get("subject") == KEPT and kept and kept.get("subject"):
+            ref = dict(kept["subject"])
+        else:
+            subject = request.form.get("subject", type=int)
+            if subject is None or subject not in {s["id"] for s in panels.subjects(store, source["subject_table"])}:
+                return add_page(view_id, problem="Choose who or what this panel is about.", status=400)
+            ref = my_views.subject_ref(store.conn, source["subject_table"], subject)
+        panel = {"kind": source["kind"], "table": source["table"], "key": source["key"], "subject": ref,
                  "period": request.form.get("period", "")}
         problem = None
     if panel is not None:
