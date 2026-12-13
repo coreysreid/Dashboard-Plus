@@ -107,11 +107,12 @@ def _line(conn, entries: TableInfo, rule: dict, pet, style: str) -> WeightLine |
     side = side_of(latest)
     if side is None:
         return None
-    first = latest
+    first, before = latest, None
     for row in reversed(rows[:-1]):  # the episode runs back through weigh-ins on the same side
         if unit_of(row) not in UNITS:
             continue
         if side_of(row) != side:
+            before = row
             break
         first = row
     bound = low if side == BELOW else high
@@ -121,4 +122,16 @@ def _line(conn, entries: TableInfo, rule: dict, pet, style: str) -> WeightLine |
     if unit_of(latest) != bounds_unit:  # both units, so nothing is hidden by the conversion
         weighed += f" (about {number(convert(latest[rule['weight']], unit_of(latest), bounds_unit), 2)} {bounds_unit})"
     words = (f"{name} weighed {weighed} on {when}, {side} the {number(kept)} {bounds_unit} you chose.")
-    return WeightLine(pet["id"], name, words, key, stopped=pet[rule["stopped"]] == key)
+    return WeightLine(pet["id"], name, words, key, stopped=_stopped(pet[rule["stopped"]], key, before, rule))
+
+
+def _stopped(saved, key: str, before, rule: dict) -> bool:
+    """Whether the household stopped this crossing. Fixing or removing an earlier weigh-in of the same run moves the
+    run's first day, so a saved name for the same side and bound still counts when the weigh-in just before the run is
+    older than the crossing's saved first day: nothing went back inside in between, so it is the same crossing."""
+    if not saved:
+        return False
+    if saved == key:
+        return True
+    head, _, day = str(saved).rpartition(":")
+    return head == key.rpartition(":")[0] and (before is None or str(before[rule["day"]]) < day)
