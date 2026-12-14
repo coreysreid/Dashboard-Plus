@@ -1048,7 +1048,8 @@ def accept(conn: sqlite3.Connection, registry: dict, proposal_id: int) -> tuple[
 
 
 def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
-                   typed: dict | None = None, confirmed=None, undo: list | None = None) -> tuple[str, int, int]:
+                   typed: dict | None = None, confirmed=None, undo: list | None = None,
+                   clears=None) -> tuple[str, int, int]:
     """Accept, as above. Returns (table, new record id, how many rows it needed were added first).
 
     `typed` is a price the person typed on Review for this one row (decision 0133): its columns are saved with the
@@ -1058,7 +1059,7 @@ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
     cannot both slip past it (decision 0164). `undo`, if given, receives the id one Undo press takes back."""
     row = _load(conn, proposal_id)
     if row["entry_kind"] == "change":  # a change to a record already there (decision 0173)
-        table, record_id = proposals_change.accept_change(conn, registry, proposal_id, confirmed, undo)
+        table, record_id = proposals_change.accept_change(conn, registry, proposal_id, confirmed, undo, clears)
         return table, record_id, 0
     chain, made = _needed_first(conn, registry, row)
     plan = []

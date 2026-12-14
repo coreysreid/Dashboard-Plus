@@ -641,7 +641,8 @@ def accept(proposal_id):
         if price:
             receipt_prices.check(conn, registry, proposal_id, price)  # a mistake is kept as the row's reason
         table, record_id, also = proposals.accept_counted(conn, registry, proposal_id, price or None,
-                                                        request.form.getlist("_confirm"), undo)
+                                                        request.form.getlist("_confirm"), undo,
+                                                        request.form.getlist("_clear"))
     except proposals.ConfirmHeld:  # a gentle check, such as a lower odometer reading, not answered yet (0162)
         return _back(done="check")
     except proposals_change.ChangeStale:  # the record changed since the helper read it (decision 0173)
