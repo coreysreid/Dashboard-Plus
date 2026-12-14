@@ -37,6 +37,6 @@ python tools/check_privacy.py
 python tools/check_indexes.py          # add --skeleton to see missing rows
 python tools/make_project_map.py       # regenerates PROJECT_MAP.md
 pip install --require-hashes -r requirements.lock
-PYTHONPATH=src python -m unittest discover -s tests
+python tools/run_tests.py             # every test across CPUs; --serial is the old single process
 ```
 Keep `README.md` and `PROJECT_MAP.md` current. Small commits, tests first.

@@ -262,6 +262,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0208](0208-shipped-drafts-as-regression-checks-round-three.md) | Four more shipped drafts as regression checks (Week at a glance, Pet food from Stock, the pet weight rule, Money plans): every check cited to a test, a new test, a decision that differs on purpose or a question for User 1, in two new test files; fixed: a feeding moved to another pet kept the first pet in its Stock out, Undo after the feeding was deleted ended on an error page, and a stopped weight line came back after an earlier weigh-in of the same run was corrected or deleted; Money plans and Week at a glance needed no fix; five questions for User 1 | Accepted |
 | [0209](0209-private-health-drafts-as-regression-checks.md) | The two private health drafts as regression checks (Medicine plan, Doctor and other visits): every check cited to a test, a new test, a decision that differs on purpose or "not built (0184)", in two new test files; the whole HTML of every page checked before Show, helpers, imports, the export and the sharing question; fixed: a dose near midnight met one planned time on the day page and another on the calendar, so every page now reads the days either side; nothing built; questions for User 1 | Accepted |
 | [0210](0210-shipped-drafts-as-regression-checks-round-five.md) | Four more shipped drafts as regression checks (Collections, Home inventory, Grab list, Receipt entry): every check cited to a test, a new test, a decision that differs on purpose, "not built" or a question for User 1, in two new test files; the whole HTML of every page reachable from Home checked before Show for every private value in three written forms, with sheets, export, helpers and Home; fixed: a helper's change from Sold back to Owned asked on Review but could not clear the sale, and a multibuy price ("2 for $7.00") was read into the name; nothing built; six questions for User 1 | Accepted |
+| [0211](0211-parallel-tests-and-faster-ci.md) | Tests run on several processes (tools/run_tests.py, split by measured time) and across 6 CI check jobs (2 Ubuntu, 4 Windows); CI runs once per pull request, with timeouts, a cancel-on-new-push group and a pip cache; same tests, same skips; the 15 slowest listed for later; three questions for User 1 | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -1125,8 +1126,8 @@ Read by `core/country_packs.py` (decision 0193). National level only; a test kee
 | test_browser_check*.py | Two parts: "Run the real-browser check (tools/browser_check.py) when Node, Playwright and Chromium are here; skip otherwise." (test_browser_check) and "Tests for the accessibility sweep (decisions 0201, 0204): contrast maths, headings, target spacing, Tab order, zoom, forced colours, messages after a send, and made-up pages whose every fault is found." (test_browser_check_a11y) | changing a screen or its browser code, or the accessibility sweep |
 | test_main.py | Tests for the command-line entry point and its plain-language messages. | changing the command line |
 | test_home_page.py | Tests for the grouped home page: one group per area, main lists large, other lists as links, all reachable. | changing the home page or `home` in labels.toml |
-| test_build_portable.py | Tests for the portable Windows build, using a stand-in for the Python download. | changing the build |
-| test_build_macos.py | Tests for the unsigned Mac app build, using a stand-in for the Python download (runs on any system). | changing the Mac build |
+| test_build_*.py | Two builds, tested with stand-ins for the Python download: the portable Windows folder (test_build_portable) and the unsigned Mac app (test_build_macos, runs on any system) | changing a build |
+| test_run_tests_0211.py | Tests for decision 0211: the parallel test runner covers every module once, splits the same way every time and fails loudly. | changing tools/run_tests.py or how CI splits the tests |
 | test_data_location.py | Tests for choosing the data folder: Application Support inside a Mac app, never inside the app (decision 0096). | changing where records are kept by default |
 | test_lock_requirements.py | Tests for the requirements lock generator. | changing how libraries are locked |
 | test_repofiles.py | Tests for the shared list of repository files, including during a merge with conflicts. | a tool counts a file twice |
@@ -1170,15 +1171,15 @@ Read by `core/country_packs.py` (decision 0193). National level only; a test kee
 |---|---|---|
 | repofiles.py | Shared helper that lists the files belonging to the repository. | a tool needs the file list |
 | check_all.py | Run every check a change must pass before it is pushed, with one command. | before every push |
+| run_tests.py | Run every test module across several worker processes, split by measured time (decision 0211). | running the tests, or changing how CI splits them |
 | check_privacy.py | Fail the build if anything private or machine-specific is committed. | tuning what counts as private |
 | check_indexes.py | Check that every folder has a short, complete and current INDEX.md. | changing the index rules |
 | check_sources.py | List every official page the app links to, which are due for a re-check, and (with --online) whether each still opens. Offline in check_all.py, where a link without https or a check date fails; --online is run by hand (decision 0200). | re-checking sources, or adding a file with links |
 | lock_requirements.py | Write requirements.lock: every pinned library with the checksums PyPI publishes. | updating a library |
 | build_portable.py | Build the portable Windows folder and zip: bundled Python, libraries and launchers. | changing what ships in the folder |
-| portable.toml | Pinned Python version, download address and checksum for the build | updating the bundled Python |
+| *.toml | Pinned downloads and checksums for the portable Windows build (portable.toml) and the Mac build (macos.toml), and test_weights.toml: seconds per test module, measured on Linux, used to split the tests (decision 0211) | updating a bundled Python, or re-weighing the tests |
 | smoke_test_portable.py | Start the built portable folder or Mac app, check it answers, and close it safely. | the Windows or Mac build check fails |
 | build_macos.py | Build the unsigned Mac app and zip (Dashboard Plus.app) for this Mac's processor: bundled Python, libraries, launcher. | changing what ships in the Mac app |
-| macos.toml | Pinned Mac Python version, downloads and checksums for the Mac build | updating the Mac app's Python |
 | make_migration.py | Write a module's next numbered migration from its tables.toml. | a module's tables changed |
 | load_example.py | Load a made-up example household into an empty data folder, for demos, screenshots and testing. | demonstrating or testing with realistic data |
 | make_demo_household.py | Write examples/households/nguyen.toml: an invented household with years of weigh-ins, doses, feedings, visits and prices (decision 0192). Fixed seed; `--check` says whether the file is current. | changing the Nguyen example |

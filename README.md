@@ -574,7 +574,7 @@ python tools/check_indexes.py        # every folder has a current INDEX.md
 python tools/check_sources.py        # every official link has a check date; add --online to open each (by hand)
 python tools/make_project_map.py     # regenerate PROJECT_MAP.md
 pip install --require-hashes -r requirements.lock
-PYTHONPATH=src python -m unittest discover -s tests
+PYTHONPATH=src python tools/run_tests.py        # every test, on all your CPUs (add --serial for one process)
 PYTHONPATH=src python -m dashboard --data <a folder outside this project>   # opens the dashboard in your browser
 python tools/make_migration.py <module> --name <what_changed>   # after editing a module's tables.toml
 ```

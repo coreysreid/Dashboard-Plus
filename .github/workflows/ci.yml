@@ -1,48 +1,71 @@
 name: CI
 
 on:
+  # Branch pushes are covered by their pull request; only main runs on push (decision 0211).
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A new push to a pull request cancels the older run; main and manual runs always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   checks:
-    name: Checks on ${{ matrix.os }}
+    # Each job runs one shard of the tests, split by measured time (tools/run_tests.py, decision 0211),
+    # and uses every CPU of its machine. The three quick checks run once per OS, in shard 1.
+    name: Checks on ${{ matrix.os }} (part ${{ matrix.shard }} of ${{ matrix.shards }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 90 || 30 }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - {os: ubuntu-latest, shard: 1, shards: 2}
+          - {os: ubuntu-latest, shard: 2, shards: 2}
+          - {os: windows-latest, shard: 1, shards: 4}
+          - {os: windows-latest, shard: 2, shards: 4}
+          - {os: windows-latest, shard: 3, shards: 4}
+          - {os: windows-latest, shard: 4, shards: 4}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.lock
       - name: Privacy check (nothing personal may be committed)
+        if: matrix.shard == 1
         run: python tools/check_privacy.py
       - name: Index check (every folder has a current INDEX.md)
+        if: matrix.shard == 1
         run: python tools/check_indexes.py
       - name: Project map is up to date
+        if: matrix.shard == 1
         run: python tools/make_project_map.py --check
       - name: Install the pinned libraries (checksums verified)
         run: python -m pip install --require-hashes -r requirements.lock
-      - name: Tests
-        env:
-          PYTHONPATH: src
-        run: python -m unittest discover -s tests -v
+      - name: Tests (this part, on several processes)
+        run: python tools/run_tests.py --shard ${{ matrix.shard }}/${{ matrix.shards }}
 
   browser:
     # Clicks through the real program in Chromium (decision 0064). Linux only: Windows runs the same
     # test file, which skips itself because Playwright is not installed there.
     name: Real-browser check (Linux, Chromium)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.lock
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -61,6 +84,7 @@ jobs:
     name: Portable Windows build
     needs: checks
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -82,11 +106,14 @@ jobs:
     # macos-latest runs on Apple silicon, so this builds the arm64 app; an Intel build needs an Intel runner.
     name: Mac app (unsigned preview, Apple silicon)
     runs-on: macos-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.lock
       - name: Install the pinned libraries (checksums verified)
         run: python -m pip install --require-hashes -r requirements.lock
       - name: Every check, on a Mac
