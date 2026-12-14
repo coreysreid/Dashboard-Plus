@@ -3,15 +3,15 @@
 |---|---|---|
 | repofiles.py | Shared helper that lists the files belonging to the repository. | a tool needs the file list |
 | check_all.py | Run every check a change must pass before it is pushed, with one command. | before every push |
+| run_tests.py | Run every test module across several worker processes, split by measured time (decision 0211). | running the tests, or changing how CI splits them |
 | check_privacy.py | Fail the build if anything private or machine-specific is committed. | tuning what counts as private |
 | check_indexes.py | Check that every folder has a short, complete and current INDEX.md. | changing the index rules |
 | check_sources.py | List every official page the app links to, which are due for a re-check, and (with --online) whether each still opens. Offline in check_all.py, where a link without https or a check date fails; --online is run by hand (decision 0200). | re-checking sources, or adding a file with links |
 | lock_requirements.py | Write requirements.lock: every pinned library with the checksums PyPI publishes. | updating a library |
 | build_portable.py | Build the portable Windows folder and zip: bundled Python, libraries and launchers. | changing what ships in the folder |
-| portable.toml | Pinned Python version, download address and checksum for the build | updating the bundled Python |
+| *.toml | Pinned downloads and checksums for the portable Windows build (portable.toml) and the Mac build (macos.toml), and test_weights.toml: seconds per test module, measured on Linux, used to split the tests (decision 0211) | updating a bundled Python, or re-weighing the tests |
 | smoke_test_portable.py | Start the built portable folder or Mac app, check it answers, and close it safely. | the Windows or Mac build check fails |
 | build_macos.py | Build the unsigned Mac app and zip (Dashboard Plus.app) for this Mac's processor: bundled Python, libraries, launcher. | changing what ships in the Mac app |
-| macos.toml | Pinned Mac Python version, downloads and checksums for the Mac build | updating the Mac app's Python |
 | make_migration.py | Write a module's next numbered migration from its tables.toml. | a module's tables changed |
 | load_example.py | Load a made-up example household into an empty data folder, for demos, screenshots and testing. | demonstrating or testing with realistic data |
 | make_demo_household.py | Write examples/households/nguyen.toml: an invented household with years of weigh-ins, doses, feedings, visits and prices (decision 0192). Fixed seed; `--check` says whether the file is current. | changing the Nguyen example |

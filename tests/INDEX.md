@@ -66,8 +66,8 @@
 | test_browser_check*.py | Two parts: "Run the real-browser check (tools/browser_check.py) when Node, Playwright and Chromium are here; skip otherwise." (test_browser_check) and "Tests for the accessibility sweep (decisions 0201, 0204): contrast maths, headings, target spacing, Tab order, zoom, forced colours, messages after a send, and made-up pages whose every fault is found." (test_browser_check_a11y) | changing a screen or its browser code, or the accessibility sweep |
 | test_main.py | Tests for the command-line entry point and its plain-language messages. | changing the command line |
 | test_home_page.py | Tests for the grouped home page: one group per area, main lists large, other lists as links, all reachable. | changing the home page or `home` in labels.toml |
-| test_build_portable.py | Tests for the portable Windows build, using a stand-in for the Python download. | changing the build |
-| test_build_macos.py | Tests for the unsigned Mac app build, using a stand-in for the Python download (runs on any system). | changing the Mac build |
+| test_build_*.py | Two builds, tested with stand-ins for the Python download: the portable Windows folder (test_build_portable) and the unsigned Mac app (test_build_macos, runs on any system) | changing a build |
+| test_run_tests_0211.py | Tests for decision 0211: the parallel test runner covers every module once, splits the same way every time and fails loudly. | changing tools/run_tests.py or how CI splits the tests |
 | test_data_location.py | Tests for choosing the data folder: Application Support inside a Mac app, never inside the app (decision 0096). | changing where records are kept by default |
 | test_lock_requirements.py | Tests for the requirements lock generator. | changing how libraries are locked |
 | test_repofiles.py | Tests for the shared list of repository files, including during a merge with conflicts. | a tool counts a file twice |
