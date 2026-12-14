@@ -249,7 +249,8 @@
       {% if c.stale %}<p class="problem" role="status" data-change-stale style="margin:.4rem 0">{{ c.stale }}</p>
       {% elif not c.off %}<p class="muted more">Only these fields change, and only when you accept. Nothing is deleted.</p>{% endif %}
       {% if c.checks %}<div class="problem" role="status" data-gentle-check style="margin:.4rem 0">{% for w in c.checks %}<p style="margin:0">{{ w.message }}</p>{% endfor %}
-        <p style="margin:.2rem 0 0">If it is right, such as a new odometer or a corrected record, press Save as entered. Otherwise reject it.</p></div>{% endif %}
+        {% if c.checks | selectattr('clear') | list %}<p style="margin:.2rem 0 0">Choose one to accept the change, or reject it. Either way the earlier details stay in the record's history.</p>
+        {% else %}<p style="margin:.2rem 0 0">If it is right, such as a new odometer or a corrected record, press Save as entered. Otherwise reject it.</p>{% endif %}</div>{% endif %}
       {% if c.reason and not c.stale %}<p class="problem" role="alert" style="margin:.4rem 0">{{ c.reason }}</p>{% endif %}
       </div>
       <div class="decide">
@@ -258,7 +259,9 @@
         {% elif c.stale %}
         {% if c.url %}<a class="button quiet" href="{{ c.url }}" data-look-again>Look again</a>{% else %}<button type="button" disabled title="The record has been deleted, so this can only be rejected.">Accept</button>{% endif %}
         {% elif c.checks %}
-        <form method="post" action="/review/{{ c.id }}/accept" id="accept-{{ c.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for w in c.checks %}<input type="hidden" name="_confirm" value="{{ w.token }}">{% endfor %}<button type="submit" data-save-as-entered>Save as entered</button></form>
+        {# a "reverted" check (decision 0174) offers its Clear button here too, as the edit form does (0210) #}
+        {% for w in c.checks if w.clear %}<form method="post" action="/review/{{ c.id }}/accept"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for t in c.checks %}<input type="hidden" name="_confirm" value="{{ t.token }}">{% endfor %}<input type="hidden" name="_clear" value="{{ w.clear[0] }}"><button type="submit" data-clear>{{ w.clear[1] }}</button></form>{% endfor %}
+        <form method="post" action="/review/{{ c.id }}/accept" id="accept-{{ c.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for w in c.checks %}<input type="hidden" name="_confirm" value="{{ w.token }}">{% endfor %}<button type="submit" data-save-as-entered>{{ (c.checks | selectattr('keep') | map(attribute='keep') | first) or 'Save as entered' }}</button></form>
         {% else %}
         <form method="post" action="/review/{{ c.id }}/accept" id="accept-{{ c.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" data-accept>Accept<span class="hidden-words"> change to {{ c.name }}</span></button></form>
         {% endif %}

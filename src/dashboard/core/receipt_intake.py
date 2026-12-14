@@ -34,7 +34,9 @@ _HIDDEN_CARD = re.compile(r"(?:[x*•#]{4}[\s-]?){1,4}\d{4}\b", re.I)
 _NEGATIVE = re.compile(r"(?:^|\s)[-–]\s?[$£€]?\s?\d{1,6}[.,]\d{2}\s*$")
 
 _PRICE_END = re.compile(r"(?:^|\s+)([$£€]?\s?\d{1,6}[.,]\d{2})\s*$")
-_AT_PRICE = re.compile(r"(?:^|\s)(?:(\d{1,3})\s*)?@\s*[$£€]?\s?\d{1,6}(?:[.,]\d{1,3})?(?:\s*/\s*[a-z]+)?", re.I)
+# "1 @ 1.50", "@ 2.50/kg", or a multibuy "2 for $7.00" (decision 0210): how many at a price, never part of the name.
+_AT_PRICE = re.compile(r"(?:^|\s)(?:(?:(\d{1,3})\s*)?@|(\d{1,3})\s+for)\s*[$£€]?\s?\d{1,6}(?:[.,]\d{1,3})?"
+                       r"(?:\s*/\s*[a-z]+)?", re.I)
 _MEASURE_WORDS = {"kg": "kg", "kgs": "kg", "kilo": "kg", "kilos": "kg", "kilogram": "kg", "kilograms": "kg",
                   "g": "g", "gm": "g", "gms": "g", "gram": "g", "grams": "g", "mg": "mg",
                   "l": "l", "lt": "l", "ltr": "l", "litre": "l", "litres": "l", "liter": "l", "liters": "l",
@@ -107,8 +109,8 @@ def read_line(number: int, text: str) -> Line:
     rest = text
     at = _AT_PRICE.search(rest)  # "1 @ 1.50" or "@ 2.50/kg": how many at a price each, read before the line's price
     if at:
-        if at.group(1):
-            line.count = at.group(1)
+        if at.group(1) or at.group(2):
+            line.count = at.group(1) or at.group(2)
         rest = _cut(rest, at)
     price = _PRICE_END.search(rest)
     if price:

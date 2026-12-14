@@ -316,9 +316,11 @@ def checks(store: Records, info, row, words=lambda column, value: str(value)) ->
 
 
 def accept_change(conn: sqlite3.Connection, registry: dict, proposal_id: int, confirmed=None,
-                  undo: list | None = None) -> tuple[str, int]:
+                  undo: list | None = None, clears=None) -> tuple[str, int]:
     """Apply one waiting change, in one transaction, only while its record is as the helper read it. Returns (table,
     record id). History names the helper as the writer and the person as the one who accepted (as for a new record).
+    `clears` is the person's press of a "reverted" check's Clear button (decision 0174, on Review since 0210): its
+    columns are blanked in the same save, and Undo puts them back with the changed fields.
 
     ChangeStale if the record changed or went since; ConfirmHeld if a gentle check is not answered yet; a PlainError
     with the reason kept on the row if the change cannot be saved as it is. Nothing is changed in any of these."""
@@ -340,6 +342,15 @@ def accept_change(conn: sqlite3.Connection, registry: dict, proposal_id: int, co
                 raise proposals.ConfirmHeld(proposals.CHECK_FIRST)
             since = proposals_undo.mark(conn)
             proposals._claim(conn, proposal_id, "accepted")  # first, so a second click or window cannot apply it again
+            if clears:
+                current = store.get(info.name, row["record_id"])
+                asked = dict(values)
+                confirm.apply_clears(conn, info, current, values, clears)
+                cleared = {c: current.get(c) for c in values if c not in asked}
+                if cleared:  # Undo gives these back too, as they were saved
+                    before = dict(json.loads(row["before_json"] or "{}"), **cleared)
+                    conn.execute("UPDATE core__proposals SET before_json = ? WHERE id = ?",
+                                 (json.dumps(before, sort_keys=True), proposal_id))
             store._update(info, row["record_id"], values, f"agent:{row['slug']}")
             conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (row["record_id"],))
             conn.execute("UPDATE core__proposals SET reason = NULL WHERE id = ?", (proposal_id,))
