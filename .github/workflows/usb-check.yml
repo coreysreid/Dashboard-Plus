@@ -1,6 +1,6 @@
 name: Clean Windows and USB stick
 
-# M1 checks 1 and 7 as far as a machine can do them (decision 0214): the portable zip unpacked onto a virtual
+# M1 checks 1 and 7 as far as a machine can do them (decision 0215): the portable zip unpacked onto a virtual
 # USB stick, opened as a new standard Windows account with every Python on the runner hidden from it, 20 pantry
 # items added, Save and exit, the stick unplugged and plugged in at another drive letter, and nothing lost.
 # It runs when something that ships in the zip changes; docs-only and test-only pull requests skip it.

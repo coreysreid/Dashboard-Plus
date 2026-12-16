@@ -87,7 +87,10 @@ anything important somewhere else too. See
   water item behind the days of drinking water, as a bar with its litres, and
   every item left out with the reason (not safe to drink, or not in litres).
   A pet's page shows its recorded weights as dots by date, and you can choose
-  the pet and the dates. Each chart has a table with the same values, prints,
+  the pet and the dates. **Add a note to this chart** puts your own words on a
+  day or a few days ("Started the new dry food", "Stayed at the kennel") as a
+  numbered line or band, listed under the chart; a vehicle's odometer chart
+  takes notes too. Each chart has a table with the same values, prints,
   and works with a keyboard or screen reader. They show what was written down,
   never a health or safety verdict.
 - **Pet feeding log:** each time you put food in a pet's bowl, refill it or

@@ -29,5 +29,15 @@
   {% endfor %}
   </tbody>
 </table>
+{% if view.notes %}
+<h3 id="{{ view.chart_id }}-notes">Your notes on this chart</h3>
+<ol class="chart-notes">
+  {% for n in view.notes %}
+  <li id="{{ n.anchor }}" value="{{ n.number }}"><span class="muted">{{ n.when }}:</span> {{ n.text }} · <a href="{{ n.href }}" aria-label="Open note {{ n.number }}, {{ n.when }}">Open</a></li>
+  {% endfor %}
+</ol>
+<p class="muted">A note says what you wrote down, not why a reading changed.</p>
 {% endif %}
+{% endif %}
+{% if view.add_note and not view.empty %}<p><a href="{{ view.add_note }}">Add a note to this chart</a> <span class="muted">(for example “Started the new food”, on a day or across several days)</span></p>{% endif %}
 </section>

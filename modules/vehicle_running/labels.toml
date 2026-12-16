@@ -49,3 +49,11 @@ form = ["vehicle", "month_of"]
 list = ["month_of", "vehicle"]
 columns.vehicle = { label = "Vehicle" }
 columns.month_of = { label = "Month that includes", help = "Any day of that month. Check a month only when every time fuel was put in is written down. Delete this to take it back." }
+
+[tables.chart_notes]
+form = ["vehicle", "from_day", "to_day", "note"]
+list = ["from_day", "to_day", "vehicle", "note"]
+empty = "Write a short note about a day that may matter, such as new tyres, and it appears on the vehicle's charts."
+columns.from_day = { label = "Date", help = "The day the note is about, or the first day of several." }
+columns.to_day = { label = "Until", help = "Optional. The last day, when the note is about several days in a row, like a long trip." }
+columns.note = { label = "Note", help = "A few words, such as \"New tyres fitted\". It is drawn on the charts; keep it short." }

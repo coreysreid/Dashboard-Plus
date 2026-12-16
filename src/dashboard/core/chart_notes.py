@@ -1,0 +1,74 @@
+"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+from dashboard.core.schema import target_table
+
+
+@dataclass
+class Note:
+    """One note: the table and record it is kept in, the first and last day it is about, and its words."""
+    table: str
+    id: int
+    start: date
+    end: date
+    text: str
+
+    @property
+    def one_day(self) -> bool:
+        return self.start == self.end
+
+
+def tables_for(registry: dict, subject_table: str) -> list:
+    """The tables holding notes about records of `subject_table`, such as a pet's notes for pets."""
+    found = []
+    for info in registry.values():
+        rule = info.table.chart_note
+        if rule and target_table(info.module.name, info.table.columns[rule["per"]]) == subject_table:
+            found.append(info)
+    return sorted(found, key=lambda info: info.name)
+
+
+def _day(text) -> date | None:
+    try:
+        return date.fromisoformat(str(text)[:10])
+    except ValueError:
+        return None
+
+
+def notes(conn, registry: dict, subject_table: str, subject_id: int, start: str | None = None,
+          end: str | None = None) -> list[Note]:
+    """Every accepted, undeleted note about one record that touches the days from `start` to `end` (each optional,
+    YYYY-MM-DD), oldest first. A note whose last day is before its first is read as one day: the form refuses it,
+    but nothing here assumes the form was used."""
+    found: list[Note] = []
+    for info in tables_for(registry, subject_table):
+        rule = info.table.chart_note
+        to = rule.get("to")
+        last = f"COALESCE({to}, {rule['from']})" if to else rule["from"]
+        clause, params = "", [subject_id]
+        if start:
+            clause, params = clause + f" AND {last} >= ?", params + [start]
+        if end:
+            clause, params = clause + f" AND {rule['from']} <= ?", params + [end]
+        for row in conn.execute(
+                f"SELECT id, {rule['from']} AS first, {last} AS last, {rule['note']} AS words FROM {info.name} "
+                f"WHERE deleted_at IS NULL AND review_status = 'confirmed' AND {rule['per']} = ?{clause}", params):
+            first, final = _day(row["first"]), _day(row["last"])
+            if first is None:
+                continue
+            if final is None or final < first:
+                final = first
+            found.append(Note(info.name, row["id"], first, final, " ".join(str(row["words"] or "").split())))
+    return sorted(found, key=lambda n: (n.start, n.end, n.table, n.id))
+
+
+def add_link(registry: dict, subject_table: str, subject_id: int) -> str | None:
+    """Where "Add a note to this chart" goes: the first notes table's own form, with the record filled in."""
+    holders = tables_for(registry, subject_table)
+    if not holders:
+        return None
+    info = holders[0]
+    return f"/t/{info.name}/new?{info.table.chart_note['per']}={int(subject_id)}"

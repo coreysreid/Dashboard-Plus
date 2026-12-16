@@ -1,4 +1,4 @@
-"""Tests for the clean-PC and USB stick check (decision 0214): reading forms like a browser, and the 20 items through a real server."""
+"""Tests for the clean-PC and USB stick check (decision 0215): reading forms like a browser, and the 20 items through a real server."""
 import sys
 import tempfile
 import threading
