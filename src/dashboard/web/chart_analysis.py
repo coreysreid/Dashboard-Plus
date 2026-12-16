@@ -1,0 +1,246 @@
+"""Compare two measures (decision 0215): choose two day-by-day measures, see the days lined up as dots and in a table, how they moved together at the same day and up to a week later, and the guardrails in words."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+from urllib.parse import urlencode
+
+from flask import Blueprint, abort, current_app, redirect, render_template, request
+
+from dashboard.core import analysis, daily, dates, outcomes
+from dashboard.web import charts, display
+from dashboard.web.display import module_title
+
+analysis_pages = Blueprint("analysis_pages", __name__)
+RANGES = {"3m": ("The last 3 months", 91), "1y": ("The last year", 365), "all": ("All dates", None)}
+CAVEAT = ("This shows how the two moved together in your records. It can't tell whether one caused the other: two "
+          "things that both changed slowly over the same months can line up without being linked.")
+
+
+def _choices(conn, registry: dict) -> list[dict]:
+    """Every measure for every record it is kept for, like "Biscuit: Food put out", in a fixed order."""
+    found = []
+    for measure in analysis.measures(registry):
+        source = f"{module_title(measure.info.module.name)}, {measure.info.table.title}"
+        subject_table = measure.subject_table
+        if subject_table is None:
+            found.append({"value": f"{measure.key}:", "measure": measure, "subject": None,
+                          "label": f"{measure.title} ({source})", "name": measure.title})
+            continue
+        info = registry.get(subject_table)
+        if info is None:
+            continue
+        for row in conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL ORDER BY id"):
+            name = display.display_name(info, dict(row))
+            found.append({"value": f"{measure.key}:{row['id']}", "measure": measure, "subject": row["id"],
+                          "label": f"{name}: {measure.title} ({source})", "name": f"{name}: {measure.title}"})
+    return found
+
+
+def _with_unit(name: str, unit: str) -> str:
+    return f"{name} ({unit})" if unit else name
+
+
+def _lag_words(days: int) -> str:
+    return "the same day" if days == 0 else f"{days} day{'' if days == 1 else 's'} later"
+
+
+def _p_words(lag: analysis.Lag) -> str:
+    if lag.adjusted is None:
+        return ""
+    return "Clear after allowing for every lag tested" if lag.clear else "Could be chance"
+
+
+def headline(first: str, second: str, lag: analysis.Lag | None, most: int, same: str | None = None) -> str:
+    """The one sentence a household reads first: not enough days yet, nothing that changes, no clear association,
+    or the direction and strength in words, always "tended to" and never a cause."""
+    if lag is None and same:
+        return (f"Nothing to compare yet: “{same}” was the same on every day it has. A day with nothing recorded is "
+                f"left out, unless you say every entry is in for those dates.")
+    if lag is None:
+        short = analysis.MINIMUM_DAYS - most
+        return (f"Not enough days to compare yet: {most} day{'' if most == 1 else 's'} {'has' if most == 1 else 'have'} "
+                f"both. At least {analysis.MINIMUM_DAYS} are needed, so {short} more.")
+    if not lag.clear:
+        return (f"No clear association between {first} and {second} over {len(lag.pairs)} days: they did not move "
+                f"together more than chance would allow.")
+    way = "higher" if lag.rho > 0 else "lower"
+    when = "on the same day" if lag.days == 0 else _lag_words(lag.days)
+    return (f"When {first} was higher, {second} tended to be {way} {when}: a {analysis.strength(lag.rho)} "
+            f"association over {len(lag.pairs)} days.")
+
+
+def _side(conn, which: str, choice: dict, part: analysis.Series, style: str, today: date, error: str | None,
+          typed: tuple[str, str] | None) -> dict | None:
+    """For a measure counted from a list's entries: what the household said about every entry being in, and the
+    form to say it, so an empty day inside those dates counts as 0. A reading is never filled in."""
+    measure = choice["measure"]
+    if measure.kind != "bars":
+        return None
+    said = outcomes.current(conn, analysis.complete_key(measure, choice["subject"]))
+    last = today - timedelta(days=1)
+    since, through = typed or (dates.show(said["since"] if said else (last - timedelta(days=89)).isoformat(), style),
+                               dates.show(said["through"] if said else last.isoformat(), style))
+    return {"which": which, "name": choice["name"], "every": f"every {measure.rule['entry'][0]}",
+            "zero_days": part.zero_days, "error": error, "since": since, "through": through,
+            "said": said and {"id": said["id"], "since": dates.long(said["since"], style),
+                              "through": dates.long(said["through"], style),
+                              "on": dates.long(daily.local_day(said["said_at"], daily.household_zone(conn)), style)}}
+
+
+def view(conn, registry: dict, first_value: str, second_value: str, range_key: str, today: date,
+         error: tuple[str, str] | None = None, typed: tuple[str, str] | None = None) -> dict:
+    """Everything the page shows for one choice of two measures and a date range. `error` is a refused "every entry
+    is in" for one side ("first" or "second"), shown beside its form with what was `typed`."""
+    choices = _choices(conn, registry)
+    by_value = {c["value"]: c for c in choices}
+    result = {"choices": choices, "first": first_value, "second": second_value, "ranges": RANGES,
+              "range": range_key if range_key in RANGES else "1y", "error": None, "chosen": False}
+    if not first_value and not second_value:
+        return result
+    first, second = by_value.get(first_value), by_value.get(second_value)
+    if first is None or second is None:
+        result["error"] = "Choose two things to compare from the lists."
+        return result
+    if first_value == second_value:
+        result["error"] = "Choose two different things: the same measure always moves with itself."
+        return result
+    days = RANGES[result["range"]][1]
+    start = today - timedelta(days=days - 1) if days else date(1900, 1, 1)
+    said = [outcomes.current(conn, analysis.complete_key(c["measure"], c["subject"])) for c in (first, second)]
+    one = analysis.series(conn, first["measure"], first["subject"], start, today, said[0])
+    two = analysis.series(conn, second["measure"], second["subject"], start, today, said[1])
+    found = analysis.lags(one, two)
+    chosen = analysis.best(found)
+    style = dates.household_style(conn)
+    same = next((c["name"] for c, part in ((first, one), (second, two))
+                 if len(part.values) >= analysis.MINIMUM_DAYS and len(set(part.values.values())) == 1), None)
+    first_name, second_name = _with_unit(first["name"], one.unit), _with_unit(second["name"], two.unit)
+    most = max(len(lag.pairs) for lag in found)
+    tested = [lag for lag in found if lag.tested]
+    lag_rows = [{"words": _lag_words(lag.days), "pairs": len(lag.pairs),
+                 "rho": None if lag.rho is None else f"{lag.rho:+.2f}",
+                 "r": None if lag.r is None else f"{lag.r:+.2f}", "p": _p_words(lag),
+                 "shown": chosen is not None and lag.days == chosen.days} for lag in found]
+    left_out = []
+    for name, part in ((first["name"], one), (second["name"], two)):
+        if part.other_units:
+            left_out.append(f"{name}: {part.other_units} in another unit, not {part.unit}, and their days "
+                            f"(never converted)")
+        if part.no_amount:
+            left_out.append(f"{name}: {part.no_amount} with no amount, and their days")
+    result.update({"chosen": True, "first_name": first_name, "second_name": second_name, "same": same,
+                   "headline": headline(f"“{first['name']}”", f"“{second['name']}”", chosen, most, same),
+                   "sides": [side for side in (
+                       _side(conn, "first", first, one, style, today, error and error[0] == "first" and error[1],
+                             typed if error and error[0] == "first" else None),
+                       _side(conn, "second", second, two, style, today, error and error[0] == "second" and error[1],
+                             typed if error and error[0] == "second" else None)) if side],
+                   "first_days": len(one.values), "second_days": len(two.values), "lags": lag_rows,
+                   "tested": len(tested), "left_out": left_out, "caveat": CAVEAT,
+                   "minimum": analysis.MINIMUM_DAYS, "period": RANGES[result["range"]][0]})
+    if chosen is not None:
+        chart_id = "analysis-pairs"
+        rows, points = [], []
+        for n, (day_one, x, day_two, y) in enumerate(chosen.pairs, start=1):
+            when = dates.show(day_one.isoformat(), style)
+            later = dates.show(day_two.isoformat(), style)
+            text = (f"{when}: {charts.number_text(x)} {one.unit}; "
+                    f"{'' if chosen.days == 0 else later + ': '}{charts.number_text(y)} {two.unit}").strip()
+            rows.append({"id": f"{chart_id}-row-{n}", "first_day": when, "x": charts.number_text(x),
+                         "second_day": later, "y": charts.number_text(y)})
+            points.append(charts.Point(x, y, text, f"#{chart_id}-row-{n}"))
+        description = (f"{len(points)} days, each a dot: {first_name} across, {second_name} up, the second "
+                       f"{_lag_words(chosen.days)}. The same days are in the table below.")
+        result.update({"chart_id": chart_id, "rows": rows, "lag_words": _lag_words(chosen.days),
+                       "same_day": chosen.days == 0,
+                       "chart": charts.scatter_chart(chart_id, f"{first_name} and {second_name}", description,
+                                                     points, first_name, second_name)})
+    return result
+
+
+@analysis_pages.get("/analysis")
+def page():
+    conn = current_app.config["CONNECT"]()
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    shown = view(conn, registry, request.args.get("first", ""), request.args.get("second", ""),
+                 request.args.get("range", "1y"), current_app.config["TODAY"]())
+    shown["notice"] = notice(shown)
+    return render_template("analysis.html", page=shown), 400 if shown["error"] else 200
+
+
+def _form_choice(registry: dict) -> tuple[dict, dict]:
+    """The side a press is about and its choice, from the hidden fields; 404 for anything not on the page."""
+    conn = current_app.config["CONNECT"]()
+    which = request.form.get("which", "")
+    if which not in ("first", "second"):
+        abort(404)
+    choice = next((c for c in _choices(conn, registry) if c["value"] == request.form.get(which, "")), None)
+    if choice is None or choice["measure"].kind != "bars":
+        abort(404)
+    return choice, {"first": request.form.get("first", ""), "second": request.form.get("second", ""),
+                    "range": request.form.get("range", "1y") if request.form.get("range") in RANGES else "1y"}
+
+
+def _back(chosen: dict, **args) -> str:
+    return "/analysis?" + urlencode({**chosen, **args}) + "#analysis-headline"
+
+
+@analysis_pages.post("/analysis/say")
+def say():
+    """The household's own press: every entry of one measure is in from one date through another, so an empty day
+    inside them counts as 0. Only a person on this page can say it; helpers have no address for it."""
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    choice, chosen = _form_choice(registry)
+    conn = current_app.config["CONNECT"]()
+    style, today = dates.household_style(conn), current_app.config["TODAY"]()
+    typed = (request.form.get("since", ""), request.form.get("through", ""))
+    try:
+        since, through = (dates.parse(text, style) for text in typed)
+        row = outcomes.say(conn, analysis.complete_key(choice["measure"], choice["subject"]), since, through, today)
+    except ValueError as problem:
+        shown = view(conn, registry, chosen["first"], chosen["second"], chosen["range"], today,
+                     (request.form["which"], str(problem)), typed)
+        return render_template("analysis.html", page=shown), 400
+    return redirect(_back(chosen, done="said", which=request.form["which"], row=row), 303)
+
+
+@analysis_pages.post("/analysis/take-back")
+def take_back():
+    """Take back what holds now: empty days are left out again. Kept in history; Undo puts it back."""
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    choice, chosen = _form_choice(registry)
+    row = request.form.get("row", type=int)
+    key = analysis.complete_key(choice["measure"], choice["subject"])
+    if row is None or not outcomes.take_back(current_app.config["CONNECT"](), key, row):
+        return redirect(_back(chosen, done="stale"), 303)
+    return redirect(_back(chosen, done="taken", which=request.form["which"], row=row), 303)
+
+
+@analysis_pages.post("/analysis/put-back")
+def put_back():
+    """Undo Take back, only while nothing was said since."""
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    choice, chosen = _form_choice(registry)
+    row = request.form.get("row", type=int)
+    key = analysis.complete_key(choice["measure"], choice["subject"])
+    if row is None or not outcomes.put_back(current_app.config["CONNECT"](), key, row):
+        return redirect(_back(chosen, done="stale"), 303)
+    return redirect(_back(chosen, done="undone", which=request.form["which"], row=row), 303)
+
+
+def notice(page: dict) -> dict | None:
+    """The line after a press, with Undo after a take back."""
+    done, which, row = request.args.get("done"), request.args.get("which"), request.args.get("row", type=int)
+    if done == "stale":
+        return {"words": "That changed while you were looking at it. Nothing was saved."}
+    side = next((s for s in page.get("sides", []) if s["which"] == which), None)
+    if side is None or row is None:
+        return None
+    if done == "said":
+        return {"words": f"Saved: empty days for {side['name']} inside those dates now count as 0."}
+    if done == "taken":
+        return {"words": f"Taken back: empty days for {side['name']} are left out again.", "which": which,
+                "row": row, "undo": "/analysis/put-back"}
+    if done == "undone":
+        return {"words": f"Put back: empty days for {side['name']} inside those dates count as 0 again."}
+    return None

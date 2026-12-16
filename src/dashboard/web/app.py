@@ -247,7 +247,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                               my_views=my_views, week=week)
         from dashboard.core.outcomes import measures  # Month by month (decision 0185): one quiet link on Home
         month_by_month = bool(groups) and bool(measures(registry()))
-        return {"month_by_month": month_by_month, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
+        from dashboard.core.analysis import measures as comparable  # Compare two measures (decision 0215)
+        compare = bool(groups) and len(comparable(registry())) > 0
+        return {"month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
                 "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy}
 
@@ -337,6 +339,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(calendar_pages)
     from dashboard.web.bar_pages import bar_pages  # bars over time (decision 0124)
     app.register_blueprint(bar_pages)
+    from dashboard.web.chart_analysis import analysis_pages  # Compare two measures (decision 0215)
+    app.register_blueprint(analysis_pages)
     from dashboard.web.bar_compare_pages import compare_pages  # compare two things: food and weight (decision 0151)
     app.register_blueprint(compare_pages)
     from dashboard.web.compare_month_pages import compare_month_pages  # fuel and distance by month (decision 0197)
