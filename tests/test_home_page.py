@@ -118,7 +118,8 @@ class HomePageTests(TempDirTestCase):
         pets = groups["pets"]
         self.assertEqual([(t["name"], t["count"]) for t in pets["main"]], [("pets__pets", 1)])
         self.assertEqual([t["name"] for t in pets["more"]],
-                         ["pets__treatments", "pets__given", "pets__weigh_ins", "pets__vet_visits"])
+                         ["pets__treatments", "pets__given", "pets__weigh_ins", "pets__chart_notes",
+                          "pets__vet_visits"])
         self.assertEqual([s["title"] for s in pets["sheets"]], ["Pet details"])
         self.assertEqual([s["name"] for s in groups["people"]["sheets"]], ["emergency", "emergency_medical"])
         self.assertEqual([t["name"] for t in groups["stock"]["main"]], ["stock__items"])

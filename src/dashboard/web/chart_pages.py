@@ -420,7 +420,8 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
             "y_label": display.column_label(info, y) + (f" ({fixed})" if fixed else ""),
             "entry_one": entry_one, "add": f"/t/{info.name}/new?{per.name}={subject_id}",
             "changes": changes, "presets": presets, "caption": joined + " Choose a dot to go to its row.",
-            "notes": notes, "add_note": chart_notes.add_link(store.registry, subject_info.name, subject_id)}
+            "notes": notes, "add_note": chart_notes.add_link(store.registry, subject_info.name, subject_id),
+            "note_tables": [t.name for t in chart_notes.tables_for(store.registry, subject_info.name)]}
 
 
 def notes_sentence(count: int) -> str:

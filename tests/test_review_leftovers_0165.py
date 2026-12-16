@@ -211,6 +211,16 @@ class WeightUnits(LeftoversTestCase):
         self.assertIn("Each weigh-in keeps the unit it was saved in; nothing is converted.", page)
 
 
+def _without_notes(text):
+    """The pets module's files as they were before notes on charts (0214)."""
+    for head in ("[tables.chart_notes.timeline]", "[tables.chart_notes]"):
+        if head in text:
+            start = text.index(head)
+            end = text.find("\n[", start + 1)
+            text = text[:start] + (text[end + 1:] if end != -1 else "")
+    return text
+
+
 class OlderWeighInsSayKg(TempDirTestCase):
     def test_weigh_ins_saved_before_the_unit_existed_are_kg(self):
         freeze_today(self, TODAY)
@@ -220,7 +230,8 @@ class OlderWeighInsSayKg(TempDirTestCase):
         pets = folder / "pets"
         (pets / "migrations" / "0002_weight_unit_kept.sql").unlink()
         (pets / "migrations" / "0003_tell_me_if_the_weight_crosses.sql").unlink()  # the older module had neither (0183)
-        text = (pets / "tables.toml").read_text(encoding="utf-8")
+        (pets / "migrations" / "0004_notes_on_charts.sql").unlink()  # nor notes on charts (0214)
+        text = _without_notes((pets / "tables.toml").read_text(encoding="utf-8"))
         mark = text.index('# "Tell me if the weight goes below')
         text = text[:mark] + text[text.index("[tables.pets.watch]"):]
         start = text.index("# Each weigh-in keeps the unit")
@@ -230,7 +241,7 @@ class OlderWeighInsSayKg(TempDirTestCase):
         text = text.replace('per = "pet", unit = "unit", what', 'per = "pet", what').replace(
             'words = "{weight} {unit}"', 'words = "{weight}"').replace('change_unit = "unit"\n', "")
         (pets / "tables.toml").write_text(text, encoding="utf-8")
-        labels = (pets / "labels.toml").read_text(encoding="utf-8").replace('"weight", "unit", "notes"',
+        labels = _without_notes((pets / "labels.toml").read_text(encoding="utf-8")).replace('"weight", "unit", "notes"',
                                                                             '"weight", "notes"')
         labels = labels.replace(', "weight_below", "weight_above", "weight_watch_unit"', "")
         labels = "\n".join(line for line in labels.splitlines() if not line.startswith(
