@@ -1,0 +1,12 @@
+[tables.wins]
+add_button = "Add a win"
+empty = "When your records help, such as spotting a pet eating less before a vet visit or using food before its use-by date, choose Add a win and say what happened in a few words."
+form = ["day", "kind", "what", "records", "amount", "unit", "notes"]
+list = ["day", "kind", "what", "amount", "unit"]
+columns.day = { label = "When" }
+columns.kind = { label = "Kind of win" }
+columns.what = { label = "What happened", help = "A few words, like Used the soup kits before they expired or Noticed the cat eating less." }
+columns.records = { label = "Which records helped", help = "Optional, like Three months of food put out." }
+columns.amount = { label = "How much", help = "Optional. Only a number you know, like the price on the receipt or the minutes it took last time. Never a guess." }
+columns.unit = { label = "In what", help = "Optional, like AUD, minutes or kg. Different units are never added together." }
+columns.notes = { label = "Notes" }

@@ -298,6 +298,7 @@ LIST_HELP: dict[str, str] = {
     "lent_out": "records#a-records-page",
     "utilities": "records#a-records-page",
     "wine": "records#a-records-page",
+    "wins": "records#a-records-page",
 }
 # A printable sheet points to the part of help about it; any other sheet to printing one.
 SHEET_HELP: dict[str, str] = {
