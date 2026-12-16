@@ -52,6 +52,9 @@ class Supply:
     notes: list[str] = field(default_factory=list)
     items: list = field(default_factory=list)  # every SupplyRow behind the total, counted or left out (0109)
     household: Household | None = None  # the people and pets count the daily need was worked out from
+    who: str = ""  # who the days are for, "3 people and 1 pet", when the household size is known (decision 0213)
+    kept_at: list = field(default_factory=list)  # where the counted amount is kept, by place path (decision 0213)
+    kept_unknown: bool = False  # some of the counted amount has no place recorded
 
 
 def _name_column(info: TableInfo) -> str | None:
@@ -321,6 +324,7 @@ def supplies(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[S
                                   items=rows, household=home))
             continue
         days = total / need
+        kept_at, kept_unknown = where_kept(conn, registry, info, rule, rows)
         shortfall = max(0.0, target * need - total)
         working = (f"{_number(total)}{u} on hand ÷ {_number(need)}{u} a day for {who} "
                    f"= about {_number(round(days, 1))} days (aim: {_number(target)} days).")
@@ -332,8 +336,55 @@ def supplies(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[S
                             f"(for example water for washing or flushing).")
         results.append(Supply(info.name, title, unit, total, need, days, target, shortfall, working,
                               rows=count, notes=notes, label=rule["label"], basis=basis, not_counted=not_counted,
-                              wrong_unit=wrong_unit, items=rows, household=home))
+                              wrong_unit=wrong_unit, items=rows, household=home, who=who, kept_at=kept_at,
+                              kept_unknown=kept_unknown))
     return results
+
+
+def where_kept(conn: sqlite3.Connection, registry: dict[str, TableInfo], info: TableInfo, rule: dict,
+               rows: list[SupplyRow]) -> tuple[list[str], bool]:
+    """Where the counted amount is kept, as place paths in name order, and whether some of it has no place (0213).
+
+    A row with batches that still hold something (a stock item's batches) is kept where those batches are; a row
+    without any is kept at its own `kept_at` place. Only counted rows are read, never water left out of the count."""
+    column = rule.get("kept_at")
+    counted = [r.record_id for r in rows if r.status == "counted" and (r.amount or 0) > 0]
+    if not column or not counted:
+        return [], False
+    marks = ",".join("?" * len(counted))
+    places: set[int] = set()
+    unknown = False
+    batched: set[int] = set()
+    places_table = schema.target_table(info.module.name, info.table.columns[column])
+    for other in registry.values():  # batches that add up into this table and say where they are
+        total, theirs = other.table.total, other.table.columns.get(column)
+        if not total or schema.table_name(other.module.name, total["target"]) != info.name or theirs is None \
+                or theirs.type != "link" or schema.target_table(other.module.name, theirs) != places_table:
+            continue
+        for row in conn.execute(f"SELECT {total['link']} AS owner, {column} AS place FROM {other.name} "
+                                f"WHERE deleted_at IS NULL AND {total['amount']} > 0 AND {total['link']} IN ({marks})",
+                                counted):
+            batched.add(row["owner"])
+            if row["place"] is None:
+                unknown = True
+            else:
+                places.add(int(row["place"]))
+    rest = [i for i in counted if i not in batched]
+    if rest:
+        for row in conn.execute(f"SELECT {column} AS place FROM {info.name} WHERE id IN "
+                                f"({','.join('?' * len(rest))})", rest):
+            if row["place"] is None:
+                unknown = True
+            else:
+                places.add(int(row["place"]))
+    names = []
+    for place_id in places:
+        name = naming.linked_name(conn, registry, info, info.table.columns[column], place_id)
+        if name:
+            names.append(name)
+        else:
+            unknown = True
+    return sorted(names, key=str.lower), unknown
 
 
 @dataclass

@@ -60,10 +60,10 @@ analysis, the question loop, prompts, outcomes, other modules, outside sources.
 - [x] The emergency sheet prints on one page with no internet.
 - [x] People and Stock are built from module files only, with no module code.
 - [ ] *Save and exit*, unplug, plug in again: nothing is lost.
-- [ ] A backup exists after the first day and after each safe close.
-- [ ] No screen shows a stack trace; *Save a report* writes a file.
-- [ ] It listens on 127.0.0.1 only. CI privacy and index checks pass.
-- [ ] Every journey marked M1 in `JOURNEYS.md` works as written.
+- [x] A backup exists after the first day and after each safe close.
+- [x] No screen shows a stack trace; *Save a report* writes a file.
+- [x] It listens on 127.0.0.1 only. CI privacy and index checks pass.
+- [x] Every journey marked M1 in `JOURNEYS.md` works as written.
 
 ## How we will know it is working
 
