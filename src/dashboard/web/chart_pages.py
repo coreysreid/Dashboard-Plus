@@ -440,7 +440,7 @@ def notes_part(store: records.Records, subject_table: str, subject_id: int, char
         when = (dates.show(note.start.isoformat(), style) if note.one_day else
                 f"{dates.show(note.start.isoformat(), style)} to {dates.show(note.end.isoformat(), style)}")
         anchor = f"{chart_id}-note-{number}"
-        rows.append({"number": number, "when": when, "text": note.text, "anchor": anchor,
+        rows.append({"number": number, "when": when, "text": note.text, "anchor": anchor, "leave_out": note.leave_out,
                      "href": f"/t/{note.table}/{note.id}"})
         marks.append(charts.NoteMark(number, note.start, note.end, f"Note {number}, {when}: {note.text}",
                                      f"#{anchor}"))

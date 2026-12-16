@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; and one measure by day of the week (0217)."""
+"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; one measure by day of the week (0217); a note's days left out on the household's ask (0218)."""
 from __future__ import annotations
 
 import math
@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from dashboard.core import bars, daily
+from dashboard.core import bars, chart_notes, daily
 from dashboard.core.schema import target_table
 
 MINIMUM_DAYS = 20  # DESIGN 10.3, guardrail 1: nothing is said about fewer days with both measures
@@ -40,6 +40,7 @@ class Series:
     other_units: int = 0  # entries or readings in another unit: never converted, never added
     no_amount: int = 0  # entries with no amount: counted for "how often", never read as zero for "how much"
     zero_days: int = 0  # empty days counted as 0 because the household said every entry is in for them
+    skipped: int = 0  # days with a value, or an empty day that would count as 0, left out on the household's ask (0218)
 
 
 @dataclass
@@ -126,7 +127,37 @@ def _fill(result: Series, covered: tuple[date, date] | None, unknown: set[date])
         day += timedelta(days=1)
 
 
-def series(conn, measure: Measure, subject_id: int | None, start: date, end: date, said: dict | None = None) -> Series:
+def series(conn, measure: Measure, subject_id: int | None, start: date, end: date, said: dict | None = None,
+           skip: set[date] | None = None) -> Series:
+    """The measure's days, less any day in `skip`: the days of notes the household asked to leave out (0218)."""
+    result = _series(conn, measure, subject_id, start, end, said, skip or set())
+    for day in skip or ():
+        if day in result.values:
+            del result.values[day]
+            result.skipped += 1
+    return result
+
+
+def skipped_notes(conn, registry: dict, measure: Measure, subject_id: int | None, start: date,
+                  end: date) -> tuple[list, set[date]]:
+    """The household's notes about this measure's record that ask for their days to be left out (decision 0218),
+    and every one of those days from `start` to `end`."""
+    subject_table = measure.subject_table
+    if subject_table is None or subject_id is None:
+        return [], set()
+    found = [n for n in chart_notes.notes(conn, registry, subject_table, subject_id, start.isoformat(),
+                                          end.isoformat()) if n.leave_out]
+    days: set[date] = set()
+    for note in found:
+        day = max(note.start, start)
+        while day <= min(note.end, end):
+            days.add(day)
+            day += timedelta(days=1)
+    return found, days
+
+
+def _series(conn, measure: Measure, subject_id: int | None, start: date, end: date, said: dict | None,
+            skip: set[date]) -> Series:
     """One subject's value for each day from `start` to `end` that has one. A day with nothing recorded has no
     value: it is left out, never counted as zero, unless it is inside dates `said` holds (the household's word that
     every entry is in, decision 0185's statement kept for this measure). "How much" adds amounts in one unit only,
@@ -140,7 +171,7 @@ def series(conn, measure: Measure, subject_id: int | None, start: date, end: dat
             for entry in rows:
                 result.values[entry["_day"]] = result.values.get(entry["_day"], 0) + 1
             result.unit = rule["entry"][1]
-            _fill(result, covered, set())
+            _fill(result, covered, skip)  # a day left out is never filled with 0
             return result
         found = [bars.Period(start, end, entries=rows)]
         result.unit = next(iter(bars.units(rule, found)), "")
@@ -157,7 +188,7 @@ def series(conn, measure: Measure, subject_id: int | None, start: date, end: dat
             else:
                 totals[entry["_day"]] = totals.get(entry["_day"], Decimal(0)) + value
         result.values = {day: float(total) for day, total in totals.items() if day not in unknown}
-        _fill(result, covered, unknown)
+        _fill(result, covered, unknown | skip)
         return result
     rule, columns = measure.rule, measure.info.table.columns
     x, y = columns[rule["x"]], columns[rule["y"]]
