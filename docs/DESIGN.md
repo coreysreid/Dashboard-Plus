@@ -1923,6 +1923,10 @@ Comparisons, baselines and wins above are still to come.
 the same rule; a month notes suggestions still waiting on Review that would fall in it without counting them, and
 entries whose date was moved into or out of it after the household's word; there is a printable view; and the
 statements are in Export my records.
+**Third stage, shipped (decision 0216).** Each count says its newest whole counted month against the counted month
+just before it, in counts ("2 fewer than October 2026"), never better or worse, and "collecting your baseline" until
+two whole months in a row are counted; the months are drawn as bars, with no bar for a month not counted yet.
+Metrics with a direction, wins and the monthly screen are still to come.
 
 ### 10.5 Prompts: helping a household think
 
