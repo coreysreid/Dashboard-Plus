@@ -120,6 +120,19 @@ chart = { kind = "dots", x = "day", y = "weight", per = "pet", unit = "unit", wh
 # skipped unless ticked. One Undo removes them all.
 bring_in = { when = "day", per = "pet", entry = ["weigh-in", "weigh-ins"] }
 
+[tables.chart_notes]
+title = "Notes on charts"
+description = "Your own notes about a day or a few days, such as a new food or a stay at the kennel, drawn on the pet's charts."
+suggestions = false  # decision 0214: written only by a person, on this program's own pages
+columns.pet = { type = "link", to = "pets", required = true, on_delete = "cascade" }
+columns.from_day = { type = "date", required = true, default = "today" }
+columns.to_day = { type = "date", not_before = "from_day" }
+columns.note = { type = "text", required = true }
+# Notes on charts (decision 0214): every chart of the pet (its weights and its bars) draws each note as a numbered
+# dashed line on one day or a light band across several, and lists it under the chart. A note is what the household
+# wrote down; nothing in the program says it explains a reading.
+chart_note = { per = "pet", from = "from_day", to = "to_day", note = "note" }
+
 [tables.vet_visits]
 title = "Vet visits"
 description = "Every visit: why, what happened and what it cost."
@@ -150,6 +163,13 @@ per = "pet"
 entry = ["vet visit", "vet visits"]
 words = "{reason}"
 look = "visit"
+
+[tables.chart_notes.timeline]
+when = "from_day"
+per = "pet"
+entry = ["note", "notes"]
+words = "{note}"
+look = "recorded"
 
 [tables.given.timeline]
 when = "given_on"

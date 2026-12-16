@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, render_template, request
 
-from dashboard.core import dates, records, watch
+from dashboard.core import chart_notes, dates, records, watch
 from dashboard.core.schema import target_table
 from dashboard.core.units import unit_for
 from dashboard.web import charts, display
@@ -372,6 +372,8 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
         else:
             summary = f"{name} · {latest} · {said}" + (f" from {period}" if chosen_period and (start or end) else "")
     chart = None
+    notes, marks_drawn = notes_part(store, subject_info.name, subject_id, chart_id, style,
+                                    found[0]["day"] if latest_only and found else start, end)
     line = bool(rule.get("line")) and len(dots) > 1
     gap = rule.get("gap_days")
     joined = ("A line joins readings next to each other in time" + (
@@ -387,10 +389,11 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
         left_out = len(found) - len(drawn)
         description = (f"One dot for each recorded {what_one} of {name}, {span}, in {unit or 'the recorded unit'}, "
                        f"{scale}. {joined} The table lists the same values"
-                       + (f", and {left_out} in another unit that is not drawn." if left_out else "."))
+                       + (f", and {left_out} in another unit that is not drawn." if left_out else ".")
+                       + (f" {notes_sentence(len(notes))}" if notes else ""))
         chart = charts.dot_chart(chart_id, f"{name}'s recorded {what_many}", description, dots,
                                  display.column_label(info, x), unit, lambda d: dates.show(d, style),
-                                 line=line, gap_days=gap, fitted=rule.get("scale") == "fitted")
+                                 line=line, gap_days=gap, fitted=rule.get("scale") == "fitted", notes=marks_drawn)
     changes = []  # the change since the reading before and since the start of the range, in words (0119)
     shown = [r for r in found if r["id"] in drawn]
     if rule.get("change") and len(shown) > 1:
@@ -416,7 +419,31 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
             "heading": f"{name}'s recorded {what_many} · {period}", "x_label": display.column_label(info, x),
             "y_label": display.column_label(info, y) + (f" ({fixed})" if fixed else ""),
             "entry_one": entry_one, "add": f"/t/{info.name}/new?{per.name}={subject_id}",
-            "changes": changes, "presets": presets, "caption": joined + " Choose a dot to go to its row."}
+            "changes": changes, "presets": presets, "caption": joined + " Choose a dot to go to its row.",
+            "notes": notes, "add_note": chart_notes.add_link(store.registry, subject_info.name, subject_id)}
+
+
+def notes_sentence(count: int) -> str:
+    """What a screen reader hears about the notes on a chart (decision 0214)."""
+    return (f"{count} note{'' if count == 1 else 's'} you wrote {'is' if count == 1 else 'are'} marked with a number: "
+            f"a dashed line for one day, a light band for several days. The notes are listed under the chart.")
+
+
+def notes_part(store: records.Records, subject_table: str, subject_id: int, chart_id: str, style: str,
+               start: str | None, end: str | None) -> tuple[list[dict], list[charts.NoteMark]]:
+    """The household's notes about one record that touch the dates shown (decision 0214): numbered oldest first, as
+    rows for the list under the chart and as marks on the drawing. Nothing here says a note explains a reading."""
+    rows, marks = [], []
+    for number, note in enumerate(chart_notes.notes(store.conn, store.registry, subject_table, subject_id, start,
+                                                    end), start=1):
+        when = (dates.show(note.start.isoformat(), style) if note.one_day else
+                f"{dates.show(note.start.isoformat(), style)} to {dates.show(note.end.isoformat(), style)}")
+        anchor = f"{chart_id}-note-{number}"
+        rows.append({"number": number, "when": when, "text": note.text, "anchor": anchor,
+                     "href": f"/t/{note.table}/{note.id}"})
+        marks.append(charts.NoteMark(number, note.start, note.end, f"Note {number}, {when}: {note.text}",
+                                     f"#{anchor}"))
+    return rows, marks
 
 
 @chart_pages.get("/charts/<table>")
