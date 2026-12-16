@@ -87,6 +87,11 @@
     .chart-svg .chart-axis { stroke: var(--fg); }
     .chart-svg .chart-grid { stroke: var(--line); }
     .chart-svg .chart-line { stroke: var(--muted); stroke-width: 1.5; }  /* only where a chart allows it (0119) */
+    .chart-svg .chart-note { stroke: var(--fg); stroke-width: 1.5; }  /* a household's note on one day (0214) */
+    .chart-svg .chart-note-band { fill: var(--line); fill-opacity: .45; stroke: var(--muted); stroke-dasharray: 4 3; }
+    .chart-svg .chart-note-number { fill: var(--card); stroke: var(--fg); stroke-width: 1.25; }
+    .chart-svg a:focus .chart-note-number, .chart-svg a:hover .chart-note-number { stroke-width: 3; }
+    .chart-notes { margin: .3rem 0; padding-left: 1.6rem; } .chart-notes li:target { outline: 3px solid var(--accent); }
     .chart-svg a:focus { outline: 3px solid currentColor; outline-offset: 2px; }
     .chart-svg a:focus .chart-bar, .chart-svg a:focus .chart-dot, .chart-svg a:hover .chart-dot { stroke-width: 3; }
     .chart-svg a:focus text { text-decoration: underline; }
@@ -127,6 +132,7 @@
       .chart-svg .chart-bar, .chart-svg .chart-dot { fill: CanvasText; stroke: Canvas; } .chart-svg .chart-line { stroke: CanvasText; }
       .chart-svg .chart-bar-so-far { stroke: CanvasText; } .chart-svg .chart-bar-so-far-bg { fill: Canvas; }
       .chart-svg .chart-bar-so-far-line, .chart-svg .chart-none { stroke: CanvasText; } .chart-svg .chart-none-text { fill: CanvasText; }
+      .chart-svg .chart-note, .chart-svg .chart-note-number, .chart-svg .chart-note-band { stroke: CanvasText; } .chart-svg .chart-note-number, .chart-svg .chart-note-band { fill: Canvas; }
     }
     @media print {
       .chart-svg { max-width: 15cm; } .chart-svg text { fill: #000; } .chart-svg .chart-axis { stroke: #000; }
@@ -134,6 +140,7 @@
       .chart-table tr { break-inside: avoid; } .chart-choose, .chart-ranges { display: none; }
       .chart-svg .chart-bar-so-far-bg { fill: #fff; } .chart-svg .chart-bar-so-far-line, .chart-svg .chart-none { stroke: #000; }
       .chart-svg .chart-none-text { fill: #000; } .bars form { display: none; }
+      .chart-svg .chart-note, .chart-svg .chart-note-number, .chart-svg .chart-note-band { stroke: #000; } .chart-svg .chart-note-number { fill: #fff; } .chart-svg .chart-note-band { fill: #ddd; }
     }
     /* Month calendars (decision 0119): a small fixed palette, and every look also has its own symbol, and a
        pattern or a dashed edge where colours could be confused, so nothing is told apart by colour alone. */

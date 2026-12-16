@@ -27,7 +27,7 @@
 | test_project_map.py | Tests for the project map generator. | changing the map |
 | test_server.py | Tests for starting, protecting and safely closing the local web server. | changing startup or closing |
 | test_watch.py | Tests for running low, expiring soon and days of cover, and for checking `watch` sections. | changing watch rules |
-| test_charts.py | Tests for the first charts (decision 0109): the drinking-water breakdown, one pet's weigh-ins and the SVG drawing. | changing a chart |
+| test_chart*.py | Two parts of charts: "Tests for the first charts (decision 0109): the drinking-water breakdown, one pet's weigh-ins and the SVG drawing." (test_charts) and "Tests for notes on charts (decision 0214): the declaration's checks, which notes a chart reads, the drawing, the list under the chart and the Add a note link." (test_chart_notes_0214) | changing a chart, or notes on charts |
 | test_calendars_and_trends.py | Tests for month calendars and trends on the dots chart (decision 0119): declarations, the household's day, looks, words, ranges, changes, structure and modules switched off. | changing a calendar, range presets, change words or the line |
 | test_private_lists_and_dose_calendar.py | Tests for private lists and the dose calendar (decision 0121): nothing of a private table before a pressed Show, and doses as ● and a count by day. | changing what a private list, record or calendar shows before Show |
 | test_private_reveal.py | Tests for decision 0123: private calendars name nobody until Show, the Record a dose link copies nothing private, and Show on one private detail is a POST that is never cached. | changing private calendars, the Record a dose link or Show on a private detail |

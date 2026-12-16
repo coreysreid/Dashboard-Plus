@@ -37,7 +37,7 @@ MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind"
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
-              "outcomes")
+              "outcomes", "chart_note")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -63,6 +63,10 @@ CHART_KEYS = ("kind", "x", "y", "per", "what", "entry", "subject", "unit", "late
 # the range in words, a connecting line only where allowed (broken across long gaps), and a fitted value scale only
 # when asked for (with its start said on the axis); otherwise the scale starts at zero, as in 0109.
 CHART_RANGES = ("3m", "1y", "all")
+# Notes on charts (decision 0214): a table of the household's own dated notes about one subject, such as "Started
+# the new food" on a pet. `per` is the required link to the subject, `from` the required day the note is about,
+# `to` an optional last day (a range) and `note` the one-line words. Every chart of that subject draws them.
+CHART_NOTE_KEYS = ("per", "from", "to", "note")
 CHART_SCALES = ("zero", "fitted")
 # A month calendar of a table's dated or timed records by the household's own day (decision 0119). Each record has
 # one of a few fixed looks (colour, symbol and pattern together); a linked record's open due date is shown only when
@@ -297,6 +301,7 @@ class Table:
     suggestions: bool = True
     pair: dict = field(default_factory=dict)  # checked `pair`: joins two different records, each pair once (5.6)
     chart: dict = field(default_factory=dict)  # checked `chart`: one subject's dated readings drawn as dots (0109)
+    chart_note: dict = field(default_factory=dict)  # checked `chart_note`: dated notes drawn on charts (0214)
     daily: dict = field(default_factory=dict)  # checked `daily`: totals by the household's own day (0110)
     confirm: list = field(default_factory=list)  # checked gentle checks before a form saves (decision 0111)
     takes_over: dict = field(default_factory=dict)  # checked `takes_over`: one reminder per policy (0117)
@@ -1088,6 +1093,37 @@ def _check_chart(file: str, table: Table, raw, problems: list[str]) -> dict:
             "entry": list(raw["entry"]), "subject": raw["subject"].strip(), "unit": raw.get("unit"),
             "latest": raw.get("latest"), "caveat": raw.get("caveat"), "ranges": list(ranges),
             "change": bool(raw.get("change", False)), "line": bool(line), "gap_days": gap, "scale": scale}
+
+
+def _check_chart_note(file: str, table: Table, raw, problems: list[str]) -> dict:
+    """Check `chart_note` (decision 0214): this table holds the household's dated notes about one subject, drawn on
+    every chart of that subject. Only a person writes them; a private list can't, as its words would be on charts."""
+    where = f"In {file}, table '{table.name}', chart_note"
+    example = 'chart_note = { per = "pet", from = "from_day", to = "to_day", note = "note" }'
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, CHART_NOTE_KEYS))
+    before = len(problems)
+    per, start, end, note = (table.columns.get(raw.get(k)) if isinstance(raw.get(k), str) else None
+                             for k in ("per", "from", "to", "note"))
+    if per is None or per.type != "link" or not per.required:
+        problems.append(f"{where}: 'per' must name a required link column: the record the notes are about.")
+    if start is None or start.type != "date" or not start.required:
+        problems.append(f"{where}: 'from' must name a required date column: the day the note is about.")
+    if "to" in raw and (end is None or end.type != "date" or end.required or end is start):
+        problems.append(f"{where}: 'to' must name another date column that is not required: the last day, when the "
+                        f"note is about several days.")
+    if note is None or note.type != "text" or not note.required or note.sensitive:
+        problems.append(f"{where}: 'note' must name a required one-line text column that is not private.")
+    if table.private:
+        problems.append(f"{where}: a private table can't hold notes drawn on charts.")
+    if table.suggestions:
+        problems.append(f"{where}: notes on charts are written only by a person, so the table must also say "
+                        f"suggestions = false.")
+    if len(problems) > before:
+        return {}
+    return {"per": raw["per"], "from": raw["from"], "to": raw.get("to"), "note": raw["note"]}
 
 
 def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[dict]:
@@ -2340,6 +2376,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                 tables[tname].pair = _check_pair(file, tables[tname], raw["pair"], problems)
             if "chart" in raw:
                 tables[tname].chart = _check_chart(file, tables[tname], raw["chart"], problems)
+            if "chart_note" in raw:
+                tables[tname].chart_note = _check_chart_note(file, tables[tname], raw["chart_note"], problems)
             if "daily" in raw:
                 tables[tname].daily = _check_daily(file, tables[tname], raw["daily"], problems)
             if "calendar" in raw:

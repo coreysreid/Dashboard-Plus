@@ -276,6 +276,18 @@ pet = "Whiskers"
 day = "today-14"
 weight = 4.5
 
+# Notes on charts (decision 0214): what the family wrote down about a day or a few days, drawn on the pet's charts.
+[[pets.chart_notes]]
+pet = "Whiskers"
+from_day = "today-90"
+note = "Started the new dry food"
+
+[[pets.chart_notes]]
+pet = "Rex"
+from_day = "today-40"
+to_day = "today-33"
+note = "Stayed at the kennel"
+
 [[pets.vet_visits]]
 pet = "Rex"
 day = "today-60"

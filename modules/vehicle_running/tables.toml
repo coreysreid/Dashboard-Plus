@@ -135,3 +135,15 @@ record_name = "{vehicle}: month of {month_of}"
 suggestions = false
 columns.vehicle = { type = "link", to = "vehicles.vehicles", required = true, on_delete = "cascade" }
 columns.month_of = { type = "date", required = true, default = "today" }
+
+[tables.chart_notes]
+title = "Notes on charts"
+description = "Your own notes about a day or a few days, such as new tyres or a long trip, drawn on the vehicle's charts."
+suggestions = false  # decision 0214: written only by a person, on this program's own pages
+columns.vehicle = { type = "link", to = "vehicles.vehicles", required = true, on_delete = "cascade" }
+columns.from_day = { type = "date", required = true, default = "today" }
+columns.to_day = { type = "date", not_before = "from_day" }
+columns.note = { type = "text", required = true }
+# Notes on charts (decision 0214): the vehicle's charts draw each note as a numbered dashed line on one day or a light
+# band across several, and list it under the chart. A note is what the household wrote down, never a cause.
+chart_note = { per = "vehicle", from = "from_day", to = "to_day", note = "note" }
