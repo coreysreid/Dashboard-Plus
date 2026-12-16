@@ -1852,6 +1852,16 @@ the correction note. Example questions the person cares about: do days with
 less eating tend to be hotter? Do takeaway purchases line up with recurring
 meetings?
 
+**First stage built (decision 0215):** *Compare two measures*, linked from
+Home. Any two `bars` rules or dots charts, per record, over the last 3 months,
+the last year or all dates; Spearman's rank correlation with Pearson's beside
+it, the second measure 0 to 7 days later, at least 20 days with both, Holm's
+correction over the lags tested, a scatter and a table of the same days.
+Private, health, money, sensitive and running-total measures are not offered.
+An empty day is left out unless the household says every entry is in for those
+dates. Forecast error, change points, day-of-week averages, `exclude` notes and
+findings as questions are still to come.
+
 ### 10.4 Outcomes: showing the difference it made
 
 The loop explains changes. Outcomes answer the question "was it worth my

@@ -93,6 +93,12 @@ anything important somewhere else too. See
   takes notes too. Each chart has a table with the same values, prints,
   and works with a keyboard or screen reader. They show what was written down,
   never a health or safety verdict.
+- **Compare two measures:** pick two things you record day by day, such as a
+  pet's food put out and its weight, and see whether they tended to go up and
+  down together, on the same day or up to a week later, as dots and a table.
+  It says how many days that rests on, says nothing below 20, never says one
+  caused the other, and counts an empty day as 0 only once you say every entry
+  is in for those dates.
 - **Pet feeding log:** each time you put food in a pet's bowl, refill it or
   give a treat, from the pet's page with **Add food** (a phone-sized form that
   fills in the time now and, for you to check, your last choices). An amount is

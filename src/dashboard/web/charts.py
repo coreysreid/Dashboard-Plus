@@ -1,4 +1,4 @@
-"""Draw small charts as SVG on the server: labelled bars, dated dots, bars over time and two charts on one shared week axis, each with a title and description, no scripts."""
+"""Draw small charts as SVG on the server: labelled bars, dated dots, bars over time, two charts on one shared week axis and pairs of two measures, each with a title and description, no scripts."""
 from __future__ import annotations
 
 import math
@@ -412,4 +412,59 @@ def week_dots_chart(chart_id: str, title: str, description: str, dots: list[Dot]
         body.append(f'<a href="{escape(dot.href)}" class="chart-mark" aria-label="{escape(dot.text)}">'
                     f'<title>{escape(dot.text)}</title><circle class="chart-dot" cx="{x:.1f}" cy="{y:.1f}" '
                     f'r="4.5"/></a>')
+    return _svg(chart_id, height, title, description, body)
+
+
+@dataclass
+class Point:
+    """One day's pair in Compare two measures (decision 0215): the first measure across, the second up, the words a
+    screen reader hears and the row of the table it matches."""
+    x: float
+    y: float
+    text: str
+    href: str
+
+
+def scatter_chart(chart_id: str, title: str, description: str, points: list[Point], x_label: str,
+                  y_label: str) -> Markup:
+    """Each pair as a dot: the first measure across, the second up, each axis fitted around its values and labelled
+    with round numbers, so the axes say where they start. Dots that land on the same spot are drawn once over the
+    other and every one is in the table; nothing is fitted or drawn between them."""
+    left, right, top_pad, bottom = 46, 18, 26, 52
+    height = 280
+    plot_w, plot_h = WIDTH - left - right, height - top_pad - bottom
+    x_low, x_high, x_step = fitted_steps(min((p.x for p in points), default=0), max((p.x for p in points), default=1))
+    y_low, y_high, y_step = fitted_steps(min((p.y for p in points), default=0), max((p.y for p in points), default=1))
+
+    def x_of(value: float) -> float:
+        return left + plot_w * (value - x_low) / (x_high - x_low)
+
+    def y_of(value: float) -> float:
+        return top_pad + plot_h * (1 - (value - y_low) / (y_high - y_low))
+
+    body = []
+    for i in range(round((y_high - y_low) / y_step) + 1):
+        value = y_low + y_step * i
+        y = y_of(value)
+        body.append(f'<line class="chart-grid" x1="{left}" x2="{left + plot_w}" y1="{y:.1f}" y2="{y:.1f}"/>'
+                    f'<text x="{left - 6}" y="{y + 4:.1f}" font-size="{SMALL}" text-anchor="end">'
+                    f'{number_text(value)}</text>')
+    body.append(f'<text x="{left - 6}" y="{SMALL + 2}" font-size="{SMALL}" text-anchor="start" '
+                f'class="chart-axis-title">{escape(y_label)}</text>')
+    base = top_pad + plot_h
+    body.append(f'<line class="chart-axis" x1="{left}" x2="{left + plot_w}" y1="{base}" y2="{base}"/>')
+    count = round((x_high - x_low) / x_step)
+    every = max(1, math.ceil((count + 1) / 5))  # at most about five labels across a phone-sized picture
+    for i in range(0, count + 1, every):
+        value = x_low + x_step * i
+        x = x_of(value)
+        body.append(f'<line class="chart-axis" x1="{x:.1f}" x2="{x:.1f}" y1="{base}" y2="{base + 5}"/>'
+                    f'<text x="{x:.1f}" y="{base + 5 + SMALL + 2}" font-size="{SMALL}" text-anchor="middle">'
+                    f'{number_text(value)}</text>')
+    body.append(f'<text x="{left + plot_w / 2:.1f}" y="{base + 2 * SMALL + 16}" font-size="{SMALL}" '
+                f'text-anchor="middle" class="chart-axis-title">{escape(x_label)}</text>')
+    for point in points:
+        body.append(f'<a href="{escape(point.href)}" class="chart-mark" aria-label="{escape(point.text)}">'
+                    f'<title>{escape(point.text)}</title>'
+                    f'<circle class="chart-dot chart-pair" cx="{x_of(point.x):.1f}" cy="{y_of(point.y):.1f}" r="4"/></a>')
     return _svg(chart_id, height, title, description, body)
