@@ -102,7 +102,9 @@ anything important somewhere else too. See
   week, and says whether some days tended to be higher or lower, only once
   every day of the week has at least 3 days. A note on a pet's or vehicle's
   chart can ask for its days to be left out of both, such as a week at the
-  kennel, and the page lists them.
+  kennel, and the page lists them. **When it changed** finds the one day a
+  measure's level shifted most, only when it is clear, with the middle value
+  before and after and your notes near that day.
 - **Pet feeding log:** each time you put food in a pet's bowl, refill it or
   give a treat, from the pet's page with **Add food** (a phone-sized form that
   fills in the time now and, for you to check, your last choices). An amount is

@@ -1,0 +1,25 @@
+{# The household's "every entry is in" for a page about one measure (decisions 0215, 0217, 0219); `look` names the page. #}
+  {% for side in page.sides %}
+  <details class="analysis-complete"{% if side.error %} open{% endif %} data-which="{{ side.which }}">
+    <summary>Empty days for {{ side.name }}{% if side.said %}: count as 0 from {{ side.said.since }} through {{ side.said.through }}{% else %}: left out{% endif %}</summary>
+    {% if side.said %}
+    <p>You said {{ side.every }} for {{ side.name }} is recorded from <strong>{{ side.said.since }}</strong> through <strong>{{ side.said.through }}</strong> <span class="muted">(said on {{ side.said.on }})</span>, so {{ side.zero_days }} empty day{{ "" if side.zero_days == 1 else "s" }} in these dates count{{ "s" if side.zero_days == 1 else "" }} as 0.</p>
+    <form method="post" action="/analysis/take-back" class="actions">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="look" value="{{ look }}">
+      <input type="hidden" name="first" value="{{ page.first }}"><input type="hidden" name="range" value="{{ page.range }}">
+      <input type="hidden" name="which" value="{{ side.which }}"><input type="hidden" name="row" value="{{ side.said.id }}">
+      <button type="submit" class="quiet" data-analysis-take-back>Take this back</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/analysis/say">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="look" value="{{ look }}">
+      <input type="hidden" name="first" value="{{ page.first }}"><input type="hidden" name="range" value="{{ page.range }}">
+      <input type="hidden" name="which" value="{{ side.which }}">
+      <p style="margin:.4rem 0">Only say this if {{ side.every }} for {{ side.name }} between these dates is recorded. Then a day with none counts as 0.</p>
+      {% if side.error %}<p class="error" role="alert" id="analysis-{{ side.which }}-error">{{ side.error }}</p>{% endif %}
+      <p><label for="analysis-{{ side.which }}-since">From</label> <input id="analysis-{{ side.which }}-since" name="since" value="{{ side.since }}" inputmode="numeric" autocomplete="off"{% if side.error %} aria-describedby="analysis-{{ side.which }}-error"{% endif %}>
+      <label for="analysis-{{ side.which }}-through">through</label> <input id="analysis-{{ side.which }}-through" name="through" value="{{ side.through }}" inputmode="numeric" autocomplete="off"{% if side.error %} aria-describedby="analysis-{{ side.which }}-error"{% endif %}></p>
+      <p><button type="submit">Say every entry is in</button></p>
+    </form>
+  </details>
+  {% endfor %}
