@@ -1,0 +1,50 @@
+name: Clean Windows and USB stick
+
+# M1 checks 1 and 7 as far as a machine can do them (decision 0214): the portable zip unpacked onto a virtual
+# USB stick, opened as a new standard Windows account with every Python on the runner hidden from it, 20 pantry
+# items added, Save and exit, the stick unplugged and plugged in at another drive letter, and nothing lost.
+# It runs when something that ships in the zip changes; docs-only and test-only pull requests skip it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "src/**"
+      - "modules/**"
+      - "requirements.lock"
+      - "tools/build_portable.py"
+      - "tools/portable.toml"
+      - "tools/usb_check.py"
+      - ".github/workflows/usb-check.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: usb-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  usb:
+    name: Clean Windows account, USB stick (${{ matrix.filesystem }})
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Small sticks usually come as FAT32 and larger ones as exFAT.
+        filesystem: [fat32, exfat]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the portable folder and zip
+        run: python tools/build_portable.py --out dist
+      - name: Make a clean account, hide every Python from it and unzip onto a virtual stick
+        run: python tools/usb_check.py prepare --work "${{ runner.temp }}\usb" --zip-dir dist --filesystem ${{ matrix.filesystem }}
+      - name: First start as that account, answer the questions, add 20 items, Save and exit
+        run: python tools/usb_check.py first-start --work "${{ runner.temp }}\usb"
+      - name: Unplug, plug in at another drive letter, open again and find all 20
+        run: python tools/usb_check.py unplug --work "${{ runner.temp }}\usb"
