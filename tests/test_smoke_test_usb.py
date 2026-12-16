@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "src"))
-import usb_check  # noqa: E402
+import smoke_test_usb  # noqa: E402
 from dashboard import server  # noqa: E402
 
 PAGE = """
@@ -31,7 +31,7 @@ PAGE = """
 
 class FormReadingTests(unittest.TestCase):
     def test_defaults_are_what_a_browser_sends(self):
-        forms = usb_check.read_forms(PAGE)
+        forms = smoke_test_usb.read_forms(PAGE)
         self.assertEqual(len(forms), 2)
         fields = [tuple(f) for f in forms[0]["fields"]]
         self.assertEqual(fields, [("_csrf", "abc"), ("name", "old"), ("mods", "a"), ("kind", "tin"),
@@ -39,8 +39,8 @@ class FormReadingTests(unittest.TestCase):
         self.assertEqual(forms[0]["buttons"], [("then", "another")])
 
     def test_typed_values_replace_defaults_and_the_pressed_button_is_sent(self):
-        form = usb_check.read_forms(PAGE)[0]
-        pairs = usb_check.form_pairs(form, {"name": "Rice", "mods": ["b", "c"]}, ("then", "another"))
+        form = smoke_test_usb.read_forms(PAGE)[0]
+        pairs = smoke_test_usb.form_pairs(form, {"name": "Rice", "mods": ["b", "c"]}, ("then", "another"))
         self.assertIn(("name", "Rice"), pairs)
         self.assertNotIn(("name", "old"), pairs)
         self.assertEqual([v for n, v in pairs if n == "mods"], ["b", "c"])
@@ -49,16 +49,16 @@ class FormReadingTests(unittest.TestCase):
 
     def test_a_row_must_show_the_amount_and_unit(self):
         row = "<tr><td>Tea &amp; biscuits</td>\n<td>Pantry</td>\n<td>2</td>\n<td>boxes</td></tr>"
-        self.assertTrue(usb_check.listed(row, "Tea & biscuits", "2", "boxes"))
-        self.assertFalse(usb_check.listed(row, "Tea & biscuits", "3", "boxes"))
-        self.assertFalse(usb_check.listed(row, "Tea", "2", "boxes"))
+        self.assertTrue(smoke_test_usb.listed(row, "Tea & biscuits", "2", "boxes"))
+        self.assertFalse(smoke_test_usb.listed(row, "Tea & biscuits", "3", "boxes"))
+        self.assertFalse(smoke_test_usb.listed(row, "Tea", "2", "boxes"))
 
     def test_twenty_different_made_up_items(self):
-        self.assertEqual(len(usb_check.PANTRY), 20)
-        self.assertEqual(len({name for name, *_ in usb_check.PANTRY}), 20)
+        self.assertEqual(len(smoke_test_usb.PANTRY), 20)
+        self.assertEqual(len({name for name, *_ in smoke_test_usb.PANTRY}), 20)
 
     def test_the_task_wrapper_keeps_output_and_exit_code(self):
-        text = usb_check.wrapper_script('call "U:\\Dashboard Plus\\Open Dashboard.bat"', Path("C:/l.log"),
+        text = smoke_test_usb.wrapper_script('call "U:\\Dashboard Plus\\Open Dashboard.bat"', Path("C:/l.log"),
                                         Path("C:/l.done"))
         self.assertIn("Open Dashboard.bat\" > \"", text)
         self.assertIn("echo %errorlevel% >", text)
@@ -67,7 +67,7 @@ class FormReadingTests(unittest.TestCase):
     def test_refuses_to_run_off_windows(self):
         if sys.platform == "win32":
             self.skipTest("only the refusal is checked here; CI runs the real thing on Windows")
-        self.assertEqual(usb_check.main(["prepare", "--work", "x"]), 2)
+        self.assertEqual(smoke_test_usb.main(["prepare", "--work", "x"]), 2)
 
 
 class TwentyItemsThroughTheServerTests(unittest.TestCase):
@@ -82,14 +82,14 @@ class TwentyItemsThroughTheServerTests(unittest.TestCase):
             try:
                 self.assertTrue(ready.wait(30), "server did not start")
                 state = server.read_state(data)
-                browser = usb_check.Browser(f"http://127.0.0.1:{state.port}")
+                browser = smoke_test_usb.Browser(f"http://127.0.0.1:{state.port}")
                 _, page, _ = browser.open(f"/?key={state.session}")
                 self.assertIn("Welcome to Dashboard Plus", page)
-                self.assertEqual(usb_check.set_up_household(browser), [])
-                failures, _ = usb_check.add_pantry(browser)
+                self.assertEqual(smoke_test_usb.set_up_household(browser), [])
+                failures, _ = smoke_test_usb.add_pantry(browser)
                 self.assertEqual(failures, [])
-                self.assertEqual(usb_check.check_pantry(browser), [])
-                self.assertEqual(usb_check.save_and_exit(browser), [])
+                self.assertEqual(smoke_test_usb.check_pantry(browser), [])
+                self.assertEqual(smoke_test_usb.save_and_exit(browser), [])
                 thread.join(30)
                 self.assertFalse(thread.is_alive(), "Save and exit did not stop the program")
             finally:

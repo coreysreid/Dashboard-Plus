@@ -15,7 +15,11 @@ const t0 = Date.now();
 const lines = [];
 const note = (s) => { const l = `${((Date.now() - t0) / 1000).toFixed(1)}s ${s}`; lines.push(l); console.log(l); };
 let n = 0;
-const snap = (page, name) => page.screenshot({ path: `${out}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: true });
+const snap = async (page, name) => {
+  await page.screenshot({ path: `${out}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: true });
+  const text = (await page.locator("main").innerText()).replace(/\n\s*\n/g, "\n");
+  console.log(`----- SCREEN ${name} (${page.url()})\n${text.slice(0, 3000)}\n-----`);
+};
 (async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: "Europe/London", locale: "en-GB" });
@@ -30,8 +34,14 @@ const snap = (page, name) => page.screenshot({ path: `${out}/${String(++n).padSt
   await page.getByRole("button", { name: "Finish setup" }).click();
   await page.waitForLoadState("load");
   note(`after Finish setup: ${page.url()}`);
-  await snap(page, "home-after-setup");
+  await snap(page, "after-setup");
   const start = Date.now();
+  if (page.url().includes("/set-up-home")) {
+    await page.getByRole("link", { name: "Skip for now and go to Home" }).click();
+    await page.waitForLoadState("load");
+    note("skipped Set up my home");
+    await snap(page, "home");
+  }
   await page.getByRole("link", { name: "Add to Stock items" }).click();
   await page.waitForLoadState("load");
   await snap(page, "add-form");

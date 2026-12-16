@@ -303,8 +303,7 @@ class Clean:
         machine_path = powershell("[Environment]::GetEnvironmentVariable('Path','Machine')", quiet=True)
         kept = []
         for entry in machine_path.split(";"):
-            low = entry.lower()
-            if entry and ("python" in low or (Path(entry) / "python.exe").exists() or (Path(entry) / "py.exe").exists()):
+            if entry and "python" in entry.lower():  # a Python install or its Scripts folder
                 hidden.append(entry)
             elif entry:
                 kept.append(entry)
@@ -312,18 +311,24 @@ class Clean:
         # PEP 514: installed Pythons register themselves here; a clean PC has none.
         for key in ("HKLM:\\SOFTWARE\\Python", "HKLM:\\SOFTWARE\\WOW6432Node\\Python"):
             powershell(f"if (Test-Path '{key}') {{ Remove-Item '{key}' -Recurse -Force; '{key}' }}", check=False)
-        places = set(hidden) | {"C:\\hostedtoolcache\\windows\\Python", "C:\\Windows\\py.exe",
-                                "C:\\Windows\\pyw.exe"}
+        # Whole folders are refused only when they are a Python install; in a shared folder such as C:\Windows
+        # only the Python programs themselves are refused.
+        folders = set(hidden) | {"C:\\hostedtoolcache\\windows\\Python"}
         found = powershell("Get-ChildItem 'C:\\Program Files','C:\\Program Files (x86)','C:\\' -Directory "
                            "-Filter 'Python*' -ErrorAction SilentlyContinue | ForEach-Object FullName",
                            check=False, quiet=True)
-        places |= {line for line in found.splitlines() if line.strip()}
-        for place in sorted(places):
-            path = Path(place)
-            if not path.exists():
-                continue
-            flags = "(OI)(CI)(RX)" if path.is_dir() else "(RX)"
-            run(["icacls", place, "/deny", f"{USER}:{flags}"], check=False, quiet=True)
+        folders |= {line.strip() for line in found.splitlines() if line.strip()}
+        files = set()
+        for entry in kept:
+            for name in ("python.exe", "python3.exe", "py.exe", "pyw.exe", "pythonw.exe"):
+                if (Path(entry) / name).is_file():
+                    files.add(str(Path(entry) / name))
+        for place in sorted(folders):
+            if Path(place).is_dir() and "python" in place.lower():
+                run(["icacls", place, "/deny", f"{USER}:(OI)(CI)(RX)"], check=False, quiet=True)
+                print(f"  refused to the clean account: {place}")
+        for place in sorted(files):
+            run(["icacls", place, "/deny", f"{USER}:(RX)"], check=False, quiet=True)
             print(f"  refused to the clean account: {place}")
         for folder in ("C:\\Windows\\System32", "C:\\Windows\\SysWOW64"):
             for name in VC_RUNTIME:
@@ -390,9 +395,9 @@ class Clean:
     def probe(self) -> list[str]:
         """As the clean account: no Python to be found, not an administrator, and the bundled Python works."""
         bundled = self.folder / "app" / "python" / "python.exe"
-        command = (f"(echo account=%USERNAME% & where python & call echo where_python=%%errorlevel%% & "
-                   f"where py & call echo where_py=%%errorlevel%% & "
+        command = (f"(echo account=%USERNAME% & where python & where py & "
                    f"python -c \"print(1)\" & call echo python_runs=%%errorlevel%% & "
+                   f"py -c \"print(1)\" & call echo py_runs=%%errorlevel%% & "
                    f"whoami /groups | findstr /c:\"S-1-5-32-544\" & call echo admin_group=%%errorlevel%% & "
                    f"\"{bundled}\" -c \"import sys, dashboard; print('bundled=' + sys.executable)\" & "
                    f"call echo bundled_runs=%%errorlevel%%)")
@@ -402,8 +407,8 @@ class Clean:
         out = self.log("probe")
         print(out)
         failures = []
-        for marker, why in (("where_python=0", "finds a python on PATH"), ("where_py=0", "finds the py launcher"),
-                            ("python_runs=0", "can run python"), ("admin_group=0", "is an administrator")):
+        for marker, why in (("python_runs=0", "can run python"), ("py_runs=0", "can run the py launcher"),
+                            ("admin_group=0", "is an administrator")):
             if marker in out:
                 failures.append(f"the clean account {why}")
         if "bundled_runs=0" not in out or f"bundled={bundled}".lower() not in out.lower():
@@ -420,6 +425,11 @@ class Clean:
                 try:
                     state = json.loads(state_path.read_text(encoding="utf-8"))
                     print(f"  it was listening after {time.monotonic() - started:.1f} seconds")
+                    owner = powershell(f"(Get-Process -Id {int(state['pid'])} -IncludeUserName).UserName",
+                                       check=False, quiet=True)
+                    print(f"  the program runs as: {owner}")
+                    if not owner.lower().endswith("\\" + USER):
+                        return state, [f"the program ran as {owner!r}, not as the clean account"]
                     return state, []
                 except (OSError, ValueError):
                     pass  # still being written

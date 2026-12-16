@@ -25,6 +25,7 @@
 | test_check_*.py | Three checks: "Tests for the privacy check." (test_check_privacy), "Tests for the index check." (test_check_indexes) and "Tests for the official source check (decision 0200): every source collected, due ones oldest first, malformed entries fail, --online reported with a fake fetcher, and nothing written." (test_check_sources_0200) | changing privacy rules, index rules, or how official sources are collected and checked |
 | test_project_map.py | Tests for the project map generator. | changing the map |
 | test_server.py | Tests for starting, protecting and safely closing the local web server. | changing startup or closing |
+| test_smoke_test_usb.py | Tests for the clean-PC and USB stick check (decision 0214): reading forms like a browser, and the 20 items through a real server. | changing the clean Windows and USB stick check, or the first-run questions or Stock items form it fills |
 | test_watch.py | Tests for running low, expiring soon and days of cover, and for checking `watch` sections. | changing watch rules |
 | test_charts.py | Tests for the first charts (decision 0109): the drinking-water breakdown, one pet's weigh-ins and the SVG drawing. | changing a chart |
 | test_calendars_and_trends.py | Tests for month calendars and trends on the dots chart (decision 0119): declarations, the household's day, looks, words, ranges, changes, structure and modules switched off. | changing a calendar, range presets, change words or the line |

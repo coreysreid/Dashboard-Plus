@@ -14,7 +14,7 @@ on:
       - "requirements.lock"
       - "tools/build_portable.py"
       - "tools/portable.toml"
-      - "tools/usb_check.py"
+      - "tools/smoke_test_usb.py"
       - ".github/workflows/usb-check.yml"
   workflow_dispatch:
 
@@ -43,11 +43,11 @@ jobs:
       - name: Build the portable folder and zip
         run: python tools/build_portable.py --out dist
       - name: Make a clean account, hide every Python from it and unzip onto a virtual stick
-        run: python tools/usb_check.py prepare --work "${{ runner.temp }}\usb" --zip-dir dist --filesystem ${{ matrix.filesystem }}
+        run: python tools/smoke_test_usb.py prepare --work "${{ runner.temp }}\usb" --zip-dir dist --filesystem ${{ matrix.filesystem }}
       - name: First start as that account, answer the questions, add 20 items, Save and exit
-        run: python tools/usb_check.py first-start --work "${{ runner.temp }}\usb"
+        run: python tools/smoke_test_usb.py first-start --work "${{ runner.temp }}\usb"
       - name: Unplug, plug in at another drive letter, open again and find all 20
-        run: python tools/usb_check.py unplug --work "${{ runner.temp }}\usb"
+        run: python tools/smoke_test_usb.py unplug --work "${{ runner.temp }}\usb"
 
   newcomer:
     # TEMPORARY (removed before merge): the 20-item newcomer trial in Chromium, with pictures of each screen.
