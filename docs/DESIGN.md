@@ -1886,6 +1886,12 @@ no note within a week, When it changed asks "Do you know what happened around" t
 and opens the record's note form with the day filled in; nothing is stored for the
 question itself.
 
+**Detect and ask, first stage (decision 0221):** *Noticed in your records*, linked from
+Home, checks every offered measure for every record over the last year, with Holm's
+correction over all of them, and asks about up to 3 clear shifts from the last 3 months
+that have no note within a week. **Not now** sets one aside (Ask again, Undo). Topics
+and the plausibility gate (10.2) are still to come.
+
 ### 10.4 Outcomes: showing the difference it made
 
 The loop explains changes. Outcomes answer the question "was it worth my
