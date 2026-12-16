@@ -398,6 +398,7 @@ class Clean:
         command = (f"(echo account=%USERNAME% & where python & where py & "
                    f"python -c \"print(1)\" & call echo python_runs=%%errorlevel%% & "
                    f"py -c \"print(1)\" & call echo py_runs=%%errorlevel%% & "
+                   f"copy /b C:\\Windows\\System32\\vcruntime140.dll nul & call echo vc_readable=%%errorlevel%% & "
                    f"whoami /groups | findstr /c:\"S-1-5-32-544\" & call echo admin_group=%%errorlevel%% & "
                    f"\"{bundled}\" -c \"import sys, dashboard; print('bundled=' + sys.executable)\" & "
                    f"call echo bundled_runs=%%errorlevel%%)")
@@ -408,6 +409,7 @@ class Clean:
         print(out)
         failures = []
         for marker, why in (("python_runs=0", "can run python"), ("py_runs=0", "can run the py launcher"),
+                            ("vc_readable=0", "can read the computer's own C++ runtime"),
                             ("admin_group=0", "is an administrator")):
             if marker in out:
                 failures.append(f"the clean account {why}")
