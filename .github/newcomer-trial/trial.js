@@ -42,7 +42,7 @@ const snap = async (page, name) => {
     note("skipped Set up my home");
     await snap(page, "home");
   }
-  await page.getByRole("link", { name: "Add to Stock items" }).click();
+  await page.getByRole("link", { name: "Add to Stock items" }).first().click();  // the "Start here" button at the top
   await page.waitForLoadState("load");
   await snap(page, "add-form");
   const stats = { picked: 0, unitFilled: 0, typedChars: 0, focusOnName: 0 };
