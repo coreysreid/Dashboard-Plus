@@ -83,7 +83,7 @@ class LeaveOutTests(_Household):
         notes = page[page.index('class="chart-notes"'):page.index("</ol>", page.index('class="chart-notes"'))]
         kennel = notes[notes.index("At the kennel"):notes.index("</li>", notes.index("At the kennel"))]
         new_food = notes[notes.index("New food"):notes.index("</li>", notes.index("New food"))]
-        self.assertIn("left out of Compare two measures and Days of the week, as you asked", kennel)
+        self.assertIn("left out of Analysis, as you asked", kennel)
         self.assertNotIn("left out of", new_food)
 
     def test_the_form_offers_the_box(self):

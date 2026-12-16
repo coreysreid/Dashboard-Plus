@@ -83,7 +83,7 @@ TOPICS = (
           "A pet's weights, bars per day, week or month, Food and weight, two measures compared, days of the week, when one shifted, and empty bars.",
           ("Last 3 months", "Last year", "All dates", "By day", "By week", "By month", "Earlier", "Food put out",
            "Times done", "Work done", "Jobs done", "Services done", "Doses recorded", "Show", "Food and weight",
-           "Check as complete", "Compare two measures", "Days of the week", "Show by day of the week", "When it changed", "Look for a shift", "Say every entry is in", "Take this back", "Leave these days out of Analysis", "Spent per month")),
+           "Check as complete", "Compare two measures", "Days of the week", "Show by day of the week", "When it changed", "Look for a shift", "Add a note about", "Look closer in Analysis", "Say every entry is in", "Take this back", "Leave these days out of Analysis", "Spent per month")),
     Topic("my-views", "My views and arranging a page",
           "Your own page of up to three panels, private views, and moving or hiding cards on a page and on Home.",
           ("My views", "Make a new view", "Show a card for it on Home", "Make this view", "Add this panel",

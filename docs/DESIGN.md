@@ -1752,7 +1752,7 @@ note to this chart** link. `exclude` and `explain` wait for Analysis.
 
 **`exclude` built (decision 0218):** a notes table can name a yes/no column as
 `leave_out` (Pets and Vehicle running log do: **Leave these days out of
-Analysis**). Compare two measures and Days of the week skip that record's days
+Analysis**). Compare two measures, Days of the week and When it changed skip that record's days
 inside such a note, never fill them with 0, and list each note they skipped
 (guardrail 6). `explain` still waits for the question loop.
 
@@ -1879,6 +1879,12 @@ likely single shift in level (Pettitt's test on ranks), named only when clear
 and with at least 7 days on each side, with the middle value before and after,
 the months as bars and a table, and the household's notes within a week of the
 shift listed with no claim that they explain it. Forecast error waits.
+
+**From a chart (decision 0220):** every chart Analysis offers ends with **Look closer in
+Analysis**, linking its three pages for that measure and record. After a clear shift with
+no note within a week, When it changed asks "Do you know what happened around" that day
+and opens the record's note form with the day filled in; nothing is stored for the
+question itself.
 
 ### 10.4 Outcomes: showing the difference it made
 

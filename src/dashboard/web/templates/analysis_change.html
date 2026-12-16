@@ -41,6 +41,11 @@
   <ul>{% for words in page.near %}<li>{{ words }}</li>{% endfor %}</ul>
   <p class="muted">A note says what you wrote down, not why the level shifted.</p>
   {% endif %}
+  {% if page.ask %}{# decision 0220: a question, never a reason #}
+  <h2 id="analysis-change-ask">Do you know what happened around {{ page.ask.day }}?</h2>
+  <p>If something changed for {{ page.ask.record }} then, a note keeps it on {{ page.ask.record }}'s charts and here: <a href="{{ page.ask.href }}">Add a note about {{ page.ask.day }}</a>.</p>
+  <p class="muted">Nothing is saved unless you write a note. It's fine not to know.</p>
+  {% endif %}
   <p class="muted">{{ page.caveat }}</p>
   {% with look = "change" %}{% include "_analysis_complete.html" %}{% endwith %}
   {% if page.chart %}
