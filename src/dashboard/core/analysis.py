@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause."""
+"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; and one measure by day of the week (0217)."""
 from __future__ import annotations
 
 import math
@@ -317,3 +317,123 @@ def strength(rho: float) -> str:
     if size < 0.5:
         return "moderate"
     return "strong"
+
+
+# ---- one measure by day of the week (decision 0217) ------------------------------------------------------------
+
+WEEKDAY_MINIMUM = 3  # each day of the week needs this many days with a value; 7 x 3 = 21, above MINIMUM_DAYS
+WEEKDAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+@dataclass
+class Weekday:
+    """One day of the week: its number (Monday 0), its name and the values of the days that fell on it."""
+    number: int
+    values: list[float]
+
+    @property
+    def name(self) -> str:
+        return WEEKDAY_NAMES[self.number]
+
+    @property
+    def mean(self) -> float | None:
+        return sum(self.values) / len(self.values) if self.values else None
+
+    @property
+    def median(self) -> float | None:
+        if not self.values:
+            return None
+        ordered, half = sorted(self.values), len(self.values) // 2
+        return ordered[half] if len(ordered) % 2 else (ordered[half - 1] + ordered[half]) / 2
+
+
+@dataclass
+class ByWeekday:
+    """A measure's days grouped by day of the week, in the household's week order, and the one test over them."""
+    weekdays: list[Weekday]
+    h: float | None = None  # Kruskal–Wallis H, with the correction for ties
+    p: float | None = None
+
+    @property
+    def days(self) -> int:
+        return sum(len(w.values) for w in self.weekdays)
+
+    @property
+    def short(self) -> list[Weekday]:
+        return [w for w in self.weekdays if len(w.values) < WEEKDAY_MINIMUM]
+
+    @property
+    def tested(self) -> bool:
+        return self.p is not None
+
+    @property
+    def clear(self) -> bool:
+        return self.p is not None and self.p < ALPHA
+
+
+def gamma_q(a: float, x: float) -> float:
+    """The regularised upper incomplete gamma function Q(a, x): a series below a + 1, a continued fraction above."""
+    if x <= 0:
+        return 1.0
+    front = math.exp(-x + a * math.log(x) - math.lgamma(a))
+    if x < a + 1:
+        term = total = 1 / a
+        n = a
+        for _ in range(500):
+            n += 1
+            term *= x / n
+            total += term
+            if abs(term) < abs(total) * 1e-15:
+                break
+        return max(0.0, 1 - front * total)
+    tiny = 1e-300
+    b, c, d = x + 1 - a, 1 / tiny, 1 / (x + 1 - a)
+    h = d
+    for i in range(1, 500):
+        an = -i * (i - a)
+        b += 2
+        d = an * d + b
+        d = 1 / (d if abs(d) > tiny else tiny)
+        c = b + an / c
+        c = c if abs(c) > tiny else tiny
+        h *= d * c
+        if abs(d * c - 1) < 1e-15:
+            break
+    return front * h
+
+
+def kruskal_wallis(groups: list[list[float]]) -> tuple[float, float] | None:
+    """Kruskal–Wallis H over the groups, corrected for ties, and its p from chi-squared with k - 1 degrees of
+    freedom; None when every value is the same (nothing differs)."""
+    values = [v for g in groups for v in g]
+    n = len(values)
+    every = ranks(values)
+    ties = {}
+    for v in values:
+        ties[v] = ties.get(v, 0) + 1
+    correction = 1 - sum(t ** 3 - t for t in ties.values()) / (n ** 3 - n)
+    if correction <= 0:
+        return None
+    h, at = 0.0, 0
+    for g in groups:
+        total = sum(every[at:at + len(g)])
+        h += total * total / len(g)
+        at += len(g)
+    h = (12 / (n * (n + 1)) * h - 3 * (n + 1)) / correction
+    h = max(0.0, h)
+    return h, gamma_q((len(groups) - 1) / 2, h / 2)
+
+
+def by_weekday(part: Series, first_day: str = "monday") -> ByWeekday:
+    """The days of one measure by day of the week, starting on the household's first day. The test is made only when
+    every day of the week has at least WEEKDAY_MINIMUM days and the values are not all the same."""
+    start = 6 if first_day == "sunday" else 0
+    found = ByWeekday([Weekday((start + i) % 7, []) for i in range(7)])
+    place = {w.number: w for w in found.weekdays}
+    for day, value in sorted(part.values.items()):
+        place[day.weekday()].values.append(value)
+    if not found.short and found.days >= MINIMUM_DAYS:
+        tested = kruskal_wallis([w.values for w in found.weekdays])
+        if tested is not None:
+            found.h, found.p = tested
+    return found

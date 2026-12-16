@@ -1862,6 +1862,12 @@ An empty day is left out unless the household says every entry is in for those
 dates. Forecast error, change points, day-of-week averages, `exclude` notes and
 findings as questions are still to come.
 
+**Day-of-week averages built (decision 0217):** *Days of the week*, linked from
+Compare two measures: one measure's average on each day of the week, in the
+household's week order, as bars and a table, once every day of the week has at
+least 3 days; one Kruskal–Wallis test says whether the days differ, naming the
+highest and lowest only when they do. Month-of-the-year averages wait.
+
 ### 10.4 Outcomes: showing the difference it made
 
 The loop explains changes. Outcomes answer the question "was it worth my

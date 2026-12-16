@@ -11,7 +11,7 @@
     <button type="submit" class="quiet" data-analysis-undo>Undo</button></form>{% endif %}
 </div>
 {% endif %}
-<p class="lead">Pick two things you record day by day, such as food put out and a weight, and see whether they tended to go up and down together, on the same day or up to a week later.</p>
+<p class="lead">Pick two things you record day by day, such as food put out and a weight, and see whether they tended to go up and down together, on the same day or up to a week later. To see one thing by day of the week, use <a href="/analysis/days-of-the-week">Days of the week</a>.</p>
 <form method="get" action="/analysis" class="card analysis-choose">
   {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
   {% if not page.choices %}
