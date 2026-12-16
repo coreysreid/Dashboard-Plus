@@ -34,6 +34,18 @@ class Dot:
     href: str
 
 
+@dataclass
+class NoteMark:
+    """A household's note on a chart (decision 0214): its number, the first and last day it is about, the words a
+    screen reader hears and the row of the notes list it matches. Drawn as a dashed line for one day, a light band
+    for several, with its number at the top, so it never depends on colour."""
+    number: int
+    start: date
+    end: date
+    text: str
+    href: str
+
+
 def number_text(value: float) -> str:
     """12.5 not 12.50, 3 not 3.0."""
     text = f"{float(value):.2f}".rstrip("0").rstrip(".")
@@ -111,8 +123,38 @@ def fitted_steps(low: float, high: float, most: int = 5) -> tuple[float, float, 
     return low, high, span
 
 
+def _note_marks(notes: list[NoteMark], x_of, top: float, base: float, low: float, high: float) -> list[str]:
+    """Each note under the readings: a dashed line on its day or a band across its days, kept inside the plot, and
+    its number in a small circle along the top, moved down a row when two numbers would touch. All in one group, so
+    the readings stay the chart's own marks."""
+    body, rows = [], []
+    for note in notes:
+        x1, x2 = max(low, x_of(note.start)), min(high, x_of(note.end))
+        if x2 < x1:
+            x1, x2 = x2, x1
+        if note.start == note.end or x2 - x1 < 2:
+            shape = (f'<line class="chart-note" x1="{x1:.1f}" x2="{x1:.1f}" y1="{top:.1f}" y2="{base:.1f}" '
+                     f'stroke-dasharray="4 3"/>')
+        else:
+            shape = (f'<rect class="chart-note-band" x="{x1:.1f}" y="{top:.1f}" width="{x2 - x1:.1f}" '
+                     f'height="{base - top:.1f}"/>')
+        cx = min(high - 8, max(low + 8, x1))
+        row = 0
+        while any(r == row and abs(x - cx) < 18 for x, r in rows):
+            row += 1
+        rows.append((cx, row))
+        cy = top + 9 + row * 19
+        body.append(f'<a href="{escape(note.href)}" class="chart-mark chart-note-mark" aria-label="{escape(note.text)}">'
+                    f'<title>{escape(note.text)}</title>{shape}'
+                    f'<circle class="chart-note-number" cx="{cx:.1f}" cy="{cy:.1f}" r="8.5"/>'
+                    f'<text x="{cx:.1f}" y="{cy + 4:.1f}" font-size="{SMALL}" text-anchor="middle" '
+                    f'class="chart-note-text">{note.number}</text></a>')
+    return [f'<g class="chart-notes-layer">{"".join(body)}</g>'] if body else []
+
+
 def dot_chart(chart_id: str, title: str, description: str, dots: list[Dot], axis_label: str, unit: str,
-              show_date, line: bool = False, gap_days: int | None = None, fitted: bool = False) -> Markup:
+              show_date, line: bool = False, gap_days: int | None = None, fitted: bool = False,
+              notes: list[NoteMark] | None = None) -> Markup:
     """Dots by date from the first reading to the last; the value axis starts at zero.
     Readings on the same day sit side by side so each one can be seen and chosen. Only when the declaration allows
     (decision 0119): a thin line between readings next to each other in time, broken where they are more than
@@ -124,8 +166,9 @@ def dot_chart(chart_id: str, title: str, description: str, dots: list[Dot], axis
     floor = 0.0
     if fitted and dots:
         floor, top, step = fitted_steps(min(d.value for d in dots), max(d.value for d in dots))
-    first = min((d.day for d in dots), default=date.today())
-    last = max((d.day for d in dots), default=first)
+    notes = notes or []
+    first = min([d.day for d in dots] + [n.start for n in notes], default=date.today())
+    last = max([d.day for d in dots] + [n.end for n in notes], default=first)
     days = max(1, (last - first).days)
 
     def x_of(day: date) -> float:
@@ -159,6 +202,7 @@ def dot_chart(chart_id: str, title: str, description: str, dots: list[Dot], axis
                     f'{escape(show_date(day))}</text>')
     body.append(f'<text x="{left + plot_w / 2:.1f}" y="{base + 2 * SMALL + 16}" font-size="{SMALL}" '
                 f'text-anchor="middle" class="chart-axis-title">{escape(axis_label)}</text>')
+    body += _note_marks(notes, x_of, top_pad, base, left, left + plot_w)  # under the readings (decision 0214)
     same_day: dict[date, int] = {}
     for dot in dots:
         same_day[dot.day] = same_day.get(dot.day, 0) + 1
