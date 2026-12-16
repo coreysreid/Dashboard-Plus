@@ -48,3 +48,37 @@ jobs:
         run: python tools/usb_check.py first-start --work "${{ runner.temp }}\usb"
       - name: Unplug, plug in at another drive letter, open again and find all 20
         run: python tools/usb_check.py unplug --work "${{ runner.temp }}\usb"
+
+  newcomer:
+    # TEMPORARY (removed before merge): the 20-item newcomer trial in Chromium, with pictures of each screen.
+    name: Newcomer trial, 20 items in Chromium (temporary)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install --require-hashes -r requirements.lock
+      - run: |
+          npm install --no-save --no-package-lock playwright@=1.63.0
+          npx playwright install --with-deps chromium
+      - name: Add 20 items as a newcomer would
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m dashboard --data "$RUNNER_TEMP/data" --no-browser --no-extra-backup > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 60); do [ -f "$RUNNER_TEMP/data/run/dashboard.json" ] && break; sleep 0.5; done
+          PORT=$(python -c "import json,os;print(json.load(open(os.environ['RUNNER_TEMP']+'/data/run/dashboard.json'))['port'])")
+          KEY=$(python -c "import json,os;print(json.load(open(os.environ['RUNNER_TEMP']+'/data/run/dashboard.json'))['session'])")
+          node .github/newcomer-trial/trial.js "http://127.0.0.1:$PORT" "$KEY" trial-out
+          python -m dashboard --data "$RUNNER_TEMP/data" --close
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newcomer-trial
+          path: trial-out
+          retention-days: 3
