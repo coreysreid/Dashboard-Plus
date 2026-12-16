@@ -1,4 +1,4 @@
-"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month."""
+"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, and a whole month against the one before (0216)."""
 from __future__ import annotations
 
 import json
@@ -282,3 +282,28 @@ def months(conn: sqlite3.Connection, measure: Measure, last: date, today: date, 
         found.append(month)
         start = month_start(start - timedelta(days=1))
     return found
+
+
+@dataclass
+class Against:
+    """Month against month (decision 0216): the newest whole month that is counted and the month just before it,
+    counted too. Only whole, counted months are compared; a month still going on never is."""
+    month: Month
+    before: Month
+
+    @property
+    def difference(self) -> int:
+        return self.month.count - self.before.count
+
+
+def against(found: list[Month]) -> Against | None:
+    """From `months`' list (newest first), the newest whole counted month with a counted month just before it."""
+    for newer, older in zip(found, found[1:]):
+        if newer.counted and not newer.so_far and older.counted:
+            return Against(newer, older)
+    return None
+
+
+def whole_counted(found: list[Month]) -> int:
+    """How many months of the list are whole and counted: the baseline collected so far."""
+    return sum(1 for m in found if m.counted and not m.so_far)
