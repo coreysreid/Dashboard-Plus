@@ -24,9 +24,9 @@ const snap = (page, name) => page.screenshot({ path: `${out}/${String(++n).padSt
   await page.goto(`${base}/?key=${key}`);
   await snap(page, "welcome");
   await page.getByRole("textbox", { name: "Person 1" }).fill("Sam Example");
-  note(`country guessed from the time zone: "${await page.getByLabel("Country").inputValue()}"`);
-  if (!(await page.getByLabel("Country").inputValue())) await page.getByLabel("Country").selectOption("United Kingdom");
-  await page.getByLabel("Kind of home").selectOption({ label: "House" });
+  note(`country guessed from the time zone: "${await page.getByRole("combobox", { name: "Country", exact: true }).inputValue()}"`);
+  if (!(await page.getByRole("combobox", { name: "Country", exact: true }).inputValue())) await page.getByRole("combobox", { name: "Country", exact: true }).selectOption("United Kingdom");
+  await page.getByRole("combobox", { name: "Kind of home" }).selectOption({ label: "House" });
   await page.getByRole("button", { name: "Finish setup" }).click();
   await page.waitForLoadState("load");
   note(`after Finish setup: ${page.url()}`);
@@ -46,7 +46,7 @@ const snap = (page, name) => page.screenshot({ path: `${out}/${String(++n).padSt
     try { await option.waitFor({ timeout: 1500 }); if (i === 0 || water) await snap(page, `suggestions-${name}`); await option.click(); picked = true; stats.picked++; } catch (e) { /* no exact suggestion */ }
     if (!picked && i < 3) await snap(page, `no-suggestion-${name}`);
     if (water) {
-      if ((await page.getByLabel("Category").inputValue()) !== "water") await page.getByLabel("Category").selectOption({ label: "Water" });
+      if ((await page.getByRole("combobox", { name: /^Category/ }).inputValue()) !== "water") await page.getByRole("combobox", { name: /^Category/ }).selectOption({ label: "Water" });
       const yes = page.getByRole("radio", { name: /Yes, count these litres/ });
       if (!(await yes.isChecked())) await yes.check();
       await snap(page, "water-form");
@@ -56,7 +56,7 @@ const snap = (page, name) => page.screenshot({ path: `${out}/${String(++n).padSt
     const unitBox = page.getByRole("textbox", { name: "Unit", exact: true });
     const unitNow = await unitBox.inputValue();
     if (!unitNow) { await unitBox.fill(unit); stats.typedChars += unit.length; } else stats.unitFilled++;
-    note(`${name}: suggestion ${picked ? "picked" : "none"}; unit ${unitNow ? `filled in as "${unitNow}"` : `typed "${unit}"`}; category ${await page.getByLabel("Category").inputValue()}`);
+    note(`${name}: suggestion ${picked ? "picked" : "none"}; unit ${unitNow ? `filled in as "${unitNow}"` : `typed "${unit}"`}; category ${await page.getByRole("combobox", { name: /^Category/ }).inputValue()}`);
     await page.getByRole("button", { name: "Save and add another" }).click();
     await page.waitForLoadState("load");
     const main = await page.locator("main").innerText();

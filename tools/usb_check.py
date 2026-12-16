@@ -270,7 +270,8 @@ class Clean:
     def make_account(self) -> None:
         """A new standard account (Users only, never Administrators) with a random password."""
         password = "Dp-" + secrets.token_urlsafe(18)
-        run(["net", "user", USER, password, "/add", "/expires:never", "/passwordchg:no"], quiet=True)
+        # /y answers "yes" to net's question about passwords longer than 14 characters.
+        run(["net", "user", USER, password, "/add", "/expires:never", "/passwordchg:no", "/y"])
         self.state["password"] = password
         sid = powershell(f"(New-Object System.Security.Principal.NTAccount('{USER}'))"
                          ".Translate([System.Security.Principal.SecurityIdentifier]).Value")
