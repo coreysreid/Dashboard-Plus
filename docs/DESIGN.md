@@ -1335,8 +1335,9 @@ number and the core can load both for a transition period.
   **Bring in earlier entries (decision 0137, section 5.15):** Weigh-ins, Food
   given, Medicine doses (after Show) and Odometer readings take a person's own
   old spreadsheet, every row previewed, added at once with one Undo.
-  Annotations and saved chart settings are still to come; a charting library
-  (0004) may return for those.
+  **Notes on charts (decision 0214, section 10.1):** a pet's or vehicle's own dated
+  notes are drawn on its dots charts and listed under them. Saved chart settings
+  are still to come; a charting library (0004) may return for those.
 - **Analysis** (module, section 10.3).
 - **API connector** (module, section 6.1).
 
@@ -1742,6 +1743,12 @@ and an optional **effect**: `exclude` (leave these days out of averages),
 `explain` (this is a known reason), or `note` (display only). Annotations are
 drawn on charts and used by analysis. Annotations are only ever created by a
 person, either directly or by answering a question.
+
+**First stage built (decision 0214):** effect `note` only. A module table declares
+`chart_note = { per, from, to, note }` (Pets and Vehicle running log do), and every
+dots chart of that record draws each accepted note as a numbered dashed line on its
+day or a band across its days, with the notes listed under the chart and an **Add a
+note to this chart** link. `exclude` and `explain` wait for Analysis.
 
 ### 10.2 The loop
 

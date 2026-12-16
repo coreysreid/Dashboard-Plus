@@ -634,7 +634,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect(/-row-\d+$/.test(page.url()), `Choosing a bar with the keyboard should go to its table row; the page is at ${page.url()}.`);
       await goto('/t/pets__pets');
       await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${c.pet}"]`)]);
-      const dots = await page.locator('section.chart-page:not(.bars) svg.chart-svg a').count();
+      const dots = await page.locator('section.chart-page:not(.bars) svg.chart-svg > a').count();  // notes on the chart (0214) sit in their own layer
       const rows = await page.locator('section.chart-page:not(.bars) table.chart-table tbody tr').count();
       expect(dots === c.dots && rows === c.dots, `${c.pet}'s page should show ${c.dots} weigh-in dots and ${c.dots} table rows; it shows ${dots} and ${rows}.`);
       const pwide = await page.evaluate(() => document.documentElement.scrollWidth);

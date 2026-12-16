@@ -54,7 +54,8 @@
 {% elif reading %}
 {# Read first (decision 0148): the summary, then the panels as cards on a grid; Edit opens the form. Each panel
    keeps its own Add button; the other Add buttons sit beside Edit. Reading order is the page order. #}
-{% set placed = (charts | map(attribute="table") | list) + (feeding | map(attribute="table") | list) + (under | map(attribute="table") | list) %}
+{% set placed = (charts | map(attribute="table") | list) + (feeding | map(attribute="table") | list) + (under | map(attribute="table") | list)
+               + (charts | map(attribute="view.note_tables") | select | sum(start=[])) %}{# a chart's own "Add a note" link places its notes table (0214) #}
 {% set loose = related | rejectattr("table", "in", placed) | list %}
 {% macro add_button(r) %}<a class="button quiet" href="{{ r.href }}">{{ r.words }}</a>{% endmacro %}
 {% if arranging %}{# Arrange this page (decision 0149): plain buttons that post with the session check, saved for every page of this list #}

@@ -19,6 +19,7 @@ test_calendars_and_trends = "*"
 test_calendars_more = "*"
 test_calendars_rest = "*"
 test_care_shopping_drafts_0205 = ["home_care", "home_layout", "people", "stock"]
+test_chart_notes_0214 = "*"
 test_charts = "*"
 test_check_indexes = []
 test_check_privacy = []
