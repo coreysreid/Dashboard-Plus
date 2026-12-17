@@ -890,6 +890,20 @@ refunds = "refunds"         # said beside the bar after Show: "less 3.00 refunde
 - A priced Stock in's page ends with a read-only Line total behind a pressed Show (the generic reveal, with the
   currency added), and its money back under it with amounts behind Show.
 
+### 5.13c A private total of the household's own estimates (decision 0267)
+
+```toml
+[tables.items.estimate_total]
+amount = "value_now"            # a money column that is sensitive and never travels
+where = { status = "owned" }    # optional: one choice of one choice column
+title = "Total of your estimates"
+entry = ["item", "items"]
+```
+
+The list links to `/t/<table>/total`, which says nothing about money until a pressed Show (a POST with the session
+check). Then it adds up the amount of the kept, undeleted records in the household's currency and counts those with
+no amount apart, never as zero. Nothing keeps the sum; it is not on Home, a sheet, a helper's screen or the export.
+
 ### 5.14 One timeline on a record's page (decision 0126)
 
 ```toml
@@ -2512,7 +2526,7 @@ Open a module's own INDEX.md before its files.
 | garden/ | Vegetable garden; the worked example module (files only) | learning to build a module |
 | stock/ | Pantry, emergency water, tools and hardware, receipts (files only) | changing stock, reorder or supply-cover behaviour |
 | wine/ | Wine collection (files only; compact module; shipped, decision 0095) | changing wine tables |
-| collections/ | Collections: groups and items with private money and notes, a sold item needs a date, a sale put back to Owned asks to clear or keep (files only; shipped, decision 0174) | changing collection tables |
+| collections/ | Collections: groups and items with private money and notes, a sold item needs a date, a sale put back to Owned asks to clear or keep, a total of owned estimates after Show (files only; shipped, decisions 0174 and 0267) | changing collection tables |
 | home_inventory/ | Home inventory (files only; links Household stock places; shipped, decision 0175) | changing belongings |
 | grab_list/ | Grab list (files only; links People and Household stock, Documents optionally; shipped, decision 0178) | changing the grab list |
 | person_visits/ | Doctor and other visits: a private health list added from a person's page, closed until Show (files only; shipped, decision 0181) | changing visits |

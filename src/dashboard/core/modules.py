@@ -37,7 +37,7 @@ MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind"
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
-              "outcomes", "chart_note", "in_time", "ask_win", "near_shift")
+              "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -319,6 +319,7 @@ class Table:
     in_time: list = field(default_factory=list)  # checked `in_time`: entries on or before a date they had (0226)
     ask_win: dict = field(default_factory=dict)  # checked `ask_win`: "Did your records help?" after an entry (0229)
     near_shift: dict = field(default_factory=dict)  # checked `near_shift`: a first entry asked about by a shift (0253)
+    estimate_total: dict = field(default_factory=dict)  # checked `estimate_total`: a private sum after Show (0267)
     timeline: dict = field(default_factory=dict)  # checked `timeline`: its entries on a record's timeline (0126)
     price: dict = field(default_factory=dict)  # checked `price`: a confirmed purchase price on a Stock in (0128)
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
@@ -1644,6 +1645,44 @@ def _bars_where_value(value, keys: list[str]) -> bool:
     return value in keys
 
 
+ESTIMATE_TOTAL_KEYS = ("amount", "where", "title", "entry")
+
+
+def _check_estimate_total(file: str, table: Table, raw, problems: list[str]) -> dict:
+    """Check `estimate_total` (decision 0267): the household's own private money estimates added up on their own
+    page only after a pressed Show, such as Your value now of owned collection items. `amount` must be a private
+    money column that never travels; `where` keeps one choice of a choice column, like status = "owned"."""
+    where = f"In {file}, table '{table.name}', estimate_total"
+    example = ('[tables.items.estimate_total] with amount = "value_now", where = { status = "owned" }, '
+               'title = "Total of your estimates", entry = ["item", "items"]')
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it as {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, ESTIMATE_TOTAL_KEYS))
+    before = len(problems)
+    amount = table.columns.get(raw.get("amount")) if isinstance(raw.get("amount"), str) else None
+    if amount is None or amount.type != "money" or not amount.sensitive or amount.travels != "never":
+        problems.append(f"{where}: 'amount' must name a money column that is sensitive and never travels, so the "
+                        f"total stays as private as the estimates. Write it as {example}.")
+    keep = raw.get("where", {})
+    if not isinstance(keep, dict) or len(keep) > 1:
+        problems.append(f"{where}: 'where' keeps one choice of one choice column, like where = {{ status = \"owned\" }}.")
+        keep = {}
+    for key, value in keep.items():
+        column = table.columns.get(key)
+        if column is None or column.type != "choice" or value not in [c.key for c in column.choices]:
+            problems.append(f"{where}: 'where' must name a choice column and one of its choices, like "
+                            f"where = {{ status = \"owned\" }}.")
+    if not isinstance(raw.get("title"), str) or not raw.get("title", "").strip():
+        problems.append(f"{where}: 'title' names the page in plain words, like \"Total of your estimates\".")
+    entry = raw.get("entry")
+    if not (isinstance(entry, list) and len(entry) == 2 and all(isinstance(e, str) and e.strip() for e in entry)):
+        problems.append(f"{where}: 'entry' gives one and more than one, like entry = [\"item\", \"items\"].")
+    if len(problems) > before:
+        return {}
+    return {"amount": raw["amount"], "where": dict(keep), "title": raw["title"].strip(), "entry": list(entry)}
+
+
 def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> list[dict]:
     """Check `bars`: bars over time of one subject's records, or of the whole list when there is no `per`, counted
     (how often) or one number column added up in one unit at a time (how much), per day, week or month by the
@@ -2536,6 +2575,9 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             if "weight_watch" in raw:
                 tables[tname].weight_watch = _check_weight_watch(file, module, tables[tname], tables,
                                                                  raw["weight_watch"], problems)
+            if "estimate_total" in raw:
+                tables[tname].estimate_total = _check_estimate_total(file, tables[tname], raw["estimate_total"],
+                                                                     problems)
             if "outcomes" in raw:
                 tables[tname].outcomes = _check_outcomes(file, tables[tname], raw["outcomes"], problems)
             if "in_time" in raw:

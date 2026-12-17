@@ -154,6 +154,8 @@ def _see_also(store, info) -> list[dict]:
                   {"href": f"/ledger/{part[0].module}/categories", "words": "Categories"}]
         if part[0].rule.get("budgets"):  # decision 0154
             found.append({"href": f"/ledger/{part[0].module}/plan", "words": "Money plan this month"})
+    if info.table.estimate_total:  # the private total of the household's own estimates (decision 0267)
+        found.append({"href": f"/t/{info.name}/total", "words": info.table.estimate_total["title"]})
     return found + whole_list_links(store.registry, table=info.name)
 
 
@@ -164,6 +166,46 @@ def show_private_grid(table):
     if not info.table.private:
         abort(404)
     return _private_grid(info, _store(), show=True)
+
+
+def _estimate_total(info, store, show: bool):
+    """A list's private estimates added up on their own page (decision 0267), such as Your value now of owned
+    collection items: before Show only the words; after a pressed Show the total in the household's currency and
+    how many of the kept records have no estimate, never counted as zero. Nothing else reads or keeps the sum."""
+    rule = info.table.estimate_total
+    found = None
+    if show:
+        amount = rule["amount"]
+        keep = "".join(f" AND {column} = ?" for column in rule["where"])
+        sql = (f"SELECT COUNT({amount}), COALESCE(SUM({amount}), 0), COUNT(*) FROM {info.name} "
+               f"WHERE deleted_at IS NULL{keep}")
+        counted, cents, kept = store.conn.execute(sql, tuple(rule["where"].values())).fetchone()
+        from dashboard.core import records_ledger, settings
+        found = {"total": records_ledger.money_words(cents, settings.household_choice(store.conn, "currency")),
+                 "counted": counted, "missing": kept - counted, "kept": kept}
+    column = info.table.columns[rule["amount"]]
+    which = [next((c.label for c in info.table.columns[name].choices if c.key == value), value).lower()
+             for name, value in rule["where"].items()]
+    return render_template("estimate_total.html", info=info, title=display.table_title(info), rule=rule,
+                           amount_label=display.column_label(info, column), which=which, found=found)
+
+
+@pages.get("/t/<table>/total")
+def estimate_total(table):
+    """A list's private estimates added up (decision 0267): only the words and a Show button until it is pressed."""
+    info = _info(table)
+    if not info.table.estimate_total:
+        abort(404)
+    return _estimate_total(info, _store(), show=False)
+
+
+@pages.post("/t/<table>/total")
+def show_estimate_total(table):
+    """Show on the total of a list's private estimates (decision 0267): a POST with the session check, this time only."""
+    info = _info(table)
+    if not info.table.estimate_total:
+        abort(404)
+    return _estimate_total(info, _store(), show=True)
 
 
 @pages.get("/t/<table>/rows")

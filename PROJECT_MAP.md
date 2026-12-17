@@ -316,6 +316,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0264](0264-bought-over-time.md) | Each Stock item's page draws how much was bought or added per week or month, in the unit saved on each Stock in, beside Used and Thrown away or expired; stocktake corrections left out; also offered to Analysis | Accepted |
 | [0265](0265-a-views-picture-on-home.md) | A view pinned on Home draws its first chart or bars small on its card with its one sentence; never for a view with a private source or a panel with nothing recorded | Accepted |
 | [0266](0266-days-meter-on-home.md) | Home's Days of card draws the days as one bar against a dashed aim line, both numbers written, no colour verdict, only when days are worked out | Accepted |
+| [0267](0267-collections-total-after-show.md) | Collection items add up Your value now of owned items on their own page, only after a pressed Show, blanks counted apart; never on Home, sheets, helpers or the export | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -436,7 +437,7 @@ Generate the next one with: python tools/make_migration.py bills_insurance --nam
 | Entry | What it is | Open it when |
 |---|---|---|
 | module.toml | Name, version, description; requires Household stock (for places) | changing the module's details |
-| tables.toml | Collections and items; money and notes are private and stay on this computer; Sold needs a date; a sale reversal question | adding a field or a check |
+| tables.toml | Collections and items; money and notes are private and stay on this computer; Sold needs a date; a sale reversal question; Total of your estimates after Show (0267) | adding a field or a check |
 | labels.toml | Friendly labels, help text, form and list order | changing wording or order |
 | sheets.toml | Collection list sheet: name, condition, place and status, never money or notes | changing what prints |
 | migrations/ | Numbered database changes | after changing tables.toml |
@@ -1074,6 +1075,7 @@ Read by `core/country_packs.py` (decision 0193). National level only; a test kee
 | import.html | Import from a spreadsheet: choose a list and file, match columns, see which rows are ready, send to Review | changing the import wording |
 | bring_in.html | Bring in earlier entries: Show for a private list, choose the file, match columns and names, every row previewed, possible repeats, then Undo | changing the Bring in earlier entries wording |
 | grid.html | A table's records, a page at a time, sortable; a private table's only a count until a pressed Show (0121) | changing the list of records |
+| estimate_total.html | Total of your estimates (0267): a list's private estimates added up only after a pressed Show, with the blanks counted apart | changing the private total page |
 | private_record.html | One record of a private table (0121), such as a medicine dose, before Show: its number, "Private history — press Show to see it." and the Show button | changing what a private record shows before Show |
 | reveal.html | One private detail after a pressed Show without a page script (0123), never cached | changing the no-script Show page |
 | _reveal.html | The Show button for one private detail: a submit button joined to the hidden form in base.html (0123) | changing how Show buttons are made |

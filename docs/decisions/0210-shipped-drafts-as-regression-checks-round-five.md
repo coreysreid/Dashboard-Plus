@@ -129,7 +129,7 @@ and 0105)
 
 ## Questions for User 1
 None of these was decided or built.
-1. **A Collections total.** Should Collections ever show a total of the household's own estimates, only after Show,
+1. **A Collections total.** (Answered by User 1: yes, built in decision 0267.) Should Collections ever show a total of the household's own estimates, only after Show,
    with the number of items that have no estimate beside it? Today nothing adds them up (still open from 0174).
 2. **A sold item's estimate.** When an item is marked Sold, should its old "Your value now" be cleared, or only pointed
    out? Today it is kept, private, and never shown or added up anywhere.

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ rule.title }} · Dashboard Plus{% endblock %}
+{% block body %}
+{# A list's private estimates added up (decision 0267): the total and how many have none, only after a pressed
+   Show (a POST with the session check), on this page only. Nothing here is kept, exported or shown on Home. #}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a></p>
+<h1>{{ rule.title }}</h1>
+<p>{{ amount_label }}{% if which %} of {{ which | join(", ") }} {{ rule.entry[1] }}{% endif %}, added up from your own estimates. Entries with no estimate are counted apart, never as zero.</p>
+{% if found %}
+<dl class="estimate-total" data-estimate-total>
+  <dt>Total</dt><dd><strong>{{ found.total }}</strong></dd>
+  <dt>With an estimate</dt><dd>{{ found.counted }} {{ rule.entry[0] if found.counted == 1 else rule.entry[1] }}</dd>
+  <dt>No estimate yet</dt><dd data-no-estimate>{{ found.missing }} {{ rule.entry[0] if found.missing == 1 else rule.entry[1] }}</dd>
+</dl>
+<p class="muted">This is the sum of the numbers you typed. It is not a valuation and is not kept anywhere.</p>
+{% else %}
+<p data-private-words><strong>Private: press Show to add them up.</strong></p>
+<form method="post" action="/t/{{ info.name }}/total" class="actions">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <button type="submit" data-show-total>Show</button> <span class="muted">Adds them up on this page only.</span>
+</form>
+{% endif %}
+{% endblock %}
