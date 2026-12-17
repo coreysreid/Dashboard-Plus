@@ -38,5 +38,8 @@ python tools/check_indexes.py          # add --skeleton to see missing rows
 python tools/make_project_map.py       # regenerates PROJECT_MAP.md
 pip install --require-hashes -r requirements.lock
 python tools/run_tests.py             # every test across CPUs; --serial is the old single process
+python tools/run_tests.py --changed-since origin/main   # only what your changes need, as CI does for a pull request
 ```
 Keep `README.md` and `PROJECT_MAP.md` current. Small commits, tests first.
+If a test run says the record of which modules each test loads is out of date, run
+`python tools/run_tests.py --record-modules` and commit `tools/test_modules.toml` (decision 0212).
