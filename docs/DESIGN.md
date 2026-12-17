@@ -1242,7 +1242,9 @@ number and the core can load both for a transition period.
   decision 0072); a returned loan stays as history; one gap asks how to reach
   a borrower with no phone, once per borrower, only while something is out; a
   **Things still lent out** sheet prints open loans with the borrower's phone
-  from People, without notes. Nothing is ever sent to the borrower.
+  from People, without notes; the list links to **Things lent** per month or
+  week as bars of the count, the whole list only, never per borrower (decision
+  0285). Nothing is ever sent to the borrower.
 - **Routines** (declarative; requires People and Household stock; shipped,
   decision 0107). Tables: routines (a task, an optional place and person, an
   optional repeat every 1 to 99 days, weeks, months or years, first date, next

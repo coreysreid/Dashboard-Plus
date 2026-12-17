@@ -325,6 +325,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0282](0282-months-of-the-year.md) | Analysis's Months of the year: one measure's average in each month, every year together, tested once (Kruskal–Wallis) only when every month has 3 days from 2 different years; never a reason | Accepted |
 | [0283](0283-tasting-notes-over-time.md) | A wine's tasting notes counted per month or week as bars on its page; never bottles, amounts or anything about drinking | Accepted |
 | [0284](0284-kit-checks-over-time.md) | A first aid kit's checks counted per month or week as bars on its page; never notes, who checked or a missed check | Accepted |
+| [0285](0285-lent-over-time.md) | Things lent out counted per month or week as bars of the whole list, by the day lent; never per borrower or named | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -564,7 +565,7 @@ Generate the next one with: python tools/make_migration.py home_layout --name <w
 | Entry | What it is | Open it when |
 |---|---|---|
 | module.toml | Name, version, description; requires People (the borrower) and Household stock (the item) | changing the module's details |
-| tables.toml | Loans with a due-back reminder only while still out, a Mark returned button, one question about reaching the borrower, and things back by their Due back date on What your records did (decision 0250) | adding a field or a gap question |
+| tables.toml | Loans with a due-back reminder only while still out, a Mark returned button, one question about reaching the borrower, and things back by their Due back date on What your records did (decision 0250), and things lent per month or week as bars (decision 0285) | adding a field or a gap question |
 | labels.toml | Friendly labels, help text, form and list order, main list on home | changing wording or order |
 | sheets.toml | Things still lent out sheet: what, who, their phone from People and the dates, with no notes | changing what prints |
 | migrations/ | Numbered database changes | after changing tables.toml |

@@ -276,4 +276,5 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0282](0282-months-of-the-year.md) | Analysis's Months of the year: one measure's average in each month, every year together, tested once (Kruskal–Wallis) only when every month has 3 days from 2 different years; never a reason | Accepted |
 | [0283](0283-tasting-notes-over-time.md) | A wine's tasting notes counted per month or week as bars on its page; never bottles, amounts or anything about drinking | Accepted |
 | [0284](0284-kit-checks-over-time.md) | A first aid kit's checks counted per month or week as bars on its page; never notes, who checked or a missed check | Accepted |
+| [0285](0285-lent-over-time.md) | Things lent out counted per month or week as bars of the whole list, by the day lent; never per borrower or named | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
