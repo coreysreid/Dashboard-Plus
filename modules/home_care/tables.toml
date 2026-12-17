@@ -28,6 +28,7 @@ columns.repeat_count = { type = "integer", min = 1, max = 99, goes_with = "repea
 columns.repeat_unit = { type = "choice", choices = ["weeks", "months", "years"] }
 
 # Mark done (decision 0091): one save adds Work done, sets Last done and the chosen Do again by, and can be undone.
+# It also keeps the Do again by date the job had in the new Work done (decision 0238), before choosing the next one.
 [[tables.jobs.actions]]
 key = "done"
 label = "Mark done"
@@ -35,7 +36,7 @@ title = "Mark “{record}” done"
 intro = "Record the work and choose when you want a reminder to do it again. Nothing changes until you save."
 done = "Marked done on {done_on}. Work done was saved."
 undo = "Undo this completion"
-adds = { table = "work_done", link = "job", ask = ["done_on", "done_by", "notes"], add_button = "Add an earlier time it was done (does not change the job dates)" }
+adds = { table = "work_done", link = "job", ask = ["done_on", "done_by", "notes"], copy = { due_by = "next_due" }, add_button = "Add an earlier time it was done (does not change the job dates)" }
 latest = { date = "done_on", into = "last_done" }
 next_date = { into = "next_due", question = "When do you want to do it again?", repeat = { count = "repeat_count", unit = "repeat_unit" } }
 help = { done_on = "The day the work was finished.", done_by = "Choose one of your People if you know who did it. It starts blank even if someone usually does this job.", notes = "This is saved in Work done. Do not include alarm or access codes." }
@@ -57,6 +58,9 @@ columns.job = { type = "link", to = "jobs", required = true, on_delete = "cascad
 columns.done_on = { type = "date", required = true, default = "today" }
 columns.done_by = { type = "link", to = "people.people", on_delete = "clear" }
 columns.notes = { type = "longtext" }
+# The job's Do again by date when Mark done saved this (decision 0238); blank for work added by hand, and for work
+# saved before 0238, unless the household fills it in.
+columns.due_by = { type = "date" }
 
 # A month calendar of every job together (decision 0122): each Work done on the day it was done, and each job's one
 # Do again by date from its reminder, shown once. Things to do's Calendar tab shows it beside the other lists.
@@ -97,3 +101,14 @@ per = "job"
 entry = ["work done", "work done"]
 words = "{done_by}"
 look = "done"
+
+# What your records did (decision 0238): of a month's Work done, how many were on or before the Do again by date the
+# job had when it was marked done. Work with no such date is said apart and never counted either way, and nothing is
+# said about jobs that were never recorded as done.
+[[tables.work_done.in_time]]
+key = "done_by_date"
+title = "Home care jobs done by the date you chose"
+when = "done_on"
+by = { date = "due_by" }
+entry = ["job done", "jobs done"]
+words = { against = "the Do again by date the job had", date = "Do again by date", short = "do again by" }
