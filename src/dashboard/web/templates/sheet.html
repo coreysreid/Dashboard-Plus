@@ -55,6 +55,7 @@
   {% if private %}<p><strong>This sheet includes private details.</strong> Keep printed copies somewhere sensible.</p>{% endif %}
   {% for section in sections %}
   <h2>{{ section.title }}</h2>
+  {% if section.note %}<p>{{ section.note }}</p>{% endif %}
   {% if section.count %}<p><strong>{{ section.count }}</strong></p>{% endif %}
   {% if section.rows and section.groups %}
   {% for group in section.groups %}

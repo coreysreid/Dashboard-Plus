@@ -301,6 +301,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0249](0249-times-given-calendar.md) | A pet treatment's page has a Times given calendar (never missed, no due mark, as Things to do's Calendar draws whole lists) and Times given per month or week bars, declared on `pets.given` with no core change | Accepted |
 | [0250](0250-lent-back-by-date.md) | Things lent out back by their Due back date on What your records did: returned loans set against the date on the loan, loans still out never counted | Accepted |
 | [0251](0251-record-a-vehicle-service-done.md) | A vehicle service or check has Record it done: a Services done entry, Last done, the next date asked, Undo; each time on the service's page and in Things to do; services done by the date they had on What your records did | Accepted |
+| [0252](0252-fault-lines-on-the-emergency-sheet.md) | A module may add sections to a sheet of a module it requires (`[[adds_to_sheet]]`, nothing private, left off when empty, an optional `note`); each utility's fault line and its phones on both emergency sheets under Who to call | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -772,7 +773,7 @@ Generate the next one with: python tools/make_migration.py stock --name <what_ch
 | module.toml | Name, version, description; requires People (provider and fault contact); Home layout (meter) only optionally (decision 0115) | changing the module's details |
 | tables.toml | Services with a private account reference and notes, the meter shown with its place path (`with_place`), two gap questions about the fault contact, and Meter readings with dots, gentle checks, a timeline and Bring in (0244) | adding a field or a gap question |
 | labels.toml | Friendly labels, help text (says what is private), form and list order, the meter's words while Our home is off, and Meter readings' words | changing wording or order |
-| sheets.toml | Utility contacts sheet: service, provider, fault contact, their phone and the meter, with nothing private | changing what prints |
+| sheets.toml | Utility contacts sheet: service, provider, fault contact, their phone and the meter, with nothing private; Outages and faults added to People's emergency sheets (0252) | changing what prints |
 | migrations/ | Numbered database changes | after changing tables.toml |
 
 ## modules/utilities/migrations/  (summary: this module's numbered database changes; never edit a released one)

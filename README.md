@@ -48,7 +48,8 @@ anything important somewhere else too. See
   print cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
   internet. A second version also lists the medical details. It prints your
-  country's emergency number from its country pack, with where it came from.
+  country's emergency number from its country pack, with where it came from,
+  and, with Utilities on, each service's outage or fault line.
 - **Your country pack** (Australia, New Zealand, the United Kingdom and the
   United States so far): national emergency numbers, national bodies and the
   drinking water amount an official page gives, each linked to that page with

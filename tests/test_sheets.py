@@ -108,6 +108,53 @@ class CrossModuleSheetCheckTests(TempDirTestCase):
         self.assertIn("must be listed in module.toml under requires", " | ".join(caught.exception.problems))
 
 
+ADDS_TO = '''[[adds_to_sheet]]
+sheets = ["people.emergency"]
+
+[[adds_to_sheet.section]]
+title = "Things lent out"
+note = "Who has what."
+table = "loans"
+columns = ["name", "borrower", "borrower.phone"]
+'''
+
+
+class SheetAdditionCheckTests(TempDirTestCase):
+    """A module adds a section to a sheet of a module it requires (decision 0252)."""
+
+    def failures(self, added, requires='["people"]'):
+        self.make_module("people", module=PEOPLE_MODULE, tables=PEOPLE_TABLES, labels=None)
+        self.write("modules/people/sheets.toml", SHEETS)
+        self.make_module("loans", module=LOANS_MODULE.replace('["people"]', requires), tables=LOANS_TABLES + '''
+columns.secret = { type = "text", sensitive = true }
+''', labels=None)
+        self.write("modules/loans/sheets.toml", added)
+        found, failures = modules.discover(self.tmp / "modules")
+        return {m.name: m for m in found}, " | ".join(failures.get("loans", []))
+
+    def test_an_addition_to_a_required_modules_sheet_loads(self):
+        loaded, problems = self.failures(ADDS_TO)
+        self.assertEqual(problems, "")
+        self.assertEqual(loaded["loans"].sheets, [])
+        part = loaded["loans"].sheet_additions[0]
+        self.assertEqual(part["sheets"], ["people.emergency"])
+        self.assertEqual(part["sections"][0]["note"], "Who has what.")
+
+    def test_a_sheet_that_is_not_there_or_not_required_is_refused(self):
+        for wrong in ('"people.fridge"', '"loans.out"', '"people"'):
+            loaded, problems = self.failures(ADDS_TO.replace('"people.emergency"', wrong))
+            self.assertNotIn("loans", loaded, wrong)
+            self.assertTrue("must name a sheet of a module listed under requires" in problems
+                            or "each as module.sheet" in problems, problems)
+
+    def test_nothing_private_may_be_added(self):
+        loaded, problems = self.failures(ADDS_TO.replace('"borrower.phone"', '"secret"'))
+        self.assertNotIn("loans", loaded)
+        self.assertIn("'secret' is private, so a section added to another module's sheet can't print it", problems)
+        loaded, problems = self.failures(ADDS_TO.replace('"borrower.phone"', '"info.detail"'))
+        self.assertIn("'info.detail' is private in the 'people' module", problems)
+
+
 class SheetCheckTests(TempDirTestCase):
     def problems(self, sheets):
         folder = self.make_module("people", module=PEOPLE_MODULE, tables=PEOPLE_TABLES, labels=None)

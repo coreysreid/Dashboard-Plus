@@ -326,6 +326,8 @@ A section prints at most 200 rows and says how many are left out, unless it says
 
 A sheet may say `country_pack = true` (decision 0193): it then prints, under its intro, the emergency numbers from the household's country pack (`src/dashboard/packs/`), each with its source site and check date, or the readiness module's own checked number while the pack has none, or "No country pack yet" for a country without one. The People module's two emergency sheets use it.
 
+A module may also add sections to a sheet of a module it requires (decision 0252): `[[adds_to_sheet]]` with `sheets = ["people.emergency"]` and `[[adds_to_sheet.section]]` parts written like a sheet's own. They print after the sheet's own sections, never anything private, and are left off when they have no rows. Any section may carry `note`, one sentence printed under its title. Utilities adds each service's fault line and its phones to both emergency sheets.
+
 ### 5.3 Records that change a count (stock in and out)
 
 A table may declare that each of its records adds to or takes from a number on a

@@ -354,6 +354,23 @@ class UtilitiesModuleTests(UtilitiesTestCase):
         self.reading(power, "2026-11-20", 400)
         self.assertNotIn("Average a day between readings", self.page(f"/t/utilities__services/{power}"))
 
+    def test_20_each_fault_line_joins_the_emergency_sheets_with_nothing_private(self):
+        client = self.client()
+        self.assertNotIn("Outages and faults", self.page("/sheet/people/emergency", client))  # no service, no section
+        self.service(account_last4=ACCOUNT)
+        sheet = self.page("/sheet/people/emergency", client)
+        part = sheet[sheet.index("Outages and faults"):]
+        for shown in ("Check it with your provider before relying on it.", "Outage or fault line", "Home electricity",
+                      "Example Energy Faults", "0491 570 162"):
+            self.assertIn(shown, part)
+        self.assertLess(sheet.index("Who to call"), sheet.index("Outages and faults"))
+        self.assertNotIn(ACCOUNT[-4:], sheet)
+        self.assertNotIn("includes private details", sheet)  # the fridge copy stays an ordinary sheet (0252)
+        medical = client.post("/sheet/people/emergency_medical", data={"_csrf": client.csrf}, base_url=BASE)
+        self.assertIn("0491 570 162", medical.get_data(as_text=True))
+        settings.set_module_enabled(self.conn, "utilities", False)
+        self.assertNotIn("Outages and faults", self.page("/sheet/people/emergency", client))
+
     def test_home_page_has_a_utilities_card_and_the_sheet_link(self):
         page = self.page("/")
         self.assertIn("/t/utilities__services", page)

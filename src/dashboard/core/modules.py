@@ -355,6 +355,8 @@ class Module:
     labels: dict
     migrations: list[Migration]
     sheets: list = field(default_factory=list)  # checked printable sheets (DESIGN.md 5.2)
+    # Sections added to a sheet of a module this one requires, each {"sheets": [...], "sections": [...]} (0252).
+    sheet_additions: list = field(default_factory=list)
     # Lists of common things to pick from while typing, by (table, column) (DESIGN.md 5.5).
     catalogues: dict = field(default_factory=dict)
     prompts: object = None  # checked prompts.toml, a prompts.PromptSet, or None (decision 0104)
@@ -3163,7 +3165,7 @@ def _check_under(where: str, raw, table: Table, problems: list[str]) -> None:
 
 
 SHEET_KEYS = ("name", "title", "intro", "section", "country_pack")
-SECTION_KEYS = ("title", "table", "where", "columns", "order_by", "group_by", "complete", "count")
+SECTION_KEYS = ("title", "table", "where", "columns", "order_by", "group_by", "complete", "count", "note")
 
 
 def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> list[dict]:
@@ -3171,8 +3173,10 @@ def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> 
     file = "sheets.toml"
     if not data:
         return []
-    problems.extend(_unknown_keys(f"In {file}", data, ("sheet",)))
+    problems.extend(_unknown_keys(f"In {file}", data, ("sheet", "adds_to_sheet")))
     raw_sheets = data.get("sheet", [])
+    if "sheet" not in data:
+        return []
     if not isinstance(raw_sheets, list):
         problems.append(f"In {file}: write each sheet as a [[sheet]] section.")
         return []
@@ -3194,90 +3198,130 @@ def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> 
             problems.append(f"{where}: 'title' is missing.")
         if not isinstance(raw.get("country_pack", False), bool):
             problems.append(f"{where}: 'country_pack' must be true or false.")
-        sections = []
-        raw_sections = raw.get("section", [])
-        if not isinstance(raw_sections, list) or not raw_sections:
-            problems.append(f"{where}: add at least one [[sheet.section]].")
-            raw_sections = []
-        for s_number, section in enumerate(raw_sections, start=1):
-            s_where = f"{where}, section {s_number}"
-            if not isinstance(section, dict):
-                continue
-            problems.extend(_unknown_keys(s_where, section, SECTION_KEYS))
-            table = section.get("table")
-            if table not in tables:
-                problems.append(f"{s_where}: 'table' names '{table}', which this module does not declare."
-                                f"{_suggest(table, list(tables))}")
-                continue
-            if tables[table].private:  # decision 0120: private history is never printed on an ordinary sheet
-                problems.append(f"{s_where}: '{table}' is a private table, so no sheet may print it.")
-                continue
-            columns = tables[table].columns
-            chosen = section.get("columns", [])
-            if not isinstance(chosen, list) or not chosen:
-                problems.append(f"{s_where}: list the columns to print, like columns = [\"name\", \"phone\"].")
-                chosen = []
-            bad = []
-            for c in chosen:
-                if not isinstance(c, str):
-                    bad.append(c)
-                    continue
-                if "." in c:  # a column of the record a link points at, e.g. "person.phone"
-                    link, _, field_name = c.partition(".")
-                    target = columns.get(link)
-                    if target is not None and target.type == "link" and "." in (target.to or ""):
-                        # A link into a module this one requires (like roadside_contact.phone into People):
-                        # its column is checked once every module has loaded (see dependency_order).
-                        continue
-                    if target is None or target.type != "link" or target.to not in tables:
-                        problems.append(f"{s_where}: '{c}' must start with a link column, like \"person.phone\".")
-                        bad.append(c)
-                    elif field_name not in tables[target.to].columns:
-                        problems.append(f"{s_where}: there is no column '{field_name}' in '{target.to}'."
-                                        f"{_suggest(field_name, list(tables[target.to].columns))}")
-                        bad.append(c)
-                elif c not in columns:
-                    problems.append(f"{s_where}: there is no column '{c}' in '{table}'.{_suggest(c, list(columns))}")
-                    bad.append(c)
-            filters = section.get("where", {})
-            if not isinstance(filters, dict):
-                problems.append(f"{s_where}: 'where' must be settings like {{ lives_here = true }}.")
-                filters = {}
-            for c in filters:
-                link, _, field_name = c.partition(".")
-                if field_name:  # a column of the linked record, e.g. "item.category"
-                    target = columns.get(link)
-                    if target is None or target.type != "link" or target.to not in tables \
-                            or field_name not in tables[target.to].columns:
-                        problems.append(f"{s_where}: 'where' names '{c}', which must be a link column and a "
-                                        f"column of the table it points at.")
-                elif c not in columns:
-                    problems.append(f"{s_where}: 'where' names a column '{c}' that does not exist.{_suggest(c, list(columns))}")
-            order_by = section.get("order_by", "id")
-            if order_by != "id" and order_by not in columns:
-                problems.append(f"{s_where}: 'order_by' names a column '{order_by}' that does not exist."
-                                f"{_suggest(order_by, list(columns))}")
-            group_by = section.get("group_by")
-            if group_by is not None and (group_by not in columns or columns[group_by].type != "link"
-                                         or group_by not in chosen):
-                problems.append(f"{s_where}: 'group_by' must be one of the printed link columns (decision 0175).")
-                group_by = None
-            complete = section.get("complete", False)
-            if not isinstance(complete, bool):
-                problems.append(f"{s_where}: 'complete' must be true or false.")
-                complete = False
-            count = section.get("count")
-            if count is not None and (not isinstance(count, list) or len(count) != 2
-                                      or not all(isinstance(w, str) and w for w in count)):
-                problems.append(f"{s_where}: 'count' must be two words, like [\"belonging\", \"belongings\"].")
-                count = None
-            sections.append({"title": str(section.get("title", tables[table].title)), "table": table,
-                             "where": dict(filters), "columns": [c for c in chosen if c not in bad],
-                             "order_by": order_by, "group_by": group_by, "complete": complete,
-                             "count": list(count) if count else None})
+        sections = _check_sheet_sections(raw.get("section", []), where, tables, problems)
         sheets.append({"name": name, "title": str(raw.get("title", name)), "intro": raw.get("intro"),
                        "sections": sections, "country_pack": raw.get("country_pack") is True})
     return sheets
+
+
+def _check_sheet_sections(raw_sections, where: str, tables: dict[str, Table], problems: list[str],
+                          added: bool = False) -> list[dict]:
+    """Check the [[sheet.section]] parts of one sheet, or of one addition to another module's sheet (decision 0252).
+    An added section prints nothing private, so the sheet it joins never changes from ordinary to private."""
+    sections = []
+    if not isinstance(raw_sections, list) or not raw_sections:
+        problems.append(f"{where}: add at least one [[{'adds_to_sheet' if added else 'sheet'}.section]].")
+        raw_sections = []
+    for s_number, section in enumerate(raw_sections, start=1):
+        s_where = f"{where}, section {s_number}"
+        if not isinstance(section, dict):
+            continue
+        problems.extend(_unknown_keys(s_where, section, SECTION_KEYS))
+        note = section.get("note")
+        if note is not None and (not isinstance(note, str) or not note.strip()):
+            problems.append(f"{s_where}: 'note' is one short sentence printed under the section's title.")
+            note = None
+        table = section.get("table")
+        if table not in tables:
+            problems.append(f"{s_where}: 'table' names '{table}', which this module does not declare."
+                            f"{_suggest(table, list(tables))}")
+            continue
+        if tables[table].private:  # decision 0120: private history is never printed on an ordinary sheet
+            problems.append(f"{s_where}: '{table}' is a private table, so no sheet may print it.")
+            continue
+        columns = tables[table].columns
+        chosen = section.get("columns", [])
+        if not isinstance(chosen, list) or not chosen:
+            problems.append(f"{s_where}: list the columns to print, like columns = [\"name\", \"phone\"].")
+            chosen = []
+        bad = []
+        for c in chosen:
+            if not isinstance(c, str):
+                bad.append(c)
+                continue
+            if "." in c:  # a column of the record a link points at, e.g. "person.phone"
+                link, _, field_name = c.partition(".")
+                target = columns.get(link)
+                if target is not None and target.type == "link" and "." in (target.to or ""):
+                    # A link into a module this one requires (like roadside_contact.phone into People):
+                    # its column is checked once every module has loaded (see dependency_order).
+                    continue
+                if target is None or target.type != "link" or target.to not in tables:
+                    problems.append(f"{s_where}: '{c}' must start with a link column, like \"person.phone\".")
+                    bad.append(c)
+                elif field_name not in tables[target.to].columns:
+                    problems.append(f"{s_where}: there is no column '{field_name}' in '{target.to}'."
+                                    f"{_suggest(field_name, list(tables[target.to].columns))}")
+                    bad.append(c)
+            elif c not in columns:
+                problems.append(f"{s_where}: there is no column '{c}' in '{table}'.{_suggest(c, list(columns))}")
+                bad.append(c)
+            elif added and columns[c].sensitive:  # the sheet it joins must stay as private as it was
+                problems.append(f"{s_where}: '{c}' is private, so a section added to another module's sheet "
+                                f"can't print it.")
+                bad.append(c)
+        filters = section.get("where", {})
+        if not isinstance(filters, dict):
+            problems.append(f"{s_where}: 'where' must be settings like {{ lives_here = true }}.")
+            filters = {}
+        for c in filters:
+            link, _, field_name = c.partition(".")
+            if field_name:  # a column of the linked record, e.g. "item.category"
+                target = columns.get(link)
+                if target is None or target.type != "link" or target.to not in tables \
+                        or field_name not in tables[target.to].columns:
+                    problems.append(f"{s_where}: 'where' names '{c}', which must be a link column and a "
+                                    f"column of the table it points at.")
+            elif c not in columns:
+                problems.append(f"{s_where}: 'where' names a column '{c}' that does not exist.{_suggest(c, list(columns))}")
+        order_by = section.get("order_by", "id")
+        if order_by != "id" and order_by not in columns:
+            problems.append(f"{s_where}: 'order_by' names a column '{order_by}' that does not exist."
+                            f"{_suggest(order_by, list(columns))}")
+        group_by = section.get("group_by")
+        if group_by is not None and (group_by not in columns or columns[group_by].type != "link"
+                                     or group_by not in chosen):
+            problems.append(f"{s_where}: 'group_by' must be one of the printed link columns (decision 0175).")
+            group_by = None
+        complete = section.get("complete", False)
+        if not isinstance(complete, bool):
+            problems.append(f"{s_where}: 'complete' must be true or false.")
+            complete = False
+        count = section.get("count")
+        if count is not None and (not isinstance(count, list) or len(count) != 2
+                                  or not all(isinstance(w, str) and w for w in count)):
+            problems.append(f"{s_where}: 'count' must be two words, like [\"belonging\", \"belongings\"].")
+            count = None
+        sections.append({"title": str(section.get("title", tables[table].title)), "table": table,
+                         "where": dict(filters), "columns": [c for c in chosen if c not in bad],
+                         "order_by": order_by, "group_by": group_by, "complete": complete,
+                         "count": list(count) if count else None, "note": note})
+    return sections
+
+
+def _check_sheet_additions(data: dict, tables: dict[str, Table], problems: list[str]) -> list[dict]:
+    """Check sheets.toml `[[adds_to_sheet]]`: sections this module adds to a sheet of a module it requires, like
+    each service's fault line on People's emergency sheet (decision 0252). Which sheets is checked once every module
+    has loaded (see dependency_order)."""
+    raw_parts = data.get("adds_to_sheet", []) if data else []
+    if not isinstance(raw_parts, list):
+        problems.append("In sheets.toml: write each addition as an [[adds_to_sheet]] section.")
+        return []
+    parts = []
+    for number, raw in enumerate(raw_parts, start=1):
+        where = f"In sheets.toml, adds_to_sheet {number}"
+        if not isinstance(raw, dict):
+            continue
+        problems.extend(_unknown_keys(where, raw, ("sheets", "section")))
+        names = raw.get("sheets")
+        if not isinstance(names, list) or not names or not all(
+                isinstance(n, str) and n.count(".") == 1 and all(NAME.match(x) for x in n.split(".")) for n in names):
+            problems.append(f"{where}: 'sheets' lists the sheets it joins, each as module.sheet, like "
+                            f"[\"people.emergency\"].")
+            names = []
+        sections = _check_sheet_sections(raw.get("section", []), where, tables, problems, added=True)
+        parts.append({"sheets": list(names), "sections": sections})
+    return parts
 
 
 def _catalogue_value(column: Column, text: str):
@@ -3602,13 +3646,16 @@ def _check_optional_uses(tables: dict[str, Table], sheets: dict, problems: list[
                 if isinstance(missing, str) and missing.partition(".")[0] in optional:
                     problems.append(f"In tables.toml, table '{table.name}', watch.gaps: '{missing}' is a link into an "
                                     f"optional module, so it can't be a question; a record makes sense without it.")
-        for sheet in sheets.get("sheet", []) if isinstance(sheets.get("sheet", []), list) else []:
+        declared = [x for key in ("sheet", "adds_to_sheet")
+                    for x in (sheets.get(key, []) if isinstance(sheets.get(key, []), list) else [])]
+        for sheet in declared:
             for section in sheet.get("section", []) if isinstance(sheet, dict) else []:
                 if not isinstance(section, dict) or section.get("table") != table.name:
                     continue
                 for spec in section.get("columns", []) if isinstance(section.get("columns"), list) else []:
                     if isinstance(spec, str) and "." in spec and spec.partition(".")[0] in optional:
-                        problems.append(f"In sheets.toml, sheet '{sheet.get('name')}': '{spec}' reads a column "
+                        which = sheet.get("name", "adds_to_sheet")
+                        problems.append(f"In sheets.toml, sheet '{which}': '{spec}' reads a column "
                                         f"through a link into an optional module, which may be off. Print "
                                         f"'{spec.partition('.')[0]}' itself instead.")
 
@@ -3637,7 +3684,9 @@ def load_module(folder: Path) -> Module:
                            requires, problems, optional)
     _check_optional_uses(tables, _read_toml(folder / "sheets.toml", [], required=False), problems)
     labels = _check_labels(_read_toml(folder / "labels.toml", problems, required=False), tables, problems)
-    sheets = _check_sheets(_read_toml(folder / "sheets.toml", problems, required=False), tables, problems)
+    sheet_data = _read_toml(folder / "sheets.toml", problems, required=False)
+    sheets = _check_sheets(sheet_data, tables, problems)
+    sheet_additions = _check_sheet_additions(sheet_data, tables, problems)
     catalogues = _load_catalogues(folder, labels, tables, problems)
     _load_ledger_lists(folder, tables, problems)
     prompt_set = prompt_files.load(folder, folder.name, tables, _read_toml, problems)
@@ -3654,7 +3703,8 @@ def load_module(folder: Path) -> Module:
                   optional_requires=list(optional),
                   outbound_hosts=list(meta.get("outbound_hosts", [])), folder=folder,
                   tables=tables, labels=labels, migrations=migrations, sheets=sheets, catalogues=catalogues,
-                  prompts=prompt_set, seasonal=seasonal_lists, starts_on=meta.get("starts_on", True) is not False)
+                  sheet_additions=sheet_additions, prompts=prompt_set, seasonal=seasonal_lists,
+                  starts_on=meta.get("starts_on", True) is not False)
 
 
 def discover(modules_dir: Path) -> tuple[list[Module], dict[str, list[str]]]:
@@ -3720,7 +3770,15 @@ def _cross_module_sheet_problems(module: Module, by_name: dict[str, Module]) -> 
     The column must exist there and must not be private: a sheet is printed and left out, and another
     module's private detail must not reach it by a link (decision 0072)."""
     problems = []
-    for sheet in module.sheets:
+    for part in module.sheet_additions:  # decision 0252: only a sheet of a module this one always has
+        for joined in part["sheets"]:
+            other, _, sheet_name = joined.partition(".")
+            if other not in module.requires or other not in by_name or \
+                    not any(s["name"] == sheet_name for s in by_name[other].sheets):
+                problems.append(f"In sheets.toml, adds_to_sheet: '{joined}' must name a sheet of a module listed "
+                                f"under requires.")
+    added = [{"name": "adds_to_sheet", "sections": part["sections"]} for part in module.sheet_additions]
+    for sheet in module.sheets + added:
         for number, section in enumerate(sheet["sections"], start=1):
             table = module.tables.get(section["table"])
             for spec in section["columns"] if table else []:
