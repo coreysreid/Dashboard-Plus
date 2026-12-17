@@ -1996,6 +1996,11 @@ page and says so, because past totals are not kept; it is never called enough or
 **Ninth stage, shipped (decision 0232).** A count whose month is whole and counted but whose month before is not says
 "collecting a baseline" and names the month that is missing, as this section asks, instead of standing alone.
 
+**Tenth stage, shipped (decision 0235).** Days of cover are kept: each day Home is opened, each supply's figure is
+kept beside its aim and the people and pets it was worked out for (`core__cover_kept`, one row a day, the day's last
+figure). What your records did adds each month's lowest and on how many kept days it was under the aim, and the
+supply's page lists and draws the last 90 days kept. A day the dashboard was not open has no figure, never a zero.
+
 ### 10.5 Prompts: helping a household think
 
 > **Built (decision 0104).** The shipped format differs from the sketch below: a module's

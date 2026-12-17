@@ -176,7 +176,41 @@ def supply_page(table):
         view = supply_view(store, supply)
     finally:
         conn.execute("COMMIT")
+    view["kept"] = kept_view(store, supply, current_app.config["TODAY"]())
     return render_template("supply_chart.html", **view)
+
+
+KEPT_DAYS = 90  # the kept figures shown under a supply's working (decision 0235)
+
+
+def kept_view(store: records.Records, supply: watch.Supply, today: date) -> dict | None:
+    """The days of cover kept each day over the last KEPT_DAYS days (decision 0235): dots joined where the days are
+    next to each other, and the same figures in a table, newest first. None when nothing was kept."""
+    from dashboard.core.outcomes import cover_kept
+    kept = cover_kept(store.conn, supply.table, today - timedelta(days=KEPT_DAYS - 1), today)
+    if not kept:
+        return None
+    style = display.Formatter(store).date_style
+    chart_id = f"kept-{supply.table}"
+    rows, dots = [], []
+    for k in kept:
+        anchor = f"{chart_id}-{k.day.isoformat()}"
+        days = charts.number_text(round(k.days, 1))
+        text = f"{dates.show(k.day.isoformat(), style)}: about {days} day{'' if days == '1' else 's'}"
+        dots.append(charts.Dot(k.day, k.days, text, f"#{anchor}"))
+        who = f"{k.people} {'person' if k.people == 1 else 'people'}" if k.people is not None else "people not set"
+        if k.pets and "per pet" in supply.basis:
+            who += f" and {k.pets} pet{'' if k.pets == 1 else 's'}"
+        rows.append({"id": anchor, "day": dates.show(k.day.isoformat(), style), "days": days,
+                     "aim": charts.number_text(k.target_days), "who": who, "under": k.days < k.target_days})
+    description = (f"Dots for each day a figure was kept, on a scale starting at 0, joined where days are next to each "
+                   f"other. Days with no dot were not kept. The same days are in the table below.")
+    chart = charts.dot_chart(chart_id, f"Days of {supply.label} kept each day", description, dots, "Day", "days",
+                             lambda d: dates.show(d, style), line=True, gap_days=1)
+    low = min(kept, key=lambda k: (k.days, k.day))
+    return {"chart": chart, "rows": list(reversed(rows)), "count": len(kept), "period": KEPT_DAYS,
+            "lowest": f"about {charts.number_text(round(low.days, 1))} days on {dates.show(low.day.isoformat(), style)}",
+            "under": sum(1 for r in rows if r["under"])}
 
 
 # ----- 2. one subject's recorded readings, such as a pet's weigh-ins ---------------------------------------------

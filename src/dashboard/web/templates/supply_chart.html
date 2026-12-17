@@ -4,7 +4,7 @@
 <div class="chart-page">
 <p class="muted"><a href="/">Home</a> · <a href="/attention">Needs attention</a> · <a href="/t/{{ supply.table }}">{{ supply.title }}</a></p>
 <h1>{{ title }}</h1>
-<p class="lead">What makes up the days of {{ supply.label }} shown on Home right now. This is today's count, not a history, and not a promise that the water is safe.</p>
+<p class="lead">What makes up the days of {{ supply.label }} shown on Home right now. This is today's count, not a promise that the water is safe; the figures kept on earlier days are at the end.</p>
 
 {% if empty %}
 <p class="chart-empty" role="status"><strong>{{ empty }}</strong></p>
@@ -47,6 +47,23 @@
   <dt>Chosen target</dt><dd>{{ "%g" | format(supply.target_days) }} days</dd>
   {% if latest %}<dt>Last record time</dt><dd>{{ latest }}</dd>{% endif %}
 </dl>
+{% endif %}
+{% if kept %}{# decision 0235: the figures kept each day Home was opened #}
+<h2 id="kept-h">Days of cover kept each day</h2>
+<p>The last {{ kept.period }} days: {{ kept.count }} day{{ "" if kept.count == 1 else "s" }} kept, the lowest {{ kept.lowest }}, under that day's aim on {{ kept.under }} of them.</p>
+<figure class="chart">
+  {{ kept.chart }}
+  <figcaption class="muted">A day's figure is kept when Home is opened, so days the dashboard was not open have none. Choose a dot to go to its row.</figcaption>
+</figure>
+<table class="grid chart-table">
+  <caption class="vh">Days of cover kept each day, newest first</caption>
+  <thead><tr><th scope="col">Day</th><th scope="col">Days of cover</th><th scope="col">Aim</th><th scope="col">Worked out for</th></tr></thead>
+  <tbody>
+  {% for r in kept.rows %}
+  <tr id="{{ r.id }}"><td data-label="Day">{{ r.day }}</td><td data-label="Days of cover">{{ r.days }}</td><td data-label="Aim">{{ r.aim }} days</td><td data-label="Worked out for">{{ r.who }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
 {% endif %}
 <p><a href="/t/{{ supply.table }}/new">{{ add }}</a></p>
 </div>
