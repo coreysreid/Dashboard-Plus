@@ -10,10 +10,11 @@ columns.notes = { help = "For example, what needs replacing. Keep medicine and c
 
 [tables.kit_checks]
 empty = "Log a check after you look through a kit. Update Stock separately for anything missing or expired."
-form = ["kit", "checked_on", "next_check", "checked_by", "notes"]
+form = ["kit", "checked_on", "due_by", "next_check", "checked_by", "notes"]
 list = ["checked_on", "kit", "next_check", "checked_by", "notes"]
 columns.checked_on = { label = "Checked on" }
 columns.next_check = { label = "Check again by", help = "The date planned at this check. Record a check on the kit fills this in and updates the kit's reminder; an entry added here changes no kit dates." }
+columns.due_by = { label = "Was due by", help = "The kit's Check again by date before this check. Record a check fills this in; leave it blank if you don't know it." }
 columns.checked_by = { label = "Checked by" }
 columns.notes = { label = "What you found", help = "Record missing or expired supplies here; update their amounts and dates in Household stock." }
 

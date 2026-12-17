@@ -59,7 +59,8 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
 
 
 def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, daily_cards: list, my_home,
-               attention, groups: list[dict], my_views: list = (), week=None, noticed=None) -> list[dict]:
+               attention, groups: list[dict], my_views: list = (), week=None, noticed=None,
+               last_month=None) -> list[dict]:
     """Home's cards in today's order (decisions 0153 and 0179), each with a key that stays the same as the data changes,
     its id on the page, its title (for the Arrange Home buttons) and its own width in grid columns.
 
@@ -92,5 +93,7 @@ def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, dail
         found.append(card("week-glance", "week", "week-glance", "This week at a glance", week))
     if noticed and noticed["shifts"]:  # Noticed in your records on Home (decision 0225): only when there is one to ask
         found.append(card("noticed", "noticed", "noticed", "Noticed in your records", noticed))
+    if last_month:  # Last month in your records (decision 0242): early in a month, only when there is a figure
+        found.append(card("last-month", "last_month", "last-month", "Last month in your records", last_month))
     found += [card(f"area:{g['name']}", "area", f"home-area-{g['name']}", g["title"], g) for g in groups]
     return found
