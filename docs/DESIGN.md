@@ -1991,6 +1991,8 @@ visits. Nothing is proposed or written for the household.
 **Eighth stage, shipped (decision 0230).** What your records did shows **Days of cover today**: each supply's days
 of cover beside its aim, worked out as Home does, with a link to the working. It is today's figure on every month's
 page and says so, because past totals are not kept; it is never called enough or short.
+**Ninth stage, shipped (decision 0232).** A count whose month is whole and counted but whose month before is not says
+"collecting a baseline" and names the month that is missing, as this section asks, instead of standing alone.
 
 ### 10.5 Prompts: helping a household think
 
