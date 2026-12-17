@@ -2,7 +2,8 @@
 # answer changes it, and its history keeps every earlier answer. Only a person answers, on the question's
 # own page, so helpers can look but never suggest an answer and a spreadsheet cannot be imported here.
 # Answers are ordinary household planning: every column travels to the household's other computers later
-# (decision 0100). The record used to confirm an answer is kept as its permanent ID, never as its words.
+# (decision 0100). The record used to confirm an answer is kept as its permanent ID, never as its words, and
+# that reference stays on this computer (decision 0300): it would tell another computer a health detail exists.
 [tables.answers]
 title = "Your answers"
 description = "What the household said about each \"Have you thought about…?\" question, and when to look again."
@@ -16,8 +17,8 @@ columns.answer = { type = "choice", required = true, choices = [
 columns.answered_on = { type = "date", required = true, default = "today" }
 columns.review_on = { type = "date", not_before = "answered_on" }
 columns.note = { type = "longtext" }
-columns.record = { type = "text" }
-columns.record_check = { type = "text" }
+columns.record = { type = "text", travels = "never", travels_fixed = "It points to a record on this computer, and each computer works it out again, so it never leaves." }
+columns.record_check = { type = "text", travels = "never", travels_fixed = "It points to a record on this computer, and each computer works it out again, so it never leaves." }
 
 # "Think it through" practice runs (decision 0108). A run is the household walking through one drill in
 # prompts.toml: when it started, the date it was practised (only once finished; Continue later leaves it
@@ -54,5 +55,5 @@ columns.choice = { type = "choice", required = true, choices = [
   { key = "not_relevant", label = "Not relevant to my household" },
 ] }
 columns.own_words = { type = "longtext", sensitive = true, travels = "never" }
-columns.record = { type = "text" }
-columns.record_check = { type = "text" }
+columns.record = { type = "text", travels = "never", travels_fixed = "It points to a record on this computer, and each computer works it out again, so it never leaves." }
+columns.record_check = { type = "text", travels = "never", travels_fixed = "It points to a record on this computer, and each computer works it out again, so it never leaves." }
