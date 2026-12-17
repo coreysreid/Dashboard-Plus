@@ -102,7 +102,8 @@ bring_in = { when = "given_on", per = "treatment", entry = ["time given", "times
 
 # On a treatment's own page (decision 0249): each day it was given as a mark on a month calendar, and the times given
 # per month or week as bars. A blank day only means nothing was recorded, never a missed dose, and nothing here says
-# how often it should be given. No `due`: a due calendar also joins Things to do's Calendar, which is for routines.
+# how often it should be given. No `due`: a due calendar also joins Things to do's Calendar, which shows whole lists,
+# not one calendar per treatment. The Give again by date stays in the treatment's summary.
 [tables.given.calendar]
 when = "given_on"
 per = "treatment"

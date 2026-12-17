@@ -18,8 +18,9 @@ calendar**: the month as a grid with ● on each day it was given, a legend and 
    one more step away. One calendar per treatment also keeps two medicines from looking like one.
 3. **Never "missed".** As everywhere since 0121, a blank day only means nothing was recorded. Nothing says how often
    it should be given.
-4. **No due mark.** A calendar with `due` also joins Things to do's Calendar, which is for routines; a treatment's
-   Give again by date already shows on its own page.
+4. **No due mark.** A calendar with `due` also joins Things to do's Calendar, which draws whole lists (Routines,
+   Vehicles, Garden and others), not one calendar per treatment; a treatment's Give again by date already shows in
+   its own page's summary.
 5. **Not private.** Treatments given are a health list (0145), which waits on the household's sharing answer, but the
    treatment's name and days are already on its page; a calendar shows nothing more.
 
@@ -28,8 +29,8 @@ It is the visual medication record User 1 asked for, for pets, using pieces alre
 routines and feedings.
 
 ## What else we considered
-- **Show the Give again by date on the calendar (`due = true`).** It would put every pet treatment on Things to do's
-  Calendar too; that needs a way to keep a calendar off that tab first.
+- **Show the Give again by date on the calendar (`due = true`).** It would also put pet treatments on Things to do's
+  Calendar, which has no way yet to draw a calendar kept per treatment. A later change could add one.
 - **One calendar on the pet's page with every treatment.** Needs a calendar that reaches through two links; a later
   core change if households want it.
 - **A dot chart of the amount given.** The dose is free text, so there is nothing safe to draw.
