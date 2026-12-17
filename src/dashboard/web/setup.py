@@ -1,7 +1,7 @@
 """The first-run wizard and the settings page: who lives here, the home, modules and backups."""
 from __future__ import annotations
 
-from flask import Blueprint, current_app, g, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
 from dashboard.core import checklist, questions, records, settings
 from datetime import datetime
@@ -329,10 +329,9 @@ def setup_save():
     errors = _save(request.form, "setup")
     if errors:
         return _render("setup", _form_values(request.form), errors, status=422)
-    g.pop("registry", None)  # the modules just chosen decide whether Set up my home is offered next
-    if _home_setup_on():
-        return redirect(url_for("home_setup.page", welcome="1"))  # the next step, offered and skippable
-    return redirect(url_for("home"))
+    # Home next, where Start here offers the first thing to add; Set up my home is offered there as optional
+    # (decision 0266: a newcomer landed on rooms and doors before adding anything).
+    return redirect(url_for("home", welcome="1"))
 
 
 @setup_pages.get("/settings")

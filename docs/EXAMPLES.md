@@ -118,7 +118,7 @@ What the household has, how much, and how much to keep.
 
 ### Adding a stock item
 
-Start typing and pick from 800 common goods; picking one fills in its kind and usual unit. Your own items come first.
+Start typing and pick from nearly 900 common goods; picking one fills in its kind and usual unit. Your own items come first.
 
 ![Adding a stock item](screenshots/smith/12b-adding-stock.png)
 
@@ -520,7 +520,7 @@ What the household has, how much, and how much to keep.
 
 ### Adding a stock item
 
-Start typing and pick from 800 common goods; picking one fills in its kind and usual unit. Your own items come first.
+Start typing and pick from nearly 900 common goods; picking one fills in its kind and usual unit. Your own items come first.
 
 ![Adding a stock item](screenshots/garcia/12b-adding-stock.png)
 
@@ -922,7 +922,7 @@ What the household has, how much, and how much to keep.
 
 ### Adding a stock item
 
-Start typing and pick from 800 common goods; picking one fills in its kind and usual unit. Your own items come first.
+Start typing and pick from nearly 900 common goods; picking one fills in its kind and usual unit. Your own items come first.
 
 ![Adding a stock item](screenshots/taylor/12b-adding-stock.png)
 

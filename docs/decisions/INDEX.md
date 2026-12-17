@@ -253,4 +253,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0250](0250-lent-back-by-date.md) | Things lent out back by their Due back date on What your records did: returned loans set against the date on the loan, loans still out never counted | Accepted |
 | [0251](0251-record-a-vehicle-service-done.md) | A vehicle service or check has Record it done: a Services done entry, Last done, the next date asked, Undo; each time on the service's page and in Things to do; services done by the date they had on What your records did | Accepted |
 | [0252](0252-fault-lines-on-the-emergency-sheet.md) | A module may add sections to a sheet of a module it requires (`[[adds_to_sheet]]`, nothing private, left off when empty, an optional `note`); each utility's fault line and its phones on both emergency sheets under Who to call | Accepted |
+| [0266](0266-first-questions-lead-to-home.md) | The first questions lead to Home, where Start here offers the first thing to add; Set up my home is offered there as optional | Accepted |
+| [0267](0267-water-bottles-with-their-size.md) | Water counted in bottles when the unit gives their size ("bottles of 1.5 L"), with `sized_units` on the supply rule; unclear units still left out | Accepted |
+| [0268](0268-names-people-type-for-common-goods.md) | Exact names first and extra typed words still find a good; 82 more goods and about 250 more everyday names, reviewed by a second agent | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |

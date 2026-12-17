@@ -64,7 +64,7 @@ STAGES = [
                                              "continues": True}),
     ("12-stock", "Stock items", "What the household has, how much, and how much to keep.",
      {"goto": "/t/stock__items"}),
-    ("12b-adding-stock", "Adding a stock item", "Start typing and pick from 800 common goods; picking one fills "
+    ("12b-adding-stock", "Adding a stock item", "Start typing and pick from nearly 900 common goods; picking one fills "
      "in its kind and usual unit. Your own items come first.", {"goto": "/t/stock__items/new", "type": ["#f-name", "kid"]}),
     ("13-stock-item", "One stock item", "Its amount, where it is, and every change to it.",
      {"goto": "/t/stock__items/{id:stock__items:item}"}),

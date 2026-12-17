@@ -59,7 +59,8 @@ kept_on = ["lots", "movements"]
 running_low = { quantity = "quantity", minimum = "minimum" }
 # Water: a commonly used starting figure is about 3 litres per person per day.
 # The page always says local advice comes first.
-supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 1, target_days = 3, unit = "litres", label = "drinking water", where = { category = "water" }, counts_only = { drinking = true }, unit_from = "unit", unit_words = ["l", "litre", "liter", "liters"] }
+# Bottles with their size in the unit, like "bottles of 1.5 L" or "600 ml bottles", count in litres (decision 0267).
+supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 1, target_days = 3, unit = "litres", label = "drinking water", where = { category = "water" }, counts_only = { drinking = true }, unit_from = "unit", unit_words = ["l", "litre", "liter", "liters"], sized_units = { l = 1, litre = 1, litres = 1, liter = 1, liters = 1, ml = 0.001 } }
 
 [tables.lots]
 title = "Batches"

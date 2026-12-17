@@ -49,18 +49,29 @@ class HomeSetupTestCase(TempDirTestCase):
 
 
 class ReachableTests(HomeSetupTestCase):
-    def test_welcome_ends_by_offering_it_and_it_can_be_skipped(self):
+    def test_welcome_lands_on_home_and_offers_it_as_optional(self):
+        # Decision 0266: the first questions lead to Home, where Start here offers the first thing to add.
         response = self.post("/setup", {"name_1": "Person A", "modules": ["people", "stock"]})
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/set-up-home?welcome=1", response.headers["Location"])
-        page = self.get("/set-up-home?welcome=1").get_data(as_text=True)
+        self.assertEqual(response.headers["Location"], "/?welcome=1")
+        page = self.get("/?welcome=1").get_data(as_text=True)
         self.assertIn("Setup is saved.", page)
-        self.assertIn('href="/" id="skip"', page)  # skippable: one link straight to Home
-        self.assertEqual(self.get("/").status_code, 200)  # setup is done whether or not the step is used
+        self.assertIn('<a href="/set-up-home">Set up my home</a> is optional', page)
+        self.assertIn('href="/t/stock__items/new"', page)  # Start here: the first thing to add
+        self.assertNotIn("Setup is saved.", self.get("/").get_data(as_text=True))  # said once, not every visit
+        page = self.get("/set-up-home?welcome=1").get_data(as_text=True)  # an old link still works
+        self.assertIn('href="/" id="skip"', page)
+
+    def test_without_household_stock_the_welcome_notice_does_not_offer_it(self):
+        response = self.post("/setup", {"name_1": "Person A", "modules": ["people"]})
+        self.assertEqual(response.headers["Location"], "/?welcome=1")
+        page = self.get("/?welcome=1").get_data(as_text=True)
+        self.assertIn("Setup is saved.", page)
+        self.assertNotIn("/set-up-home", page)
 
     def test_without_household_stock_the_welcome_goes_straight_home(self):
         response = self.post("/setup", {"name_1": "Person A", "modules": ["people"]})
-        self.assertEqual(response.headers["Location"], "/")
+        self.assertEqual(response.headers["Location"], "/?welcome=1")
         page = self.get("/set-up-home").get_data(as_text=True)
         self.assertIn("Switch it on in", page)
         self.assertNotIn('id="my-home"', self.get("/").get_data(as_text=True))

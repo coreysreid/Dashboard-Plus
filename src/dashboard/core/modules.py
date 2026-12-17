@@ -749,7 +749,7 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
     supply = raw.get("supply")
     if supply is not None:
         keys = ("quantity", "per_person_per_day", "per_pet_per_day", "target_days", "unit", "label", "where",
-                "counts_only", "unit_from", "unit_words")
+                "counts_only", "unit_from", "unit_words", "sized_units")
         if not isinstance(supply, dict):
             problems.append(f"{where}, supply: write it as settings, like {{ quantity = \"quantity\", ... }}.")
         else:
@@ -786,6 +786,12 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
             if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
                 problems.append(f"{where}, supply: 'unit_words' must be a list of other ways to write the unit.")
                 ok = False
+            sized = supply.get("sized_units", {})  # "bottles of 1.5 L" counts 1.5 litres each (decision 0267)
+            if not isinstance(sized, dict) or not all(_number(v) and v > 0 for v in sized.values()) or \
+                    (sized and not unit_from):
+                problems.append(f"{where}, supply: 'sized_units' must be settings like {{ l = 1, ml = 0.001 }}: "
+                                f"how much of the supply's unit each size word holds, with 'unit_from' set.")
+                ok = False
             counts_only = supply.get("counts_only", {})
             if not isinstance(counts_only, dict):
                 problems.append(f"{where}, supply: 'counts_only' must be settings like {{ drinking = true }}.")
@@ -805,7 +811,8 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
                                    "label": str(supply.get("label", "supplies")), "where": dict(filters),
                                    "counts_only": dict(supply.get("counts_only", {})),
                                    "unit_from": supply.get("unit_from"),
-                                   "unit_words": [str(w).lower() for w in supply.get("unit_words", [])]}
+                                   "unit_words": [str(w).lower() for w in supply.get("unit_words", [])],
+                                   "sized_units": {str(k).lower(): float(v) for k, v in sized.items()}}
     return watch
 
 
