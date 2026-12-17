@@ -171,7 +171,7 @@ TOOLS = [
          "{\"kind\": \"unmatched_product_line\", \"source\": {\"line\": ...}} with optional receipt_date, "
          "quantity_hint and unit_hint: the person chooses the item and amount on Review. Never send totals, tax, "
          "discounts, payments or card numbers; say so in your conversation instead. Some things are never for helpers: "
-         "anything about medicines taken or given or about health (treatments, vet or doctor visits), prices, what was paid, quotes and bill amounts, money back, "
+         "anything about medicines taken or given or about health (treatments, appointments with a vet or doctor), prices, what was paid, quotes and bill amounts, money back, "
          "access codes and account numbers. A send naming a price, money back or another private field is refused "
          "with private_detail and nothing in it is kept; leave it out, tell the person, and they type it in "
          "Dashboard Plus on their own computer. A day means the household's own calendar day: a time with no offset "

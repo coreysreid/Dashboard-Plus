@@ -31,9 +31,10 @@ plans and doctor visits. No helper sees them, whatever parts you tick.
   vet and doctor visits, and notes on why a weight changed."
   There is no setting, tick box or other way to give a helper a health list.
 - **Words for helpers:** the guide's "NEVER FOR HELPERS" section gains: "Anything about health: medical details,
-  treatments, vet or doctor visits, and notes on why a weight changed. Health lists are never given to helpers,
+  treatments, appointments with a vet or doctor, and notes on why a weight changed. Health lists are never given to helpers,
   whichever parts the household ticks, so leave health out of every name, note and why, and tell the person to
-  type it in themselves." It names no list, so it tells a helper nothing about what a household keeps. The
+  type it in themselves." It names no list, so it tells a helper nothing about what a household keeps (and it
+  avoids the word "visits", which decision 0181's test keeps out of the guide). The
   connector's tool description and the published API description (`openapi-v1.json`, `/tables`) say the same.
 - **Words for the household:** the Helpers help page lists health lists under "What helpers never see", and says a
   helper given Pets still sees pets and weigh-ins. README and DESIGN say it too.
