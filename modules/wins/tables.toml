@@ -1,0 +1,22 @@
+# One row is one time the household says its records helped (DESIGN 10.4 "recorded by the person", decision 0222).
+# Only a person writes a win: helpers can't suggest one, and the program never works one out or guesses an amount.
+[tables.wins]
+title = "Wins"
+description = "Times your records helped: money or time saved, waste or a shortage avoided, or something caught early."
+suggestions = false
+record_name = "{what}"
+columns.day = { type = "date", required = true, default = "today" }
+columns.kind = { type = "choice", required = true, choices = [{ key = "money_saved", label = "Money saved" }, { key = "time_saved", label = "Time saved" }, { key = "waste_avoided", label = "Waste avoided" }, { key = "caught_early", label = "Caught early" }, { key = "shortage_avoided", label = "Shortage avoided" }, "other"] }
+columns.what = { type = "text", required = true }
+columns.records = { type = "text" }
+columns.amount = { type = "decimal", min = 0.01 }
+columns.unit = { type = "text" }
+columns.notes = { type = "longtext" }
+
+# Month by month (decision 0185): wins by their day, counted only once the household says every win is in.
+[[tables.wins.outcomes]]
+key = "wins"
+title = "Wins written down"
+when = "day"
+every = "every win"
+entry = ["win", "wins"]

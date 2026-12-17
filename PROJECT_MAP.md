@@ -271,6 +271,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0219](0219-when-it-changed.md) | When it changed, DESIGN 10.3's change points: one measure's single most likely shift in level by Pettitt's test on ranks (one test, no correction), named only at p below 0.05 with at least 7 days each side, as the day and the middle value before and after; months as bars and a table; the household's notes within a week listed, never as a reason; same measures, dates, empty days and left-out days as 0215-0218 | Accepted |
 | [0220](0220-chart-to-analysis.md) | From a chart to Analysis (DESIGN 10.2 and 10.3): a dots chart or bars over time that Analysis offers ends with "Look closer in Analysis: Days of the week · When it changed · Compare with something else" for its own measure and record; after a clear shift with no note within a week, When it changed asks "Do you know what happened around" that day and links to the note form with the record and day filled in, storing nothing for the question; a left-out note says "left out of Analysis" | Accepted |
 | [0221](0221-noticed-in-your-records.md) | Noticed in your records (DESIGN 10.2 detect and ask): every measure Analysis offers, for every record, checked over the last year by Pettitt's test with Holm's correction over all checked; up to 3 clear shifts from the last 91 days with no note within a week, newest first, each asking "Do you know what happened around" with Add a note about; Not now kept in settings by measure, record and day, with Undo and Ask again; linked from Home and When it changed | Accepted |
+| [0222](0222-what-our-records-did.md) | What our records did (DESIGN 10.4 wins recorded by the person): a module with Add a win (day, kind, what happened, which records helped, an optional amount in the household's own unit, never guessed, never added across units); helpers cannot suggest one; Month by month counts "Wins written down" once every win is in | changing how wins are written down or counted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -368,7 +369,7 @@ Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and
 | stock/ | Pantry, water, first aid, tools and hardware, with places (and which rooms connect), minimums and use-by dates | changing stock, running low or days of water |
 | utilities/ | Utilities and accounts: each service, its provider, fault contact (from People) and meter (from Home layout, if it is on), a private account reference; a Utility contacts sheet | changing utility records |
 | vehicle*/ | Vehicles: each vehicle, who to call if it breaks down, registration, insurance and service dates, a Vehicles sheet; and its running log of dated odometer readings, fuel put in with Fuel and distance month by month, and dealer or independent service estimates, amounts private | changing vehicle records, readings or estimates |
-| [cw]*/ | collections/: what you collect and each item with condition, place and whether you still have it, money and notes private, a Collection list sheet; wine/: wines, bottle counts you type, a free-text place, tasting notes, a Wine collection sheet | changing collection or wine records |
+| [cw]*/ | collections/: what you collect and each item with condition, place and whether you still have it, money and notes private, a Collection list sheet; wine/: wines, bottle counts you type, a free-text place, tasting notes, a Wine collection sheet; wins/: What our records did (decision 0222): times keeping records helped, by kind, with an optional amount in a unit you type, counted month by month | changing collection, wine or win records |
 
 ## modules/bills_insurance/  (summary: the Bills and insurance module, files only; built on Lane B's draft, beside Utilities)
 | Entry | What it is | Open it when |
@@ -800,6 +801,21 @@ Generate the next one with: python tools/make_migration.py wine --name <what_cha
 |---|---|---|
 | 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
 
+## modules/wins/  (summary: What our records did, files only; DESIGN 10.4 wins recorded by the person, decision 0222)
+| Entry | What it is | Open it when |
+|---|---|---|
+| module.toml | Name, version, description; needs no other module | changing the module's details |
+| tables.toml | Wins: the day, the kind of win, what happened, which records helped, an optional amount in a unit the household types, notes; only a person writes one; counted month by month (`outcomes`) | adding a field or changing the monthly count |
+| labels.toml | Friendly labels, the Add a win button and help that says never to guess an amount | changing wording or order |
+| migrations/ | Numbered database changes | after changing tables.toml |
+
+## modules/wins/migrations/  (summary: this module's numbered database changes; never edit a released one)
+Generate the next one with: python tools/make_migration.py wins --name <what_changed>
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| 0001_first_tables.sql | The Wins table, generated from tables.toml | checking how wins are stored |
+
 ## src/  (summary: the program's Python code)
 | Entry | What it is | Open it when |
 |---|---|---|
@@ -972,7 +988,7 @@ Read by `core/country_packs.py` (decision 0193). National level only; a test kee
 | vehicle_running.svg | Vehicle running log: gauge arc and needle | changing that area's outline |
 | vehicles.svg | Vehicles: small side vehicle | changing that area's outline |
 | site_capabilities.svg | Site plans: clipboard with two lines | changing that area's outline |
-| wine.svg | Wine collection: plain bottle | changing that area's outline |
+| win*.svg | wine.svg: plain bottle (Wine collection); wins.svg: cup on a stand (What our records did) | changing that area's outline |
 
 ## src/dashboard/web/static/  (summary: the program's own browser scripts, served at /static/; no third-party code)
 | Entry | What it is | Open it when |

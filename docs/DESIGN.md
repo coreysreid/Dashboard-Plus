@@ -1957,6 +1957,10 @@ statements are in Export my records.
 just before it, in counts ("2 fewer than October 2026"), never better or worse, and "collecting your baseline" until
 two whole months in a row are counted; the months are drawn as bars, with no bar for a month not counted yet.
 Metrics with a direction, wins and the monthly screen are still to come.
+**Fourth stage, shipped (decision 0222).** Wins *recorded by the person* live in a small module, **What our
+records did**: Add a win (day, kind, what happened, which records helped, and an amount in the household's own unit
+only if it knows one), never suggested by a helper and never worked out by the program, and counted on Month by
+month as "Wins written down". Computed and proposed wins, and the monthly screen, are still to come.
 
 ### 10.5 Prompts: helping a household think
 
