@@ -114,3 +114,15 @@ entry = ["test", "tests"]
 when = "last_tested"
 history = true  # also each earlier date this was moved on from, from its history (decision 0129)
 due = true
+
+# Bars over time (decision 0287): every alarm and piece of safety equipment together, one count for each day one was
+# tested, read the same way as the Alarm test calendar (Last tested, and each earlier date it was moved on from).
+# A month with no bar only has no test written down; it is never called missed. Access details never show.
+[[tables.equipment.bars]]
+key = "tested"
+title = "Tests done"
+when = "last_tested"
+history = true
+measure = "count"
+by = ["month", "week"]
+entry = ["test done", "tests done"]

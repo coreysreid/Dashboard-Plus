@@ -1192,7 +1192,9 @@ number and the core can load both for a transition period.
   chose, never one worked out for it; an **Our home** sheet prints everything
   with full place paths and no notes. Each of the four lists also has an
   optional private `access_details` box for alarm codes and key-safe numbers
-  (`sensitive`, shown only on Show, never in the sheet; decision 0077).
+  (`sensitive`, shown only on Show, never in the sheet; decision 0077). The
+  alarms list links to **Tests done** per month or week, every alarm together,
+  read from Last tested and its history like Vehicle services (decision 0287).
 - **Vehicles** (declarative; requires People and Household stock; shipped,
   decision 0058). Tables: vehicles (registration or plate number, marked
   `sensitive`; registration or vehicle tax due; who to call if it breaks
