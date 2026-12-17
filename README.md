@@ -121,7 +121,8 @@ anything important somewhere else too. See
   Month by month count beside the month before. With Stock on, it also says
   how many things used that month were used by their batch's use-by date,
   and how many after. After a vet visit it asks **Did your records help?**;
-  Yes opens Add a win on that day for you to say what helped.
+  Yes opens Add a win on that day for you to say what helped. It also shows
+  today's days of drinking water beside the aim.
 - **Pet feeding log:** each time you put food in a pet's bowl, refill it or
   give a treat, from the pet's page with **Add food** (a phone-sized form that
   fills in the time now and, for you to check, your last choices). An amount is

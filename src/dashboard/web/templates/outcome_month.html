@@ -90,6 +90,18 @@
 </section>
 {% endif %}
 
+{% if cover %}
+<section class="card" aria-labelledby="cover-h">
+  <h2 id="cover-h">Days of cover today</h2>
+  <ul>
+    {% for c in cover %}
+    <li><a href="{{ c.href }}">{{ c.label }}</a>: {{ c.words }}.</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">This is today's figure on every month's page, because past totals are not kept. The link shows how it is worked out.</p>
+</section>
+{% endif %}
+
 <section class="card" aria-labelledby="counts-h">
   <h2 id="counts-h">Entries this month</h2>
   {% if counts %}
