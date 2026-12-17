@@ -595,14 +595,14 @@ def trend_headline(name: str, found: analysis.Trend | None, days: int, unit: str
 
 
 def trend_words(found: analysis.Trend, unit: str, over: bool = True) -> str:
-    """"down over 64 days: about 0.12 kg a month, from about 4.6 kg to about 4.35 kg along the trend line." A rate a
-    month once the days cover 60 or more, otherwise a week."""
+    """"down across 64 days with a value: about 0.12 kg a month, from about 4.6 kg to about 4.35 kg along the trend
+    line." A rate a month once the days cover 60 or more, otherwise a week."""
     unit_words = f" {unit}" if unit else ""
     month = found.span >= 60
     rate = abs(found.per_day) * (30 if month else 7)
-    return (f"{'up' if found.up else 'down'}{f' over {found.days} days' if over else ''}: about {about(rate)}"
-            f"{unit_words} a {'month' if month else 'week'}, from about {about(found.start)}{unit_words} to about "
-            f"{about(found.end)}{unit_words} along the trend line.")
+    return (f"{'up' if found.up else 'down'}{f' across {found.days} days with a value' if over else ''}: about "
+            f"{about(rate)}{unit_words} a {'month' if month else 'week'}, from about {about(found.start)}{unit_words} "
+            f"to about {about(found.end)}{unit_words} along the trend line.")
 
 
 def chart_trend(conn, registry: dict, key: str, subject_id, first: date, last: date, range_key: str) -> dict | None:

@@ -76,7 +76,7 @@ class PageTests(_Household):
     def test_the_sentence_and_the_months(self):
         page = self.trend(f"?first={FOOD}:{self.pet}&range=all")
         words = self.text(page)
-        self.assertRegex(words, r"(“[^”]*Food put out” tended to go (up|down) over \d+ days: about [\d.]+ g a "
+        self.assertRegex(words, r"(“[^”]*Food put out” tended to go (up|down) across \d+ days with a value: about [\d.]+ g a "
                                 r"(week|month), from about [\d.]+ g to about [\d.]+ g along the trend line\.|No clear "
                                 r"direction in “[^”]*Food put out” over \d+ days)")
         self.assertIn("It can't say why, or that it will carry on", words)

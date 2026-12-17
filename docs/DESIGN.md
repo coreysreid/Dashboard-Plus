@@ -1917,6 +1917,9 @@ After a Yes, Compare two measures, Days of the week and When it changed offer th
 range (**Since the change you linked to a note or entry**), the new period looked at on its own; nothing else changes (decision 0234).
 Candidates go beyond notes: a table that declares `near_shift` offers the first entry of each value for a record,
 such as a pet's first feeding of a new food, asked and remembered the same way (decision 0253).
+Each reading, such as a weight, is also checked for a steady rise or fall over the last 3 months (0254's test, Holm
+over the readings checked); a clear one is listed with "Do you know why?", or said under a shift in the same readings
+(decision 0256).
 
 ### 10.4 Outcomes: showing the difference it made
 

@@ -8,7 +8,7 @@
 
 ## In plain words
 A new Analysis page, **Going up or down**, looks at one thing you record day by day and says whether it tended to
-rise or fall over the dates you choose, and about how fast: "“Pet A: Weight” tended to go down over 64 days: about
+rise or fall over the dates you choose, and about how fast: "“Pet A: Weight” tended to go down across 64 days with a value: about
 0.12 kg a month, from about 4.6 kg to about 4.35 kg along the trend line." It answers the question a slow drift
 raises, such as a pet gaining weight a little each month, which When it changed (one shift in level) does not. It
 says nothing below 20 days with a value or over less than four weeks, a few odd days barely move it, and it never
