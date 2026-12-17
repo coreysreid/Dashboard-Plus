@@ -123,8 +123,8 @@ def _refuse_by_name(helper, registry: dict, changes: list[dict]) -> None:
     if hidden:
         raise proposals.ProposalError(403, "not_allowed", f"This helper may not set {', '.join(hidden)}: it links to "
                                                           f"a part of the records this helper was not given. Leave it out.")
-    private = sorted({f for c in changes for f in c["set"]
-                      if f in registry[c["table"]].table.columns and registry[c["table"]].table.columns[f].sensitive})
+    private = sorted({f for c in changes for f in c["set"]  # access hints too, without this helper's yes (0305)
+                      if f in helpers.private_columns(registry[c["table"]], helper)})
     if private:
         raise proposals.ProposalError(403, "private_detail",
                                       f"Private details are never shared with helpers. Leave out: {', '.join(private)}.")
@@ -160,7 +160,7 @@ def _field_problems(store: Records, helper, position: int, change: dict, seen: d
     earlier = seen.setdefault((name, change["id"]), position)
     if earlier != position:
         say("", f"changes the same record as entry {earlier}. Send one change for each record.")
-    hidden = {c.name for c in helpers.hidden_links(info, helper, store.registry)}
+    hidden = {c.name for c in helpers.hidden_links(info, helper, store.registry)} | helpers.private_columns(info, helper)
     allowed, worked_out = changeable(store, info, hidden), store._derived(info)
     for field, value in change["set"].items():
         column = info.table.columns.get(field)
