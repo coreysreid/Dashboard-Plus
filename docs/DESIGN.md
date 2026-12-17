@@ -2304,9 +2304,13 @@ Decision 0233. `tools/build_linux.py` makes the Windows folder's layout for
 - **Launchers:** `open-dashboard.sh` and `save-and-exit.sh` run the bundled
   Python with `-I` and `--data` set to the `data` folder beside them, so the
   folder can live on a USB drive like the Windows one.
+- **Menu entry (decision 0243):** `add-to-menu.sh`, run by the household, writes
+  one `dashboard-plus.desktop` under `$XDG_DATA_HOME` (or `~/.local/share`)
+  pointing at that folder, with Save and exit as a second action;
+  `remove-from-menu.sh` takes it out.
 - **Packing:** a tar.gz keeps the launchers and Python runnable; owner names
   and ids from the build computer are left out.
-- **Not done yet:** ARM, a menu entry, signing, and publishing it in a release.
+- **Not done yet:** ARM, an icon, signing, and publishing it in a release.
 
 ### Choosing the bundling method
 
