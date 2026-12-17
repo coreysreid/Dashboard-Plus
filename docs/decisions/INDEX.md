@@ -265,4 +265,5 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0262](0262-thrown-away-over-time.md) | Each Stock item's page draws how much was thrown away or expired per week or month, in the unit saved on each Stock out; a bars `where` may list different choices; also offered to Analysis | Accepted |
 | [0263](0263-one-plan-over-12-months.md) | After Show, the Money plan page draws one chosen plan over the 12 months up to the month shown: Money out recorded each month with what was available, or no plan, and an equal table | Accepted |
 | [0264](0264-bought-over-time.md) | Each Stock item's page draws how much was bought or added per week or month, in the unit saved on each Stock in, beside Used and Thrown away or expired; stocktake corrections left out; also offered to Analysis | Accepted |
+| [0265](0265-a-views-picture-on-home.md) | A view pinned on Home draws its first chart or bars small on its card with its one sentence; never for a view with a private source or a panel with nothing recorded | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |

@@ -220,7 +220,8 @@ anything important somewhere else too. See
   a simple table of one list (up to six of its columns, one filter such as
   "Pet is Rex", and an order). A panel can also show a car's **running costs**
   (the Money out you linked to it, by category, amounts after Show) or one table
-  of everything **due this month** or next month across every list. A view can have a card on Home, only shows
+  of everything **due this month** or next month across every list. A view can have a card on Home, which draws
+  its first chart or bars small when nothing in the view is private (decision 0265). A view only shows
   records, and every change can be undone. Private details stay behind **Show**
   and are never printed from a view.
 - **What you paid and Spent per month:** when you save a bought Stock in, or

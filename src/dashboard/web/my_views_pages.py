@@ -68,12 +68,35 @@ def _notice(view_id=None) -> dict | None:
     return {"words": words, "undo": undo}
 
 
-def home_cards(conn, registry: dict, loaded) -> list[dict]:
+PICTURED = ("chart", "bars")  # decision 0265: the panel kinds whose picture a Home card may draw
+
+
+def home_picture(store, view: dict, known: set[str], today) -> dict | None:
+    """The first panel of a view pinned on Home that is a chart or bars, drawn small on its Home card with its one
+    sentence (decision 0265). Never for a view with any private source, whose name is already "Private view", nor
+    for a panel that cannot be shown or has nothing recorded; the table and every choice stay on the view's page."""
+    if _private_title(view, store.registry):
+        return None
+    for index, panel in enumerate(view["panels"]):
+        if panel.get("kind") not in PICTURED:
+            continue
+        card = panels.render(store, panel, known, today)
+        item = card.get("item") or {}
+        if card["kind"] == "problem" or card["private"] or item.get("empty") or not item.get("chart"):
+            return None
+        return {"title": card["title"], "summary": item.get("summary", ""), "svg": item["chart"],
+                "href": f"/views/{view['id']}#panel-{index + 1}"}
+    return None
+
+
+def home_cards(conn, registry: dict, loaded, today=None) -> list[dict]:
     """The views pinned on Home (decision 0155): each one's name, its panels' source titles and Open view. A private
-    panel is named only "Private view"; nothing of any record is read here but a subject's name."""
+    panel is named only "Private view". With today's date, the first chart or bars panel of a view with no private
+    source is drawn on its card too (decision 0265)."""
     store, known = records.Records(conn, registry), panels.known_tables(loaded)
     found = [{"name": _public_view(v, registry)["name"], "href": f"/views/{v['id']}", "id": v["id"],
-              "panels": [panels.title(store, p, known) for p in v["panels"]]}
+              "panels": [panels.title(store, p, known) for p in v["panels"]],
+              "picture": home_picture(store, v, known, today) if today is not None else None}
              for v in my_views.views(conn, home_only=True)]
     return sorted(found, key=lambda v: (v["name"].casefold(), v["id"]))
 
