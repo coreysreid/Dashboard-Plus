@@ -1,4 +1,4 @@
-# 0215. Check the Windows build as a clean PC meets it, from a virtual USB stick
+# 0223. Check the Windows build as a clean PC meets it, from a virtual USB stick
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
