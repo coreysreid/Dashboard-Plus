@@ -1,0 +1,133 @@
+name: Release
+
+# Builds the three downloads for a tag such as v0.1.0-beta and makes a DRAFT beta release with them
+# (decision 0291). Nothing becomes public here: publishing the draft is User 1's step.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Tag matches the program's version and has release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: check
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python -c "import sys; sys.path.insert(0, 'tools'); from build_portable import program_version; print(program_version())")
+          case "$TAG" in
+            "v$version-beta"|"v$version-beta."*) ;;
+            *) echo "The tag $TAG does not match the program version $version (expected v$version-beta)"; exit 1 ;;
+          esac
+          test -f "docs/releases/$TAG.md" || { echo "Write docs/releases/$TAG.md first"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Portable Windows build
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the portable folder
+        run: python tools/build_portable.py --out dist
+      - name: Start it, check it answers, close it safely
+        run: python tools/smoke_test_portable.py "dist/Dashboard Plus"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/*.zip
+          retention-days: 7
+
+  macos:
+    name: Mac app (unsigned preview, Apple silicon)
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Install the pinned libraries (checksums verified)
+        run: python -m pip install --require-hashes -r requirements.lock
+      - name: Build the unsigned Mac app and zip
+        run: python tools/build_macos.py --out dist
+      - name: Start it through its launcher, check it answers, close it safely
+        run: python tools/smoke_test_portable.py "dist/Dashboard Plus/Dashboard Plus.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: dist/*.zip
+          retention-days: 7
+
+  linux:
+    name: Portable Linux build (preview)
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the portable Linux folder and tar.gz
+        run: python tools/build_linux.py --out dist
+      - name: Unpack it as a person would, then start it, check it answers, close it safely
+        run: |
+          mkdir unpacked
+          tar -xzf dist/*.tar.gz -C unpacked
+          python tools/smoke_test_portable.py "unpacked/Dashboard Plus"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: dist/*.tar.gz
+          retention-days: 7
+
+  draft:
+    name: Draft the beta release (publishing is User 1's step)
+    needs: [version, windows, macos, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: downloads
+          merge-multiple: true
+      - name: Checksums and notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd downloads
+          sha256sum -- * > SHA256SUMS.txt
+          cd ..
+          { cat "docs/releases/$TAG.md"; echo; echo '## Checksums (SHA-256)'; echo; echo '```';
+            cat downloads/SHA256SUMS.txt; echo '```'; } > notes.md
+      - name: Make the draft pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "$TAG" downloads/* --draft --prerelease --verify-tag \
+            --title "Dashboard Plus $VERSION (beta)" --notes-file notes.md

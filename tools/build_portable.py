@@ -60,7 +60,9 @@ The first time you open it, Windows may say "Windows protected your PC" because
 this free program is not signed by a paid certificate. Choose "More info", then
 "Run anyway". The program only listens on this computer.
 
-This is an early test version.
+This is a beta: it works, but it is new. Keep a copy of anything important
+somewhere else too, and tell us what goes wrong on the project's GitHub
+Issues page (never include real names or personal details).
 """
 
 

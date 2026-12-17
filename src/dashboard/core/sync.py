@@ -323,6 +323,33 @@ def _note_kind_changes(conn, info, global_id: str, row: dict, before: dict, chan
                          "VALUES (?, ?, ?, ?)", (info.name, global_id, column.name, _now()))
 
 
+def held_details(conn, registry, table: str | None = None, record_id: int | None = None) -> list[dict]:
+    """The details held on this computer that would travel now if they were not held (decision 0303): a record
+    still there whose kind is now one that is shared. Each is {table, id, column, choice, kind, since}: names and
+    numbers only. The held value itself is never read here, so no page built from this can show it."""
+    try:
+        rows = conn.execute("SELECT table_name, global_id, column_name, since FROM core__sync_held "
+                            "ORDER BY since, table_name, global_id, column_name").fetchall()
+    except sqlite3.OperationalError:  # a data file from before stage 1
+        return []
+    found = []
+    for name, global_id, column_name, since in rows:
+        info = registry.get(name)
+        if table is not None and name != table:
+            continue
+        column = info.table.columns.get(column_name) if info is not None else None
+        if column is None or column.travels != "when" or not has_identity(conn, name):
+            continue
+        (other, allowed), = column.travels_when.items()
+        row = conn.execute(f"SELECT id, {other} AS kind FROM {name} WHERE {ID} = ? AND deleted_at IS NULL",
+                           (global_id,)).fetchone()
+        if row is None or row["kind"] not in allowed or (record_id is not None and row["id"] != record_id):
+            continue
+        found.append({"table": name, "id": row["id"], "column": column_name, "choice": other, "kind": row["kind"],
+                      "since": since})
+    return found
+
+
 # ----- writing the change log ----------------------------------------------------------------------------
 
 def record(conn, info, record_id: int, action: str, before, after, effect: bool = False,

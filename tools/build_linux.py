@@ -78,14 +78,16 @@ fi
 LAUNCHERS = (("open-dashboard.sh", OPEN_SH), ("save-and-exit.sh", CLOSE_SH),
              ("add-to-menu.sh", ADD_MENU_SH), ("remove-from-menu.sh", REMOVE_MENU_SH))
 
-README_TXT = """Dashboard Plus for Linux (preview)
-==================================
+README_TXT = """Dashboard Plus for Linux (beta, preview)
+=========================================
 
 Look after what your household has.
 
-This is an early test build for 64-bit Intel or AMD computers (uname -m says
-x86_64) with a current Linux, such as Ubuntu 20.04 or later. It is not for
-ARM computers such as a Raspberry Pi.
+This is a beta, and the Linux folder is a preview: built and started
+automatically on GitHub, not yet tried by a person on every kind of Linux.
+Keep a copy of anything important somewhere else too. It is for 64-bit
+Intel or AMD computers (uname -m says x86_64) with a current Linux, such as
+Ubuntu 20.04 or later. It is not for ARM computers such as a Raspberry Pi.
 
 To unpack:  tar -xzf Dashboard-Plus-...-linux-x86_64.tar.gz
 To start:   in a terminal, in this folder, run ./open-dashboard.sh (some file

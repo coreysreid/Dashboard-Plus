@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Replace this detail · Dashboard Plus{% endblock %}
+{% block body %}{# decision 0303: the held text is never on this page #}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a> · <a href="{{ record_href }}">{{ record_name }}</a></p>
+<h1>{% if done %}Detail replaced{% else %}Replace this detail{% endif %}</h1>
+
+{% if problem %}<p class="problem" role="alert" id="replace-problem">{{ problem }}</p>{% endif %}
+
+{% if done %}
+<p class="notice" role="status" data-held-done>The new text is saved. The old text is kept only in this record's history on this computer.</p>
+<div class="actions"><a class="button" href="{{ record_href }}">Back to {{ record_name }}</a></div>
+
+{% elif not held %}
+<p data-held-none>{{ label }} of {{ record_name }} is not held. Change it on its page as usual.</p>
+<div class="actions"><a class="button" href="{{ record_href }}">Back to {{ record_name }}</a></div>
+
+{% else %}
+<div class="card">
+  <h2>Why it is held</h2>
+  <p>{{ label }} of {{ record_name }} was typed as a kind that stays on this computer. Its kind is now “{{ kind }}”, which is shared, so the old text stays here and does not go to your other computers until new text is typed.</p>
+  <p>To read the old text, open <a href="{{ record_href }}">{{ record_name }}</a> and press Show.</p>
+</div>
+
+<form method="post" action="{{ href }}" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div{% if problem %} class="has-error"{% endif %}>
+    <label for="replace-text">New text for {{ label | lower }}</label>
+    <input type="text" id="replace-text" name="text" value="{{ typed }}" autocomplete="off" maxlength="2000"
+           aria-describedby="replace-goes{% if problem %} replace-problem{% endif %}"{% if problem %} aria-invalid="true"{% endif %}>
+  </div>
+  <div id="replace-goes">
+    <p class="help">{% if goes %}When you save, the new text replaces the old text here and is kept ready for your other computers, because {{ title }} is shared for “{{ kind }}”.{% else %}When you save, the new text replaces the old text here. For now it stays on this computer too, because of the sharing choice for {{ title }} in <a href="/settings/sharing">What your other computers get</a>.{% endif %}</p>
+    <p class="help"><strong>Once computers are paired, a copy already on another computer cannot be erased from here.</strong></p>
+  </div>
+  <div class="actions">
+    <button type="submit">Replace this detail</button>
+    <a href="{{ record_href }}">Keep it held</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

@@ -84,6 +84,7 @@ class HelpLinksTest(TempDirTestCase):
         pet = self.first("SELECT id FROM pets__pets ORDER BY id")
         car = self.first("SELECT id FROM vehicles__vehicles ORDER BY id")
         item = self.first("SELECT id FROM stock__items ORDER BY id")
+        detail = self.first("SELECT id FROM people__important_info ORDER BY id")
         place = self.first("SELECT id FROM stock__places ORDER BY id")
         lot = self.first("SELECT id FROM stock__lots ORDER BY id")
         job = self.first("SELECT id FROM home_care__jobs ORDER BY id")
@@ -158,6 +159,7 @@ class HelpLinksTest(TempDirTestCase):
             "pages.count_batch": (f"/t/stock__lots/{lot}/count", ok),
             "pages.open_action_form": (f"/t/home_care__jobs/{job}/do/done", ok),
             "pages.unit_change_form": (f"/t/stock__items/{item}/unit", ok),
+            "pages.replace_detail_form": (f"/t/people__important_info/{detail}/replace/detail", ok),
             "pages.new_record": ("/t/stock__movements/new", ok),
             "tidy.page": ("/tidy", ok),
             "timeline_pages.timeline_page": (f"/timeline/pets__pets/{pet}", ok),

@@ -429,6 +429,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
     if record and info.table.price and record.get(info.table.price["total"]) is not None \
             and not record.get("deleted_at"):
         line_total = {"column": info.table.price["total"], "url": f"/t/{info.name}/{record['id']}/reveal"}
+    held_here = held_detail_page.record_notices(store, info, record) if record else []  # decision 0303
     summary = None
     if reading and not record.get("deleted_at"):
         summary = record_page.summary(store, info, record, current_app.config["TODAY"](), charts)
@@ -441,7 +442,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            related=related, back=back, batches=batches, count_href=count_href,
                            confirm=confirm_warnings or [], then=then, stock_question=stock_question,
                            moves=_moves(store, info, record),
-                           actions=display.actions_for(info, record), done=done, notice=notice,
+                           actions=display.actions_for(info, record), done=done, notice=notice, held_here=held_here,
                            ledger_tools=_ledger_tools(store, info, record) if reading else [],
                            unit_href=f"/t/{info.name}/{record['id']}/unit" if reading and info.table.unit_change
                            and not record.get("deleted_at") else None), status
@@ -828,3 +829,4 @@ def restore_record(table, record_id):
 from dashboard.web import action_form, count  # noqa: E402,F401 - adds action forms and "Count this batch" to these pages
 from dashboard.web import unit_change_page  # noqa: E402,F401 - Change unit (decision 0163)
 from dashboard.web import takes_from_form  # noqa: E402 - taken from Stock on the feeding form (decision 0182)
+from dashboard.web import held_detail_page  # noqa: E402 - Replace this detail (decision 0303)
