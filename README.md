@@ -123,6 +123,8 @@ anything important somewhere else too. See
   and how many after. After a vet visit it asks **Did your records help?**;
   Yes opens Add a win on that day for you to say what helped. It also shows
   today's days of drinking water beside the aim.
+  **Usefulness report** in Settings saves how often the program's questions got
+  an answer, as counts only, for you to share if you choose.
 - **Pet feeding log:** each time you put food in a pet's bowl, refill it or
   give a treat, from the pet's page with **Add food** (a phone-sized form that
   fills in the time now and, for you to check, your last choices). An amount is
