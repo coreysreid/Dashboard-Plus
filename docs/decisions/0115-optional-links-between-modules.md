@@ -1,6 +1,6 @@
 # 0115. Optional links between modules: Utilities no longer needs Our home
 
-- **Status:** Accepted
+- **Status:** Accepted; the sync wire form of a link while the linked module is off changed by 0304 (the saved link is unchanged)
 - **Date:** 2026-11-22
 - **Decided by:** Claude (technical decision delegated by User 1)
 - **Builds on:** 0099 (Utilities), 0106 (meter place paths; its "Utilities still requires Home layout" is
