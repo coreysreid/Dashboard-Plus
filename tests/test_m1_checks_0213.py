@@ -48,7 +48,7 @@ class RealServerTests(TempDirTestCase):
             state = server.read_state(data)
             self.assertEqual(request(state.port, path="/setup", cookie=sign_in(state))[0], 200)
             # The first day's backup is made when the program starts, in the data folder and the second folder.
-            daily = f"daily-{TODAY.isoformat()}.db"
+            daily = f"daily-{date.today().isoformat()}.db"  # the frozen day of this test (support.freeze_today)
             self.assertTrue((data / "backups" / daily).exists())
             self.assertEqual(len(list(second.glob(f"*/{daily}"))), 1)
             found, _ = modules.discover(ROOT / "modules")
