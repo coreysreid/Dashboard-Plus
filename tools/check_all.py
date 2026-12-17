@@ -1,6 +1,7 @@
 """Run every check a change must pass before it is pushed, with one command."""
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -16,11 +17,19 @@ CHECKS = [
 ]
 
 
-def main() -> int:
-    """Run each check in turn and print a one-line verdict for each; return 1 if any failed."""
+def main(argv: list[str] | None = None) -> int:
+    """Run each check in turn and print a one-line verdict for each; return 1 if any failed.
+
+    `--pull-request` is passed on to the tests, which then run only what a pull request's changes need (decision 0212)."""
+    parser = argparse.ArgumentParser(description="Run every check a change must pass.")
+    parser.add_argument("--pull-request", action="store_true",
+                        help="on GitHub's trial merge of a pull request, run only the tests its changes need")
+    args = parser.parse_args(argv)
     env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
     failed = []
     for name, command in CHECKS:
+        if name == "Tests" and args.pull_request:
+            command = command + ["--pull-request"]
         result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
         if result.returncode == 0:
             print(f"PASS  {name}")
