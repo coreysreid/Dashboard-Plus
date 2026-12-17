@@ -11,6 +11,7 @@ from dashboard.core import chart_notes, dates, records, watch
 from dashboard.core.schema import target_table
 from dashboard.core.units import unit_for
 from dashboard.web import charts, display
+from dashboard.web.chart_analysis import look_links
 
 chart_pages = Blueprint("chart_pages", __name__)
 
@@ -421,7 +422,8 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
             "entry_one": entry_one, "add": f"/t/{info.name}/new?{per.name}={subject_id}",
             "changes": changes, "presets": presets, "caption": joined + " Choose a dot to go to its row.",
             "notes": notes, "add_note": chart_notes.add_link(store.registry, subject_info.name, subject_id),
-            "note_tables": [t.name for t in chart_notes.tables_for(store.registry, subject_info.name)]}
+            "note_tables": [t.name for t in chart_notes.tables_for(store.registry, subject_info.name)],
+            "analysis": look_links(store.registry, f"dots.{info.name}", subject_id)}
 
 
 def notes_sentence(count: int) -> str:

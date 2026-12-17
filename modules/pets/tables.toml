@@ -132,7 +132,7 @@ columns.leave_out = { type = "boolean", default = false }  # decision 0218: the 
 # Notes on charts (decision 0214): every chart of the pet (its weights and its bars) draws each note as a numbered
 # dashed line on one day or a light band across several, and lists it under the chart. A note is what the household
 # wrote down; nothing in the program says it explains a reading.
-# "Leave these days out of Analysis" (decision 0218): Compare two measures and Days of the week skip the note's days
+# "Leave these days out of Analysis" (decision 0218): every Analysis page skips the note's days
 # for this pet, and say so.
 chart_note = { per = "pet", from = "from_day", to = "to_day", note = "note", leave_out = "leave_out" }
 
