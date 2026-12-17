@@ -1203,10 +1203,12 @@ number and the core can load both for a transition period.
 - **Vegetable garden** (declarative; requires Household stock; shipped,
   decision 0076). Tables: beds (a link to `stock.places`), crops, plantings
   (a name, bed, crop, planted on, quantity), harvests (a planting, a date, an
-  amount) and jobs (a due date and "Done?"). Behaviour: a job is "due" from two
+  amount) and jobs (a due date, "Done?" and, optionally, who usually does it from
+  People, an `optional_requires` link, decision 0247). Behaviour: a job is "due" from two
   weeks before its date, only while not done (`where` on `expiring`, decision
   0072); one gap asks where a bed is; a **Garden plan** sheet prints beds,
-  plantings and jobs not done, without notes. No growing advice is stored.
+  plantings and jobs not done with who usually does each, without notes. No
+  growing advice is stored.
 - **Things lent out** (declarative; requires People and Household stock;
   shipped, decision 0073). Table: loans (what was lent; an optional
   `stock.items` link that changes no count; the borrower, a link to

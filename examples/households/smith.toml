@@ -1227,6 +1227,7 @@ unit = "kg"
 [[garden.jobs]]
 title = "Check bed ties"
 bed = "Back yard raised bed"
+who_does_it = "Emily Smith"
 due_on = "today+7"
 done = false
 

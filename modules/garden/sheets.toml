@@ -19,5 +19,5 @@ order_by = "planted_on"
 title = "Jobs"
 table = "jobs"
 where = { done = false }
-columns = ["title", "bed", "due_on"]
+columns = ["title", "bed", "who_does_it", "due_on"]
 order_by = "due_on"
