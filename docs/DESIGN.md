@@ -1892,6 +1892,11 @@ correction over all of them, and asks about up to 3 clear shifts from the last 3
 that have no note within a week. **Not now** sets one aside (Ask again, Undo). Topics
 and the plausibility gate (10.2) are still to come.
 
+**Ask and remember (decision 0224):** a clear shift with a note about the same record within a week is asked
+"Could they be related?" (Yes, No, Not sure, That doesn't make sense, with Undo), one note at a time; the answer is
+kept, a Yes is shown beside the note on When it changed, Not sure returns once after a month, and That doesn't make
+sense mutes that measure with that notes list for good. `explain` annotations that change charts or averages wait.
+
 ### 10.4 Outcomes: showing the difference it made
 
 The loop explains changes. Outcomes answer the question "was it worth my

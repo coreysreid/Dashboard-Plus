@@ -109,6 +109,8 @@ anything important somewhere else too. See
   ends with **Look closer in Analysis**, linking these pages for what it shows.
   **Noticed in your records**, linked from Home, checks everything at once and
   asks about up to 3 clear shifts from the last 3 months, never saying why.
+  When you wrote a note near one, it asks whether they could be related and
+  remembers your answer.
 - **What our records did:** when your records help, such as noticing a pet
   eating less before a vet visit or using food before its use-by date, **Add
   a win** in a few words, with an amount only if you know it. Only you write

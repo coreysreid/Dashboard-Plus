@@ -1,4 +1,4 @@
-"""Tests for Noticed in your records (decision 0221): a clear recent shift is asked about with the real numbers and never a reason, old shifts and shifts with a note near them are not, the count checked is said, and Not now, Ask again and Undo."""
+"""Tests for Noticed in your records (decision 0221): a clear recent shift is asked about with the real numbers and never a reason, old shifts are not, a note near one is asked about instead (decision 0224), the count checked is said, and Not now, Ask again and Undo."""
 import re
 import unittest
 from datetime import date, timedelta
@@ -36,7 +36,8 @@ class NoticedTests(_Household):
         for sql in ("DELETE FROM pet_feeding__servings WHERE pet = ?", "DELETE FROM pets__chart_notes WHERE pet = ?",
                     "DELETE FROM pets__pets WHERE id = ?"):
             self.conn.execute(sql, (self.new_pet,))
-        self.conn.execute("DELETE FROM core__settings WHERE key = ?", (chart_noticed.SET_ASIDE,))
+        for key in (chart_noticed.SET_ASIDE, chart_noticed.RELATED, chart_noticed.MUTED):
+            self.conn.execute("DELETE FROM core__settings WHERE key = ?", (key,))
         self.conn.commit()
 
     def test_a_clear_recent_shift_is_asked_about_with_its_numbers(self):
@@ -54,12 +55,12 @@ class NoticedTests(_Household):
         # The example household's own food shift is in 2025: too old to be asked about.
         self.assertEqual(words.count("shifted"), 1)
 
-    def test_a_note_near_the_shift_answers_it(self):
+    def test_a_note_near_the_shift_is_asked_about_instead(self):
         records.Records(self.conn, self.registry).create(
             "pets__chart_notes", {"pet": self.new_pet, "from_day": "2026-10-19", "note": "Smaller bowl"})
         words = self.text(self.get())
-        self.assertNotIn("Pepper", words)
-        self.assertIn("Nothing to ask about", words)
+        self.assertIn("Your note on 19/10/26 says “Smaller bowl”. Could they be related?", words)
+        self.assertNotIn("Do you know what happened", words)
 
     def test_not_now_ask_again_and_undo(self):
         key = f"bars.pet_feeding__servings.food:{self.new_pet}@2026-10-21"

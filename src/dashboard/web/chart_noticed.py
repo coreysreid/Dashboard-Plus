@@ -1,4 +1,4 @@
-"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained."""
+"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained; a note near a shift is asked "Could they be related?" and the answer kept (decision 0224)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -15,6 +15,41 @@ RECENT = 91  # a shift is noticed only when its day is within the last 3 months
 SHOWN = 3  # a small budget, so the page helps and doesn't nag (DESIGN 10.2)
 SET_ASIDE = "analysis_noticed_set_aside"  # "Not now": kept as measure, record and day, so a new shift is asked again
 KEPT = 200
+# Is this related? (decision 0224): the household's answers about one note near one shift, and the measures it said
+# its notes from one list never make sense for. Kept on this computer as plain words, never a cause.
+RELATED = "analysis_related"  # [{"shift": "<choice>@<day>", "note": "<table>:<id>", "answer": ..., "on": "YYYY-MM-DD"}]
+MUTED = "analysis_related_muted"  # ["<measure key>|<notes table>"]: "That doesn't make sense", for good
+ANSWERS = {"yes": "Yes, they may be related", "no": "No", "not_sure": "Not sure",
+           "nonsense": "That doesn't make sense"}
+SNOOZE = 30  # Not sure: asked once more after this many days, then no more
+
+
+def _ref(note) -> str:
+    return f"{note.table}:{note.id}"
+
+
+def answers(conn, shift: str) -> list[dict]:
+    """The household's answers about notes near one shift, oldest first."""
+    return [a for a in (settings.get(conn, RELATED, []) or []) if a.get("shift") == shift]
+
+
+def related_yes(conn, shift: str) -> set[str]:
+    """The notes the household said may be related to this shift (DESIGN 10.1 `explain`)."""
+    latest = {a["note"]: a["answer"] for a in answers(conn, shift)}
+    return {note for note, answer in latest.items() if answer == "yes"}
+
+
+def _askable(conn, shift: str, note, measure_key: str, today: date) -> bool:
+    """Ask about this note only if it was never answered, or Not sure once and a month has passed; never for a
+    measure and notes list the household said don't make sense together."""
+    if f"{measure_key}|{note.table}" in set(settings.get(conn, MUTED, []) or []):
+        return False
+    given = [a for a in answers(conn, shift) if a["note"] == _ref(note)]
+    if not given:
+        return True
+    unsure = [a for a in given if a["answer"] == "not_sure"]
+    return (len(given) == len(unsure) == 1
+            and (today - date.fromisoformat(unsure[0]["on"])).days >= SNOOZE)
 
 
 def _key(choice: dict, day: date) -> str:
@@ -40,18 +75,36 @@ def found(conn, registry: dict, today: date) -> dict:
     for (choice, part, change), adjusted in zip(checked, analysis.holm([c.p for _, _, c in checked])):
         if adjusted >= 0.05 or min(len(change.before), len(change.after)) < analysis.CHANGE_SIDE_MINIMUM:
             continue
-        if not 0 <= (today - change.day).days < RECENT or near_notes(conn, registry, choice, change.day):
+        if not 0 <= (today - change.day).days < RECENT:
             continue
         key = _key(choice, change.day)
+        near = near_notes(conn, registry, choice, change.day)
+        if related_yes(conn, key):
+            continue  # the household already said a note may be related: nothing more to ask
+        candidates = [n for n in near if _askable(conn, key, n, choice["measure"].key, today)]
+        if near and not candidates:
+            continue  # every note near it was answered: ask nothing more about this shift
         item = {"key": key, "name": choice["name"], "day": change.day,
                 "headline": change_headline(f"“{choice['name']}”", change, len(part.values), part.unit, style),
-                "when": dates.show(change.day.isoformat(), style), "ask": note_ask(registry, choice, change.day, style),
+                "when": dates.show(change.day.isoformat(), style),
+                "ask": None if near else note_ask(registry, choice, change.day, style),
+                "related": candidates and _related(registry, choice, candidates, change.day, style),
                 "see": "/analysis/when-it-changed?" + urlencode({"first": choice["value"], "range": "1y"})
                        + "#analysis-headline"}
         (set_aside if key in aside else items).append(item)
     items.sort(key=lambda i: (i["day"], i["name"]), reverse=True)
     return {"checked": len(checked), "shifts": items[:SHOWN], "more": max(0, len(items) - SHOWN), "count": len(items),
             "aside": sorted(set_aside, key=lambda i: (i["day"], i["name"]), reverse=True)}
+
+
+def _related(registry: dict, choice: dict, candidates: list, day: date, style: str) -> dict:
+    """One question at a time: the note nearest the shift, by its first day."""
+    note = min(candidates, key=lambda n: (abs((n.start - day).days), n.start, n.table, n.id))
+    when = (dates.show(note.start.isoformat(), style) if note.one_day else
+            f"{dates.show(note.start.isoformat(), style)} to {dates.show(note.end.isoformat(), style)}")
+    notes_list = registry[note.table].table.title if note.table in registry else "notes"
+    return {"note": _ref(note), "text": note.text, "when": when, "record": choice["name"].split(": ")[0],
+            "list": notes_list, "measure": choice["name"].split(": ")[-1]}
 
 
 @noticed_pages.get("/analysis/noticed")
@@ -73,6 +126,15 @@ def _notice(shown: dict) -> dict | None:
                 "key": key} if item else None
     if done == "again":
         return {"words": "Asking again about that shift."}
+    if done == "related":
+        answer = request.args.get("answer", "")
+        words = {"yes": "Saved: you said they may be related. When it changed shows it beside the shift.",
+                 "no": "Saved: not related. That note won't be asked about with this shift again.",
+                 "not_sure": "Saved: not sure. It may be asked once more in a month.",
+                 "nonsense": "Saved: notes from that list won't be asked about with that measure again."}.get(answer)
+        return words and {"words": words, "shift": key, "note": request.args.get("note", ""), "undo": True}
+    if done == "undone":
+        return {"words": "Your answer was taken back."}
     return None
 
 
@@ -93,6 +155,48 @@ def _pressed(set_aside: bool):
 def not_now():
     """The household's own press: don't ask about this shift again. Ask again (and Undo) puts it back."""
     return _pressed(True)
+
+
+@noticed_pages.post("/analysis/noticed/related")
+def related():
+    """The household's answer to "Could they be related?", only for the question on this page now."""
+    conn = current_app.config["CONNECT"]()
+    registry, today = current_app.config["REGISTRY_FOR_REQUEST"](), current_app.config["TODAY"]()
+    shown = found(conn, registry, today)
+    shift, note, answer = request.form.get("shift", ""), request.form.get("note", ""), request.form.get("answer", "")
+    item = next((i for i in shown["shifts"] if i["key"] == shift and i["related"]
+                 and i["related"]["note"] == note), None)
+    if item is None or answer not in ANSWERS:
+        return redirect("/analysis/noticed?done=stale", 303)
+    kept = list(settings.get(conn, RELATED, []) or [])
+    settings.put(conn, RELATED, (kept + [{"shift": shift, "note": note, "answer": answer,
+                                          "on": today.isoformat()}])[-KEPT * 5:])
+    if answer == "nonsense":
+        choice = next(c for c in _choices(conn, registry) if shift.startswith(c["value"] + "@"))
+        muted = [m for m in (settings.get(conn, MUTED, []) or [])]
+        pair = f"{choice['measure'].key}|{note.split(':')[0]}"
+        settings.put(conn, MUTED, muted + ([pair] if pair not in muted else []))
+    return redirect("/analysis/noticed?" + urlencode({"done": "related", "answer": answer, "shift": shift,
+                                                      "note": note}), 303)
+
+
+@noticed_pages.post("/analysis/noticed/related/undo")
+def related_undo():
+    """Undo straight after an answer: the newest answer about that note and shift is taken back, and a mute it set."""
+    conn = current_app.config["CONNECT"]()
+    shift, note = request.form.get("shift", ""), request.form.get("note", "")
+    kept = list(settings.get(conn, RELATED, []) or [])
+    index = next((i for i in range(len(kept) - 1, -1, -1)
+                  if kept[i].get("shift") == shift and kept[i].get("note") == note), None)
+    if index is None:
+        return redirect("/analysis/noticed?done=stale", 303)
+    gone = kept.pop(index)
+    settings.put(conn, RELATED, kept)
+    if gone["answer"] == "nonsense":
+        measure = shift.split("@")[0].rsplit(":", 1)[0]
+        pair = f"{measure}|{note.split(':')[0]}"
+        settings.put(conn, MUTED, [m for m in (settings.get(conn, MUTED, []) or []) if m != pair])
+    return redirect("/analysis/noticed?done=undone", 303)
 
 
 @noticed_pages.post("/analysis/noticed/ask-again")
