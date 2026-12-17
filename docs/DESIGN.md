@@ -132,8 +132,8 @@ yet reviewed. People's Important details travel for the medical kinds and stay
 local for access instructions and "other"; Home layout's retired access details and
 vehicle registration never travel; a pet's microchip does (decision 0089).
 
-**The household's sharing choice** (decision 0140): these rules are only where
-each household starts. Settings, *What your other computers get*
+**The household's sharing choice** (decision 0140): these rules are the most a
+list or detail may ever share. Settings, *What your other computers get*
 (`/settings/sharing`, `core/sync_sharing.py`, table `core__sharing_choices`) lets the
 household choose per list (`shared`, `shared_not_private`, `local`) and per
 detail (`shared` or `local`; `kinds` or `local` for a `travels_when` detail).
@@ -143,12 +143,17 @@ to be never shareable (Home layout's codes and access details). A list kept
 here writes no change-log line at all; a tighter choice also cleans lines still
 waiting; a looser one counts from then on and, for anything private, needs the
 person's confirmation; every choice is in history, with Undo for one that
-shared more. `sync.record` and `sync.snapshot` apply the choices; nothing is
-stored until the household chooses, so the log is otherwise unchanged.
-A table may say `health = true` (decision 0145: Medicine doses, People's
-Important details, Pets' treatments, treatments given and vet visits): it starts
-"not answered yet", treated exactly as Only on this computer, until someone
-answers **Share them or keep them here?** on that page (a health list may not
+shared more. `sync.record` and `sync.snapshot` apply the choices.
+Nothing is shared without a yes (decision 0306, User 1: "Everything is consent
+based."): every list a module lets travel starts "not answered yet", treated
+exactly as Only on this computer (no change-log line, not in the first copy, a
+link into it travels only as the kept-here marker), until someone in the
+household answers **Share them or keep them here?** on that page, one list at a
+time or with **Share all of these** for a whole part (which never shares a
+private detail or a health list). Pairing cannot start while any list is
+unanswered (`sync.before_pairing`). A table may say `health = true` (decision
+0145: Medicine doses, People's Important details, Pets' treatments, treatments
+given and vet visits): it is always answered on its own (a health list may not
 also say `travels`).
 
 Dropdown values are stored by stable key (`dry_food`), shown by label

@@ -423,8 +423,10 @@ for Windows, Mac (preview) and Linux (preview) are on the
 - **What your other computers get:** in Settings, every list and each of its
   details says whether it will be **Shared with your other computers** or kept
   **Only on this computer** (and, for a list with private details, **Shared,
-  but not the amount**). Everything starts as it always was; Money back starts
-  on this computer only, and codes and access details are never shared.
+  but not the amount**). Nothing is shared until someone in the household says
+  yes: each list starts **Not answered yet**, so it stays on this computer, and
+  you answer list by list or with **Share all of these** for a whole part. Money
+  lists start on this computer only, and codes and access details are never shared.
   Keeping something here happens at once; starting to share something private
   asks first, says what will start going, and has **Undo**. Nothing is sent
   yet: this decides what your computers get once they can be paired.
