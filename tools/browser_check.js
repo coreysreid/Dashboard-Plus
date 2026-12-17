@@ -1559,14 +1559,20 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (card && met[met.length - 1] !== card) met.push(card);
     }
     expect(met.join() === after.slice(0, met.length).join(), `The Tab key should meet Home's cards in the arranged order (${after.slice(0, 4).join(', ')}); it met ${met.join(', ')}.`);
+    // Drag and drop (decision 0227): the last card dropped on the first card's top left corner goes first.
     await goto('/?mode=arrange');
+    const shown = await order();
+    const last = shown[shown.length - 1];
+    await Promise.all([page.waitForNavigation(), page.dragAndDrop(`#home-cards > section[data-card="${last}"]`, `#home-cards > section[data-card="${shown[0]}"]`, { targetPosition: { x: 8, y: 8 } })]);
+    const dropped = await order();
+    expect(dropped.join() === [last, ...shown.slice(0, -1)].join(), `Dragging ${last} onto the first card should put it first; Home reads ${dropped.join(', ')}.`);
     await page.focus('#arrange-reset');
     await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
     expect((await text('#arrange-bar')).includes('Put back as it was.'), 'Put back as it was should say so.');
     await goto('/');
     const reset = await order();
     expect(reset.join() === before.join(), `Put back as it was should restore Home to ${before.join(', ')}; it has ${reset.join(', ')}.`);
-    ok(`arrange Home (0153): Needs attention moved earlier and two wide, ${first} hidden, with the keyboard; kept after a reload, one column and no sideways scroll at 320px, Tab in the arranged order, then put back as it was`);
+    ok(`arrange Home (0153, 0227): Needs attention moved earlier and two wide, ${first} hidden, with the keyboard; kept after a reload, one column and no sideways scroll at 320px, Tab in the arranged order, dragged a card to the front, then put back as it was`);
   }
 
   async function checkEmergencySheet() {  // the fridge sheet prints the country pack's number (decision 0193) on one page
