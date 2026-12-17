@@ -1315,6 +1315,42 @@ fault_contact = "Example Energy Faults AU"
 account_last4 = "0101"
 meter = "Electricity meter"
 
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-150"
+reading = 41230.0
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-120"
+reading = 41512.4
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-90"
+reading = 41790.1
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-60"
+reading = 42088.6
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-30"
+reading = 42371.2
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-3"
+reading = 42630.5
+unit = "kwh"
+
 # ---- Bills and insurance ------------------------------------------------------
 # A dated bill beside Utilities (decision 0117). The amount, cover summary and reference are private and stay on
 # this computer. The family car's insurance is still in Vehicles, so Bills asks where its reminder should be.
