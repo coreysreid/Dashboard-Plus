@@ -350,7 +350,8 @@ class Records:
             (at, actor, action, info.name, record_id,
              json.dumps(before, sort_keys=True) if before is not None else None,
              json.dumps(after, sort_keys=True) if after is not None else None, batch_id))
-        sync.record(self.conn, info, record_id, action, before, after, effect=effect, at=at)
+        sync.record(self.conn, info, record_id, action, before, after, effect=effect, at=at,
+                    registry=self.registry)
 
     @staticmethod
     def _check_actor(actor: str) -> None:

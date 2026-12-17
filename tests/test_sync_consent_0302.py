@@ -237,6 +237,20 @@ class FirstCopyTests(ConsentTestCase):
         self.assertIn("name", person["withheld"])
         self.assertNotIn("Kidney beans", json.dumps(copy))
 
+    def test_a_link_into_a_list_kept_here_when_agreed_goes_as_the_marker(self):
+        beans = self.fill()
+        self.answer()
+        sharing.apply(self.conn, self.registry, {ITEMS: "local"})
+        consent = self.agree()
+        sharing.apply(self.conn, self.registry, {ITEMS: "shared"})  # shared again since, so today's copy has it
+        bean_id = self.conn.execute(f"SELECT {sync.ID} FROM {ITEMS} WHERE id = ?", (beans,)).fetchone()[0]
+        (move,) = [r for r in sync.snapshot(self.conn, self.registry)["records"] if r["table"] == MOVES]
+        self.assertEqual(move["values"]["item"], bean_id)
+        copy = sync_consent.first_copy(self.conn, self.registry, consent)
+        (move,) = [r for r in copy["records"] if r["table"] == MOVES]
+        self.assertEqual(move["values"]["item"], sync.KEPT_LINK)  # decisions 0302 and 0304 together
+        self.assertNotIn(bean_id, json.dumps(copy))
+
     def test_a_list_the_agreement_never_named_is_not_copied(self):
         self.fill()
         self.answer()

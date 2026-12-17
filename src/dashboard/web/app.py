@@ -264,7 +264,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                               my_views=my_views, week=week, noticed=noticed, last_month=last_month)
         return {"month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
-                "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy}
+                "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy,
+                "my_home": my_home}  # None when Set up my home is off; the welcome notice reads it (decision 0270)
 
     app.config["HOME_CONTEXT"] = home_context
 

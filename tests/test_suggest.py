@@ -25,6 +25,21 @@ class MatchingTests(TempDirTestCase):
         self.assertEqual(self.names("capsicum"), ["Bell pepper"])
         self.assertEqual(self.names("tinned kid"), ["Kidney beans"])
 
+    def test_an_exact_name_or_other_name_comes_first(self):
+        # Decision 0272: "capsicum" is exactly another name for Bell pepper, so it beats names that only start so.
+        catalogue = CATALOGUE + [{"name": "Capsicum spray", "also": [], "fills": {}}]
+        self.assertEqual([s["name"] for s in suggest.suggestions("capsicum", [], catalogue)],
+                         ["Bell pepper", "Capsicum spray"])
+
+    def test_extra_words_before_a_name_still_find_it(self):
+        # Decision 0272: "rolled oats" found nothing when the list only had "Oats"; now it is offered last.
+        catalogue = CATALOGUE + [{"name": "Oats", "also": ["porridge oats"], "fills": {"unit": "kg"}},
+                                 {"name": "Oat milk", "also": [], "fills": {}}]
+        names = [s["name"] for s in suggest.suggestions("rolled oats", [], catalogue)]
+        self.assertEqual(names, ["Oats"])
+        self.assertEqual(self.names("organic kidney beans"), ["Kidney beans"])
+        self.assertEqual(self.names("bean"), ["Baked beans", "Kidney beans"])  # one word: unchanged
+
     def test_case_accents_and_punctuation_do_not_matter(self):
         self.assertEqual(self.names("CREME-FRAICHE"), ["Crème fraîche"])
         self.assertEqual(self.names(""), [])
@@ -62,6 +77,16 @@ class StockCatalogueTests(TempDirTestCase):
         self.assertEqual(found[0]["fills"]["category"], "pantry")
         water = self.get("/t/stock__items/suggest?column=name&q=distilled").get_json()[0]
         self.assertFalse(water["fills"]["drinking"])
+
+    def test_the_newcomer_trial_names_find_a_good(self):
+        # Names typed in the 20-item trial (decision 0272); water fills bottles with their size (decision 0271).
+        for typed, name in (("Rolled oats", "Oats"), ("Red lentils", "Dried red lentils"),
+                            ("Bottled water", "Bottled drinking water"), ("water", "Bottled drinking water"),
+                            ("toilet roll", "Toilet paper"), ("passata", "Passata")):
+            found = self.get(f"/t/stock__items/suggest?column=name&q={typed}").get_json()
+            self.assertEqual(found[0]["name"], name, typed)
+        water = self.get("/t/stock__items/suggest?column=name&q=bottled water").get_json()[0]["fills"]
+        self.assertEqual(water, {"category": "water", "unit": "bottles of 2 L", "drinking": True})
 
     def test_an_item_already_recorded_is_offered_first(self):
         item = self.records.create("stock__items", {"name": "Kidney beans", "quantity": 3})

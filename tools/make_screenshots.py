@@ -35,8 +35,9 @@ STAGES = [
      {"goto": "/setup"}),
     ("02-setup-answered", "Setup, answered", "Who lives here, the home, what to track and backups.",
      {"wizard": True}),
-    ("02b-set-up-my-home", "Set up my home, offered next", "Straight after setup: add rooms, storage spots and "
-     "which rooms connect, or skip it for now.", {"submit_wizard": True}),
+    ("02b-set-up-my-home", "Set up my home, offered as optional", "Home offers it straight after setup (decision "
+     "0270): add rooms, storage spots and which rooms connect, or skip it for now.",
+     {"submit_wizard": True, "goto": "/set-up-home?welcome=1"}),
     ("03-first-home", "The first home page", "After setup: the household is in People, and the "
      "dashboard says what to do first.", {"goto": "/"}),
     ("load", None, None, None),
@@ -64,7 +65,7 @@ STAGES = [
                                              "continues": True}),
     ("12-stock", "Stock items", "What the household has, how much, and how much to keep.",
      {"goto": "/t/stock__items"}),
-    ("12b-adding-stock", "Adding a stock item", "Start typing and pick from 800 common goods; picking one fills "
+    ("12b-adding-stock", "Adding a stock item", "Start typing and pick from nearly 900 common goods; picking one fills "
      "in its kind and usual unit. Your own items come first.", {"goto": "/t/stock__items/new", "type": ["#f-name", "kid"]}),
     ("13-stock-item", "One stock item", "Its amount, where it is, and every change to it.",
      {"goto": "/t/stock__items/{id:stock__items:item}"}),
