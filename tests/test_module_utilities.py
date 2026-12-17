@@ -317,6 +317,16 @@ class UtilitiesModuleTests(UtilitiesTestCase):
         self.assertIn("12150", readings)
         self.assertNotIn(PRIVATE_NOTE, "".join(files.values()))
 
+    def test_18_meter_readings_only_add_up_so_analysis_never_offers_them(self):
+        from dashboard.core import analysis
+        keys = {m.key for m in analysis.measures(self.registry)}
+        self.assertNotIn(f"dots.{READINGS}", keys)
+        self.assertTrue(self.registry[READINGS].table.chart["running"])
+        problems = []
+        modules._check_chart("tables.toml", self.registry[READINGS].table,
+                             dict(self.registry[READINGS].table.chart, running="yes"), problems)
+        self.assertTrue(any("'running' must be true or false" in p for p in problems), problems)
+
     def test_home_page_has_a_utilities_card_and_the_sheet_link(self):
         page = self.page("/")
         self.assertIn("/t/utilities__services", page)

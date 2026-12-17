@@ -34,8 +34,9 @@ columns.reading = { type = "decimal", required = true, min = 0 }
 columns.unit = { type = "choice", required = true, choices = [{ key = "kwh", label = "kWh" }, { key = "m3", label = "m³" }, { key = "kl", label = "kL" }, { key = "l", label = "L" }, { key = "mj", label = "MJ" }, { key = "units", label = "units" }] }
 columns.notes = { type = "text" }
 # One service's readings as dots joined by a line on its page, never converted; only readings in the latest unit are
-# drawn. The scale is fitted, because a meter's number is large and its change small.
-chart = { kind = "dots", x = "read_on", y = "reading", per = "service", unit = "unit", what = ["reading", "readings"], entry = ["meter reading", "meter readings"], subject = "service", latest = "Last recorded", ranges = ["3m", "1y", "all"], change = true, line = true, scale = "fitted", caveat = "These are the readings written down, not the provider's figures or a bill. Nothing here works out a cost." }
+# drawn. The scale is fitted, because a meter's number is large and its change small. `running`: the number only adds
+# up, so Analysis and Noticed in your records never offer it (it would line up with anything over time).
+chart = { kind = "dots", x = "read_on", y = "reading", per = "service", unit = "unit", what = ["reading", "readings"], entry = ["meter reading", "meter readings"], subject = "service", latest = "Last recorded", ranges = ["3m", "1y", "all"], change = true, line = true, scale = "fitted", running = true, caveat = "These are the readings written down, not the provider's figures or a bill. Nothing here works out a cost." }
 
 # A gentle check before saving, never a block: Go back, or Save as entered for a new or reset meter.
 [[tables.readings.confirm]]

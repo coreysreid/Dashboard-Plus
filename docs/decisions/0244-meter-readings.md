@@ -14,7 +14,7 @@ before and since the first one, such as "up 180.25 kWh, from 12150 kWh to 12330.
 unit asks **Go back** or **Save as entered** first, and old readings from a spreadsheet can be brought in at once.
 
 ## What we chose
-1. **The odometer's pattern, declared, no new core code.** A `chart` of kind dots per service, the same gentle
+1. **The odometer's pattern, declared.** A `chart` of kind dots per service, the same gentle
    `confirm` checks (lower, a different unit), a `timeline` with the change between readings, and `bring_in`.
 2. **Fitted scale and a line.** A meter's number is large and its change small, so a scale from 0 would show a flat
    row of dots; the axis says where it starts.
@@ -22,7 +22,10 @@ unit asks **Go back** or **Save as entered** first, and old readings from a spre
 4. **No cost, no "too much", no usage per day.** The change is only the difference between two numbers someone wrote
    down. Tariffs, estimated reads and meter swaps make anything more a guess; the caveat says these are not the
    provider's figures or a bill.
-5. **Not private.** A meter's number says little about a household beyond what the bill shows, and the chart needs
+5. **Never offered to Analysis.** A meter only climbs, so it would "shift" and line up with anything over time.
+   A dots chart may now say `running = true`, and Analysis and Noticed in your records leave it out, as they leave
+   out an odometer marked running by its Fuel and distance compare.
+6. **Not private.** A meter's number says little about a household beyond what the bill shows, and the chart needs
    a non-private column; notes stay a plain short text, as for odometer readings.
 
 ## Why

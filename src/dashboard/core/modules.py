@@ -58,7 +58,7 @@ TAKES_OVER_WORDS = ("title", "intro", "keep", "review", "later", "warning", "que
 # A chart of one subject's dated readings, such as one pet's weigh-ins as dots (decision 0109); `unit`, `latest`
 # and `caveat` let readings carry their own unit, as an odometer's km or mi, and say what they are (decision 0111).
 CHART_KEYS = ("kind", "x", "y", "per", "what", "entry", "subject", "unit", "latest", "caveat", "ranges", "change",
-              "line", "scale")
+              "line", "scale", "running")
 # Trends on a dots chart (decision 0119): date range presets, change since the last reading and since the start of
 # the range in words, a connecting line only where allowed (broken across long gaps), and a fitted value scale only
 # when asked for (with its start said on the axis); otherwise the scale starts at zero, as in 0109.
@@ -1076,6 +1076,10 @@ def _check_chart(file: str, table: Table, raw, problems: list[str]) -> dict:
         ranges = []
     if "change" in raw and not isinstance(raw["change"], bool):
         problems.append(f"{where}: 'change' must be true or false.")
+    # Decision 0244: a running total, like a meter, only climbs, so Analysis never offers it as a measure.
+    if "running" in raw and not isinstance(raw["running"], bool):
+        problems.append(f"{where}: 'running' must be true or false: true for a number that only adds up, like a "
+                        f"meter or an odometer.")
     line, gap = raw.get("line", False), None
     if isinstance(line, dict):
         gap = line.get("gap_days")
@@ -1093,7 +1097,8 @@ def _check_chart(file: str, table: Table, raw, problems: list[str]) -> dict:
     return {"kind": raw["kind"], "x": raw["x"], "y": raw["y"], "per": raw["per"], "what": list(raw["what"]),
             "entry": list(raw["entry"]), "subject": raw["subject"].strip(), "unit": raw.get("unit"),
             "latest": raw.get("latest"), "caveat": raw.get("caveat"), "ranges": list(ranges),
-            "change": bool(raw.get("change", False)), "line": bool(line), "gap_days": gap, "scale": scale}
+            "change": bool(raw.get("change", False)), "line": bool(line), "gap_days": gap, "scale": scale,
+            "running": bool(raw.get("running", False))}
 
 
 def _check_chart_note(file: str, table: Table, raw, problems: list[str]) -> dict:

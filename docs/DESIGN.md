@@ -760,7 +760,8 @@ looks = { done = "done", skipped = "skipped" }  # each choice: "done", "recorded
 due = true                  # optional: the linked record's one open date, from its own `watch.expiring` "due"
 
 # A dots chart (decision 0109) may add:
-chart = { ..., ranges = ["3m", "1y", "all"], change = true, line = { gap_days = 365 }, scale = "zero" }
+chart = { ..., ranges = ["3m", "1y", "all"], change = true, line = { gap_days = 365 }, scale = "zero",
+          running = true }  # running (decision 0244): a number that only adds up, never offered to Analysis
 ```
 
 - Looks are fixed (✓ done, ● recorded, – skipped, ○ due, ◇ planned), each with a symbol, a colour and, where
