@@ -102,12 +102,18 @@ def entries(conn: sqlite3.Connection, info, rule: dict, subject_id: int | None, 
     low, high = start.isoformat(), (end + timedelta(days=1)).isoformat()
     if when.type == "datetime":  # wide enough for any offset, then checked exactly
         low, high = (start - timedelta(days=1)).isoformat(), (end + timedelta(days=2)).isoformat()
-    clause, params = subject_clause(rule, subject_id, group_id, info)
+    per = rule.get("per")
+    # A page that keeps reads asks once for every subject's rows and keeps this subject's (decision 0225), so
+    # Home checking each routine or pet asks one question per list, not one per record.
+    whole = per and subject_id is not None and group_id is None and db.keeps_reads(conn)
+    clause, params = subject_clause({**rule, "per": None} if whole else rule, subject_id, group_id, info)
     group = f", {group_sql(info, rule)} AS _group" if rule.get("group") else ""
     rows = db.kept_rows(
         conn, f"SELECT *{group} FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
         f"AND {rule['when']} >= ? AND {rule['when']} < ?{clause} ORDER BY {rule['when']}, id",
         [low, high, *params])
+    if whole:
+        rows = [r for r in rows if r[per] is not None and str(r[per]) == str(subject_id)]
     found = []
     for row in rows:
         entry = dict(row)

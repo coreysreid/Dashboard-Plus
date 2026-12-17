@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
+from dashboard.core import db
 from dashboard.core.schema import target_table
 
 
@@ -55,10 +56,15 @@ def notes(conn, registry: dict, subject_table: str, subject_id: int, start: str 
         if end:
             clause, params = clause + f" AND {rule['from']} <= ?", params + [end]
         leave = f"{rule['leave_out']}" if rule.get("leave_out") else "0"
-        for row in conn.execute(
-                f"SELECT id, {rule['from']} AS first, {last} AS last, {rule['note']} AS words, "
-                f"COALESCE({leave}, 0) AS leave_out FROM {info.name} "
-                f"WHERE deleted_at IS NULL AND review_status = 'confirmed' AND {rule['per']} = ?{clause}", params):
+        select = (f"SELECT id, {rule['from']} AS first, {last} AS last, {rule['note']} AS words, "
+                  f"COALESCE({leave}, 0) AS leave_out, {rule['per']} AS _per FROM {info.name} "
+                  f"WHERE deleted_at IS NULL AND review_status = 'confirmed'")
+        if db.keeps_reads(conn):  # every record's notes in one question, this record's kept (decision 0225)
+            rows = [r for r in db.kept_rows(conn, select + clause + " ORDER BY id", params[1:])
+                    if r["_per"] is not None and str(r["_per"]) == str(subject_id)]
+        else:
+            rows = conn.execute(select + f" AND {rule['per']} = ?{clause}", params)
+        for row in rows:
             first, final = _day(row["first"]), _day(row["last"])
             if first is None:
                 continue

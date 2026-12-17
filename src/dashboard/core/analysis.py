@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from dashboard.core import bars, chart_notes, daily
+from dashboard.core import bars, chart_notes, daily, db
 from dashboard.core.schema import target_table
 
 MINIMUM_DAYS = 20  # DESIGN 10.3, guardrail 1: nothing is said about fewer days with both measures
@@ -194,11 +194,16 @@ def _series(conn, measure: Measure, subject_id: int | None, start: date, end: da
     x, y = columns[rule["x"]], columns[rule["y"]]
     unit_column = columns.get(rule.get("unit") or "")
     unit_sql = f", {unit_column.name} AS unit" if unit_column is not None else ""
-    rows = [dict(r) for r in conn.execute(
-        f"SELECT substr({x.name}, 1, 10) AS day, {y.name} AS value{unit_sql} FROM {measure.info.name} "
-        f"WHERE deleted_at IS NULL AND review_status = 'confirmed' AND {rule['per']} = ? "
-        f"AND substr({x.name}, 1, 10) >= ? AND substr({x.name}, 1, 10) <= ? AND {y.name} IS NOT NULL "
-        f"ORDER BY {x.name}, id", (subject_id, start.isoformat(), end.isoformat()))]
+    select = (f"SELECT substr({x.name}, 1, 10) AS day, {y.name} AS value{unit_sql}, {rule['per']} AS _per "
+              f"FROM {measure.info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' ")
+    within = (f"AND substr({x.name}, 1, 10) >= ? AND substr({x.name}, 1, 10) <= ? AND {y.name} IS NOT NULL "
+              f"ORDER BY {x.name}, id")
+    if db.keeps_reads(conn):  # every record's readings in one question, this record's kept (decision 0225)
+        rows = [dict(r) for r in db.kept_rows(conn, select + within, (start.isoformat(), end.isoformat()))
+                if r["_per"] is not None and str(r["_per"]) == str(subject_id)]
+    else:
+        rows = [dict(r) for r in conn.execute(select + f"AND {rule['per']} = ? " + within,
+                                              (subject_id, start.isoformat(), end.isoformat()))]
     latest = rows[-1].get("unit") if rows and unit_column is not None else None
     if unit_column is not None:
         result.unit = str(latest or "")
