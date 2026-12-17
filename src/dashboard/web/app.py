@@ -228,7 +228,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             from dashboard.core.outcomes import keep_cover, keep_low  # kept for later months (decisions 0235, 0236)
             keep_cover(conn, attention["supplies"], app.config["TODAY"]())
             keep_low(conn, registry(), attention["low"], app.config["TODAY"]())
-            asked = questions.next_up(conn, registry(), today=app.config["TODAY"]())
+            asked, covered = questions.look(conn, registry(), today=app.config["TODAY"]())
+            from dashboard.core.outcomes import keep_looked_at  # today's counts, kept for later (decision 0237)
+            keep_looked_at(conn, covered, app.config["TODAY"]())
             from dashboard.web.home_setup import summary
             my_home = summary(conn, registry())
             from dashboard.web.checklist import home_summary

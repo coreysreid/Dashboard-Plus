@@ -1,13 +1,13 @@
 """The "Have you thought about…?" screens: the questions by group, one question with its four answers, and Not now."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
 from dashboard.core import dates, drills, questions, records
 from dashboard.core.records import ValidationError
-from dashboard.web import display
+from dashboard.web import charts, display
 from dashboard.web.setup import HAZARDS
 
 question_pages = Blueprint("questions", __name__)
@@ -115,10 +115,42 @@ def all_questions():
     return redirect(url_for("questions.question_list", module=sorted(sets)[0]))
 
 
+KEPT_DAYS = 90  # the counts kept each day, shown at the end of the questions list (decision 0237)
+
+
+def looked_at_view(conn, module: str, today: date, style: str) -> dict | None:
+    """The questions looked at kept each day over the last KEPT_DAYS days (decision 0237): dots joined where the days
+    are next to each other, and the same counts in a table, newest first. None when nothing was kept."""
+    from dashboard.core.outcomes import looked_at_kept
+    kept = looked_at_kept(conn, module, today - timedelta(days=KEPT_DAYS - 1), today)
+    if not kept:
+        return None
+    chart_id = f"looked-{module}"
+    rows, dots = [], []
+    for k in kept:
+        anchor = f"{chart_id}-{k.day.isoformat()}"
+        words = f"{k.looked_at} of {k.fit}"
+        dots.append(charts.Dot(k.day, k.looked_at, f"{dates.show(k.day.isoformat(), style)}: {words} looked at",
+                               f"#{anchor}"))
+        rows.append({"id": anchor, "day": dates.show(k.day.isoformat(), style), "looked_at": k.looked_at,
+                     "fit": k.fit})
+    description = ("Dots for the number of questions looked at on each day a count was kept, on a scale starting at "
+                   "0, joined where days are next to each other. Days with no dot were not kept. The same days, with "
+                   "how many questions fit on each, are in the table below.")
+    chart = charts.dot_chart(chart_id, "Questions looked at, kept each day", description, dots, "Day", "questions",
+                             lambda d: dates.show(d, style), line=True, gap_days=1)
+    first, last = kept[0], kept[-1]
+    return {"chart": chart, "rows": list(reversed(rows)), "count": len(kept), "period": KEPT_DAYS,
+            "first": f"{first.looked_at} of {first.fit} on {dates.show(first.day.isoformat(), style)}",
+            "last": f"{last.looked_at} of {last.fit} on {dates.show(last.day.isoformat(), style)}"}
+
+
 @question_pages.get("/questions/<module>")
 def question_list(module):
     prompt_set = _set(module)
     found = _evaluate(prompt_set)
+    from dashboard.core.outcomes import keep_looked_at  # the count on this page is kept for later (decision 0237)
+    keep_looked_at(current_app.config["CONNECT"](), {module: questions.coverage(found, prompt_set)}, _today())
     show = request.args.get("show", "")
     show = show if show in FILTERS else ""
     counts = {key: sum(1 for q in found if in_filter(q, key)) for key in FILTERS}
@@ -130,6 +162,7 @@ def question_list(module):
     return render_template("questions.html", module=module, title=_title(module), groups=groups,
                            coverage=questions.coverage(found, prompt_set), filters=FILTERS, show=show,
                            counts=counts, answer_words=ANSWER_WORDS, style=style, show_date=dates.show,
+                           kept=looked_at_view(current_app.config["CONNECT"](), module, _today(), style),
                            drills_link=url_for("drills.drill_list", module=module) if prompt_set.scenarios
                            and module in drills.drill_sets(_registry()) else None)
 

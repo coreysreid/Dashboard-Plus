@@ -118,6 +118,18 @@
 </section>
 {% endif %}
 
+{% if looked_at %}
+<section class="card" aria-labelledby="looked-h">
+  <h2 id="looked-h">Questions looked at on the days kept</h2>
+  <ul>
+    {% for q in looked_at %}
+    <li><a href="{{ q.href }}">{{ q.label }}</a>: {{ q.words }}.</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Each day's count is kept when Home or the questions list is opened, from December 2026 on; days the dashboard was not open have none. Looked at means someone answered a question; it does not say whether your household is ready.</p>
+</section>
+{% endif %}
+
 <section class="card" aria-labelledby="counts-h">
   <h2 id="counts-h">Entries this month</h2>
   {% if counts %}
