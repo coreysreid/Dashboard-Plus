@@ -2414,6 +2414,10 @@ changed later.
 - **Portable build test.** The built zip is unpacked in a clean runner
   and started; the acceptance list in `CORE.md` is checked where it can be
   automated.
+- **Tests chosen by module (decision 0212).** On a pull request that changes only modules (with their own
+  tests and documents), CI runs every test that uses those modules, from `tools/test_modules.toml` (what each
+  test really loaded) and the modules each test's source names; any other change, and every push to `main`,
+  runs every test. A run fails if a test loads a module its record does not list.
 - **Mac app test.** On `macos-latest` (Apple silicon) every check runs, then the
   unsigned app is built, started through its own launcher, checked and closed
   safely (`tools/smoke_test_portable.py`), and its zip kept for 14 days
