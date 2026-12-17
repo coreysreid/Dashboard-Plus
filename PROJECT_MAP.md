@@ -309,6 +309,8 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0270](0270-first-questions-lead-to-home.md) | The first questions lead to Home, where Start here offers the first thing to add; Set up my home is offered there as optional | Accepted |
 | [0271](0271-water-bottles-with-their-size.md) | Water counted in bottles when the unit gives their size ("bottles of 1.5 L"), with `sized_units` on the supply rule; unclear units still left out | Accepted |
 | [0272](0272-names-people-type-for-common-goods.md) | Exact names first and extra typed words still find a good; 82 more goods and about 250 more everyday names, reviewed by a second agent | Accepted |
+| [0290](0290-linux-download-offered.md) | The portable Linux folder is offered as a preview download on every release (User 1: app in beta, get as much up as possible) | Accepted |
+| [0291](0291-beta-releases.md) | Beta releases: version 0.1.0, a tag `v<version>-beta` builds Windows, Mac and Linux, checks each and makes a draft pre-release with checksums; User 1 publishes | Accepted |
 | [0300](0300-four-sharing-leaks-closed.md) | Four sharing leaks closed before pairing: readiness record references and Home layout access hints never travel (fixed), every start cleans waiting lines by today's rules, and a health list kept here asks first before it is shared again | Accepted |
 | [0302](0302-pairing-consent-record.md) | The pairing consent record (core migration 0021), not used until pairing is built: the rules agreed for one other computer as names and choice words only, refused while a health list is unanswered or `sync.check` finds a problem (`sync.before_pairing`); a fresh yes for more by the page's own test; a first copy that follows the agreement; lists shared again from history | Accepted |
 | [0303](0303-replace-a-held-detail.md) | Held on this computer and Replace this detail: the sharing page and the record's page name each Important detail held after its kind changed (record, kind, never its words); a plain Replace this detail form saves new text through `Records.update`, warns that once computers are paired a copy already made cannot be erased from here, and Keep it held changes nothing | Accepted |
@@ -322,10 +324,11 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | household-sharing.md | Sharing with your household: three options (shared folder, home base on Wi-Fi, true sync), the mode label on every page, a recommendation and questions for User 1 | choosing or building household sharing |
 | accounts-and-consent.md | Open discussion: individual and joint accounts, owners and administrators, one consent ledger for people and agents, with User 1's answers of 4 December 2026 | designing accounts, consent or agent access |
 
-## docs/releases/  (summary: release checks, one file per milestone)
+## docs/releases/  (summary: release checks and release notes, one file per milestone or release)
 | Entry | What it is | Open it when |
 |---|---|---|
 | M1.md | The M1 checks: what passed, how it was checked, and what needs a person on Windows | judging whether M1 is ready |
+| v0.1.0-beta.md | Notes for the first beta release; the release workflow adds the checksums (decision 0291) | publishing or reading that release |
 
 ## docs/screenshots/  (summary: generated screenshots of the example households)
 Made by `python tools/make_screenshots.py`; shown in docs/EXAMPLES.md. Do not edit by hand.
