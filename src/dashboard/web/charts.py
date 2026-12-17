@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -76,6 +77,14 @@ def _svg(chart_id: str, height: float, title: str, description: str, body: list[
         f'xmlns="http://www.w3.org/2000/svg" font-size="{FONT}">'
         f'<title id="{chart_id}-title">{escape(title)}</title>'
         f'<desc id="{chart_id}-desc">{escape(description)}</desc>' + "".join(body) + "</svg>")
+
+
+def picture_only(svg: Markup) -> Markup:
+    """A chart drawn as a picture with no marks to press, for a small copy away from its table such as a view's card
+    on Home (decision 0265): each mark's link points into the table beside the chart, which is not on that page, so
+    the marks keep their hover words and lose the link, and Tab passes the picture by."""
+    plain = re.sub(r'<a href="[^"]*" class="([^"]*)" aria-label="[^"]*">', r'<g class="\1">', str(svg))
+    return Markup(plain.replace("</a>", "</g>"))
 
 
 def bar_chart(chart_id: str, title: str, description: str, bars: list[Bar], axis_label: str, unit: str) -> Markup:

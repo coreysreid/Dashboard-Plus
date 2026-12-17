@@ -15,7 +15,10 @@ does a panel with nothing recorded or one that can no longer be shown.
 `my_views_pages.home_picture` renders the first panel of kind chart or bars with the same code the view's own page
 uses, and Home shows only its picture and sentence in a figure, with a link to that panel on the view. Views with a
 private source are skipped by the same check that names them "Private view". Calendars, timelines, tables and
-running costs stay titles on Home.
+running costs stay titles on Home. On Home the picture's marks keep their hover words but are not links
+(`charts.picture_only`): each mark's link points into the table beside the chart, which is only on the view, and a
+picture full of links made Tab cross Home mark by mark and, with a note on the chart, go left along the line. The
+link under the picture opens the view.
 
 ## Why
 User 1 asked for a dashboard that reads at a glance and said the first version "felt like an excel sheet". A

@@ -19,11 +19,16 @@ class HomePictureTests(ViewsTestCase):
         self.assertIn("Recorded weights", picture)
         self.assertIn(f'href="/views/{view}#panel-2"', picture)
         self.assertNotIn("Flea chew", picture)  # the table stays on the view's page
+        drawing = picture.split("<svg", 1)[1].split("</svg>", 1)[0]
+        self.assertNotIn("<a ", drawing)  # its marks link into the view's table, so on Home they are a picture
+        self.assertIn('class="chart-mark"', drawing)
+        self.assertIn("<title>", drawing)
 
     def test_bars_are_drawn_too(self):
         view = self.make("Rex food", on_home=True)
         self.add(view, source=f"bars:{FEED}:{self.rule()['key']}", subject=self.rex, period="week")
         self.assertIn("<svg", self.card())
+        self.assertNotIn("<a ", self.card().split("</svg>", 1)[0])
 
     def test_a_view_off_home_or_with_only_a_table_draws_nothing(self):
         self.chart(self.make("Not on Home"))

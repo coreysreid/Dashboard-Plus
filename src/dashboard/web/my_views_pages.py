@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, current_app, make_response, redirect, render_template, request
 
 from dashboard.core import my_views, records
-from dashboard.web import display, my_view_panels as panels
+from dashboard.web import charts, display, my_view_panels as panels
 
 my_views_pages = Blueprint("my_views_pages", __name__)
 
@@ -84,7 +84,7 @@ def home_picture(store, view: dict, known: set[str], today) -> dict | None:
         item = card.get("item") or {}
         if card["kind"] == "problem" or card["private"] or item.get("empty") or not item.get("chart"):
             return None
-        return {"title": card["title"], "summary": item.get("summary", ""), "svg": item["chart"],
+        return {"title": card["title"], "summary": item.get("summary", ""), "svg": charts.picture_only(item["chart"]),
                 "href": f"/views/{view['id']}#panel-{index + 1}"}
     return None
 
