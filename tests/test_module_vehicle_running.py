@@ -10,7 +10,7 @@ import sqlite3
 import zipfile
 from datetime import date, datetime, timedelta, timezone
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from dashboard import __version__
 from dashboard.core import backups, confirm, db, export, helpers, modules, proposals, records, settings, startup, sync
 from dashboard.core import watch
@@ -42,6 +42,7 @@ class RunningTestCase(TempDirTestCase):
         self.report = startup.prepare(self.data, self.tmp / "modules")
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         self.registry = records.build_registry(self.report.loaded)
         self.records = records.Records(self.conn, self.registry)
         self.car = self.records.create("vehicles__vehicles", {"name": "Family car"})

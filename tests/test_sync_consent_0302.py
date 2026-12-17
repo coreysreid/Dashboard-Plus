@@ -4,7 +4,7 @@ import re
 import shutil
 from unittest import mock
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from dashboard.core import db, records, settings, startup, sync, sync_consent
 from dashboard.core import sync_sharing as sharing
 
@@ -28,6 +28,7 @@ class ConsentTestCase(TempDirTestCase):
         self.addCleanup(self.conn.close)
         self.registry = records.build_registry(self.report.loaded)
         self.store = records.Records(self.conn, self.registry)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         settings.put(self.conn, "household.country", "Australia")
 
     def fill(self):

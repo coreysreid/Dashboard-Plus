@@ -89,7 +89,7 @@ class StartupCleansTests(LeakTestCase):
 
     def test_a_list_kept_here_by_an_older_rule_loses_its_waiting_lines(self):
         self.store.create(EXITS, {"name": "Front door"})
-        self.conn.execute("INSERT INTO core__sharing_choices (table_name, column_name, choice, updated_at) VALUES (?, '', ?, '2026-12-17T00:00:00')",
+        self.conn.execute("INSERT OR REPLACE INTO core__sharing_choices (table_name, column_name, choice, updated_at) VALUES (?, '', ?, '2026-12-17T00:00:00')",
                           (EXITS, "local"))
         self.conn.commit()
         self.assertTrue(self.lines(EXITS))  # written while it was shared; the choice above skipped apply's cleaning

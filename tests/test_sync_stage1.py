@@ -9,7 +9,7 @@ import time
 from datetime import date
 from unittest import mock
 
-from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase
+from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase, share_as_before_0306
 from dashboard.core import actions, backups, db, migrations, modules, proposals, records, restore, settings, startup
 from dashboard.core import sync
 from dashboard.core.schema import table_name
@@ -109,6 +109,7 @@ class SyncTestCase(TempDirTestCase):
         self.addCleanup(self.conn.close)
         self.registry = records.build_registry(self.report.loaded)
         self.records = records.Records(self.conn, self.registry)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: these checks are about shared lists
 
     def log(self, after=0):
         return sync.changes(self.conn, after, limit=100000)

@@ -121,3 +121,21 @@ class TempDirTestCase(unittest.TestCase):
         if labels is not None:
             self.write(f"{root}/{name}/labels.toml", labels)
         return folder
+
+
+AS_BEFORE_0306 = "2026-12-01T00:00:00+00:00"  # the time on the choices share_as_before_0306 writes
+# How many sharing choices a test itself saved, leaving out those share_as_before_0306 wrote.
+CHOSEN_0306 = f"SELECT COUNT(*) FROM core__sharing_choices WHERE updated_at != '{AS_BEFORE_0306}'"
+
+
+def share_as_before_0306(conn, loaded) -> None:
+    """Answer Shared, with no history line, every list that started Shared before decision 0306 (each list its
+    module lets travel, except health lists, which still ask). For tests about what a shared list writes for another
+    computer; a choice already saved is kept."""
+    from dashboard.core import records, sync_sharing
+    registry = records.build_registry(loaded)
+    conn.executemany(f"INSERT OR IGNORE INTO {sync_sharing.TABLE} (table_name, column_name, choice, updated_at) "
+                     f"VALUES (?, '', 'shared', '{AS_BEFORE_0306}')",
+                     [(name,) for name, info in registry.items()
+                      if sync_sharing.list_default(info) == sync_sharing.ASK and not info.table.health])
+    conn.commit()

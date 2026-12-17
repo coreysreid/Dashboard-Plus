@@ -3,7 +3,7 @@ import html
 import re
 import shutil
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from test_bar_charts import BASE, PORT, SYDNEY_NOON, TODAY
 from dashboard.core import db, records, settings, startup
 from dashboard.core import sync_sharing as sharing
@@ -34,6 +34,7 @@ class ShippedListsTestCase(TempDirTestCase):
         self.assertEqual(self.report.module_problems, {})
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         self.registry = records.build_registry(self.report.loaded)
         self.store = records.Records(self.conn, self.registry)
 

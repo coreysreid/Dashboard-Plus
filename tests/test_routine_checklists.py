@@ -10,7 +10,7 @@ import time
 import zipfile
 from datetime import date, timedelta
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from dashboard.core import actions, checklist, dates, db, export, records, settings, startup, sync, watch
 from dashboard.core.records import ActionNotAvailable
 from dashboard.web.app import create_app
@@ -34,6 +34,7 @@ class ChecklistTestCase(TempDirTestCase):
         self.assertEqual(self.report.module_problems, {})
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         self.registry = records.build_registry(self.report.loaded)
         self.store = records.Records(self.conn, self.registry)
         self.today = date.today()
