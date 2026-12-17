@@ -21,6 +21,15 @@
   file somewhere private, and do not email it.</p>
 </div>
 
+{% if health %}
+<div class="card">
+  <h2 style="margin-top:0">Health lists are left out unless you tick the box</h2>
+  <p>These lists hold health details: {% for h in health %}{{ h.title }} <span class="muted">({{ h.module }})</span>{% if not loop.last %}, {% endif %}{% endfor %}.
+  They are not in the download unless you tick <strong>Also include my health lists</strong> below. They always stay in
+  Dashboard Plus and in your backups.</p>
+</div>
+{% endif %}
+
 <div class="card">
   <h2 style="margin-top:0">This is not a backup</h2>
   <p>An export is a copy for reading and sorting in a spreadsheet. You cannot restore Dashboard Plus from it. Your backups
@@ -31,6 +40,10 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <div><label style="font-weight:400"><input type="checkbox" name="include_deleted" value="yes"> Also include records I deleted</label>
     <p class="help">They get an extra column, "Deleted on". Left off, deleted records stay out.</p></div>
+  {% if health %}
+  <div><label style="font-weight:400"><input type="checkbox" name="include_health" value="yes"> Also include my health lists: {{ health | map(attribute="title") | join(", ") }}</label>
+    <p class="help">Anyone who opens the file can read them. Left unticked, they stay out of the download. Your choice is noted in history.</p></div>
+  {% endif %}
   <div class="actions"><button type="submit">Download my records</button> <a href="/settings">Cancel</a></div>
 </form>
 {% endblock %}

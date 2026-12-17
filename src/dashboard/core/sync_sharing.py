@@ -508,8 +508,8 @@ def stricter(one: Rules, other: Rules) -> Rules:
 
 def history(conn, limit: int = 20) -> list[dict]:
     """The household's sharing choices, newest first: {"id", "at", "action", "before", "after", "loosened",
-    "undid"}."""
-    rows = conn.execute("SELECT id, at, action, before, after FROM core__audit WHERE table_name = ? AND "
+    "undid", "actor"}. A restore that kept an answer from just before it (decision 0307) is a line too."""
+    rows = conn.execute("SELECT id, at, actor, action, before, after FROM core__audit WHERE table_name = ? AND "
                         "action IN ('sharing_choice', 'sharing_undo') ORDER BY id DESC LIMIT ?",
                         (HISTORY, max(1, limit))).fetchall()
     found = []
@@ -518,7 +518,7 @@ def history(conn, limit: int = 20) -> list[dict]:
         found.append({"id": r["id"], "at": r["at"], "action": r["action"],
                       "before": json.loads(r["before"] or "{}").get("choices", {}),
                       "after": after.get("choices", {}), "loosened": bool(after.get("loosened")),
-                      "undid": after.get("undid")})
+                      "undid": after.get("undid"), "actor": r["actor"]})
     return found
 
 

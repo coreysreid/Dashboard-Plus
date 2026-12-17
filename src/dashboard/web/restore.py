@@ -55,8 +55,10 @@ def _undo_offer() -> dict | None:
     if not found:
         return None
     source = found.get("from", {}) if isinstance(found.get("from"), dict) else {}
+    kept = found.get("kept_as_today")
     return {"at": when(found.get("restored_at")), "made": when(source.get("made")),
-            "where": restore.PLACES.get(source.get("place"), "")}
+            "where": restore.PLACES.get(source.get("place"), ""),
+            "kept": kept if isinstance(kept, int) and not isinstance(kept, bool) else 0}  # decision 0307
 
 
 def _copy_or_404(place: str, name: str):
@@ -122,10 +124,11 @@ def restored():
 def undo():
     current_app.config["RELEASE"]()
     try:
-        restore.undo(current_app.config["DATA_DIR"], current_app.config["LOADED"])
+        entry = restore.undo(current_app.config["DATA_DIR"], current_app.config["LOADED"])
     except restore.RestoreError as error:
         return render_template("restore_done.html", undone=False, undo=_undo_offer(), problem=str(error)), 409
-    return render_template("restore_done.html", undone=True, undo=None, problem=None)
+    return render_template("restore_done.html", undone=True, undo=None, problem=None,
+                           kept=entry.get("kept_as_today") or 0)
 
 
 @restore_pages.post("/settings/backups/keep")
