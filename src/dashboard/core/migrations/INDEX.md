@@ -3,8 +3,7 @@ Add a new file with the next number instead of changing an old one.
 
 | Entry | What it is | Open it when |
 |---|---|---|
-| 0001_core_tables.sql | Settings and the list of modules in use | checking the core tables |
-| 0002_audit_history.sql | The history of every change to every record | checking how history is stored |
+| 000[12]_*.sql | Settings and the list of modules in use (0001); the history of every change to every record (0002) | checking the core tables or how history is stored |
 | 0003_helpers.sql | Helpers, their suggestion batches and the suggested records waiting for a decision | checking how helpers and suggestions are stored |
 | 0004_import_batches.sql | Batches can come from a spreadsheet import by a person, not only a helper; rows keep their spreadsheet row | checking how imported rows wait for Review |
 | 0005_helper_key_rotation.sql | A helper can get a new key and keep its history: when the key was changed, a change still in progress, and a count of keys | checking how a key change is stored |
@@ -23,3 +22,4 @@ Add a new file with the next number instead of changing an old one.
 | 0018_cover_kept.sql | Days of cover kept each day: one row per supply per local day the dashboard was open, the day's last figure beside the aim and the people and pets it was for; a missing day is unknown (decision 0235) | checking how kept days of cover are stored |
 | 0019_low_kept.sql | Running low kept each day: one row per local day the dashboard was open, how many records were below their minimum, how many had none left, and which (ids only); a missing day is unknown (decision 0236) | checking how kept running-low days are stored |
 | 0020_looked_at_kept.sql | Questions looked at kept each day: one row per module per local day Home or the questions list was opened, how many questions that fit had a current answer and how many fit; a missing day is unknown (decision 0237) | checking how kept question counts are stored |
+| 0021_sync_consents.sql | Pairing consent: for each future pairing, the sharing rules agreed as list and detail names with choice words (never a value), module versions, the epoch, who agreed and when; nothing reads it until pairing is built (decision 0302) | checking how a pairing's yes is stored |
