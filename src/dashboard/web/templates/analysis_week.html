@@ -11,7 +11,7 @@
     <button type="submit" class="quiet" data-analysis-undo>Undo</button></form>{% endif %}
 </div>
 {% endif %}
-<p class="lead">Pick one thing you record day by day and see whether some days of the week tend to be higher or lower than others. To line two things up instead, use <a href="/analysis">Compare two measures</a>; to find when one shifted, use <a href="/analysis/when-it-changed">When it changed</a>.</p>
+<p class="lead">Pick one thing you record day by day and see whether some days of the week tend to be higher or lower than others. To line two things up instead, use <a href="/analysis">Compare two measures</a>; to see it by month of the year, use <a href="/analysis/months-of-the-year">Months of the year</a>; to find when one shifted, use <a href="/analysis/when-it-changed">When it changed</a>.</p>
 <form method="get" action="/analysis/days-of-the-week" class="card analysis-choose">
   {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
   {% if not page.choices %}

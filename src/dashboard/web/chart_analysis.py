@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): choose two day-by-day measures, see the days lined up as dots and in a table, how they moved together at the same day and up to a week later, and the guardrails in words; one measure by day of the week (decision 0217) and when it shifted (decision 0219) and which way it tended to go (decision 0269); links from a chart, and a note about a shift (decision 0220)."""
+"""Compare two measures (decision 0215): choose two day-by-day measures, see the days lined up as dots and in a table, how they moved together at the same day and up to a week later, and the guardrails in words; one measure by day of the week (decision 0217) or by month of the year (decision 0282) and when it shifted (decision 0219) and which way it tended to go (decision 0269); links from a chart, and a note about a shift (decision 0220)."""
 from __future__ import annotations
 
 import math
@@ -50,6 +50,8 @@ def period(conn, chosen: list[dict], range_key: str, today: date) -> tuple[str, 
         return key, ranges, linked[0], words["since"]
     days = ranges[key][1]
     return key, ranges, today - timedelta(days=days - 1) if days else date(1900, 1, 1), ranges[key][0]
+MONTH_CAVEAT = ("This shows how the months of the year differed in your records. It can't say why: the weather, a "
+                "change over the years, or who writes things down can all make one month look different.")
 WEEK_CAVEAT = ("This shows how the days of the week differed in your records. It can't say why: a different routine "
                "on some days, who writes things down, or chance over a few weeks can all make one day look different.")
 CAVEAT = ("This shows how the two moved together in your records. It can't tell whether one caused the other: two "
@@ -290,6 +292,7 @@ def _form_choice(registry: dict) -> tuple[dict, dict]:
 
 
 ONE_MEASURE = {"week": ("/analysis/days-of-the-week", "analysis_week.html"),
+               "month": ("/analysis/months-of-the-year", "analysis_month.html"),
                "change": ("/analysis/when-it-changed", "analysis_change.html"),
                "trend": ("/analysis/up-or-down", "analysis_trend.html")}
 
@@ -448,6 +451,89 @@ def week_page():
                       current_app.config["TODAY"]())
     shown["notice"] = notice(shown)
     return render_template("analysis_week.html", page=shown), 400 if shown["error"] else 200
+
+
+# ---- one measure by month of the year (decision 0282) ----------------------------------------------------------
+
+def month_headline(name: str, found: analysis.ByMonthOfYear, unit: str, same: bool) -> str:
+    """The first sentence: not enough days or years in some month yet, nothing that changes, no clear difference,
+    or which month of the year was highest and lowest on average, always "tended to" and never a reason."""
+    if found.short or found.days < analysis.MINIMUM_DAYS:
+        short = len(found.short)
+        return (f"Not enough days to compare the months of the year yet: each month needs at least "
+                f"{analysis.MONTH_MINIMUM} days with a value, from at least {analysis.MONTH_YEARS} different years, "
+                f"and {short} month{'' if short == 1 else 's'} {'does' if short == 1 else 'do'} not have them.")
+    if same:
+        return (f"Nothing to compare yet: {name} was the same on every day it has. A day with nothing recorded is "
+                f"left out, unless you say every entry is in for those dates.")
+    if not found.clear:
+        return (f"No clear difference between the months of the year for {name} over {found.days} days: the "
+                f"averages below could be chance.")
+    high = max(found.months, key=lambda m: m.mean)
+    low = min(found.months, key=lambda m: m.mean)
+    say = lambda m: f"{m.name} ({charts.number_text(round(m.mean, 1))}{' ' + unit if unit else ''})"  # noqa: E731
+    return (f"{name} tended to differ by month of the year over {found.days} days: highest on average in "
+            f"{say(high)} and lowest in {say(low)}.")
+
+
+def month_view(conn, registry: dict, value: str, range_key: str, today: date, error: str | None = None,
+               typed: tuple[str, str] | None = None) -> dict:
+    """Everything Months of the year shows for one measure, over all dates unless another range is chosen. `error`
+    is a refused "every entry is in", shown beside its form with what was `typed`."""
+    choices = _choices(conn, registry)
+    range_key = range_key or "all"
+    result = {"choices": choices, "first": value, "ranges": RANGES,
+              "range": range_key if range_key in RANGES else "all", "error": None, "chosen": False}
+    if not value:
+        return result
+    choice = next((c for c in choices if c["value"] == value), None)
+    if choice is None:
+        result["error"] = "Choose something to look at from the list."
+        return result
+    result["range"], result["ranges"], start, period_words = period(conn, [choice], range_key, today)
+    said = outcomes.current(conn, analysis.complete_key(choice["measure"], choice["subject"]))
+    notes, skip = analysis.skipped_notes(conn, registry, choice["measure"], choice["subject"], start, today)
+    part = analysis.series(conn, choice["measure"], choice["subject"], start, today, said, skip)
+    found = analysis.by_month_of_year(part)
+    enough = not found.short and found.days >= analysis.MINIMUM_DAYS
+    same = enough and len(set(part.values.values())) == 1
+    name = _with_unit(choice["name"], part.unit)
+    style, unit = dates.household_style(conn), part.unit
+    rows = [{"id": f"analysis-month-{m.name.lower()}", "name": m.name, "days": len(m.values), "years": len(m.years),
+             "mean": charts.number_text(round(m.mean, 2)) if enough else None,
+             "median": charts.number_text(round(m.median, 2)) if enough else None,
+             "low": charts.number_text(min(m.values)) if enough else None,
+             "high": charts.number_text(max(m.values)) if enough else None} for m in found.months]
+    left_out = [_note_words(choice["name"].split(": ")[0], note, style) for note in notes]
+    if part.other_units:
+        left_out.append(f"{part.other_units} in another unit, not {part.unit}, and their days (never converted)")
+    if part.no_amount:
+        left_out.append(f"{part.no_amount} with no amount, and their days")
+    result.update({"chosen": True, "name": name, "unit": unit, "rows": rows, "enough": enough,
+                   "headline": month_headline(f"“{choice['name']}”", found, unit, same),
+                   "days": found.days, "minimum": analysis.MONTH_MINIMUM, "years": analysis.MONTH_YEARS,
+                   "period": period_words, "tested": found.tested, "clear": found.clear, "left_out": left_out,
+                   "caveat": MONTH_CAVEAT,
+                   "sides": [side for side in (_side(conn, "first", choice, part, style, today, error, typed),) if side]})
+    if enough:
+        bars = [charts.PeriodBar(m.name[:3], m.name, m.mean,
+                                 f"{charts.number_text(round(m.mean, 1))}{' ' + unit if unit else ''} on average",
+                                 f"#analysis-month-{m.name.lower()}") for m in found.months]
+        description = (f"One bar for each month of the year: the average of {name} over the {found.days} days with "
+                       f"a value, every year together. The same averages are in the table below.")
+        result["chart"] = charts.period_chart("analysis-month", f"{name} by month of the year", description, bars,
+                                              f"Average {unit}".strip(), "")
+    return result
+
+
+@analysis_pages.get("/analysis/months-of-the-year")
+def month_page():
+    conn = current_app.config["CONNECT"]()
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    shown = month_view(conn, registry, request.args.get("first", ""), request.args.get("range", "all"),
+                       current_app.config["TODAY"]())
+    shown["notice"] = notice(shown)
+    return render_template("analysis_month.html", page=shown), 400 if shown["error"] else 200
 
 
 # ---- when one measure shifted (decision 0219) ------------------------------------------------------------------
@@ -675,4 +761,4 @@ def trend_page():
     return render_template("analysis_trend.html", page=shown), 400 if shown["error"] else 200
 
 
-ONE_MEASURE_VIEWS = {"week": week_view, "change": change_view, "trend": trend_view}
+ONE_MEASURE_VIEWS = {"week": week_view, "month": month_view, "change": change_view, "trend": trend_view}

@@ -1912,7 +1912,13 @@ findings as questions are still to come (`exclude` notes: decision 0218).
 Compare two measures: one measure's average on each day of the week, in the
 household's week order, as bars and a table, once every day of the week has at
 least 3 days; one Kruskal–Wallis test says whether the days differ, naming the
-highest and lowest only when they do. Month-of-the-year averages wait.
+highest and lowest only when they do.
+
+**Month-of-the-year averages built (decision 0282):** *Months of the year*, linked from Compare two measures and
+Days of the week: one measure's average in each month of the year, every year together, as bars and a table, over
+all dates unless fewer are chosen, once every month has at least 3 days from at least 2 different years; one
+Kruskal–Wallis test says whether the months differ, naming the highest and lowest only when they do. Never a
+reason: the weather, a change over the years or who writes things down look alike.
 
 **Change points built (decision 0219):** *When it changed*: one measure's most
 likely single shift in level (Pettitt's test on ranks), named only when clear

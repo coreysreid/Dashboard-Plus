@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; one measure by day of the week (0217); a note's days left out on the household's ask (0218); when a measure shifted (0219); which way a measure tended to go (0269)."""
+"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; one measure by day of the week (0217) or by month of the year (0282); a note's days left out on the household's ask (0218); when a measure shifted (0219); which way a measure tended to go (0269)."""
 from __future__ import annotations
 
 import math
@@ -471,6 +471,74 @@ def by_weekday(part: Series, first_day: str = "monday") -> ByWeekday:
         place[day.weekday()].values.append(value)
     if not found.short and found.days >= MINIMUM_DAYS:
         tested = kruskal_wallis([w.values for w in found.weekdays])
+        if tested is not None:
+            found.h, found.p = tested
+    return found
+
+
+# ---- one measure by month of the year (decision 0282) ----------------------------------------------------------
+
+MONTH_MINIMUM = 3  # each month of the year needs this many days with a value
+MONTH_YEARS = 2  # from at least this many different years, so one unusual year is never taken for a season
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+               "November", "December")
+
+
+@dataclass
+class MonthOfYear:
+    """One month of the year: its number (January 1), the values of the days that fell in it in any year, and the
+    years those days came from."""
+    number: int
+    values: list[float]
+    years: set[int]
+
+    @property
+    def name(self) -> str:
+        return MONTH_NAMES[self.number - 1]
+
+    @property
+    def mean(self) -> float | None:
+        return Weekday(0, self.values).mean
+
+    @property
+    def median(self) -> float | None:
+        return Weekday(0, self.values).median
+
+
+@dataclass
+class ByMonthOfYear:
+    """A measure's days grouped by month of the year, January first, and the one test over them."""
+    months: list[MonthOfYear]
+    h: float | None = None  # Kruskal–Wallis H, with the correction for ties
+    p: float | None = None
+
+    @property
+    def days(self) -> int:
+        return sum(len(m.values) for m in self.months)
+
+    @property
+    def short(self) -> list[MonthOfYear]:
+        return [m for m in self.months if len(m.values) < MONTH_MINIMUM or len(m.years) < MONTH_YEARS]
+
+    @property
+    def tested(self) -> bool:
+        return self.p is not None
+
+    @property
+    def clear(self) -> bool:
+        return self.p is not None and self.p < ALPHA
+
+
+def by_month_of_year(part: Series) -> ByMonthOfYear:
+    """The days of one measure by month of the year. The test is made only when every month has at least
+    MONTH_MINIMUM days from at least MONTH_YEARS different years and the values are not all the same."""
+    found = ByMonthOfYear([MonthOfYear(n, [], set()) for n in range(1, 13)])
+    for day, value in sorted(part.values.items()):
+        month = found.months[day.month - 1]
+        month.values.append(value)
+        month.years.add(day.year)
+    if not found.short and found.days >= MINIMUM_DAYS:
+        tested = kruskal_wallis([m.values for m in found.months])
         if tested is not None:
             found.h, found.p = tested
     return found
