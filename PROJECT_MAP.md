@@ -300,6 +300,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0248](0248-average-a-day-between-readings.md) | A running chart (meter readings) also draws the average a day between each pair of readings next to each other, with an equal table; same-day pairs have no row, a lower reading or no change is words with no bar; never by calendar month | Accepted |
 | [0249](0249-times-given-calendar.md) | A pet treatment's page has a Times given calendar (never missed, no due mark, as Things to do's Calendar draws whole lists) and Times given per month or week bars, declared on `pets.given` with no core change | Accepted |
 | [0250](0250-lent-back-by-date.md) | Things lent out back by their Due back date on What your records did: returned loans set against the date on the loan, loans still out never counted | Accepted |
+| [0251](0251-record-a-vehicle-service-done.md) | A vehicle service or check has Record it done: a Services done entry, Last done, the next date asked, Undo; each time on the service's page and in Things to do; services done by the date they had on What your records did | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -804,8 +805,8 @@ Generate the next one with: python tools/make_migration.py vehicle_running --nam
 ## modules/vehicles/  (summary: the Vehicles module, files only; built on Lane B's draft, linking to People and Household stock)
 | Entry | What it is | Open it when |
 |---|---|---|
-| module.toml | Name, version, description; requires People (who to call) and Household stock (places, car kit) | changing the module's details |
-| tables.toml | Vehicles, insurance renewals, services and checks, with due dates and one gap question; a `calendar` of each kind of date (decision 0122) | adding a field or a gap question |
+| module.toml | Name, version (1.1.0 adds Services done), description; requires People (who to call) and Household stock (places, car kit) | changing the module's details |
+| tables.toml | Vehicles, insurance renewals, services and checks, with due dates and one gap question; a `calendar` of each kind of date (decision 0122); Record it done on a service, its Services done history and the date it had on What your records did (decision 0251) | adding a field or a gap question |
 | labels.toml | Friendly labels, help text, form and list order | changing wording or order |
 | sheets.toml | Vehicles sheet: who to call, where each is kept and the dates, with no private numbers | changing what prints |
 | migrations/ | Numbered database changes | after changing tables.toml |
@@ -816,6 +817,7 @@ Generate the next one with: python tools/make_migration.py vehicles --name <what
 | Entry | What it is | Open it when |
 |---|---|---|
 | 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
+| 0002_services_done.sql | Adds Services done, each time a service or check was done with the date it had (decision 0251) | checking how a service's history is kept |
 
 ## modules/wine/  (summary: the Wine collection module, files only; built on Lane B's draft, no links to other modules)
 | Entry | What it is | Open it when |

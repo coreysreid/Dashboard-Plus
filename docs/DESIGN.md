@@ -2027,6 +2027,8 @@ Garden declares `in_time` too: garden jobs marked done against their own Due on 
 Medical's Record a check keeps the kit's Check again by as Was due by, and Kit checks declare `in_time` against it
 (decision 0241).
 Things lent out declares `in_time` too: loans marked returned against their own Due back date (decision 0250).
+Vehicles' Record it done adds a Services done entry keeping the date the service had, and Services done declares
+`in_time` against it (decision 0251).
 In the first two weeks of a month Home shows **Last month in your records**: up to 3 of last month's worked-out
 figures, only when there is one (decision 0242).
 
