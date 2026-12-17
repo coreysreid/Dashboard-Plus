@@ -929,6 +929,8 @@ entry = ["weigh-in", "weigh-ins"]   # optional; else the daily, timeline or cale
 
 - The list page gets **Bring in earlier entries** (`/bring-in/<table>`); Settings, Import from a spreadsheet links to
   each such list. Only the household's own pages reach it, never the helper API.
+- Records with the same name on a choice list are told apart by the record they belong to (their first required,
+  non-private link: "Flea and tick (Biscuit)"), then "(1 of 2)" (decision 0245).
 - A list that is private, has a private column or a `link_rule` with `shows` starts with a pressed **Show**; every
   step after it is a POST that carries the press, and nothing private is ever in an address.
 - The CSV is read in memory only (the Import reader and limits, decision 0080), carried in the page between steps,
@@ -1334,7 +1336,8 @@ number and the core can load both for a transition period.
   many a day, the medicine only after Show) use it; decision 0130 adds Vehicle running log (readings, estimates),
   Home care (work done) and Routines (done or skipped).
   **Bring in earlier entries (decision 0137, section 5.15):** Weigh-ins, Food
-  given, Medicine doses (after Show) and Odometer readings take a person's own
+  given, Medicine doses (after Show), Odometer readings, Treatments given and Vet
+  visits (decision 0245) and Meter readings (decision 0244) take a person's own
   old spreadsheet, every row previewed, added at once with one Undo.
   **Notes on charts (decision 0214, section 10.1):** a pet's or vehicle's own dated
   notes are drawn on its dots charts and listed under them. Saved chart settings
