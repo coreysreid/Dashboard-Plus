@@ -2,7 +2,7 @@
 {% block title %}Month by month · Dashboard Plus{% endblock %}
 {% block body %}
 <h1 id="top">Month by month</h1>
-<p class="lead">How many entries your lists hold for each month. A month is counted only after you say every entry for it is in, so an empty month is never read as none.</p>
+<p class="lead">How many entries your lists hold for each month. A month is counted only after you say every entry for it is in, so an empty month is never read as none. <a href="/outcomes/month">What your records did</a> puts one month on one page.</p>
 {% if notice %}
 <div class="notice" role="status"><p style="margin:0">{{ notice.words }}</p>
   {% if notice.undo %}<form method="post" action="{{ notice.undo }}" style="margin:.4rem 0 0">
