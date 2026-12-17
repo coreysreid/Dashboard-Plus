@@ -32,6 +32,52 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 exec "$HERE/app/python/bin/python3" -I -m dashboard --data "$HERE/data" --close
 """
 
+ADD_MENU_SH = r"""#!/bin/sh
+# Adds Dashboard Plus to your applications menu, for you only. It writes one file in your home folder,
+# applications/dashboard-plus.desktop under ~/.local/share, and nothing else. remove-from-menu.sh takes it out.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+case "$HERE" in
+  *'"'*|*'`'*|*'$'*|*'\'*|*'%'*|*'
+'*)
+    printf '%s\n' "This folder's path has a character a menu entry can't use: a quote, a backslash, \$ or %." \
+        "Move the Dashboard Plus folder somewhere with a plainer name, then run this again."
+    exit 1;;
+esac
+DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+mkdir -p "$DIR" || exit 1
+cat > "$DIR/dashboard-plus.desktop" <<EOF || exit 1
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Dashboard Plus
+Comment=Look after what your household has
+Exec="$HERE/open-dashboard.sh"
+Path=$HERE
+Terminal=false
+Categories=Office;
+Actions=save-and-exit;
+
+[Desktop Action save-and-exit]
+Name=Save and exit
+Exec="$HERE/save-and-exit.sh"
+EOF
+echo "Added Dashboard Plus to your applications menu."
+echo "If you move this folder, run ./add-to-menu.sh again from its new place."
+"""
+
+REMOVE_MENU_SH = """#!/bin/sh
+# Takes Dashboard Plus out of your applications menu. This folder and your records are not touched.
+FILE="${XDG_DATA_HOME:-$HOME/.local/share}/applications/dashboard-plus.desktop"
+if [ -f "$FILE" ]; then
+    rm -f "$FILE" && echo "Took Dashboard Plus out of your applications menu."
+else
+    echo "Dashboard Plus is not in your applications menu, so there is nothing to take out."
+fi
+"""
+
+LAUNCHERS = (("open-dashboard.sh", OPEN_SH), ("save-and-exit.sh", CLOSE_SH),
+             ("add-to-menu.sh", ADD_MENU_SH), ("remove-from-menu.sh", REMOVE_MENU_SH))
+
 README_TXT = """Dashboard Plus for Linux (preview)
 ==================================
 
@@ -47,6 +93,11 @@ To start:   in a terminal, in this folder, run ./open-dashboard.sh (some file
             Look for a new page in your browser; there is no app window.
 To stop:    click "Save and exit" on the page (or run ./save-and-exit.sh)
             before you move the folder or unplug a USB drive.
+In a menu:  run ./add-to-menu.sh once to list Dashboard Plus in your
+            applications menu, with Save and exit on a right-click. It writes
+            one file in your home folder; ./remove-from-menu.sh takes it out.
+            Run it again after moving this folder. Leave it out if the folder
+            is on a USB drive you carry between computers.
 
 Your records are kept in the "data" folder next to these files. Dashboard Plus does not send them to an online
 service by itself. If you connect an online helper, what you allow it to read
@@ -132,7 +183,7 @@ def build(out: Path, python_archive: Path | None = None, skip_libraries: bool = 
     copy_program(app_dir)
     shutil.copy2(ROOT / "LICENSE", folder / "LICENSE.txt")
     (folder / "READ ME FIRST.txt").write_text(README_TXT, encoding="utf-8")
-    for name, text in (("open-dashboard.sh", OPEN_SH), ("save-and-exit.sh", CLOSE_SH)):
+    for name, text in LAUNCHERS:
         (folder / name).write_text(text, encoding="utf-8")
         (folder / name).chmod(0o755)
 
