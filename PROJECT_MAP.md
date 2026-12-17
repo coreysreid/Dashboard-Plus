@@ -309,6 +309,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0270](0270-first-questions-lead-to-home.md) | The first questions lead to Home, where Start here offers the first thing to add; Set up my home is offered there as optional | Accepted |
 | [0271](0271-water-bottles-with-their-size.md) | Water counted in bottles when the unit gives their size ("bottles of 1.5 L"), with `sized_units` on the supply rule; unclear units still left out | Accepted |
 | [0272](0272-names-people-type-for-common-goods.md) | Exact names first and extra typed words still find a good; 82 more goods and about 250 more everyday names, reviewed by a second agent | Accepted |
+| [0273](0273-brand-names-and-more-goods-user-picked.md) | Brand names people type (Weet-Bix, Milo, Glad Wrap, Blu Tack) find the plain good; 20 more goods User 1 picked: pest control, baby, car care, common medicines, regional foods | Accepted |
 | [0290](0290-linux-download-offered.md) | The portable Linux folder is offered as a preview download on every release (User 1: app in beta, get as much up as possible) | Accepted |
 | [0291](0291-beta-releases.md) | Beta releases: version 0.1.0, a tag `v<version>-beta` builds Windows, Mac and Linux, checks each and makes a draft pre-release with checksums; User 1 publishes, or publishes on the website and GitHub adds the files | Accepted |
 | [0300](0300-four-sharing-leaks-closed.md) | Four sharing leaks closed before pairing: readiness record references and Home layout access hints never travel (fixed), every start cleans waiting lines by today's rules, and a health list kept here asks first before it is shared again | Accepted |
@@ -762,7 +763,7 @@ Generate the next one with: python tools/make_migration.py site_capabilities --n
 | tables.toml | Places (with a floor for the way-out sketch), connections between them (Set up my home), stock items (running low, use-by, days of water) and stock in and out (with an optional confirmed price and Spent per month) and money back on a priced Stock in | adding a field, category or rule |
 | labels.toml | Friendly labels, help text, form and list order | changing wording or order |
 | sheets.toml | Emergency supplies checklist | changing what prints |
-| catalogue.csv | Nearly 900 common goods, with other names people type, to pick from while typing (Lane B's catalogue, decision 0272) | adding or correcting a good |
+| catalogue.csv | Over 900 common goods, with other names and brands people type, to pick from while typing (Lane B's catalogue, decisions 0272, 0273) | adding or correcting a good |
 | places.csv | 120 rooms, cupboards and shelves to pick from while typing a place (from Lane B's list) | adding a place name |
 | migrations/ | Numbered database changes | after changing tables.toml |
 
