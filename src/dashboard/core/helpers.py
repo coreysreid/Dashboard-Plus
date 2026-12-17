@@ -324,11 +324,14 @@ LOOK_ONLY = ("This helper may only look: it cannot suggest new records or change
 def allowed_registry(registry: dict, helper: Helper) -> dict:
     """The tables a helper may use: those of the modules switched on that the household ticked for it. A private
     table (decision 0120), such as medicine doses, is never one of them: a helper cannot read or find it. Nor is a
+    health list (decision 0301), such as a pet's treatments or People's important details, whichever parts were
+    ticked: every route a helper has starts here, so none of them reads, counts or suggests into one. Nor is a
     money ledger's bank file layouts (decision 0158): how a bank's file is laid out is for the person bringing one
     in, and it can tell which bank the household uses."""
     never = machinery(registry)
     return {name: info for name, info in registry.items()
-            if info.module.name in helper.modules and not info.table.private and name not in never}
+            if info.module.name in helper.modules and not info.table.private and not info.table.health
+            and name not in never}
 
 
 def machinery(registry: dict) -> set[str]:

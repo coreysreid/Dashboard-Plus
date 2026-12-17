@@ -354,7 +354,9 @@ anything important somewhere else too. See
   accept it on the Review page, where a change shows each field as it was and as
   suggested, and can be accepted only while the record is still as the helper
   read it. A helper can never delete a record. Private
-  details (the fields marked private) are never shared with helpers. Do not type
+  details (the fields marked private) are never shared with helpers, and nor
+  are health lists (medical details, pet treatments, vet and doctor visits),
+  whichever parts you tick (decision 0301). Do not type
   codes or medicines into ordinary notes. A helper reading a receipt can show
   the line and price each row came from (for checking only, never saved), and
   can send a new Stock item with its first Stock in as one group: accepting
@@ -391,7 +393,7 @@ anything important somewhere else too. See
   helper may use, their fields, what is private, how stock amounts work and
   today's limits. It gives one invented example for each list with its own ways
   of working (pet weigh-ins, feedings, odometer readings, a routine's times, Garden
-  jobs) and says what is never for a helper (medicines, prices, money back, codes:
+  jobs) and says what is never for a helper (medicines, health, prices, money back, codes:
   you type those in yourself), and that units and times follow your own day. It
   holds no records, private details or key. The assistant
   can read the same guide itself (the `dashboard_how_to_help` tool). While
