@@ -1,4 +1,4 @@
-# 0267. Water can be counted in bottles when the unit gives their size
+# 0271. Water can be counted in bottles when the unit gives their size
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

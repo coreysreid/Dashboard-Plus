@@ -1,4 +1,4 @@
-# 0268. More names people type for common goods, and exact names first
+# 0272. More names people type for common goods, and exact names first
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

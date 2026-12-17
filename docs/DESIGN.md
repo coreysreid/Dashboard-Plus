@@ -278,7 +278,7 @@ supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 0,
 - `supply` may add `counts_only` (a yes/no that must be yes to count, such as
   "safe to drink") and `unit_from` with `unit_words` (rows recorded in another
   unit, like "6 bottles", are left out and named until their total is
-  entered in the supply's unit). `sized_units` (decision 0267) names size words
+  entered in the supply's unit). `sized_units` (decision 0271) names size words
   and how much of the supply's unit each holds, like `{ l = 1, ml = 0.001 }`:
   a row whose unit carries one size, like "bottles of 1.5 L" or "600 ml
   bottles", then counts its amount times that size.

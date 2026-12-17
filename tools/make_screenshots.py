@@ -36,7 +36,7 @@ STAGES = [
     ("02-setup-answered", "Setup, answered", "Who lives here, the home, what to track and backups.",
      {"wizard": True}),
     ("02b-set-up-my-home", "Set up my home, offered as optional", "Home offers it straight after setup (decision "
-     "0266): add rooms, storage spots and which rooms connect, or skip it for now.",
+     "0270): add rooms, storage spots and which rooms connect, or skip it for now.",
      {"submit_wizard": True, "goto": "/set-up-home?welcome=1"}),
     ("03-first-home", "The first home page", "After setup: the household is in People, and the "
      "dashboard says what to do first.", {"goto": "/"}),

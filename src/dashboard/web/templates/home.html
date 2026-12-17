@@ -3,7 +3,7 @@
 {% block body %}{% import "_arrange.html" as arrange with context %}
 <h1>Look after what your household has</h1>
 <p class="lead">Know what you have, where it is, and when it's running out.</p>
-{% if request.args.get("welcome") == "1" and not arranging %}{# straight after the first questions (decision 0266) #}
+{% if request.args.get("welcome") == "1" and not arranging %}{# straight after the first questions (decision 0270) #}
 <p class="notice" role="status" id="welcome-saved"><strong>Setup is saved.</strong> Start by adding a few things you keep{% if my_home is not none %}. Your rooms and cupboards can wait: <a href="/set-up-home">Set up my home</a> is optional, and it stays on Home and in Settings{% endif %}.</p>
 {% endif %}
 {% if arranging %}{# Arrange Home (decision 0153): plain buttons that post with the session check, saved straight away #}

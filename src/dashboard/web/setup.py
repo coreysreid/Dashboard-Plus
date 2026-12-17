@@ -331,7 +331,7 @@ def setup_save():
         return _render("setup", _form_values(request.form), errors, status=422)
     g.pop("registry", None)  # the modules just chosen decide what Home offers next
     # Home next, where Start here offers the first thing to add; Set up my home is offered there as optional
-    # (decision 0266: a newcomer landed on rooms and doors before adding anything).
+    # (decision 0270: a newcomer landed on rooms and doors before adding anything).
     return redirect(url_for("home", welcome="1"))
 
 

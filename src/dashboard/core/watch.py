@@ -256,7 +256,7 @@ class SupplyRow:
 
 
 def size_each(unit: str | None, sizes: dict) -> float | None:
-    """How much of the supply's unit one of these holds, read from a size in the unit (decision 0267):
+    """How much of the supply's unit one of these holds, read from a size in the unit (decision 0271):
     "bottles of 1.5 L" -> 1.5, "600 ml bottles" -> 0.6, "10 litre casks" -> 10. None without exactly one size."""
     if not sizes or not unit:
         return None

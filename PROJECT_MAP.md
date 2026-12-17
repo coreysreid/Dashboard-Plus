@@ -305,9 +305,9 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0252](0252-fault-lines-on-the-emergency-sheet.md) | A module may add sections to a sheet of a module it requires (`[[adds_to_sheet]]`, nothing private, left off when empty, an optional `note`); each utility's fault line and its phones on both emergency sheets under Who to call | Accepted |
 | [0253](0253-clean-windows-account-and-virtual-usb-stick-check.md) | M1 checks 1 and 7 on GitHub's Windows computers: a new standard account with no Python, no C++ runtime and no admin rights opens the zip from a virtual USB stick (FAT32 and exFAT), answers the first questions, adds 20 items, saves and exits, the stick is detached and attached at another letter and all 20 are there; what it cannot stand in for (a Windows 10 or 11 PC, the warning box, a real stick pulled out, a person new to it) stays with User 1 | Accepted |
 | [0254](0254-m1-done-hands-on-checks-move-to-m2.md) | M1 is done (User 1, 17 December 2026): every machine check passes; the three hands-on Windows checks (first start, a newcomer's 20 items, a real stick pulled out) and one real print move to the M2 release checks | Accepted |
-| [0266](0266-first-questions-lead-to-home.md) | The first questions lead to Home, where Start here offers the first thing to add; Set up my home is offered there as optional | Accepted |
-| [0267](0267-water-bottles-with-their-size.md) | Water counted in bottles when the unit gives their size ("bottles of 1.5 L"), with `sized_units` on the supply rule; unclear units still left out | Accepted |
-| [0268](0268-names-people-type-for-common-goods.md) | Exact names first and extra typed words still find a good; 82 more goods and about 250 more everyday names, reviewed by a second agent | Accepted |
+| [0270](0270-first-questions-lead-to-home.md) | The first questions lead to Home, where Start here offers the first thing to add; Set up my home is offered there as optional | Accepted |
+| [0271](0271-water-bottles-with-their-size.md) | Water counted in bottles when the unit gives their size ("bottles of 1.5 L"), with `sized_units` on the supply rule; unclear units still left out | Accepted |
+| [0272](0272-names-people-type-for-common-goods.md) | Exact names first and extra typed words still find a good; 82 more goods and about 250 more everyday names, reviewed by a second agent | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -753,7 +753,7 @@ Generate the next one with: python tools/make_migration.py site_capabilities --n
 | tables.toml | Places (with a floor for the way-out sketch), connections between them (Set up my home), stock items (running low, use-by, days of water) and stock in and out (with an optional confirmed price and Spent per month) and money back on a priced Stock in | adding a field, category or rule |
 | labels.toml | Friendly labels, help text, form and list order | changing wording or order |
 | sheets.toml | Emergency supplies checklist | changing what prints |
-| catalogue.csv | Nearly 900 common goods, with other names people type, to pick from while typing (Lane B's catalogue, decision 0268) | adding or correcting a good |
+| catalogue.csv | Nearly 900 common goods, with other names people type, to pick from while typing (Lane B's catalogue, decision 0272) | adding or correcting a good |
 | places.csv | 120 rooms, cupboards and shelves to pick from while typing a place (from Lane B's list) | adding a place name |
 | migrations/ | Numbered database changes | after changing tables.toml |
 

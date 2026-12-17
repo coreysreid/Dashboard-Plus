@@ -26,13 +26,13 @@ class MatchingTests(TempDirTestCase):
         self.assertEqual(self.names("tinned kid"), ["Kidney beans"])
 
     def test_an_exact_name_or_other_name_comes_first(self):
-        # Decision 0268: "capsicum" is exactly another name for Bell pepper, so it beats names that only start so.
+        # Decision 0272: "capsicum" is exactly another name for Bell pepper, so it beats names that only start so.
         catalogue = CATALOGUE + [{"name": "Capsicum spray", "also": [], "fills": {}}]
         self.assertEqual([s["name"] for s in suggest.suggestions("capsicum", [], catalogue)],
                          ["Bell pepper", "Capsicum spray"])
 
     def test_extra_words_before_a_name_still_find_it(self):
-        # Decision 0268: "rolled oats" found nothing when the list only had "Oats"; now it is offered last.
+        # Decision 0272: "rolled oats" found nothing when the list only had "Oats"; now it is offered last.
         catalogue = CATALOGUE + [{"name": "Oats", "also": ["porridge oats"], "fills": {"unit": "kg"}},
                                  {"name": "Oat milk", "also": [], "fills": {}}]
         names = [s["name"] for s in suggest.suggestions("rolled oats", [], catalogue)]
@@ -79,7 +79,7 @@ class StockCatalogueTests(TempDirTestCase):
         self.assertFalse(water["fills"]["drinking"])
 
     def test_the_newcomer_trial_names_find_a_good(self):
-        # Names typed in the 20-item trial (decision 0268); water fills bottles with their size (decision 0267).
+        # Names typed in the 20-item trial (decision 0272); water fills bottles with their size (decision 0271).
         for typed, name in (("Rolled oats", "Oats"), ("Red lentils", "Dried red lentils"),
                             ("Bottled water", "Bottled drinking water"), ("water", "Bottled drinking water"),
                             ("toilet roll", "Toilet paper"), ("passata", "Passata")):

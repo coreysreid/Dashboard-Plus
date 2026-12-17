@@ -28,7 +28,7 @@ Who lives here, the home, what to track and backups.
 
 ### Set up my home, offered as optional
 
-Home offers it straight after setup (decision 0266): add rooms, storage spots and which rooms connect, or skip it for now.
+Home offers it straight after setup (decision 0270): add rooms, storage spots and which rooms connect, or skip it for now.
 
 ![Set up my home, offered as optional](screenshots/smith/02b-set-up-my-home.png)
 
@@ -430,7 +430,7 @@ Who lives here, the home, what to track and backups.
 
 ### Set up my home, offered as optional
 
-Home offers it straight after setup (decision 0266): add rooms, storage spots and which rooms connect, or skip it for now.
+Home offers it straight after setup (decision 0270): add rooms, storage spots and which rooms connect, or skip it for now.
 
 ![Set up my home, offered as optional](screenshots/garcia/02b-set-up-my-home.png)
 
@@ -832,7 +832,7 @@ Who lives here, the home, what to track and backups.
 
 ### Set up my home, offered as optional
 
-Home offers it straight after setup (decision 0266): add rooms, storage spots and which rooms connect, or skip it for now.
+Home offers it straight after setup (decision 0270): add rooms, storage spots and which rooms connect, or skip it for now.
 
 ![Set up my home, offered as optional](screenshots/taylor/02b-set-up-my-home.png)
 

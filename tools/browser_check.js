@@ -160,7 +160,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await keys('/setup');
     await steps(plan.wizard);
     await submit('form.record button[type=submit]');
-    expect(new URL(page.url()).pathname === '/', `After setup the browser should land on Home (decision 0266), but is on ${page.url()}.`);
+    expect(new URL(page.url()).pathname === '/', `After setup the browser should land on Home (decision 0270), but is on ${page.url()}.`);
     expect(await page.locator('#welcome-saved a[href="/set-up-home"]').count() === 1, 'After setup Home should say setup is saved and offer Set up my home as optional.');
     await a11y('/?welcome=1');
     await page.goto(base + '/set-up-home?welcome=1');

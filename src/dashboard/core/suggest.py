@@ -26,10 +26,10 @@ def _within(query: str, name: str) -> bool:
 
 
 def _score(query: str, name: str, also: list[str]) -> int | None:
-    """-1: what was typed is exactly the name or another name for it (decision 0268); 0: the name starts with what
+    """-1: what was typed is exactly the name or another name for it (decision 0272); 0: the name starts with what
     was typed; 1: a word in the name does, or several words from that word on, such as "top shelf" in
     "Garage › Top shelf" (decision 0202); 2: another name for it does; 3: what was typed holds every word of the
-    name or another name, with more words, like "rolled oats" for "Oats" (decision 0268)."""
+    name or another name, with more words, like "rolled oats" for "Oats" (decision 0272)."""
     singular = query[:-1] if len(query) > 3 and query.endswith("s") else query
     words = normalise(name)
     aliases = [normalise(alias) for alias in also]

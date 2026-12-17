@@ -1,4 +1,4 @@
-# 0266. The first questions lead to Home, with Set up my home offered as optional
+# 0270. The first questions lead to Home, with Set up my home offered as optional
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

@@ -155,7 +155,7 @@ class StockModuleTests(TempDirTestCase):
         self.assertIn("Not counted until its total is entered in litres", supply.notes[0])
 
     def test_bottles_with_their_size_count_in_litres(self):
-        # Decision 0267: count the bottles and give their size in the unit; anything unclear stays left out.
+        # Decision 0271: count the bottles and give their size in the unit; anything unclear stays left out.
         self.records.create("people__people", {"name": "Person A", "lives_here": True})
         self.item(name="Water casks", category="water", quantity=10, unit="litres", drinking=True)
         self.item(name="Bottled drinking water", category="water", quantity=12, unit="bottles of 1.5 L", drinking=True)

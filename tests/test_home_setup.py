@@ -50,7 +50,7 @@ class HomeSetupTestCase(TempDirTestCase):
 
 class ReachableTests(HomeSetupTestCase):
     def test_welcome_lands_on_home_and_offers_it_as_optional(self):
-        # Decision 0266: the first questions lead to Home, where Start here offers the first thing to add.
+        # Decision 0270: the first questions lead to Home, where Start here offers the first thing to add.
         response = self.post("/setup", {"name_1": "Person A", "modules": ["people", "stock"]})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["Location"], "/?welcome=1")

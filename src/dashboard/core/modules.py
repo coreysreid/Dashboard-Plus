@@ -786,7 +786,7 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
             if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
                 problems.append(f"{where}, supply: 'unit_words' must be a list of other ways to write the unit.")
                 ok = False
-            sized = supply.get("sized_units", {})  # "bottles of 1.5 L" counts 1.5 litres each (decision 0267)
+            sized = supply.get("sized_units", {})  # "bottles of 1.5 L" counts 1.5 litres each (decision 0271)
             if not isinstance(sized, dict) or not all(_number(v) and v > 0 for v in sized.values()) or \
                     (sized and not unit_from):
                 problems.append(f"{where}, supply: 'sized_units' must be settings like {{ l = 1, ml = 0.001 }}: "
