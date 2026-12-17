@@ -154,9 +154,11 @@ class NoHealthForHelpersTests(TempDirTestCase):
         for name in HEALTH:  # no list's heading, though a field's help may still point people to Important details
             self.assertNotIn(f"{self.registry[name].table.title} (", text, name)
 
-    def test_the_helpers_page_says_health_lists_are_never_given(self):
+    def test_the_helpers_page_gives_health_lists_only_by_a_tick_that_starts_off(self):
+        # Decision 0305 (User 1: "Everything is consent based.") replaced 0301's line saying there was no way to give a
+        # helper a health list with a tick for each helper, off until the household ticks it.
         self.client.get("/?key=k", base_url=BASE)
         page = self.client.get("/settings/helpers", base_url=BASE).get_data(as_text=True)
-        self.assertIn(ONE_LINE, page)
-        self.assertNotIn("health tick", page.lower())
-        self.assertNotIn('name="health"', page)  # no way for the household to give one (an owner decision)
+        self.assertNotIn(ONE_LINE, page)
+        self.assertIn('name="health"', page)
+        self.assertNotRegex(page, r'name="health" value="yes"[^>]*checked')  # none ticked: these helpers have no yes
