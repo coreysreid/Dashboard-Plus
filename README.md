@@ -635,6 +635,7 @@ lists it in the applications menu (decision 0243). On other Linux
 computers, run from the project folder as above. Macs have their own app, built
 with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
 
-GitHub runs the same checks on Windows, Linux and macOS for every change. Start at
+GitHub runs the same checks on Windows, Linux and macOS for every change. A pull request that changes only
+modules runs the tests that use those modules; everything runs again on `main` after the merge (decision 0212). Start at
 [`INDEX.md`](INDEX.md) and follow the index in each folder. See
 [`AGENTS.md`](AGENTS.md) for the working rules.
