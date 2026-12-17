@@ -320,6 +320,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0267](0267-collections-total-after-show.md) | Collection items add up Your value now of owned items on their own page, only after a pressed Show, blanks counted apart; never on Home, sheets, helpers or the export | Accepted |
 | [0268](0268-first-entries-near-a-shift.md) | A table may declare `near_shift`: the first entry of each value for a record (a pet's first feeding of a new food) is asked about beside a clear shift like a note, its answer kept the same way; Pet feeding declares it | Accepted |
 | [0269](0269-going-up-or-down.md) | Going up or down: one measure's steady rise or fall (Mann–Kendall), its rate along a Theil–Sen line, at least 20 days over at least 28, never a reason or a forecast; a fourth link under each chart | Accepted |
+| [0280](0280-wins-over-time.md) | What our records did draws wins written down per month or week as bars, counted only, never adding amounts typed in different units | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -858,7 +859,7 @@ Generate the next one with: python tools/make_migration.py wine --name <what_cha
 | Entry | What it is | Open it when |
 |---|---|---|
 | module.toml | Name, version, description; needs no other module | changing the module's details |
-| tables.toml | Wins: the day, the kind of win, what happened, which records helped, an optional amount in a unit the household types, notes; only a person writes one; counted month by month (`outcomes`) | adding a field or changing the monthly count |
+| tables.toml | Wins: the day, the kind of win, what happened, which records helped, an optional amount in a unit the household types, notes; only a person writes one; counted month by month (`outcomes`) and drawn per month or week as bars of the count (`bars`, decision 0280) | adding a field or changing the monthly count |
 | labels.toml | Friendly labels, the Add a win button and help that says never to guess an amount | changing wording or order |
 | migrations/ | Numbered database changes | after changing tables.toml |
 

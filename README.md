@@ -124,7 +124,8 @@ anything important somewhere else too. See
   eating less before a vet visit or using food before its use-by date, **Add
   a win** in a few words, with an amount only if you know it. Only you write
   these, never a helper or the program, and Month by month counts them once
-  you say every win is in. **What your records did** shows one month on one
+  you say every win is in. The list draws them per month or week as bars.
+  **What your records did** shows one month on one
   page: its wins, amounts added up only when the unit is the same, and each
   Month by month count beside the month before. With Stock on, it also says
   how many things used that month were used by their batch's use-by date,

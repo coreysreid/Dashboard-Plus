@@ -2025,7 +2025,8 @@ Metrics with a direction, wins and the monthly screen are still to come.
 **Fourth stage, shipped (decision 0222).** Wins *recorded by the person* live in a small module, **What our
 records did**: Add a win (day, kind, what happened, which records helped, and an amount in the household's own unit
 only if it knows one), never suggested by a helper and never worked out by the program, and counted on Month by
-month as "Wins written down". Computed and proposed wins, and the monthly screen, are still to come.
+month as "Wins written down". The list also draws **Wins written down per month** or per week as bars of the
+count, never of the amounts (decision 0280). Computed and proposed wins, and the monthly screen, are still to come.
 **Fifth stage, shipped (decision 0223).** **What your records did** puts one month on one page, last month by
 default: the wins written down, amounts added only within the same unit, each count beside the month before once
 both are whole and counted, a link to Noticed in your records, and Was this page useful, one answer a month kept

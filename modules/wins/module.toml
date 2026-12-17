@@ -1,6 +1,6 @@
 name = "wins"
 title = "What our records did"
-version = "1.0.0"
+version = "1.1.0"
 description = "Write down when keeping records paid off: money or time saved, waste or a shortage avoided, or something caught early. Counted month by month once you say every one is in."
 core_api = "1"
 kind = "declarative"
