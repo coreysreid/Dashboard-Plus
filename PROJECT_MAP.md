@@ -297,6 +297,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0245](0245-bring-in-treatments-and-vet-visits.md) | Bring in earlier entries for a pet's Treatments given and Vet visits; same-named choices on any bring-in are told apart by what they belong to ("Flea and tick (Biscuit)"), then "(1 of 2)"; no Give again by date moves | Accepted |
 | [0246](0246-example-meter-readings.md) | Every example household has a few meter readings; Nguyen has four years of monthly electricity readings, generated after every other record so the rest stay the same | Accepted |
 | [0247](0247-who-does-a-garden-job.md) | A garden job can say who usually does it, an optional link to People (0115) cleared when the person is deleted, shown on the list and the Garden plan sheet by name only | Accepted |
+| [0248](0248-average-a-day-between-readings.md) | A running chart (meter readings) also draws the average a day between each pair of readings next to each other, with an equal table; same-day pairs have no row, a lower reading or no change is words with no bar; never by calendar month | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)

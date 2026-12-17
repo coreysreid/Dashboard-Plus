@@ -289,6 +289,49 @@ def per_day_words(before: dict, after: dict, unit: str) -> str | None:
             f"not the amount on any one day.").replace("  ", " ")
 
 
+def _short_day(day: date, style: str) -> str:
+    """The start of a pair drawn beside its bar, with the year, since a meter's readings can span years: "16 Nov 26"."""
+    month = dates.MONTHS[day.month - 1][:3]
+    return f"{month} {day.day} {day:%y}" if style == dates.MONTH_FIRST else f"{day.day} {month} {day:%y}"
+
+
+def between_view(shown: list[dict], unit: str, style: str, chart_id: str, name: str) -> dict | None:
+    """For a running total such as a meter (decision 0248): one bar for each pair of readings next to each other, the
+    rise divided by the days between them, oldest first, with the same values in a table. A pair on the same day has
+    no bar; a reading lower than the one before, or no change, is said in words with no bar, never averaged or
+    explained. None when no pair gives an average."""
+    pairs, averaged = [], 0
+    for before, after in zip(shown, shown[1:]):
+        try:
+            days = (date.fromisoformat(str(after["day"])[:10]) - date.fromisoformat(str(before["day"])[:10])).days
+        except ValueError:
+            continue
+        if days < 1:
+            continue
+        gap = Decimal(str(after["value"])) - Decimal(str(before["value"]))
+        if gap > 0:
+            each = float(gap / days)
+            text = f"{charts.number_text(each)} {unit} a day".replace("  ", " ")
+            averaged += 1
+        else:
+            each, text = None, "no change" if gap == 0 else "lower than the reading before: not averaged"
+        start, end = dates.show(before["day"], style), dates.show(after["day"], style)
+        pairs.append({"from": start, "to": end, "days": days, "value": each, "text": text,
+                      "short": _short_day(date.fromisoformat(str(before["day"])[:10]), style),
+                      "anchor": f"{chart_id}-avg-{len(pairs) + 1}"})
+    if not averaged:
+        return None
+    bars = [charts.PeriodBar(p["short"], f"{p['from']} to {p['to']}, {p['days']} day{'s' if p['days'] != 1 else ''}",
+                             p["value"], p["text"], f"#{p['anchor']}") for p in pairs]
+    description = (f"One bar for each pair of {name}'s readings next to each other in time, oldest first: the rise "
+                   f"between them divided by the days between them, in {unit or 'the recorded unit'} a day, on a "
+                   f"scale starting at 0. It is an average, not the amount on any one day. The table lists the same "
+                   f"values.")
+    return {"chart": charts.period_chart(f"{chart_id}-avg", f"{name}: average a day between readings", description,
+                                         bars, f"{unit} a day".strip(), unit),
+            "rows": pairs, "id": f"{chart_id}-avg"}
+
+
 def latest_fact(store: records.Records, info: records.TableInfo, subject_id: int) -> dict | None:
     """The latest reading of one subject in a line of plain words, for the summary at the top of its page (decision
     0148): "3.8 kg on 29/10/26 (down 0.3 kg)". The change is said only where the chart asks for it, and only against
@@ -460,6 +503,7 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
                            f"{change_words(y, first, last, unit)}.")
         if len(shown) < len(found):
             changes.append("Readings in another unit are left out of these changes; nothing is converted.")
+    between = between_view(shown, unit, style, chart_id, name) if rule.get("running") else None
     presets = [{"key": key, "words": RANGE_WORDS[key], "current": key == (preset or ("all" if not chosen_period
                                                                                      and not latest_only else None)),
                 "href": f"/charts/{info.name}?" + urlencode({"subject": subject_id, "range": key})}
@@ -471,7 +515,7 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
             "heading": f"{name}'s recorded {what_many} · {period}", "x_label": display.column_label(info, x),
             "y_label": display.column_label(info, y) + (f" ({fixed})" if fixed else ""),
             "entry_one": entry_one, "add": f"/t/{info.name}/new?{per.name}={subject_id}",
-            "changes": changes, "presets": presets, "caption": joined + " Choose a dot to go to its row.",
+            "changes": changes, "presets": presets, "between": between, "caption": joined + " Choose a dot to go to its row.",
             "notes": notes, "add_note": chart_notes.add_link(store.registry, subject_info.name, subject_id),
             "note_tables": [t.name for t in chart_notes.tables_for(store.registry, subject_info.name)],
             "analysis": look_links(store.registry, f"dots.{info.name}", subject_id)}

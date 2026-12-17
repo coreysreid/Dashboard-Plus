@@ -30,6 +30,22 @@
   {% endfor %}
   </tbody>
 </table>
+{% if view.between %}{# a running total such as a meter (decision 0248): the average a day between readings #}
+<h3 id="{{ view.between.id }}-heading">Average a day between readings</h3>
+<p class="muted">Each bar is how much the number went up between two readings, divided by the days between them: an average, not the amount on any one day, and not a bill or a cost.</p>
+<figure class="chart">
+  {{ view.between.chart }}
+  <figcaption class="muted">Choose a bar to go to its row.</figcaption>
+</figure>
+<table class="grid chart-table">
+  <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Days</th><th scope="col">Average a day</th></tr></thead>
+  <tbody>
+  {% for p in view.between.rows %}
+  <tr id="{{ p.anchor }}"><td data-label="From">{{ p.from }}</td><td data-label="To">{{ p.to }}</td><td data-label="Days">{{ p.days }}</td><td data-label="Average a day">{{ p.text }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
 {% if view.notes %}
 <h3 id="{{ view.chart_id }}-notes">Your notes on this chart</h3>
 <ol class="chart-notes">
