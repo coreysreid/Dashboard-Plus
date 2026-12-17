@@ -761,7 +761,8 @@ due = true                  # optional: the linked record's one open date, from 
 
 # A dots chart (decision 0109) may add:
 chart = { ..., ranges = ["3m", "1y", "all"], change = true, line = { gap_days = 365 }, scale = "zero",
-          running = true }  # running (decision 0244): a number that only adds up, never offered to Analysis
+          running = true }  # running (decision 0244): a number that only adds up, never offered to Analysis;
+                            # its page also draws the average a day between readings next to each other (0248)
 ```
 
 - Looks are fixed (✓ done, ● recorded, – skipped, ○ due, ◇ planned), each with a symbol, a colour and, where

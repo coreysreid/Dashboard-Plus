@@ -297,6 +297,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0245](0245-bring-in-treatments-and-vet-visits.md) | Bring in earlier entries for a pet's Treatments given and Vet visits; same-named choices on any bring-in are told apart by what they belong to ("Flea and tick (Biscuit)"), then "(1 of 2)"; no Give again by date moves | Accepted |
 | [0246](0246-example-meter-readings.md) | Every example household has a few meter readings; Nguyen has four years of monthly electricity readings, generated after every other record so the rest stay the same | Accepted |
 | [0247](0247-who-does-a-garden-job.md) | A garden job can say who usually does it, an optional link to People (0115) cleared when the person is deleted, shown on the list and the Garden plan sheet by name only | Accepted |
+| [0248](0248-average-a-day-between-readings.md) | A running chart (meter readings) also draws the average a day between each pair of readings next to each other, with an equal table; same-day pairs have no row, a lower reading or no change is words with no bar; never by calendar month | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -449,10 +450,10 @@ Generate the next one with: python tools/make_migration.py documents --name <wha
 ## modules/garden/  (summary: the Vegetable garden module, files only; built on Lane B's draft, linking to Household stock)
 | Entry | What it is | Open it when |
 |---|---|---|
-| module.toml | Name, version, description; requires Household stock (places) | changing the module's details |
-| tables.toml | Beds, crops, plantings, harvests and jobs; a job reminder only while not done; Done on set by Mark done; a Garden `calendar` of jobs done (with earlier days from history) and due, and Jobs done per month bars (decisions 0122, 0129); jobs done by their Due on date on What your records did (decision 0240) | adding a field or a gap question |
+| module.toml | Name, version, description; requires Household stock (places); People optional, for who usually does a job (decision 0247) | changing the module's details |
+| tables.toml | Beds, crops, plantings, harvests and jobs (with who usually does each, decision 0247); a job reminder only while not done; Done on set by Mark done; a Garden `calendar` of jobs done (with earlier days from history) and due, and Jobs done per month bars (decisions 0122, 0129); jobs done by their Due on date on What your records did (decision 0240) | adding a field or a gap question |
 | labels.toml | Friendly labels, help text, form and list order, jobs main on home | changing wording or order |
-| sheets.toml | Garden plan sheet: beds and where they are, plantings, jobs not yet done | changing what prints |
+| sheets.toml | Garden plan sheet: beds and where they are, plantings, jobs not yet done and who usually does them | changing what prints |
 | migrations/ | Numbered database changes | after changing tables.toml |
 
 ## modules/garden/migrations/  (summary: this module's numbered database changes; never edit a released one)
