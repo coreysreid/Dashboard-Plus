@@ -48,6 +48,10 @@ def commands(folder: Path) -> tuple[list[str], list[str]]:
     if folder.suffix == ".app":
         python = [str(folder / "Contents" / "Resources" / "python" / "bin" / "python3"), "-I"]
         return [str(folder / "Contents" / "MacOS" / "Dashboard Plus")], python
+    linux = folder / "app" / "python" / "bin" / "python3"
+    if linux.exists():  # the Linux folder (decision 0233): started like its open-dashboard.sh, ignoring Python settings
+        python = [str(linux), "-I"]
+        return python + ["-m", "dashboard"], python
     python = [str(folder / "app" / "python" / ("python.exe" if sys.platform == "win32" else "python"))]
     return python + ["-m", "dashboard"], python
 

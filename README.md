@@ -614,9 +614,11 @@ PYTHONPATH=src python -m dashboard --data <a folder outside this project>   # op
 python tools/make_migration.py <module> --name <what_changed>   # after editing a module's tables.toml
 ```
 
-On Linux, running from the project folder as above is the way to use it for
-now. The portable folder is Windows only; Macs have their own app, built with
-`python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
+On Linux (64-bit Intel or AMD), `python tools/build_linux.py` makes a portable
+folder like the Windows one, packed as a tar.gz: unpack it and run
+`./open-dashboard.sh` (decision 0233, a test build for now). On other Linux
+computers, run from the project folder as above. Macs have their own app, built
+with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
 
 GitHub runs the same checks on Windows, Linux and macOS for every change. Start at
 [`INDEX.md`](INDEX.md) and follow the index in each folder. See
