@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{# A year in Money (decision 0172): the period and currency, a count until a pressed Show, then Money in and out recorded by category, a bar a month (decision 0259), moves left out, and a temporary list of entries chosen to look through for tax time. Paper keeps what is on screen, never the buttons. #}
+{# A year in Money (decision 0172): the period and currency, a count until a pressed Show, then Money in and out recorded by category, a bar a month (decision 0259), one category per month (decision 0261), moves left out, and a temporary list of entries chosen to look through for tax time. Paper keeps what is on screen, never the buttons. #}
 {% block title %}{{ title }} · Dashboard Plus{% endblock %}
-{% macro keep() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for k, v in hidden_fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endmacro %}
+{% macro keep(with_draw=True) %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for k, v in hidden_fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% if with_draw and drawn %}<input type="hidden" name="draw" value="{{ drawn.value }}">{% endif %}{% endmacro %}
 {% macro entries(n) %}{{ n }} entr{{ "y" if n == 1 else "ies" }}{% endmacro %}
 {% block body %}
 <p class="muted year-tools"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/month">Money in and out this month</a></p>
@@ -74,6 +74,29 @@
   <tbody>{% for m in view.months %}<tr id="month-{{ m.key }}"><th scope="row">{{ month_name(m.first) }}</th><td data-label="Money in">{{ money(m["in"], currency) }}</td><td data-label="Money out">{{ money(m["out"], currency) }}</td></tr>{% endfor %}</tbody>
 </table>
 </div>
+{% if choose and (choose.out or choose["in"]) %}
+<h2 id="one-category">One category per month</h2>
+<form method="post" action="/ledger/{{ led.module }}/year#one-category" class="year-tools year-draw" data-year-draw>
+  {{ keep(False) }}
+  <label for="f-draw">Category</label>
+  <select id="f-draw" name="draw">
+  {% for side, words in (("out", "Money out"), ("in", "Money in")) %}{% if choose[side] %}<optgroup label="{{ words }}">{% for i in choose[side] %}<option value="{{ i.value }}"{% if drawn and drawn.value == i.value %} selected{% endif %}>{% if i.unsorted %}Not sorted yet ({{ words }}){% else %}{{ i.group }} › {{ i.name }}{% endif %}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}
+  </select>
+  <button type="submit" class="quiet">Draw this category</button>
+</form>
+{% if drawn %}
+<div data-year-drawn>
+<figure class="chart">{{ drawn.svg }}</figure>
+<div class="scroll">
+<table class="grid chart-table">
+  <caption class="muted">{{ drawn.name }} in each month, in {{ currency }}: {{ drawn.total }} from {{ entries(drawn.count) }} in all. Moves between your own accounts are never in it.</caption>
+  <thead><tr><th scope="col">Month</th><th scope="col">Entries</th><th scope="col">Amount</th></tr></thead>
+  <tbody>{% for r in drawn.rows %}<tr id="drawn-{{ r.key }}"><th scope="row">{{ r.month }}</th><td data-label="Entries">{{ r.count }}</td><td data-label="Amount">{{ r.words }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+</div>
+{% endif %}
+{% endif %}
 <section class="tax-time" data-tax-time>
 <h2>{{ tax_heading }}</h2>
 <p>{{ tax_words }}</p>

@@ -1332,7 +1332,8 @@ number and the core can load both for a transition period.
   Vegetable garden's harvests per planting (decision 0257) and Household
   stock's amount used per item (decision 0258). A year in Money draws its
   By month table as Money out and Money in bars per month after Show
-  (decision 0259), and an account's page its balance at the end of each day
+  (decision 0259) and one chosen category per month with an equal table
+  (decision 0261), and an account's page its balance at the end of each day
   as dots for the last year, a card or loan as what is owed (decision 0260).
   **Spent per month (decision 0128, section 5.13a):** Household stock adds
   up the prices people typed on a bought Stock in, in one currency at a time,

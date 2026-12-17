@@ -71,7 +71,7 @@ def _year(module: str, show: bool):
                      "starts": str(first.month), "first": first.isoformat(), "last": last.isoformat()}
     if kind == "own":
         hidden_fields.update(year=str(today.year), starts="1")
-    review, picks, choose = None, set(), None
+    review, picks, choose, drawn = None, set(), None, None
     if view is not None:
         choose = year.choices(view)
         allowed = {i["value"] for side in choose.values() for i in side}
@@ -82,6 +82,8 @@ def _year(module: str, show: bool):
         if values.get("step") == "clear":
             picks, removed = set(), set()
         mark = year.fingerprint(store.conn, led, first, last, currency)
+        if values.get("draw") in allowed:
+            drawn = _one_category(store, led, view, first, last, currency, values.get("draw"), choose, heading)
         if picks and values.get("step") in ("review", "remove"):
             found = year.chosen_entries(store.conn, led, first, last, currency, picks, removed)
             changed = bool(values.get("seen")) and values.get("seen") != mark
@@ -107,7 +109,7 @@ def _year(module: str, show: bool):
         not_over=last >= today, today_words=dates.long(today, style),
         money=ledger.money_words, summary=year.summary(view) if view else "", choose=choose, picks=picks,
         review=review, linked=linked, linking=bool(led.rule.get("money_back")),
-        month_name=_month_name, pictures=pictures,
+        month_name=_month_name, pictures=pictures, drawn=drawn,
         intro=INTRO, empty=EMPTY, tax_heading=TAX_HEADING, tax_words=TAX_WORDS, outside_choices=OUTSIDE_CHOICES,
         review_aid=REVIEW_AID, early=EARLY, changed_words=CHANGED, put_away=year.PUT_AWAY,
         needs_review=year.NEEDS_REVIEW, review_key=year.REVIEW_KEY, outside_key=year.OUTSIDE_KEY), show)
@@ -133,6 +135,32 @@ def _pictures(view: dict, currency: str, heading: str) -> list[dict]:
             f"{words} recorded in each month from {heading}, in {currency}. The same amounts are in the By month "
             "table below.", bars, f"{words} ({currency})", currency)})
     return pictures
+
+
+def _one_category(store, led, view: dict, first, last, currency: str, value: str, choose: dict,
+                  heading: str) -> dict:
+    """One chosen category's amount in each month of the period, after Show (decision 0261): bars and an equal table,
+    from the same entries the tax time list would list for that category, moves never included."""
+    side = value.split(":", 1)[0]
+    item = next(i for i in choose[side] if i["value"] == value)
+    name = (f"Not sorted yet ({'Money out' if side == 'out' else 'Money in'})" if item["unsorted"]
+            else f"{item['group']} › {item['name']}")
+    found = year.chosen_entries(store.conn, led, first, last, currency, {value}, set())["entries"]
+    sums: dict[str, int] = {}
+    counts: dict[str, int] = {}
+    for row in found:
+        key = str(row["happened_on"])[:7]
+        sums[key] = sums.get(key, 0) + row["amount"]
+        counts[key] = counts.get(key, 0) + 1
+    rows = [{"key": m["key"], "month": _month_name(m["first"]), "cents": sums.get(m["key"], 0),
+             "count": counts.get(m["key"], 0), "words": ledger.money_words(sums.get(m["key"], 0), currency)}
+            for m in view["months"]]
+    bars = [charts.Bar(r["month"], r["cents"] / 100, r["words"], f"#drawn-{r['key']}") for r in rows]
+    svg = charts.bar_chart("year-drawn", f"{name} per month, {heading}",
+                           f"{name} recorded in each month from {heading}, in {currency}. The same amounts are in "
+                           "the table below.", bars, f"{name} ({currency})", currency)
+    return {"value": value, "name": name, "svg": svg, "rows": rows,
+            "total": ledger.money_words(sum(sums.values()), currency), "count": len(found)}
 
 
 def _linked_back(store, led, view: dict, first, last, currency: str) -> dict | None:

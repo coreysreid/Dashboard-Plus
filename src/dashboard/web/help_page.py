@@ -116,6 +116,7 @@ TOPICS = (
            "Read the file", "Which column is which", "Check again", "Bring in the ticked rows", "Undo",
            "Link this money back to a purchase", "Review the link", "Link money back",
            "Yes, this is more than was paid", "Undo link", "A year in Money", "Which period?", "Choose this period",
+           "One category per month", "Draw this category",
            "Choose categories to look through for tax time", "Review chosen entries",
            "Remove this entry from this list", "Clear this list")),
     Topic("bring-in", "Bringing in an old tracker",
