@@ -47,6 +47,22 @@ columns.last_done = { type = "date" }
 columns.next_due = { type = "date" }
 columns.notes = { type = "text" }
 
+# Record it done (decision 0251): one save adds a Services done entry, sets Last done and asks when the next one is
+# due, and can be undone. It keeps the date the service had before, as Was due by, for What your records did. Nothing
+# is worked out from the last one: the next date is the household's own, from its service book or mechanic.
+[[tables.services.actions]]
+key = "done"
+label = "Record it done"
+title = "Record “{record}” done"
+intro = "Record the day this service or check was done, and choose when the next one is due. Nothing changes until you save."
+done = "Recorded as done on {done_on}. Services done was saved."
+undo = "Undo this entry"
+adds = { table = "services_done", link = "service", ask = ["done_on", "notes"], copy = { due_by = "next_due" }, add_button = "Add an earlier time it was done (does not change the service dates)" }
+latest = { date = "done_on", into = "last_done" }
+next_date = { into = "next_due", question = "When is the next one due?" }
+help = { done_on = "The day the service or check was done.", notes = "Optional, such as what was done or the odometer reading. Do not write down account numbers." }
+messages = { stale = "This service changed while you were recording it. Check its dates and try again. Nothing was saved.", same_day = "This service is already recorded as done on {date}. Add an earlier time it was done if you need another note.", undo_refused = "This service has changed since that entry. Nothing was undone. Check the service dates and Services done before changing them." }
+
 [tables.services.watch]
 expiring = { date = "next_due", warn_days = 30, wording = "due", what = "service or check" }
 
@@ -80,3 +96,31 @@ history = true
 measure = "count"
 by = ["month", "week"]
 entry = ["service done", "services done"]
+
+[tables.services_done]
+title = "Services done"
+description = "A dated note each time a service or check is done."
+record_name = "{service}, done {done_on}"
+columns.service = { type = "link", to = "services", required = true, on_delete = "cascade" }
+columns.done_on = { type = "date", required = true, default = "today" }
+columns.notes = { type = "longtext" }
+# The service's Service or check by date when Record it done saved this (decision 0251); blank for entries added by
+# hand, unless the household fills it in.
+columns.due_by = { type = "date" }
+
+# On the service's own page (decision 0251): each time it was done, newest first.
+[tables.services_done.timeline]
+when = "done_on"
+per = "service"
+entry = ["time done", "times done"]
+look = "done"
+
+# What your records did (decision 0251): of a month's services and checks done, how many were on or before the date
+# the service had. An entry with no such date is said apart and never counted either way.
+[[tables.services_done.in_time]]
+key = "done_by_date"
+title = "Vehicle services done by the date you chose"
+when = "done_on"
+by = { date = "due_by" }
+entry = ["service done", "services done"]
+words = { against = "the Service or check by date it had", date = "Service or check by date", short = "due by" }

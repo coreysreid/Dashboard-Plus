@@ -74,7 +74,8 @@ anything important somewhere else too. See
   jobs, alarm and kit checks, pet treatments, vehicle dates, document reviews,
   things lent out, and **Routines**, your own repeating tasks such as watering
   the pot plants or putting the bins out. Each task is finished the same way
-  as on its own page (Home care's Mark done, Garden's Mark done, or Open
+  as on its own page (Home care's Mark done, Garden's Mark done, a vehicle
+  service's Record it done, or Open
   to update). Something late shows once, as "Due since", never as a pile of
   missed days or a streak; a repeat only ever offers the next date, and Undo
   puts a tick (or a press of Mark done or Mark returned) back straight after.

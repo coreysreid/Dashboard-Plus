@@ -25,3 +25,13 @@ list = ["vehicle", "name", "last_done", "next_due"]
 columns.name = { label = "Service or check", help = "For example, Routine service or Roadworthy inspection." }
 columns.last_done = { label = "Last done" }
 columns.next_due = { label = "Service or check by", help = "Choose a date from your vehicle's service book, your mechanic or your own plan. Nothing is worked out from the last one. This is a reminder, not a safety check." }
+
+[tables.services_done]
+home = "more"
+add_button = "Add a time a service was done"
+empty = "Use Record it done on a service or check when it is done, or add a dated note here."
+form = ["service", "done_on", "due_by", "notes"]
+list = ["done_on", "service", "notes"]
+columns.done_on = { label = "Done on" }
+columns.due_by = { label = "Was due by", help = "The service's Service or check by date before it was done. Record it done fills this in; leave it blank if you don't know it." }
+columns.notes = { help = "Optional, such as what was done or the odometer reading. Do not write down account numbers." }

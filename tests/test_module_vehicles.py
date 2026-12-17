@@ -216,3 +216,50 @@ class VehiclesModuleTests(TempDirTestCase):
         from dashboard.core.schema import next_migration_sql
         self.assertIsNone(next_migration_sql(modules.load_module(ROOT / "modules" / "vehicles")))
         self.assertIsNone(next_migration_sql(modules.load_module(ROOT / "modules" / "people")))  # a new role needs none
+
+
+class ServicesDoneTests(VehiclesModuleTests):
+    """Decision 0251: Record it done on a service or check, its history, and What your records did."""
+
+    def test_record_it_done_keeps_the_date_it_had_sets_last_done_and_asks_for_the_next(self):
+        import re
+        from dashboard.core import dates
+        car = self.records.create("vehicles__vehicles", {"name": "Family car"})
+        service = self.records.create("vehicles__services", {"vehicle": car, "name": "Routine service",
+                                                             "next_due": self.day(-5)})
+        client = self.client()
+        page = client.get(f"/t/vehicles__services/{service}", base_url=BASE).get_data(as_text=True)
+        self.assertIn("Record it done", page)
+        todo = client.get("/to-do", base_url=BASE).get_data(as_text=True)
+        self.assertIn(f"/t/vehicles__services/{service}/do/done", todo)  # Things to do offers the same press
+        page = client.get(f"/t/vehicles__services/{service}/do/done", base_url=BASE).get_data(as_text=True)
+        self.assertIn("When is the next one due?", page)
+        form = {name: re.search(rf'name="{name}" value="([^"]+)"', page).group(1) for name in ("operation", "revision")}
+        style = dates.household_style(self.conn)
+        token = client.application.config["CSRF_TOKEN"]
+        response = client.post(f"/t/vehicles__services/{service}/do/done", base_url=BASE, data=dict(
+            form, _csrf=token, done_on=dates.show(self.day(-1), style), notes="Oil and filter",
+            next_choice="date", next_date=dates.show(self.day(180), style)))
+        self.assertIn(response.status_code, (200, 302, 303))
+        saved = [dict(r) for r in self.conn.execute("SELECT done_on, due_by, notes FROM vehicles__services_done")]
+        self.assertEqual(saved, [{"done_on": self.day(-1), "due_by": self.day(-5), "notes": "Oil and filter"}])
+        row = self.conn.execute("SELECT last_done, next_due FROM vehicles__services WHERE id = ?", (service,)).fetchone()
+        self.assertEqual((row["last_done"], row["next_due"]), (self.day(-1), self.day(180)))
+        words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", client.get(
+            f"/t/vehicles__services/{service}", base_url=BASE).get_data(as_text=True)))
+        self.assertIn("Time done", words)  # its history is on the service's own page, newest first
+
+    def test_what_your_records_did_sets_each_service_against_the_date_it_had(self):
+        import re
+        car = self.records.create("vehicles__vehicles", {"name": "Family car"})
+        service = self.records.create("vehicles__services", {"vehicle": car, "name": "Tyre check"})
+        month = self.today.replace(day=1)
+        for day, due in ((month, month), (month, month - timedelta(days=3)), (month, None)):
+            self.records.create("vehicles__services_done", {"service": service, "done_on": day.isoformat(),
+                                                            "due_by": due and due.isoformat()})
+        text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page(f"/outcomes/month?month={month:%Y-%m}")))
+        self.assertIn("Vehicle services done by the date you chose", text)
+        self.assertIn("1 of 2 services done on or before the Service or check by date it had", text)
+        self.assertIn("1 service done had no Service or check by date, so it is not counted either way", text)
+        for word in ("late", "overdue", "missed", "score"):
+            self.assertNotIn(word, text[text.index("Vehicle services done by"):].lower()[:600])
