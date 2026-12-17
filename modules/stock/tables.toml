@@ -165,6 +165,24 @@ entry = ["Stock out", "Stock outs"]
 subject = "item"
 caveat = "Only Stock outs marked used are added up: thrown away, given away and stocktake corrections are not."
 
+# Thrown away or expired per week or month (decision 0262): how much of one item left the shelf unused, in the unit
+# saved on each Stock out, one unit at a time and never converted. Given away, returned and stocktake corrections are
+# left out; Month by month counts the same entries (decision 0185).
+[[tables.movements.bars]]
+key = "wasted"
+title = "Thrown away or expired"
+when = "happened_on"
+per = "item"
+measure = "sum"
+amount = "amount"
+unit = "unit"
+where = { reason = ["thrown_away", "expired"] }
+verb = "thrown away or expired"
+by = ["week", "month"]
+entry = ["Stock out", "Stock outs"]
+subject = "item"
+caveat = "Only Stock outs marked thrown away or expired are added up: given away, returned and stocktake corrections are not."
+
 # Month by month (decision 0185): how many Stock out entries were thrown away or expired, one count per entry (two
 # tins on one entry is one entry), amounts never added. A month is counted only once the household says everything
 # thrown away or expired is in through a date; an empty month is otherwise "not counted yet", never 0.

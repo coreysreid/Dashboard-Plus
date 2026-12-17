@@ -39,7 +39,7 @@ class UsedTests(UsedTestCase):
         found, failures = modules.discover(ROOT / "modules")
         self.assertEqual(failures, {})
         rules = next(m for m in found if m.name == "stock").tables["movements"].bars
-        self.assertEqual([r["key"] for r in rules], ["spending", "used"])
+        self.assertEqual([r["key"] for r in rules], ["spending", "used", "wasted"])
         used = rules[1]
         self.assertEqual((used["per"], used["measure"], used["unit"], used["where"], used["by"]),
                          ("item", "sum", "unit", {"reason": "used"}, ["week", "month"]))

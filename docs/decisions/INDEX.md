@@ -262,4 +262,5 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0259](0259-a-year-in-money-as-bars.md) | A year in Money draws Money out and Money in per month as bars after Show, each bar linked to its row of the By month table; no picture for a side with nothing recorded | Accepted |
 | [0260](0260-an-accounts-balance-by-day.md) | After Show, an account's page draws the balance at the end of each day with an entry as dots for the year up to the newest entry; a card or loan as what is owed; a fitted scale when a dot is below zero | Accepted |
 | [0261](0261-one-category-per-month.md) | After Show, A year in Money can draw one chosen category's amount in each month as bars with an equal table, from the entries the tax time list would show for it | Accepted |
+| [0262](0262-thrown-away-over-time.md) | Each Stock item's page draws how much was thrown away or expired per week or month, in the unit saved on each Stock out; a bars `where` may list different choices; also offered to Analysis | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |

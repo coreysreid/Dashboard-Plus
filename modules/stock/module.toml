@@ -1,6 +1,6 @@
 name = "stock"
 title = "Household stock"
-version = "1.0.0"
+version = "1.1.0"
 description = "Pantry, emergency water, first aid, tools and hardware: what you have, where it is, and when it runs out."
 core_api = "1"
 kind = "declarative"

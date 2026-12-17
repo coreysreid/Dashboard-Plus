@@ -1636,6 +1636,14 @@ def _cross_module_takes_from_problems(module: Module, by_name: dict[str, Module]
     return problems
 
 
+def _bars_where_value(value, keys: list[str]) -> bool:
+    """One choice of the column, or a list of two or more different choices (decision 0262)."""
+    if isinstance(value, list):
+        return len(value) >= 2 and len(set(value)) == len(value) and all(isinstance(v, str) and v in keys
+                                                                         for v in value)
+    return value in keys
+
+
 def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> list[dict]:
     """Check `bars`: bars over time of one subject's records, or of the whole list when there is no `per`, counted
     (how often) or one number column added up in one unit at a time (how much), per day, week or month by the
@@ -1712,10 +1720,11 @@ def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems
         choices = rule.get("where", {})
         if not isinstance(choices, dict) or any(
                 not isinstance(c, str) or c not in table.columns or table.columns[c].type != "choice"
-                or table.columns[c].sensitive or v not in [x.key for x in table.columns[c].choices]
+                or table.columns[c].sensitive or not _bars_where_value(v, [x.key for x in table.columns[c].choices])
                 for c, v in choices.items()):
             problems.append(f"{where}: 'where' names choice columns of this table that are not private and one "
-                            f"choice each, like where = {{ outcome = \"done\" }}.")
+                            f"choice each, or a list of different choices, like where = {{ outcome = \"done\" }} "
+                            f"or where = {{ reason = [\"thrown_away\", \"expired\"] }}.")
             choices = {}
         elif choices and table.private:
             problems.append(f"{where}: a private table's bars can't use 'where': they count every entry, so no "
