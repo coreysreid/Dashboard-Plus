@@ -99,7 +99,8 @@ TOPICS = (
            "How worked out", "Print these months", "Earlier months", "Export my records", "What your records did", "What our records did", "Wins written down",
            "Add a win", "Was this page useful?", "Worked out from your records", "Show the entries",
            "Did your records help?", "Yes, write it down", "Not this time", "Ask again",
-           "Days of cover today", "Running low on the days kept")),
+           "Days of cover today", "Running low on the days kept",
+           "Questions looked at on the days kept")),
     Topic("prices", "What you paid, and money back",
           "Typing what you paid for a Stock in, Spent per month, and recording money back.",
           ("Bought or added", "What you paid (optional)", "Total for these goods", "Price for each one",
@@ -127,6 +128,7 @@ TOPICS = (
           "Questions to think through, practice runs, the emergency sheet, the way-out sketch and Home layout, a grab "
           "list, your country pack and seasonal checklists.",
           ("Have you thought about…?", "Yes", "Not relevant", "Not yet", "Look at this again on", "Tell me more",
+           "Questions looked at, kept each day",
            "Look at this", "Not now", "Think it through", "Start this practice", "Save and continue later",
            "Save this practice", "Sources and local limits", "Emergency sheet (fridge copy)", "Who to call",
            "Call order", "Emergency sheet with private medical details", "Important details", "Set up my home",

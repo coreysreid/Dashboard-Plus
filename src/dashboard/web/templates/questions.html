@@ -42,6 +42,25 @@
   {% elif show %}<p class="muted">None here.</p>{% endif %}
 </section>
 {% endfor %}
+{% if kept %}{# decision 0237: the counts kept each day Home or this list was opened #}
+<section aria-labelledby="kept-h">
+  <h2 id="kept-h">Questions looked at, kept each day</h2>
+  <p>The last {{ kept.period }} days: {{ kept.count }} day{{ "" if kept.count == 1 else "s" }} kept, from {{ kept.first }} to {{ kept.last }}.</p>
+  <figure class="chart">
+    {{ kept.chart }}
+    <figcaption class="muted">A day's count is kept when Home or this list is opened, so days the dashboard was not open have none. A count is what was looked at, not how ready your household is. Choose a dot to go to its row.</figcaption>
+  </figure>
+  <table class="grid chart-table">
+    <caption class="vh">Questions looked at, kept each day, newest first</caption>
+    <thead><tr><th scope="col">Day</th><th scope="col">Looked at</th><th scope="col">Questions that fit</th></tr></thead>
+    <tbody>
+    {% for r in kept.rows %}
+    <tr id="{{ r.id }}"><td data-label="Day">{{ r.day }}</td><td data-label="Looked at">{{ r.looked_at }}</td><td data-label="Questions that fit">{{ r.fit }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
 <style>
   .question-filters { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 1rem 0; }
   .question-filters a[aria-current] { font-weight: 600; text-decoration: none; }

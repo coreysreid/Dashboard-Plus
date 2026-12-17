@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, current_app, redirect, render_template, request
 
-from dashboard.core import calendars, dates, outcomes, settings, watch
+from dashboard.core import calendars, dates, outcomes, questions, settings, watch
 from dashboard.core.schema import target_table
 from dashboard.web import charts, display
 from dashboard.web.outcome_pages import NOT_COUNTED
@@ -233,6 +233,28 @@ def _low(conn, registry, start: date, end: date) -> dict | None:
                                       for d, name, href in sorted(often)[:3]]}
 
 
+def _looked_at(conn, registry, start: date, end: date) -> list[dict]:
+    """One month's kept question counts for each module with questions (decision 0237): the first and last day kept,
+    each as "looked at of fit". A count, never "ready" or "safe"."""
+    style, name, shown = dates.household_style(conn), _month_name(start), []
+    titles = {info.module.name: info.module.title for info in registry.values()}
+    for module in sorted(questions.prompt_sets(registry)):
+        kept = outcomes.looked_at_kept(conn, module, start, end)
+        if not kept:
+            words = f"no counts were kept in {name}"
+        else:
+            first, last = kept[0], kept[-1]
+            words = (f"{last.looked_at} of the {last.fit} questions that fit were looked at on "
+                     f"{dates.show(last.day.isoformat(), style)}")
+            if len(kept) == 1:
+                words += f", the only day kept in {name}"
+            else:
+                words += (f", the last day kept in {name}, and {first.looked_at} of {first.fit} on "
+                          f"{dates.show(first.day.isoformat(), style)}, the first")
+        shown.append({"label": titles.get(module, module), "href": f"/questions/{module}", "words": words})
+    return shown
+
+
 @outcome_month.get("/outcomes/month")
 def page():
     conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
@@ -250,6 +272,7 @@ def page():
                            counts=_counts(conn, registry, start, today), in_time=_in_time(conn, registry, start, end),
                            cover=_cover(conn, registry, start, min(end, today)),
                            low=_low(conn, registry, start, min(end, today)),
+                           looked_at=_looked_at(conn, registry, start, min(end, today)),
                            earlier={"month": f"{earlier:%Y-%m}", "name": _month_name(earlier)},
                            later=later <= today and {"month": f"{later:%Y-%m}", "name": _month_name(later)},
                            useful=answers.get(f"{start:%Y-%m}"), thanks=request.args.get("done") == "useful")
