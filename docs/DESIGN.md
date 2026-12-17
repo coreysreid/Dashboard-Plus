@@ -2026,6 +2026,7 @@ beside the ids) and `core__looked_at_kept.csv`, oldest day first (decision 0239)
 Garden declares `in_time` too: garden jobs marked done against their own Due on date (decision 0240).
 Medical's Record a check keeps the kit's Check again by as Was due by, and Kit checks declare `in_time` against it
 (decision 0241).
+Things lent out declares `in_time` too: loans marked returned against their own Due back date (decision 0250).
 In the first two weeks of a month Home shows **Last month in your records**: up to 3 of last month's worked-out
 figures, only when there is one (decision 0242).
 

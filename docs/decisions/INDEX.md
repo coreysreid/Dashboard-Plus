@@ -250,4 +250,5 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0247](0247-who-does-a-garden-job.md) | A garden job can say who usually does it, an optional link to People (0115) cleared when the person is deleted, shown on the list and the Garden plan sheet by name only | Accepted |
 | [0248](0248-average-a-day-between-readings.md) | A running chart (meter readings) also draws the average a day between each pair of readings next to each other, with an equal table; same-day pairs have no row, a lower reading or no change is words with no bar; never by calendar month | Accepted |
 | [0249](0249-times-given-calendar.md) | A pet treatment's page has a Times given calendar (never missed, no due mark, as Things to do's Calendar draws whole lists) and Times given per month or week bars, declared on `pets.given` with no core change | Accepted |
+| [0250](0250-lent-back-by-date.md) | Things lent out back by their Due back date on What your records did: returned loans set against the date on the loan, loans still out never counted | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
