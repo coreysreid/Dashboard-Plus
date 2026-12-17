@@ -113,7 +113,9 @@ anything important somewhere else too. See
   eating less before a vet visit or using food before its use-by date, **Add
   a win** in a few words, with an amount only if you know it. Only you write
   these, never a helper or the program, and Month by month counts them once
-  you say every win is in.
+  you say every win is in. **What your records did** shows one month on one
+  page: its wins, amounts added up only when the unit is the same, and each
+  Month by month count beside the month before.
 - **Pet feeding log:** each time you put food in a pet's bowl, refill it or
   give a treat, from the pet's page with **Add food** (a phone-sized form that
   fills in the time now and, for you to check, your last choices). An amount is

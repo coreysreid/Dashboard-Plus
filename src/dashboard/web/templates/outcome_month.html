@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}What your records did: {{ name }} · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="top">What your records did: {{ name }}</h1>
+<p class="lead">One month in one place: the times you said your records helped, and how many entries your lists hold, beside the month before. It never calls a month good or bad.</p>
+<nav class="actions" aria-label="Other months">
+  <a href="/outcomes/month?month={{ earlier.month }}">Earlier: {{ earlier.name }}</a>
+  {% if later %}<a href="/outcomes/month?month={{ later.month }}">Later: {{ later.name }}</a>{% endif %}
+</nav>
+{% if so_far %}<p class="muted">{{ name }} has not ended yet, so it is never set against the month before.</p>{% endif %}
+
+<section class="card" aria-labelledby="wins-h">
+  <h2 id="wins-h">Times your records helped</h2>
+  {% if wins is none %}
+  <p>Switch on <strong>What our records did</strong> in <a href="/settings">Settings</a> to write these down.</p>
+  {% elif wins.rows %}
+  <ul class="month-wins">
+    {% for w in wins.rows %}
+    <li><a href="{{ w.href }}">{{ w.what }}</a> <span class="muted">({{ w.kind }}, {{ w.day }}{% if w.amount %}, {{ w.amount }}{% if w.unit %} {{ w.unit }}{% endif %}{% endif %})</span>{% if w.records %}<br><span class="muted">Records that helped: {{ w.records }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% if wins.totals %}<p>Together: {{ wins.totals | join("; ") }}. Amounts are added only within the same unit, as you wrote them.</p>{% endif %}
+  <p><a href="{{ wins.add }}">Add a win</a></p>
+  {% else %}
+  <p>No wins written down for {{ name }}. When your records help, such as noticing a pet eating less or using food before its use-by date, <a href="{{ wins.add }}">Add a win</a>.</p>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="counts-h">
+  <h2 id="counts-h">Entries this month</h2>
+  {% if counts %}
+  <ul class="month-counts">
+    {% for c in counts %}
+    <li><a href="{{ c.href }}">{{ c.title }}</a>: {{ c.words }}{% if c.against %}, {{ c.against }}{% endif %}.</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">A month is counted only after you say every entry for it is in, on <a href="/outcomes">Month by month</a>.</p>
+  {% else %}
+  <p>Nothing to count yet. Switch on Stock, Home care or Vegetable garden in <a href="/settings">Settings</a>.</p>
+  {% endif %}
+  <p><a href="/analysis/noticed">Noticed in your records</a> asks about clear shifts in the last 3 months.</p>
+</section>
+
+<section class="card" id="useful" aria-labelledby="useful-h">
+  <h2 id="useful-h">Was this page useful?</h2>
+  {% if thanks %}<p role="status">Thank you. Only your answer is kept, on this computer, and you can change it.</p>
+  {% elif useful %}<p>You said {{ "yes" if useful == "yes" else "no" }} for {{ name }}. You can change it.</p>{% endif %}
+  <form method="post" action="/outcomes/month/useful" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}">
+    <button type="submit" name="answer" value="yes"{% if useful == "yes" %} aria-pressed="true"{% endif %}>Yes</button>
+    <button type="submit" name="answer" value="no" class="quiet"{% if useful == "no" %} aria-pressed="true"{% endif %}>No</button>
+  </form>
+</section>
+{% endblock %}

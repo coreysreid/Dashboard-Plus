@@ -1961,6 +1961,10 @@ Metrics with a direction, wins and the monthly screen are still to come.
 records did**: Add a win (day, kind, what happened, which records helped, and an amount in the household's own unit
 only if it knows one), never suggested by a helper and never worked out by the program, and counted on Month by
 month as "Wins written down". Computed and proposed wins, and the monthly screen, are still to come.
+**Fifth stage, shipped (decision 0223).** **What your records did** puts one month on one page, last month by
+default: the wins written down, amounts added only within the same unit, each count beside the month before once
+both are whole and counted, a link to Noticed in your records, and Was this page useful, one answer a month kept
+locally. Metrics with a direction, days of cover and items rotated before expiry are still to come.
 
 ### 10.5 Prompts: helping a household think
 

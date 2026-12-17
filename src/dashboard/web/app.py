@@ -381,6 +381,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(my_views_pages)
     from dashboard.web.outcome_pages import outcome_pages  # Month by month (decision 0185)
     app.register_blueprint(outcome_pages)
+    from dashboard.web.outcome_month import outcome_month  # What your records did (decision 0223)
+    app.register_blueprint(outcome_month)
 
     def for_helpers() -> bool:
         return request.path.startswith("/api/v1/")
