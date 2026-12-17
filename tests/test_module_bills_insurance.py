@@ -5,6 +5,7 @@ the household's choice for existing Vehicle insurance, moving by exact ID and ba
 Household stock switched off, privacy and travel, helpers, export, and the module off and on. Reading at 320 pixels and
 printing on A4 and Letter are checked in the browser check and screenshots."""
 import io
+import re
 import shutil
 import sqlite3
 import zipfile
@@ -29,6 +30,13 @@ STORED = 4321  # money is kept in cents
 REFERENCE, NOTE = "••••0055", "Invented private bill note 6603"
 VEHICLE_NOTE = "Invented vehicles note marker 7719"
 NEEDS_CHOICE = "Choose first where vehicle insurance reminders are kept"
+# Random ids (a record's global id, a change's operation id) can hold the digits 4321 by chance, so they are
+# blanked before the stored amount is looked for.
+RANDOM_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b[0-9a-f]{32}\b")
+
+
+def without_ids(text: str) -> str:
+    return RANDOM_ID.sub("<id>", text)
 
 
 def soon(days: int) -> str:
@@ -207,14 +215,14 @@ class BillsModuleTests(BillsCase):
                            headers={"Authorization": f"Bearer {key}"}).get_data(as_text=True)
         self.assertIn("Home electricity", reply)
         for private in sentinels + (str(STORED),):
-            self.assertNotIn(private, reply)
+            self.assertNotIn(private, without_ids(reply))
         log = sync.changes(self.conn, 0, limit=100000)
         created = next(e for e in log if e["table_name"] == BILLS and e["action"] == "create")
         self.assertEqual(sorted(created["withheld"]), ["amount", "covers", "notes", "reference_last4"])
         snap = sync.snapshot(self.conn, self.store().registry)
         for private in sentinels + (str(STORED),):
-            self.assertNotIn(private, str(log))
-            self.assertNotIn(private, str(snap))
+            self.assertNotIn(private, without_ids(str(log)))
+            self.assertNotIn(private, without_ids(str(snap)))
         backups.daily(self.data, today=date(2026, 6, 1))
         kept = sqlite3.connect(self.data / "backups" / "daily-2026-06-01.db")
         self.addCleanup(kept.close)
