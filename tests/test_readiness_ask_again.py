@@ -6,12 +6,15 @@ off and a deleted record."""
 import hashlib
 import io
 import json
+import re
 import zipfile
 from datetime import date, datetime, timezone
 
 from dashboard import __version__
 from dashboard.core import actions, drills, export, questions, settings, startup, unit_change
 from test_module_readiness import BASE, SECRET, TODAY, ReadinessTestCase
+
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
 class AskAgainTestCase(ReadinessTestCase):
@@ -134,7 +137,8 @@ class EightQuestionTests(AskAgainTestCase):
         self.quiet("flood-flood-utilities", "private access details, notes and a meter")
         client = self.client()
         for path in ("/", "/attention", "/questions/readiness", "/questions/readiness/flood-flood-utilities"):
-            self.assertNotIn("4821", self.page(path, client), path)
+            # A record's random ID (a UUID in the page's choices) can hold these digits by chance, so IDs are left out.
+            self.assertNotIn("4821", UUID.sub("", self.page(path, client)), path)
         self.edit("home_layout__shutoffs", tap, how_to_find="Under the sink")
         self.asks("flood-flood-utilities", "how to find it")
         self.edit("home_layout__shutoffs", tap, kind="gas")

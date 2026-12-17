@@ -246,3 +246,18 @@
     });
   });
 })();
+// "Last time: 20/05/27" beside a date (decision 0213): the date saved for the item chosen, never filled in.
+(function () {
+  document.querySelectorAll("[data-last-time]").forEach(function (line) {
+    var owner = document.getElementById(line.dataset.lastFor), times;
+    try { times = JSON.parse(line.dataset.lastTimes); } catch (e) { return; }
+    if (!owner) return;
+    function update() {
+      var found = times[owner.value];
+      line.textContent = found ? "Last time: " + found + "." : "";
+      line.hidden = !found;
+    }
+    owner.addEventListener("change", update);
+    update();
+  });
+})();
