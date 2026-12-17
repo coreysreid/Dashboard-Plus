@@ -37,7 +37,7 @@ MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind"
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
-              "outcomes", "chart_note", "in_time")
+              "outcomes", "chart_note", "in_time", "ask_win")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -104,6 +104,7 @@ OUTCOME_KEYS = ("key", "title", "when", "where", "every", "entry")
 # outcomes), how many were on or before a date `by` names: a date column of this table, or of the record a link
 # column points at, like by = { link = "lot", date = "expires" }.
 IN_TIME_KEYS = ("key", "title", "when", "where", "by", "entry")
+ASK_WIN_KEYS = ("when", "per", "entry")
 WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
 COMPARE_KEYS = ("key", "title", "by", "running", "bars", "with", "confirm", "ask", "explain", "caption", "closing",
                 "advice")
@@ -314,6 +315,7 @@ class Table:
     weight_watch: dict = field(default_factory=dict)  # checked `weight_watch`: the one pet-weight rule (0183)
     outcomes: list = field(default_factory=list)  # checked `outcomes`: monthly counts kept by complete-through (0185)
     in_time: list = field(default_factory=list)  # checked `in_time`: entries on or before a date they had (0226)
+    ask_win: dict = field(default_factory=dict)  # checked `ask_win`: "Did your records help?" after an entry (0229)
     timeline: dict = field(default_factory=dict)  # checked `timeline`: its entries on a record's timeline (0126)
     price: dict = field(default_factory=dict)  # checked `price`: a confirmed purchase price on a Stock in (0128)
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
@@ -2036,6 +2038,35 @@ def _check_outcomes(file: str, table: Table, raw, problems: list[str]) -> list[d
     return found
 
 
+def _check_ask_win(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> dict:
+    """Check `ask_win` (decision 0229): after an entry of this table, What your records did asks "Did your records
+    help?". `when` names a date column, `per` (optional) a link to a list of this module whose record is named, and
+    `entry` the words for one entry ("a vet visit"). A private list never has one, and no column it reads is
+    private; a health list may, as the question shows only the kind of entry, its record and its day."""
+    where = f"In {file}, table '{table.name}', ask_win"
+    example = 'ask_win = { when = "day", per = "pet", entry = "a vet visit" }'
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it as {example}.")
+        return {}
+    if table.private:
+        problems.append(f"{where}: a private list can't be asked about on What your records did.")
+        return {}
+    before = len(problems)
+    problems.extend(_unknown_keys(where, raw, ASK_WIN_KEYS))
+    when = table.columns.get(raw.get("when")) if isinstance(raw.get("when"), str) else None
+    if when is None or when.type not in ("date", "datetime") or when.sensitive:
+        problems.append(f"{where}: 'when' must name a date column that is not private, as in {example}.")
+    if "per" in raw:
+        per = table.columns.get(raw["per"]) if isinstance(raw["per"], str) else None
+        if per is None or per.type != "link" or per.sensitive or "." in per.to or per.to not in tables \
+                or tables[per.to].private:
+            problems.append(f"{where}: 'per' must name a link column to a list of this module that is not private.")
+    entry = raw.get("entry")
+    if not isinstance(entry, str) or not entry.strip() or len(entry) > 40:
+        problems.append(f"{where}: 'entry' must be a few words for one entry, like \"a vet visit\".")
+    return dict(raw) if len(problems) == before else {}
+
+
 def _check_in_time(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> list[dict]:
     """Check `in_time` (decision 0226): entries of this table in a month, by `when` and `where` as for `outcomes`,
     told apart by whether they were on or before the date `by` names, here or on the record a link points at. A
@@ -2448,6 +2479,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                 tables[tname].outcomes = _check_outcomes(file, tables[tname], raw["outcomes"], problems)
             if "in_time" in raw:
                 tables[tname].in_time = _check_in_time(file, tables[tname], tables, raw["in_time"], problems)
+            if "ask_win" in raw:
+                tables[tname].ask_win = _check_ask_win(file, tables[tname], tables, raw["ask_win"], problems)
             if "timeline" in raw:
                 tables[tname].timeline = _check_timeline(file, module, tables[tname], tables, raw["timeline"],
                                                          problems)

@@ -1978,6 +1978,11 @@ What your records did then says, under **Worked out from your records**, how man
 before that date and how many after, with every entry listed under **Show the entries**. Stock declares it for things
 marked used against their batch's use-by date. An entry with no date to set against is said apart and never counted
 either way; it needs no "every entry is in", because it speaks only of entries that were recorded.
+**Seventh stage, shipped (decision 0229).** A table declares `ask_win = { when, per, entry }` and What your records
+did asks **Did your records help?** about each of the month's entries in it, by its kind, the linked name and the day
+only. Yes is kept and opens Add a win on that day, empty but for the date, so the household writes what helped in
+its own words; Not this time is kept and never asked again; Ask again takes either back. Pets declares it for vet
+visits. Nothing is proposed or written for the household.
 
 ### 10.5 Prompts: helping a household think
 
