@@ -332,8 +332,8 @@ anything important somewhere else too. See
   **Undo link** removes only the link. **A year in Money** adds up a calendar
   year, a 12-month year from a month you choose, or your own dates, one
   currency at a time: only a count until **Show**, then Money out and Money in
-  by category and by month, with moves left out and money back kept in Money
-  in. You can tick categories to look through for tax time and take single
+  by category and by month, with bars per month (decision 0259), moves left
+  out and money back kept in Money in. You can tick categories to look through for tax time and take single
   entries off that list; it is never saved, never calls anything deductible,
   and there is no download yet. A helper you tick Money for sees names, dates and categories only,
   never an amount, a balance, who was paid, a note or a bank file layout, and

@@ -1330,7 +1330,9 @@ number and the core can load both for a transition period.
   per day, week or month; Pet feeding (food put out), Routines (times done)
   and Medicine doses (counted, each medicine only after Show) use it, and
   Vegetable garden's harvests per planting (decision 0257) and Household
-  stock's amount used per item (decision 0258).
+  stock's amount used per item (decision 0258). A year in Money draws its
+  By month table as Money out and Money in bars per month after Show
+  (decision 0259).
   **Spent per month (decision 0128, section 5.13a):** Household stock adds
   up the prices people typed on a bought Stock in, in one currency at a time,
   overall and for each category, after a pressed Show. **Money back (decision

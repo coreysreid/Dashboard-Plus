@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{# A year in Money (decision 0172): the period and currency, a count until a pressed Show, then Money in and out recorded by category, moves left out, and a temporary list of entries chosen to look through for tax time. Paper keeps what is on screen, never the buttons. #}
+{# A year in Money (decision 0172): the period and currency, a count until a pressed Show, then Money in and out recorded by category, a bar a month (decision 0259), moves left out, and a temporary list of entries chosen to look through for tax time. Paper keeps what is on screen, never the buttons. #}
 {% block title %}{{ title }} · Dashboard Plus{% endblock %}
 {% macro keep() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for k, v in hidden_fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endmacro %}
 {% macro entries(n) %}{{ n }} entr{{ "y" if n == 1 else "ies" }}{% endmacro %}
@@ -66,11 +66,12 @@
 </div>
 {% endif %}{% endfor %}
 <h2>By month</h2>
+{% for p in pictures %}<figure class="chart" data-year-bars="{{ p.side }}">{{ p.svg }}</figure>{% endfor %}
 <div class="scroll">
 <table class="grid chart-table" data-year-months>
   <caption class="muted">Each month's Money in and Money out recorded, in {{ currency }}. They add up to the totals above.</caption>
   <thead><tr><th scope="col">Month</th><th scope="col">Money in</th><th scope="col">Money out</th></tr></thead>
-  <tbody>{% for m in view.months %}<tr><th scope="row">{{ month_name(m.first) }}</th><td data-label="Money in">{{ money(m["in"], currency) }}</td><td data-label="Money out">{{ money(m["out"], currency) }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for m in view.months %}<tr id="month-{{ m.key }}"><th scope="row">{{ month_name(m.first) }}</th><td data-label="Money in">{{ money(m["in"], currency) }}</td><td data-label="Money out">{{ money(m["out"], currency) }}</td></tr>{% endfor %}</tbody>
 </table>
 </div>
 <section class="tax-time" data-tax-time>
