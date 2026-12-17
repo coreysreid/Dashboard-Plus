@@ -1,10 +1,14 @@
 name: Release
 
-# Builds the three downloads for a tag such as v0.1.0-beta and makes a DRAFT beta release with them
-# (decision 0291). Nothing becomes public here: publishing the draft is User 1's step.
+# Builds the three downloads for a tag such as v0.1.0-beta (decision 0291). Two ways in:
+# - a pushed tag makes a DRAFT beta release with them; publishing the draft is User 1's step;
+# - a release User 1 publishes on GitHub's website (a phone is enough) gets them added, with the notes
+#   from docs/releases/ and the checksums, and is marked as a pre-release.
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -12,6 +16,8 @@ permissions:
 jobs:
   version:
     name: Tag matches the program's version and has release notes
+    # A draft made by a pushed tag already has its files, so publishing it builds nothing again.
+    if: github.event_name == 'push' || toJSON(github.event.release.assets) == '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -101,7 +107,7 @@ jobs:
           retention-days: 7
 
   draft:
-    name: Draft the beta release (publishing is User 1's step)
+    name: Draft the beta release, or add the files to the one User 1 published
     needs: [version, windows, macos, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -124,6 +130,7 @@ jobs:
           { cat "docs/releases/$TAG.md"; echo; echo '## Checksums (SHA-256)'; echo; echo '```';
             cat downloads/SHA256SUMS.txt; echo '```'; } > notes.md
       - name: Make the draft pre-release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -131,3 +138,12 @@ jobs:
         run: |
           gh release create "$TAG" downloads/* --draft --prerelease --verify-tag \
             --title "Dashboard Plus $VERSION (beta)" --notes-file notes.md
+      - name: Add the files, notes and beta mark to the release User 1 published
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release upload "$TAG" downloads/* --clobber
+          gh release edit "$TAG" --prerelease --title "Dashboard Plus $VERSION (beta)" --notes-file notes.md
