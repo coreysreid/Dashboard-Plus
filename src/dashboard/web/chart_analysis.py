@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): choose two day-by-day measures, see the days lined up as dots and in a table, how they moved together at the same day and up to a week later, and the guardrails in words; one measure by day of the week (decision 0217) and when it shifted (decision 0219) and which way it tended to go (decision 0254); links from a chart, and a note about a shift (decision 0220)."""
+"""Compare two measures (decision 0215): choose two day-by-day measures, see the days lined up as dots and in a table, how they moved together at the same day and up to a week later, and the guardrails in words; one measure by day of the week (decision 0217) and when it shifted (decision 0219) and which way it tended to go (decision 0269); links from a chart, and a note about a shift (decision 0220)."""
 from __future__ import annotations
 
 import math
@@ -111,7 +111,7 @@ def near_notes(conn, registry: dict, choice: dict, day: date) -> list:
 
 
 def near_entries(conn, registry: dict, choice: dict, day: date) -> list:
-    """The record's first entries, like a pet's first feeding of a new food, within a week of a day (decision 0253)."""
+    """The record's first entries, like a pet's first feeding of a new food, within a week of a day (decision 0268)."""
     if not choice["measure"].subject_table or choice["subject"] is None:
         return []
     week = timedelta(days=7)
@@ -121,7 +121,7 @@ def near_entries(conn, registry: dict, choice: dict, day: date) -> list:
 
 def near_words(record: str, note, style: str) -> str:
     """A note or first entry near a shift, as When it changed lists it: the day and the note's own words, or the
-    program's words for the entry (decision 0253)."""
+    program's words for the entry (decision 0268)."""
     when = _note_words(record, note, style).split(", as you asked")[0]
     return f"{when}: {record}'s {note.text}" if note.entry else f"{when}: “{note.text}”"
 
@@ -558,7 +558,7 @@ def change_page():
     return render_template("analysis_change.html", page=shown), 400 if shown["error"] else 200
 
 
-# ---- which way one measure tended to go (decision 0254) --------------------------------------------------------
+# ---- which way one measure tended to go (decision 0269) --------------------------------------------------------
 
 TREND_CAVEAT = ("This says which way your records tended to go over these dates. It can't say why, or that it will "
                 "carry on: a change in who writes things down, one shift in level, or days next to each other being "

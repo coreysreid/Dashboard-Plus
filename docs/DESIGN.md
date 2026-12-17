@@ -279,6 +279,8 @@ supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 0,
   "safe to drink") and `unit_from` with `unit_words` (rows recorded in another
   unit, like "6 bottles", are left out and named until their total is
   entered in the supply's unit).
+- `supply` may add `kept_at`, a link column naming where each row is kept: Home then says where the counted
+  supply is ("Kept at Laundry cupboard"), reading the batches where a row has them (decision 0213).
 - Watch results always leave out deleted rows.
 - `weight_watch` (decision 0183), on a table such as Pets, names the pet's own lower and upper weight columns, their
   kg or lb unit, the column that remembers a stopped crossing, and the weigh-in list (its link, date, weight and unit).
@@ -426,6 +428,9 @@ columns.name = { suggest_from = "catalogue.csv", fills = { category = "category"
   element, so it needs no script; it opens by itself when one of those fields
   has a problem or a saved value. The loader refuses it on an always-required
   field or one with `show_when`. Other forms and the list pages are unchanged.
+- A date field can show the date saved last time for the record chosen in a link on the same form
+  (`last_time = "item"` in labels.toml, decision 0213): "Last time: 20/05/27." under Use by on Stock in. It is a
+  hint only and never fills the box, because a use-by date comes from the pack.
 
 ### 5.6 Records inside records (nested places)
 
@@ -1915,14 +1920,14 @@ and with at least 7 days on each side, with the middle value before and after,
 the months as bars and a table, and the household's notes within a week of the
 shift listed with no claim that they explain it. Forecast error waits.
 
-**Trends built (decision 0254):** *Going up or down*: whether one measure tended to rise or fall
+**Trends built (decision 0269):** *Going up or down*: whether one measure tended to rise or fall
 (Mann–Kendall), with its rate a week or a month along a Theil–Sen line using real dates, named only with at least
 20 days covering at least 28, the months as bars and a table, never a reason or a forecast. A dots chart Analysis
 offers, such as a pet's weight, says the same under its change words when it is clear over the dates shown, with a
 link to the page; never on a record's own page (decision 0255).
 
 **From a chart (decision 0220):** every chart Analysis offers ends with **Look closer in
-Analysis**, linking its pages for that measure and record (four since decision 0254). After a clear shift with
+Analysis**, linking its pages for that measure and record (four since decision 0269). After a clear shift with
 no note within a week, When it changed asks "Do you know what happened around" that day
 and opens the record's note form with the day filled in; nothing is stored for the
 question itself.
@@ -1942,8 +1947,8 @@ A Yes is shown under the note on the record's charts, in the household's words, 
 After a Yes, Compare two measures, Days of the week and When it changed offer the days since that shift as one more
 range (**Since the change you linked to a note or entry**), the new period looked at on its own; nothing else changes (decision 0234).
 Candidates go beyond notes: a table that declares `near_shift` offers the first entry of each value for a record,
-such as a pet's first feeding of a new food, asked and remembered the same way (decision 0253).
-Each reading, such as a weight, is also checked for a steady rise or fall over the last 3 months (0254's test, Holm
+such as a pet's first feeding of a new food, asked and remembered the same way (decision 0268).
+Each reading, such as a weight, is also checked for a steady rise or fall over the last 3 months (0269's test, Holm
 over the readings checked); a clear one is listed with "Do you know why?", or said under a shift in the same readings
 (decision 0256).
 

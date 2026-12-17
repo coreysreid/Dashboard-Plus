@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; one measure by day of the week (0217); a note's days left out on the household's ask (0218); when a measure shifted (0219); which way a measure tended to go (0254)."""
+"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; one measure by day of the week (0217); a note's days left out on the household's ask (0218); when a measure shifted (0219); which way a measure tended to go (0269)."""
 from __future__ import annotations
 
 import math
@@ -532,7 +532,7 @@ def change_point(part: Series) -> Change | None:
     return Change(days[k], values[:k], values[k:], p)
 
 
-# ---- which way one measure tended to go (decision 0254) ---------------------------------------------------------
+# ---- which way one measure tended to go (decision 0269) ---------------------------------------------------------
 
 TREND_SPAN_MINIMUM = 28  # a direction is named only when the days with a value cover at least four weeks
 

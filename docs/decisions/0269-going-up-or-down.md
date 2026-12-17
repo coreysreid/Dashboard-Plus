@@ -1,4 +1,4 @@
-# 0254. Going up or down
+# 0269. Going up or down
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

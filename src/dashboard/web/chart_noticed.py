@@ -1,4 +1,4 @@
-"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained; a note near a shift is asked "Could they be related?" and the answer kept (decision 0224); Home shows a card while one waits (decision 0225); a Yes shows under the note on its record's charts and can be taken back there (decision 0228); a record's first entry, like a new food, is asked about the same way (decision 0253); a reading such as a weight that tended to go up or down over the last 3 months is noticed too (decision 0256)."""
+"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained; a note near a shift is asked "Could they be related?" and the answer kept (decision 0224); Home shows a card while one waits (decision 0225); a Yes shows under the note on its record's charts and can be taken back there (decision 0228); a record's first entry, like a new food, is asked about the same way (decision 0268); a reading such as a weight that tended to go up or down over the last 3 months is noticed too (decision 0256)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -170,7 +170,7 @@ def _notice(shown: dict) -> dict | None:
     if done == "related":
         answer = request.args.get("answer", "")
         info = current_app.config["REGISTRY_FOR_REQUEST"]().get(request.args.get("note", "").partition(":")[0])
-        one, many = ("entry", "first entries") if info and info.table.near_shift else ("note", "notes")  # 0253
+        one, many = ("entry", "first entries") if info and info.table.near_shift else ("note", "notes")  # 0268
         words = {"yes": "Saved: you said they may be related. When it changed shows it beside the shift.",
                  "no": f"Saved: not related. That {one} won't be asked about with this shift again.",
                  "not_sure": "Saved: not sure. It may be asked once more in a month.",

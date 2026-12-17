@@ -1,4 +1,4 @@
-"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it; a note can ask for its days to be left out of Analysis (decision 0218); a record's first entries, like a new food, asked about beside a shift (decision 0253)."""
+"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it; a note can ask for its days to be left out of Analysis (decision 0218); a record's first entries, like a new food, asked about beside a shift (decision 0268)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -17,7 +17,7 @@ class Note:
     end: date
     text: str
     leave_out: bool = False  # the household asked for these days to be left out of Analysis (decision 0218)
-    entry: bool = False  # not a note: the first entry of its kind for the record, in the program's words (0253)
+    entry: bool = False  # not a note: the first entry of its kind for the record, in the program's words (0268)
 
     @property
     def one_day(self) -> bool:
@@ -86,7 +86,7 @@ def add_link(registry: dict, subject_table: str, subject_id: int) -> str | None:
 
 
 def entries(conn, registry: dict, subject_table: str, subject_id: int, start: str, end: str) -> list[Note]:
-    """The first entry of each value for one record (decision 0253), such as a pet's first feeding of each food, on
+    """The first entry of each value for one record (decision 0268), such as a pet's first feeding of each food, on
     the household's days from `start` to `end` (YYYY-MM-DD), oldest first. Values are compared ignoring case and
     spaces, and every accepted entry before `start` counts, so a food fed last year is never new again. Each is a
     one-day Note whose words are the program's, never the household's own note."""

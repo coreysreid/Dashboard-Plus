@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-17
 - **Decided by:** Claude (technical decision delegated by User 1)
-- **Builds on:** 0221 (Noticed in your records), 0225 (its Home card), 0254 (Going up or down), 0255 (the direction
+- **Builds on:** 0221 (Noticed in your records), 0225 (its Home card), 0269 (Going up or down), 0255 (the direction
   under a chart)
 
 ## In plain words
@@ -18,7 +18,7 @@ clear shift, the shift is asked about as before and the rise or fall is said und
 1. **Readings only** (a dots chart Analysis offers, such as weigh-ins). Counts and totals such as food put out
    change with routines and with who writes things down, and their shifts are already noticed.
 2. **The last 3 months**, the same window as Noticed's recent shifts and Going up or down's "The last 3 months",
-   with 0254's test and guardrails: at least 20 days with a reading covering at least 28.
+   with 0269's test and guardrails: at least 20 days with a reading covering at least 28.
 3. **Holm's correction over every reading checked for a drift**, a family of its own beside the shifts.
 4. **One question per reading**: a clear shift in the same readings wins, and the drift is a sentence under it.
 5. **Not now is kept by reading and direction** (`…@drift-down`), so a drift set aside is asked about again only
@@ -38,7 +38,7 @@ Noticed's own place, budget of 3, Not now and Home card keeps one way of asking.
 ## Downsides
 - Two families of tests are checked, so slightly more chance results overall than one family would allow.
 - A drift set aside stays aside while it keeps going the same way, even for months.
-- Days next to each other are often alike, so the test is more confident than it should be (0254).
+- Days next to each other are often alike, so the test is more confident than it should be (0269).
 
 ## How hard to undo
 Easy. Remove the drift part of `found()` and its words in the two templates; nothing is stored but Not now keys.

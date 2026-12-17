@@ -1,4 +1,4 @@
-"""Tests for first entries near a shift (decision 0253): a pet's first feeding of a new food is asked about like a note, its answer kept and shown on When it changed, a food seen before is never new, and the declaration's rules."""
+"""Tests for first entries near a shift (decision 0268): a pet's first feeding of a new food is asked about like a note, its answer kept and shown on When it changed, a food seen before is never new, and the declaration's rules."""
 import re
 import shutil
 from datetime import date, timedelta

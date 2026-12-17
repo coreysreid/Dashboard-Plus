@@ -1,4 +1,4 @@
-# 0253. First entries near a shift
+# 0268. First entries near a shift
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

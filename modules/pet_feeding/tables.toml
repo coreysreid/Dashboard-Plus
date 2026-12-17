@@ -30,7 +30,7 @@ unit = "unit"
 when = "given_at"
 reason = "used"
 
-# Noticed in your records (decision 0253): a pet's first feeding of each food, compared ignoring case and spaces, is
+# Noticed in your records (decision 0268): a pet's first feeding of each food, compared ignoring case and spaces, is
 # asked about like a note when a clear shift in that pet's weight or food put out began within a week of it. Only
 # the food's name and the day are shown; it never says the food caused anything.
 [tables.servings.near_shift]

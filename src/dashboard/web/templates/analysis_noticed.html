@@ -32,7 +32,7 @@
   <p>{{ item.headline }}</p>
   {% if item.also %}<p>{{ item.also }}</p>{% endif %}
   {% if item.related %}{# decision 0224: a question about one note, never a reason #}
-  {% if item.related.entry %}{# decision 0253: the program's words for a first entry, never the household's note #}
+  {% if item.related.entry %}{# decision 0268: the program's words for a first entry, never the household's note #}
   <p><strong>Your records show {{ item.related.record }}'s {{ item.related.text }} on {{ item.related.when }}. Could they be related?</strong> Only you can tell; this page can't.</p>
   {% else %}
   <p><strong>Your note on {{ item.related.when }} says “{{ item.related.text }}”. Could they be related?</strong> Only you can tell; this page can't.</p>

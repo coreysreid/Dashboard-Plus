@@ -1,4 +1,4 @@
-"""Tests for Going up or down (decision 0254): the Mann-Kendall test and the Theil-Sen line, four weeks of days before a direction is named, the page's words and months, and "every entry is in" coming back to this page."""
+"""Tests for Going up or down (decision 0269): the Mann-Kendall test and the Theil-Sen line, four weeks of days before a direction is named, the page's words and months, and "every entry is in" coming back to this page."""
 import re
 import unittest
 from datetime import date, timedelta
