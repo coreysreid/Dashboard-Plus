@@ -26,7 +26,7 @@ TOPICS = (
           "and backups.",
           ("Welcome to Dashboard Plus", "What to track", "People", "Household stock", "Finish setup", "Settings",
            "Start here", "Who to call", "Emergency contact", "Call order", "Places", "Inside", "Stock items",
-           "Amount on hand", "Keep at least", "Is this water safe to drink now?", "Batches", "Count this batch",
+           "Amount on hand", "Unit", "Keep at least", "Is this water safe to drink now?", "Batches", "Count this batch",
            "Stock in and out", "Bought or added", "Save and add another", "Shopping list", "Bring in a receipt",
            "Emergency sheet (fridge copy)", "Emergency sheet with private medical details", "Save and exit",
            "Save and exit now", "Saved and closed", "Restore from a backup", "Export my records", "Save a report")),

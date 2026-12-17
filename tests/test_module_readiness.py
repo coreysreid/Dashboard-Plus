@@ -584,10 +584,14 @@ class ReadinessDataTests(ReadinessTestCase):
         patch = json.loads(line["patch"])
         self.assertEqual((patch["prompt"], patch["answer"], patch["note"]),
                          ("fire-two-ways", "not_yet", "Talk it through on Sunday"))
-        self.assertEqual(json.loads(line["withheld"] or "[]"), [])
+        # the confirming record's reference stays on this computer, by name only (decision 0300)
+        self.assertEqual(json.loads(line["withheld"] or "[]"), ["record", "record_check"])
         module = modules.load_module(ROOT / "modules" / "readiness")
+        columns = module.tables["answers"].columns
         self.assertTrue(all(c.travels == "always" and not c.sensitive
-                            for c in module.tables["answers"].columns.values()))
+                            for n, c in columns.items() if n not in ("record", "record_check")))
+        self.assertTrue(all(columns[n].travels == "never" and columns[n].travels_fixed
+                            for n in ("record", "record_check")))
 
     def test_export_has_the_answers(self):
         questions.save(self.store, self.prompt_set, "fire-two-ways", "yes", note="Done in October", today=TODAY)

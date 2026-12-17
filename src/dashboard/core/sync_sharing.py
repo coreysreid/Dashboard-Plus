@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 
 from dashboard.core import db, fraud_guard
 from dashboard.core.modules import Column
-from dashboard.core.schema import join_table_name
+from dashboard.core.schema import join_table_name, target_table
 from dashboard.errors import PlainError
 
 TABLE = "core__sharing_choices"
@@ -46,6 +46,10 @@ LIST_WORDS = {"shared": "Shared with your other computers",
 DETAIL_WORDS = {"shared": "Shared with your other computers", "kinds": "Shared only for some kinds",
                 "local": "Only on this computer"}
 MONEY_TYPES = ("money",)
+# Decision 0304: the wire form of a link from a shared record to a record whose list stays on this computer (kept here,
+# a health list not answered yet, or a list whose module is off here). It carries no ID and no name: only that the
+# linked record is kept on this computer. When that list is shared again, its full copy reconnects the link.
+KEPT_LINK = {"kept_here": True}
 UNREVIEWED = "Its module has not said yet whether this may travel, so it stays on this computer."
 
 
@@ -82,6 +86,15 @@ def list_default(info) -> str:
 def kept_here(choice: str) -> bool:
     """Only on this computer, or a health list not answered yet: nothing of it is written to go anywhere."""
     return choice in ("local", ASK)
+
+
+def target_kept(conn, registry, target: str, saved: dict | None = None) -> bool:
+    """Decision 0304: is the list a link points at kept on this computer, so another computer must not get the
+    linked record's ID? True for a list kept here, a health list not answered yet, and a list that is not in
+    `registry` (its module is off or not installed here, or no registry was given): fail closed."""
+    if registry is None or target not in registry:
+        return True
+    return kept_here(rules(conn, registry[target], saved).list)
 
 
 def unanswered(conn, registry) -> list[str]:
@@ -267,7 +280,9 @@ def compare(registry, before: dict, after: dict) -> list[dict]:
             # private history, a private detail, or a list with private details starting to be shared at all
             # (another computer would learn, say, that money came back)
             private = bool(info.table.private or any(c.sensitive for c in columns) or
-                           (list_starts and any(c.sensitive for c in info.table.columns.values())))
+                           (list_starts and any(c.sensitive for c in info.table.columns.values())) or
+                           # decision 0300: a health list once kept here asks again before it starts going
+                           (list_starts and info.table.health and old.list != ASK))
             kept = [c for c in info.table.columns.values() if c.sensitive and new.status(c) == 0]
             found.append({"table": table, "info": info, "columns": columns, "list_starts": list_starts,
                           "private": private, "kept": kept})
@@ -353,6 +368,7 @@ def scrub(conn, registry, tables, after_seq: int = 0) -> int:
             for name in [table] + joins:
                 touched += conn.execute(f"DELETE FROM {LOG} WHERE seq > ? AND table_name = ?",
                                         (after_seq, name)).rowcount
+            touched += _scrub_links_into(conn, registry, table, after_seq)
             continue
         kept = {c.name for c in info.table.columns.values() if now.status(c) == 0}
         for column in info.table.columns.values():
@@ -369,6 +385,35 @@ def scrub(conn, registry, tables, after_seq: int = 0) -> int:
                     patch.pop(name)
                 conn.execute(f"UPDATE {LOG} SET patch = ?, withheld = ? WHERE seq = ?",
                              (json.dumps(patch, sort_keys=True), json.dumps(sorted(withheld | gone)), line["seq"]))
+                touched += 1
+    return touched
+
+
+def _scrub_links_into(conn, registry, table: str, after_seq: int = 0) -> int:
+    """Decision 0304: a list now kept here leaves no ID of its records in other lists' waiting lines. A link to one
+    of its records becomes the kept-here marker, and a many-to-many pair that names one is removed."""
+    touched = 0
+    for name, info in registry.items():
+        if name == table:
+            continue
+        links = [c.name for c in info.table.columns.values()
+                 if c.type == "link" and target_table(info.module.name, c) == table]
+        for column in info.table.columns.values():
+            if column.type == "links" and target_table(info.module.name, column) == table:
+                join = join_table_name(info.module.name, info.table.name, column.name)
+                touched += conn.execute(f"DELETE FROM {LOG} WHERE seq > ? AND table_name = ? AND target_id IN "
+                                        f"(SELECT global_id FROM {table})", (after_seq, join)).rowcount
+        if not links:
+            continue
+        for line in conn.execute(f"SELECT seq, patch FROM {LOG} WHERE seq > ? AND table_name = ?",
+                                 (after_seq, name)).fetchall():
+            patch = json.loads(line["patch"])
+            found = [c for c in links if isinstance(patch.get(c), str)]
+            if found:
+                for column in found:
+                    patch[column] = dict(KEPT_LINK)
+                conn.execute(f"UPDATE {LOG} SET patch = ? WHERE seq = ?", (json.dumps(patch, sort_keys=True),
+                                                                          line["seq"]))
                 touched += 1
     return touched
 
@@ -392,6 +437,40 @@ def mask_waiting_cards(conn, after_seq: int = 0) -> int:
             conn.execute(f"UPDATE {LOG} SET patch = ? WHERE seq = ?", (json.dumps(cleaned, sort_keys=True), line["seq"]))
             changed += 1
     return changed
+
+
+def clean_waiting(conn, registry, after_seq: int = 0) -> int:
+    """Decision 0300: at every start, waiting lines follow today's rules for every list, so a module that now keeps
+    a list or detail here (or a health list not answered yet, decision 0145) leaves nothing of it ready to go. Only
+    lists with something to clean are scrubbed, so a large household's start stays quick. Returns lines changed."""
+    try:
+        conn.execute(f"SELECT 1 FROM {LOG} LIMIT 1")
+    except sqlite3.OperationalError:
+        return 0
+    dirty = []
+    for table, info in registry.items():
+        now = rules(conn, info)
+        names = [table] + [join_table_name(info.module.name, info.table.name, c.name)
+                           for c in info.table.columns.values() if c.type == "links"]
+        if kept_here(now.list):
+            if any(conn.execute(f"SELECT 1 FROM {LOG} WHERE seq > ? AND table_name = ? LIMIT 1", (after_seq, n))
+                   .fetchone() for n in names):
+                dirty.append(table)
+            continue
+        for column in info.table.columns.values():
+            if now.status(column) != 0:
+                continue
+            if column.type == "links":
+                join = join_table_name(info.module.name, info.table.name, column.name)
+                found = conn.execute(f"SELECT 1 FROM {LOG} WHERE seq > ? AND table_name = ? LIMIT 1",
+                                     (after_seq, join)).fetchone()
+            else:
+                found = conn.execute(f"SELECT 1 FROM {LOG} WHERE seq > ? AND table_name = ? AND patch LIKE ? LIMIT 1",
+                                     (after_seq, table, f'%"{column.name}"%')).fetchone()
+            if found:
+                dirty.append(table)
+                break
+    return scrub(conn, registry, dirty, after_seq) if dirty else 0
 
 
 def hold_unanswered(conn, registry, after_seq: int = 0) -> int:

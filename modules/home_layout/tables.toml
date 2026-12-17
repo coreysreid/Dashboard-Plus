@@ -1,7 +1,8 @@
 # Every "place" here is one of the household's own Places (Household stock), so a path such as
 # Kitchen › Pantry › Shelf 3 means the same everywhere and no records had to move (decision 0054).
 # Codes and key-safe numbers are never kept (decision 0141): access_hint says who to ask or where the code is kept,
-# never the code. The old private access_details column is retired: its saved values stay, unseen, until a person
+# never the code. It never leaves this computer (decision 0300, as decision 0089 said of access
+# instructions). The old private access_details column is retired: its saved values stay, unseen, until a person
 # tidies them on Tidy sensitive details.
 # No dates are worked out and no check interval is assumed: the household enters its own.
 
@@ -13,7 +14,7 @@ columns.floor = { type = "text" }
 columns.place = { type = "link", to = "stock.places", on_delete = "restrict" }
 columns.route = { type = "longtext" }
 columns.notes = { type = "text" }
-columns.access_hint = { type = "text", guard = "where_kept" }
+columns.access_hint = { type = "text", guard = "where_kept", travels = "never", travels_fixed = "Who to ask or where a code is kept is an access instruction, so it never leaves the computer where it was typed." }
 columns.access_details = { type = "text", sensitive = true, travels = "never", travels_fixed = "Codes and access details work like passwords, so they never leave the computer where they were typed.", retired = { replaced_by = "access_hint", label = "Codes or access details" } }
 
 [tables.exits.watch]
@@ -38,7 +39,7 @@ columns.kind = { type = "choice", required = true, choices = [
 columns.place = { type = "link", to = "stock.places", on_delete = "restrict" }
 columns.how_to_find = { type = "longtext" }
 columns.notes = { type = "text" }
-columns.access_hint = { type = "text", guard = "where_kept" }
+columns.access_hint = { type = "text", guard = "where_kept", travels = "never", travels_fixed = "Who to ask or where a code is kept is an access instruction, so it never leaves the computer where it was typed." }
 columns.access_details = { type = "text", sensitive = true, travels = "never", travels_fixed = "Codes and access details work like passwords, so they never leave the computer where they were typed.", retired = { replaced_by = "access_hint", label = "Codes or access details" } }
 
 [tables.shutoffs.watch]
@@ -72,7 +73,7 @@ columns.last_tested = { type = "date" }
 columns.battery_changed = { type = "date" }
 columns.next_check = { type = "date" }
 columns.notes = { type = "text" }
-columns.access_hint = { type = "text", guard = "where_kept" }
+columns.access_hint = { type = "text", guard = "where_kept", travels = "never", travels_fixed = "Who to ask or where a code is kept is an access instruction, so it never leaves the computer where it was typed." }
 columns.access_details = { type = "text", sensitive = true, travels = "never", travels_fixed = "Codes and access details work like passwords, so they never leave the computer where they were typed.", retired = { replaced_by = "access_hint", label = "Codes or access details" } }
 
 [tables.equipment.watch]
@@ -98,7 +99,7 @@ columns.name = { type = "text", required = true }
 columns.kind = { type = "choice", required = true, choices = ["electricity", "gas", "water", "other"] }
 columns.place = { type = "link", to = "stock.places", on_delete = "restrict" }
 columns.how_to_find = { type = "text" }
-columns.access_hint = { type = "text", guard = "where_kept" }
+columns.access_hint = { type = "text", guard = "where_kept", travels = "never", travels_fixed = "Who to ask or where a code is kept is an access instruction, so it never leaves the computer where it was typed." }
 columns.access_details = { type = "text", sensitive = true, travels = "never", travels_fixed = "Codes and access details work like passwords, so they never leave the computer where they were typed.", retired = { replaced_by = "access_hint", label = "Codes or access details" } }
 
 [tables.meters.watch]

@@ -754,7 +754,7 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
     supply = raw.get("supply")
     if supply is not None:
         keys = ("quantity", "per_person_per_day", "per_pet_per_day", "target_days", "unit", "label", "where",
-                "counts_only", "unit_from", "unit_words", "kept_at")
+                "counts_only", "unit_from", "unit_words", "sized_units", "kept_at")
         if not isinstance(supply, dict):
             problems.append(f"{where}, supply: write it as settings, like {{ quantity = \"quantity\", ... }}.")
         else:
@@ -791,6 +791,12 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
             if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
                 problems.append(f"{where}, supply: 'unit_words' must be a list of other ways to write the unit.")
                 ok = False
+            sized = supply.get("sized_units", {})  # "bottles of 1.5 L" counts 1.5 litres each (decision 0271)
+            if not isinstance(sized, dict) or not all(_number(v) and v > 0 for v in sized.values()) or \
+                    (sized and not unit_from):
+                problems.append(f"{where}, supply: 'sized_units' must be settings like {{ l = 1, ml = 0.001 }}: "
+                                f"how much of the supply's unit each size word holds, with 'unit_from' set.")
+                ok = False
             counts_only = supply.get("counts_only", {})
             if not isinstance(counts_only, dict):
                 problems.append(f"{where}, supply: 'counts_only' must be settings like {{ drinking = true }}.")
@@ -817,6 +823,7 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
                                    "counts_only": dict(supply.get("counts_only", {})),
                                    "unit_from": supply.get("unit_from"),
                                    "unit_words": [str(w).lower() for w in supply.get("unit_words", [])],
+                                   "sized_units": {str(k).lower(): float(v) for k, v in sized.items()},
                                    "kept_at": kept_at}
     return watch
 
@@ -2708,7 +2715,74 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
         gaps = raw.get("watch", {}).get("gaps") if isinstance(raw, dict) and isinstance(raw.get("watch"), dict) else None
         if gaps is not None and tname in tables:
             tables[tname].watch["gaps"] = _check_gaps(file, tables[tname], tables, gaps, problems)
+    problems.extend(_derived_write_problems(file, tables))
     return tables
+
+
+CLOSED_KINDS = ("health", "private")  # decision 0304: a list that is either may only write into one at least as closed
+
+
+def _closed_problem(where: str, what: str, source: Table, source_name: str, target: Table | None,
+                    target_name: str) -> list[str]:
+    """Decision 0304: a write worked out from a health or private list (`what`, such as "a Stock change") may only
+    land in a list that is health where the source is health and private where the source is private, so the
+    written lines never show each entry on a list that may be shared or shown more widely."""
+    if target is None:
+        return []
+    missing = [kind for kind in CLOSED_KINDS if getattr(source, kind) and not getattr(target, kind)]
+    if not missing:
+        return []
+    kinds = " and ".join(missing)
+    return [f"{where}: {what} starts from '{source_name}', a {kinds} list, so it may only write into a list that is "
+            f"{kinds} too; '{target_name}' is not. Otherwise each entry would show on a list that may be shared "
+            f"(decision 0304)."]
+
+
+def _derived_write_problems(file: str, tables: dict[str, Table]) -> list[str]:
+    """Decision 0304, within one module: `adjusts`, `total` and an action that adds a record (its copied fields and
+    its `latest` date written back) never carry a health or private list's entries into a more open list."""
+    problems = []
+    for table in tables.values():
+        where = f"In {file}, table '{table.name}'"
+        if table.adjusts:
+            target = table.adjusts["target"]
+            problems += _closed_problem(f"{where}, adjusts", "the change to a count", table, table.name,
+                                        tables.get(target), target)
+        if table.total:
+            target = table.total["target"]
+            problems += _closed_problem(f"{where}, total", "the total", table, table.name, tables.get(target), target)
+        for action in table.actions:
+            adds = action.get("adds") if isinstance(action, dict) else None
+            if not adds:
+                continue
+            other = tables.get(adds["table"])
+            a_where = f"{where}, action '{action.get('key')}'"
+            problems += _closed_problem(a_where, "the record it adds", table, table.name, other, adds["table"])
+            if action.get("latest") and other is not None:
+                problems += _closed_problem(f"{a_where}, latest", "the date written back", other, other.name, table,
+                                            table.name)
+    return problems
+
+
+def _cross_module_derived_problems(module: Module, by_name: dict[str, Module]) -> list[str]:
+    """Decision 0304, across modules once the other module is loaded: `takes_from` (an entry's own Stock out) and
+    `takes_over` (a reminder moved here from another list) never carry a health or private list's entries into a
+    more open list. A module that is not installed is off: nothing is written."""
+    problems = []
+    for table in module.tables.values():
+        where = f"In tables.toml, table '{table.name}'"
+        if table.takes_from:
+            other, _, other_table = table.columns[table.takes_from["link"]].to.partition(".")
+            target = by_name[other].tables.get(other_table) if other in by_name else None
+            problems += _closed_problem(f"{where}, takes_from", "the Stock out it writes", table, table.name, target,
+                                        f"{other}.{other_table}")
+        if table.takes_over:
+            other, _, other_table = table.takes_over["from"].partition(".")
+            source = by_name[other].tables.get(other_table) if other in by_name else None
+            if source is not None:
+                problems += _closed_problem(f"{where}, takes_over", "a moved reminder", source,
+                                            table.takes_over["from"], table, f"{module.name}.{table.name}")
+    return problems
 
 
 def _computed_columns(tables: dict[str, Table]) -> dict[str, set[str]]:
@@ -4089,6 +4163,7 @@ def dependency_order(modules: list[Module], failures: dict[str, list[str]]) -> l
         problems += _cross_module_compare_problems(module, by_name)
         problems += _cross_module_confirm_problems(module, by_name)
         problems += _cross_module_takes_from_problems(module, by_name)
+        problems += _cross_module_derived_problems(module, by_name)
         problems += _link_rule_problems(module, by_name)
         problems += _takes_over_problems(module, {n: m for n, m in by_name.items() if state.get(n) == "done"})
         if module.prompts is not None:
