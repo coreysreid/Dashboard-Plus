@@ -310,8 +310,10 @@ def one_record(table, record_id):
 
 
 def _plain(items) -> list[dict]:
-    # A supply's per-record working (`items`, `household`) is for the screen's breakdown only (decision 0109).
-    return [{k: v for k, v in asdict(item).items() if k not in ("sort_key", "fix", "items", "household")}
+    # A supply's per-record working (`items`, `household`) is for the screen's breakdown only (decision 0109), and so
+    # are Home's words on who it is for and where it is kept (decision 0213): the helper API's answer is unchanged.
+    hidden = ("sort_key", "fix", "items", "household", "who", "kept_at", "kept_unknown")
+    return [{k: v for k, v in asdict(item).items() if k not in hidden}
             for item in items]
 
 

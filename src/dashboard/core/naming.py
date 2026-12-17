@@ -44,6 +44,11 @@ def record_name(conn: sqlite3.Connection, registry: dict, info, row, style: str 
     return str(value) if value not in (None, "") else f"{info.table.title} #{row['id']}"
 
 
+def linked_name(conn: sqlite3.Connection, registry: dict, info, column, record_id) -> str:
+    """The name of the record a link points to, its full path when nested ("Kitchen › Pantry"); "" if it is gone."""
+    return _text(conn, registry, info, column, record_id, None, 0)
+
+
 def _linked(conn, registry, info, column, record_id):
     target = registry.get(target_table(info.module.name, column))
     if target is None or record_id in (None, ""):
