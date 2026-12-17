@@ -269,7 +269,7 @@
           "Looking"
         ],
         "summary": "The tables this helper may use, with their columns",
-        "description": "Private columns are left out and only counted. Links into parts the helper was not given are left out without saying where they lead. A private list (such as medicine doses) and a money ledger's bank file layouts are never listed (decisions 0120 and 0158). Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts.",
+        "description": "Private columns are left out and only counted. Links into parts the helper was not given are left out without saying where they lead. A private list (such as medicine doses), a health list (such as a pet's treatments or vet visits) and a money ledger's bank file layouts are never listed (decisions 0120, 0301 and 0158). Helpers cannot add to Money; ask the household. A helper given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts.",
         "responses": {
           "200": {
             "description": "Success.",
