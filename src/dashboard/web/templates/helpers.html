@@ -48,8 +48,8 @@
   <form method="post" action="/settings/helpers/{{ h.id }}/consent" style="margin-top:.5rem" data-consent-form>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">What else may {{ h.name }} read?</legend>
-      <label style="font-weight:400"><input type="checkbox" name="health" value="yes" {% if h.health %}checked{% endif %}> Let it use health lists</label>
-      {% if h.hints_shown %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints</label>{% endif %}
+      <div class="choices"><label style="font-weight:400"><input type="checkbox" name="health" value="yes" {% if h.health %}checked{% endif %}> Let it use health lists</label>
+      {% if h.hints_shown %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints</label>{% endif %}</div>
       <p class="help" style="margin:.25rem 0 0">Untick and save to take a yes back. It holds from the helper's next request.</p>
     </fieldset>
     <button type="submit" class="quiet" aria-label="Save what {{ h.name }} may read">Save what it may read</button>
