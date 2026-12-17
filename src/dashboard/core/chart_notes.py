@@ -1,9 +1,10 @@
-"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it."""
+"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it; a note can ask for its days to be left out of Analysis (decision 0218)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
 
+from dashboard.core import db
 from dashboard.core.schema import target_table
 
 
@@ -15,6 +16,7 @@ class Note:
     start: date
     end: date
     text: str
+    leave_out: bool = False  # the household asked for these days to be left out of Analysis (decision 0218)
 
     @property
     def one_day(self) -> bool:
@@ -53,15 +55,23 @@ def notes(conn, registry: dict, subject_table: str, subject_id: int, start: str 
             clause, params = clause + f" AND {last} >= ?", params + [start]
         if end:
             clause, params = clause + f" AND {rule['from']} <= ?", params + [end]
-        for row in conn.execute(
-                f"SELECT id, {rule['from']} AS first, {last} AS last, {rule['note']} AS words FROM {info.name} "
-                f"WHERE deleted_at IS NULL AND review_status = 'confirmed' AND {rule['per']} = ?{clause}", params):
+        leave = f"{rule['leave_out']}" if rule.get("leave_out") else "0"
+        select = (f"SELECT id, {rule['from']} AS first, {last} AS last, {rule['note']} AS words, "
+                  f"COALESCE({leave}, 0) AS leave_out, {rule['per']} AS _per FROM {info.name} "
+                  f"WHERE deleted_at IS NULL AND review_status = 'confirmed'")
+        if db.keeps_reads(conn):  # every record's notes in one question, this record's kept (decision 0225)
+            rows = [r for r in db.kept_rows(conn, select + clause + " ORDER BY id", params[1:])
+                    if r["_per"] is not None and str(r["_per"]) == str(subject_id)]
+        else:
+            rows = conn.execute(select + f" AND {rule['per']} = ?{clause}", params)
+        for row in rows:
             first, final = _day(row["first"]), _day(row["last"])
             if first is None:
                 continue
             if final is None or final < first:
                 final = first
-            found.append(Note(info.name, row["id"], first, final, " ".join(str(row["words"] or "").split())))
+            found.append(Note(info.name, row["id"], first, final, " ".join(str(row["words"] or "").split()),
+                              bool(row["leave_out"])))
     return sorted(found, key=lambda n: (n.start, n.end, n.table, n.id))
 
 

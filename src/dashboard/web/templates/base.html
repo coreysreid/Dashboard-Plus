@@ -228,6 +228,11 @@
     @container (width >= 183rem) { .fitted > [data-fit~="8:1"] { grid-column: span 1; } .fitted > [data-fit~="8:2"] { grid-column: span 2; } .fitted > [data-fit~="8:3"] { grid-column: span 3; } }
     /* Arrange this page (decision 0149): each card's own buttons above its heading, in the reading order */
     .arrange-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 .6rem; padding: 0 0 .6rem; border-bottom: 1px dashed var(--line); }
+    /* Drag a card into place (decision 0227): where it will land is a thick line on that side, not colour alone */
+    .cards.arranging > [draggable="true"] { cursor: grab; }
+    .cards > .dragging { opacity: .55; }
+    .cards > .drop-before { box-shadow: -5px 0 0 0 var(--accent), 0 -5px 0 0 var(--accent); }
+    .cards > .drop-after { box-shadow: 5px 0 0 0 var(--accent), 0 5px 0 0 var(--accent); }
     .arrange-width { display: inline-flex; gap: .3rem; align-items: center; }
     .arrange-width button[aria-pressed="true"] { font-weight: 700; outline: 2px solid var(--accent); }
     .arrange-width button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }  /* the pressed width's outline is not the focus (0201) */

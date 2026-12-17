@@ -1,4 +1,4 @@
-"""Tests for the Utilities module: services linked to People and to an exact Home layout meter, a printed fault phone, a private account reference.
+"""Tests for the Utilities module: services linked to People and to an exact Home layout meter, a printed fault phone, a private account reference, and meter readings (0244).
 
 These follow the 12 checks in Lane B's draft (its ACCEPTANCE.md, now in git history) that a computer can run (decision 0099).
 Checks about reading a screen at 320 pixels wide and printing on A4 and Letter are done in the browser check and screenshots."""
@@ -21,6 +21,11 @@ ACCOUNT = "••••7731"
 PRIVATE_NOTE = "Invented private note 4412"
 NO_CONTACT = "Who would you contact about a fault with Home electricity? Add a People contact if you have one."
 NO_PHONE = "What is the fault-line number for Home electricity? Add it to the People contact."
+READINGS = "utilities__readings"
+LOWER = ("This is lower than the last reading. Check the service and unit before saving; a new or reset meter can "
+         "start lower.")
+MIXED = ("The reading before this one for this service is in kWh. Dashboard does not convert units. Check the unit on "
+         "the meter before saving.")
 
 
 class UtilitiesTestCase(TempDirTestCase):
@@ -217,10 +222,11 @@ class UtilitiesModuleTests(UtilitiesTestCase):
                 for t in ("utilities__services", "people__people", "home_layout__meters", "stock__places")}
 
     def test_11_no_provider_number_outage_instruction_payment_step_or_reading_is_preloaded_or_given_as_advice(self):
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM utilities__services").fetchone()[0], 0)
+        for table in ("utilities__services", "utilities__readings"):  # no reading is preloaded either (0244)
+            self.assertEqual(self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
         text = " ".join(p.read_text(encoding="utf-8").lower() for p in (ROOT / "modules" / "utilities").glob("*.toml"))
         self.assertNotRegex(text, r"\d{4} ?\d{3} ?\d{3}")
-        for advice in ("pay your bill", "report an outage", "meter reading", "call us", "should call", "emergency number"):
+        for advice in ("pay your bill", "report an outage", "call us", "should call", "emergency number", "you should"):
             self.assertNotIn(advice, text)
         self.assertIn("check it with your provider", text)
 
@@ -263,6 +269,108 @@ class UtilitiesModuleTests(UtilitiesTestCase):
                               [], problems)
         self.assertTrue(any("with_place" in p for p in problems), problems)
 
+    def reading(self, service, day, value, unit="kwh"):
+        return self.records.create(READINGS, {"service": service, "read_on": day, "reading": value, "unit": unit})
+
+    def test_15_meter_readings_are_drawn_on_the_service_page_with_the_change_in_words_and_never_a_cost(self):
+        """Decision 0244: dots joined by a line on a fitted scale, the change since the reading before in words,
+        a table of the same values, and a caveat that these are not the provider's figures or a bill."""
+        power = self.service()
+        for day, value in (("2026-11-01", 12000.5), ("2026-11-15", 12150), ("2026-12-01", 12330.25)):
+            self.reading(power, day, value)
+        page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page(f"/t/utilities__services/{power}")))
+        self.assertIn("Last recorded: 12330.25 kWh on 01/12/26 · 3 meter readings recorded", page)
+        self.assertIn("Since the reading before, on 15/11/26: up 180.25 kWh, from 12150 kWh to 12330.25 kWh.", page)
+        self.assertIn("That is about 11.27 kWh a day on average over those 16 days, not the amount on any one day.", page)
+        self.assertIn("on a scale starting at 12000 kWh, not 0", page)
+        self.assertIn("15/11/26: 12150 kWh", page)
+        self.assertIn("not the provider&#39;s figures or a bill. Nothing here works out a cost.", page)
+        for word in ("$", "cost of", "you used", "too much", "saved"):
+            self.assertNotIn(word, page.replace("works out a cost", ""))
+        water = self.service("Home water", kind="water", meter=None)
+        self.reading(water, "2026-11-20", 310.4, "kl")
+        self.assertNotIn("310.4", self.page(f"/t/utilities__services/{power}"), "each service shows its own readings")
+
+    def test_16_a_lower_reading_or_another_unit_asks_first_and_save_as_entered_keeps_both(self):
+        power, client = self.service(), self.client()
+        self.reading(power, "2026-11-15", 12150)
+        form = {"service": power, "read_on": "2026-11-20", "reading": "11000", "unit": "kwh", "then": "done"}
+        held = client.post(f"/t/{READINGS}/new", data={"_csrf": client.csrf, **form}, base_url="http://127.0.0.1:5137")
+        text = held.get_data(as_text=True)
+        self.assertIn(LOWER, text)
+        self.assertIn("Save as entered", text)
+        token = re.search(r'name="_confirm" value="([^"]+)"', text).group(1)
+        saved = client.post(f"/t/{READINGS}/new", base_url="http://127.0.0.1:5137",
+                            data={"_csrf": client.csrf, **form, "_confirm": token, "then": "", "_then": "done"})
+        self.assertEqual(saved.status_code, 302)
+        mixed = client.post(f"/t/{READINGS}/new", base_url="http://127.0.0.1:5137",
+                            data={"_csrf": client.csrf, **dict(form, read_on="2026-11-25", reading="13000", unit="mj")})
+        self.assertIn(MIXED, mixed.get_data(as_text=True))
+        self.assertEqual(self.conn.execute(f"SELECT COUNT(*) FROM {READINGS}").fetchone()[0], 2)
+
+    def test_17_a_service_with_readings_cannot_be_deleted_and_the_readings_export_without_private_values(self):
+        power = self.service(notes=PRIVATE_NOTE)
+        self.reading(power, "2026-11-15", 12150)
+        with self.assertRaises(records.ValidationError):
+            self.records.delete("utilities__services", power)
+        files = self.export()
+        readings = next(text for name, text in files.items() if "readings" in name and name.startswith("utilities"))
+        self.assertIn("12150", readings)
+        self.assertNotIn(PRIVATE_NOTE, "".join(files.values()))
+
+    def test_18_meter_readings_only_add_up_so_analysis_never_offers_them(self):
+        from dashboard.core import analysis
+        keys = {m.key for m in analysis.measures(self.registry)}
+        self.assertNotIn(f"dots.{READINGS}", keys)
+        self.assertTrue(self.registry[READINGS].table.chart["running"])
+        problems = []
+        modules._check_chart("tables.toml", self.registry[READINGS].table,
+                             dict(self.registry[READINGS].table.chart, running="yes"), problems)
+        self.assertTrue(any("'running' must be true or false" in p for p in problems), problems)
+
+    def test_19_the_average_a_day_between_readings_is_drawn_with_an_equal_table_and_no_bar_for_a_lower_one(self):
+        """Decision 0248: one bar per pair of readings next to each other, the rise over the days between them; a
+        lower reading or no change is said in words with no bar, and a pair on one day has no row."""
+        power = self.service()
+        for day, value in (("2026-11-01", 12000.5), ("2026-11-15", 12150), ("2026-12-01", 12330.25),
+                           ("2026-12-01", 12331), ("2026-12-05", 40), ("2026-12-09", 40)):
+            self.reading(power, day, value)
+        page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page(f"/t/utilities__services/{power}")))
+        self.assertIn("Average a day between readings", page)
+        self.assertIn("an average, not the amount on any one day, and not a bill or a cost.", page)
+        self.assertIn("01/11/26 15/11/26 14 10.68 kWh a day", page)
+        self.assertIn("15/11/26 01/12/26 16 11.27 kWh a day", page)
+        self.assertIn("01/12/26 05/12/26 4 lower than the reading before: not averaged", page)
+        self.assertIn("05/12/26 09/12/26 4 no change", page)
+        self.assertNotIn("01/12/26 01/12/26", page)
+        self.assertIn("1 Nov 26", page)  # the bar's name keeps the year: readings can span years
+        for word in ("$", "cost of", "you used", "too much", "new meter"):
+            self.assertNotIn(word, page.replace("not a bill or a cost", "").replace("works out a cost", ""))
+
+    def test_19_one_reading_or_only_lower_ones_draw_no_average(self):
+        power = self.service()
+        self.reading(power, "2026-11-01", 500)
+        self.assertNotIn("Average a day between readings", self.page(f"/t/utilities__services/{power}"))
+        self.reading(power, "2026-11-20", 400)
+        self.assertNotIn("Average a day between readings", self.page(f"/t/utilities__services/{power}"))
+
+    def test_20_each_fault_line_joins_the_emergency_sheets_with_nothing_private(self):
+        client = self.client()
+        self.assertNotIn("Outages and faults", self.page("/sheet/people/emergency", client))  # no service, no section
+        self.service(account_last4=ACCOUNT)
+        sheet = self.page("/sheet/people/emergency", client)
+        part = sheet[sheet.index("Outages and faults"):]
+        for shown in ("Check it with your provider before relying on it.", "Outage or fault line", "Home electricity",
+                      "Example Energy Faults", "0491 570 162"):
+            self.assertIn(shown, part)
+        self.assertLess(sheet.index("Who to call"), sheet.index("Outages and faults"))
+        self.assertNotIn(ACCOUNT[-4:], sheet)
+        self.assertNotIn("includes private details", sheet)  # the fridge copy stays an ordinary sheet (0252)
+        medical = client.post("/sheet/people/emergency_medical", data={"_csrf": client.csrf}, base_url=BASE)
+        self.assertIn("0491 570 162", medical.get_data(as_text=True))
+        settings.set_module_enabled(self.conn, "utilities", False)
+        self.assertNotIn("Outages and faults", self.page("/sheet/people/emergency", client))
+
     def test_home_page_has_a_utilities_card_and_the_sheet_link(self):
         page = self.page("/")
         self.assertIn("/t/utilities__services", page)
@@ -288,6 +396,24 @@ class UtilitiesExampleAndBackupTests(TempDirTestCase):
                 self.assertTrue(rows[0]["account_last4"].startswith("••••"))
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM home_layout__meters WHERE name = ?", (meter,)).fetchone()[0], 1)
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM home_layout__meters").fetchone()[0], 1)
+
+    def test_4b_each_example_has_meter_readings_that_only_go_up_in_one_unit(self):
+        for household, service, unit, count in (("smith", "Home electricity", "kwh", 6),
+                                                ("garcia", "Apartment electricity", "kwh", 5),
+                                                ("taylor", "Flat water", "m3", 4)):
+            with self.subTest(household=household):
+                data = self.tmp / household
+                load_example.load(household, data, today=date(2026, 6, 1))
+                conn = db.connect(data / "dashboard.db")
+                self.addCleanup(conn.close)
+                rows = conn.execute(
+                    "SELECT s.name, r.read_on, r.reading, r.unit FROM utilities__readings r "
+                    "JOIN utilities__services s ON s.id = r.service ORDER BY r.read_on").fetchall()
+                self.assertEqual(len(rows), count)
+                self.assertEqual({(r["name"], r["unit"]) for r in rows}, {(service, unit)})
+                values = [float(r["reading"]) for r in rows]
+                self.assertEqual(values, sorted(values))
+                self.assertLess(rows[-1]["read_on"], "2026-06-01")
 
     def test_12b_restore_then_undo_keeps_the_exact_meter_link_and_the_private_value(self):
         data = self.tmp / "smith"

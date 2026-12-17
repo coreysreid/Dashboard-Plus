@@ -1,4 +1,4 @@
-"""Month by month (decision 0185): each declared count by month, a month's number only once the household said every entry is in through a date, with Take back and Undo; How worked out and a printable view (decision 0190)."""
+"""Month by month (decision 0185): each declared count by month, a month's number only once the household said every entry is in through a date, with Take back and Undo; How worked out and a printable view (decision 0190); bars and a whole month against the one before (decision 0216)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -8,7 +8,7 @@ from flask import Blueprint, abort, current_app, redirect, render_template, requ
 
 from dashboard.core import calendars, daily, dates, naming, outcomes
 from dashboard.core.schema import target_table
-from dashboard.web import display
+from dashboard.web import charts, display
 from dashboard.web.display import module_title
 
 outcome_pages = Blueprint("outcome_pages", __name__)
@@ -57,7 +57,8 @@ def _section(conn, measure: outcomes.Measure, last: date, today: date, style: st
     else:
         since, through = dates.show(since, style), dates.show(through, style)
     rows = []
-    for m in outcomes.months(conn, measure, last, today):
+    found = outcomes.months(conn, measure, last, today)
+    for m in found:
         if m.counted:
             words = measure.words(m.count)
         else:
@@ -73,7 +74,41 @@ def _section(conn, measure: outcomes.Measure, last: date, today: date, style: st
             "said": said and {"id": said["id"], "since": dates.long(said["since"], style),
                               "through": dates.long(said["through"], style),
                               "on": dates.long(daily.local_day(said["said_at"], daily.household_zone(conn)), style)},
-            "since": since, "through": through, "error": errors.get(measure.key), "months": rows}
+            "since": since, "through": through, "error": errors.get(measure.key), "months": rows,
+            "against": against_words(measure, found), "chart": _chart(measure, found)}
+
+
+def against_words(measure: outcomes.Measure, found: list[outcomes.Month]) -> str:
+    """Month against month (decision 0216): the newest whole counted month beside the one before, in counts only,
+    never better or worse; until there are two in a row, what the baseline still needs."""
+    pair = outcomes.against(found)
+    if pair is None:
+        have = outcomes.whole_counted(found)
+        so_far = " You have one so far." if have == 1 else ""
+        return ("Collecting your baseline: a month is set against the one before once two whole months in a row are "
+                f"counted.{so_far}")
+    month, before = _month_name(pair.month.start), _month_name(pair.before.start)
+    now = measure.words(pair.month.count)
+    if pair.difference == 0:
+        return f"{month}: {now}, the same as {before}."
+    more = "more" if pair.difference > 0 else "fewer"
+    return f"{month}: {now}, {abs(pair.difference)} {more} than {before} ({measure.words(pair.before.count)})."
+
+
+def _chart(measure: outcomes.Measure, found: list[outcomes.Month]):
+    """The months as bars, oldest at the top (decision 0216): a counted month's bar and number, a month not counted
+    an empty dashed box and its words, never a zero; each bar goes to its line in the list."""
+    if not any(m.counted for m in found):
+        return None
+    anchor = _anchor(measure.key)
+    bars = [charts.PeriodBar(f"{dates.MONTHS[m.start.month - 1][:3]} {m.start.year}", _month_name(m.start),
+                             float(m.count) if m.counted else None,
+                             measure.words(m.count) if m.counted else "not counted yet",
+                             f"#{anchor}-{m.start:%Y-%m}", so_far=m.so_far and m.counted)
+            for m in reversed(found)]
+    return charts.period_chart(f"{anchor}-chart", "The same months as bars",
+                               "One bar for each month counted; a month not counted yet has no bar.",
+                               bars, "Entries", "", whole=True)
 
 
 def _choices(measure: outcomes.Measure) -> list[str]:

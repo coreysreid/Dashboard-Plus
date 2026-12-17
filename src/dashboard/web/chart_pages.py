@@ -7,10 +7,11 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, render_template, request
 
-from dashboard.core import chart_notes, dates, records, watch
+from dashboard.core import analysis, chart_notes, dates, records, watch
 from dashboard.core.schema import target_table
 from dashboard.core.units import unit_for
 from dashboard.web import charts, display
+from dashboard.web.chart_analysis import look_links
 
 chart_pages = Blueprint("chart_pages", __name__)
 
@@ -175,7 +176,41 @@ def supply_page(table):
         view = supply_view(store, supply)
     finally:
         conn.execute("COMMIT")
+    view["kept"] = kept_view(store, supply, current_app.config["TODAY"]())
     return render_template("supply_chart.html", **view)
+
+
+KEPT_DAYS = 90  # the kept figures shown under a supply's working (decision 0235)
+
+
+def kept_view(store: records.Records, supply: watch.Supply, today: date) -> dict | None:
+    """The days of cover kept each day over the last KEPT_DAYS days (decision 0235): dots joined where the days are
+    next to each other, and the same figures in a table, newest first. None when nothing was kept."""
+    from dashboard.core.outcomes import cover_kept
+    kept = cover_kept(store.conn, supply.table, today - timedelta(days=KEPT_DAYS - 1), today)
+    if not kept:
+        return None
+    style = display.Formatter(store).date_style
+    chart_id = f"kept-{supply.table}"
+    rows, dots = [], []
+    for k in kept:
+        anchor = f"{chart_id}-{k.day.isoformat()}"
+        days = charts.number_text(round(k.days, 1))
+        text = f"{dates.show(k.day.isoformat(), style)}: about {days} day{'' if days == '1' else 's'}"
+        dots.append(charts.Dot(k.day, k.days, text, f"#{anchor}"))
+        who = f"{k.people} {'person' if k.people == 1 else 'people'}" if k.people is not None else "people not set"
+        if k.pets and "per pet" in supply.basis:
+            who += f" and {k.pets} pet{'' if k.pets == 1 else 's'}"
+        rows.append({"id": anchor, "day": dates.show(k.day.isoformat(), style), "days": days,
+                     "aim": charts.number_text(k.target_days), "who": who, "under": k.days < k.target_days})
+    description = (f"Dots for each day a figure was kept, on a scale starting at 0, joined where days are next to each "
+                   f"other. Days with no dot were not kept. The same days are in the table below.")
+    chart = charts.dot_chart(chart_id, f"Days of {supply.label} kept each day", description, dots, "Day", "days",
+                             lambda d: dates.show(d, style), line=True, gap_days=1)
+    low = min(kept, key=lambda k: (k.days, k.day))
+    return {"chart": chart, "rows": list(reversed(rows)), "count": len(kept), "period": KEPT_DAYS,
+            "lowest": f"about {charts.number_text(round(low.days, 1))} days on {dates.show(low.day.isoformat(), style)}",
+            "under": sum(1 for r in rows if r["under"])}
 
 
 # ----- 2. one subject's recorded readings, such as a pet's weigh-ins ---------------------------------------------
@@ -237,6 +272,64 @@ def change_words(column, before: dict, after: dict, unit: str) -> str:
     gap = abs(new - old)
     return (f"{'up' if new > old else 'down'} {_value_text(column, gap, unit)}, from "
             f"{_value_text(column, before['value'], unit)} to {_value_text(column, after['value'], unit)}")
+
+
+def per_day_words(before: dict, after: dict, unit: str) -> str | None:
+    """For a running total such as a meter (decision 0244): "That is about 11.27 kWh a day on average over those 16
+    days, not the amount on any one day." Only when the number went up between two different days."""
+    try:
+        days = (date.fromisoformat(str(after["day"])[:10]) - date.fromisoformat(str(before["day"])[:10])).days
+    except ValueError:
+        return None
+    gap = Decimal(str(after["value"])) - Decimal(str(before["value"]))
+    if days < 1 or gap <= 0:
+        return None
+    each = charts.number_text(float(gap / days))
+    return (f"That is about {each} {unit} a day on average over those {days} day{'s' if days != 1 else ''}, "
+            f"not the amount on any one day.").replace("  ", " ")
+
+
+def _short_day(day: date, style: str) -> str:
+    """The start of a pair drawn beside its bar, with the year, since a meter's readings can span years: "16 Nov 26"."""
+    month = dates.MONTHS[day.month - 1][:3]
+    return f"{month} {day.day} {day:%y}" if style == dates.MONTH_FIRST else f"{day.day} {month} {day:%y}"
+
+
+def between_view(shown: list[dict], unit: str, style: str, chart_id: str, name: str) -> dict | None:
+    """For a running total such as a meter (decision 0248): one bar for each pair of readings next to each other, the
+    rise divided by the days between them, oldest first, with the same values in a table. A pair on the same day has
+    no bar; a reading lower than the one before, or no change, is said in words with no bar, never averaged or
+    explained. None when no pair gives an average."""
+    pairs, averaged = [], 0
+    for before, after in zip(shown, shown[1:]):
+        try:
+            days = (date.fromisoformat(str(after["day"])[:10]) - date.fromisoformat(str(before["day"])[:10])).days
+        except ValueError:
+            continue
+        if days < 1:
+            continue
+        gap = Decimal(str(after["value"])) - Decimal(str(before["value"]))
+        if gap > 0:
+            each = float(gap / days)
+            text = f"{charts.number_text(each)} {unit} a day".replace("  ", " ")
+            averaged += 1
+        else:
+            each, text = None, "no change" if gap == 0 else "lower than the reading before: not averaged"
+        start, end = dates.show(before["day"], style), dates.show(after["day"], style)
+        pairs.append({"from": start, "to": end, "days": days, "value": each, "text": text,
+                      "short": _short_day(date.fromisoformat(str(before["day"])[:10]), style),
+                      "anchor": f"{chart_id}-avg-{len(pairs) + 1}"})
+    if not averaged:
+        return None
+    bars = [charts.PeriodBar(p["short"], f"{p['from']} to {p['to']}, {p['days']} day{'s' if p['days'] != 1 else ''}",
+                             p["value"], p["text"], f"#{p['anchor']}") for p in pairs]
+    description = (f"One bar for each pair of {name}'s readings next to each other in time, oldest first: the rise "
+                   f"between them divided by the days between them, in {unit or 'the recorded unit'} a day, on a "
+                   f"scale starting at 0. It is an average, not the amount on any one day. The table lists the same "
+                   f"values.")
+    return {"chart": charts.period_chart(f"{chart_id}-avg", f"{name}: average a day between readings", description,
+                                         bars, f"{unit} a day".strip(), unit),
+            "rows": pairs, "id": f"{chart_id}-avg"}
 
 
 def latest_fact(store: records.Records, info: records.TableInfo, subject_id: int) -> dict | None:
@@ -400,6 +493,8 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
         last, before, first = shown[-1], shown[-2], shown[0]
         changes.append(f"Since the reading before, on {dates.show(before['day'], style)}: "
                        f"{change_words(y, before, last, unit)}.")
+        if rule.get("running") and (words := per_day_words(before, last, unit)):
+            changes.append(words)
         if first is not before:
             where = ("the start of this period" if (chosen_period and (start or end)) or preset in ("3m", "1y")
                      else f"the first of these {len(shown)}" if latest_only and recorded > len(found)
@@ -408,6 +503,7 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
                            f"{change_words(y, first, last, unit)}.")
         if len(shown) < len(found):
             changes.append("Readings in another unit are left out of these changes; nothing is converted.")
+    between = between_view(shown, unit, style, chart_id, name) if rule.get("running") else None
     presets = [{"key": key, "words": RANGE_WORDS[key], "current": key == (preset or ("all" if not chosen_period
                                                                                      and not latest_only else None)),
                 "href": f"/charts/{info.name}?" + urlencode({"subject": subject_id, "range": key})}
@@ -419,9 +515,10 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
             "heading": f"{name}'s recorded {what_many} · {period}", "x_label": display.column_label(info, x),
             "y_label": display.column_label(info, y) + (f" ({fixed})" if fixed else ""),
             "entry_one": entry_one, "add": f"/t/{info.name}/new?{per.name}={subject_id}",
-            "changes": changes, "presets": presets, "caption": joined + " Choose a dot to go to its row.",
+            "changes": changes, "presets": presets, "between": between, "caption": joined + " Choose a dot to go to its row.",
             "notes": notes, "add_note": chart_notes.add_link(store.registry, subject_info.name, subject_id),
-            "note_tables": [t.name for t in chart_notes.tables_for(store.registry, subject_info.name)]}
+            "note_tables": [t.name for t in chart_notes.tables_for(store.registry, subject_info.name)],
+            "analysis": look_links(store.registry, f"dots.{info.name}", subject_id)}
 
 
 def notes_sentence(count: int) -> str:
@@ -430,20 +527,49 @@ def notes_sentence(count: int) -> str:
             f"a dashed line for one day, a light band for several days. The notes are listed under the chart.")
 
 
+def related_words(store: records.Records, shifts: list[dict], subject_table: str, subject_id: int,
+                  style: str) -> list[dict]:
+    """What the household said about one note (decision 0228): each shift of this record's measures they said it may
+    be related to, in their words' terms, with a link to When it changed. Never a reason the program found."""
+    out, today = [], current_app.config["TODAY"]().isoformat()
+    for said in shifts:
+        if said["taken_back"] and said["taken_back"] != today:
+            continue  # taken back on an earlier day: nothing more to say, and no Undo
+        value, _, day = said["shift"].rpartition("@")
+        key, _, subject = value.rpartition(":")
+        measure = analysis.find(store.registry, key)
+        if measure is None or measure.subject_table != subject_table or subject != str(subject_id):
+            continue  # its list switched off since, or about another record: nothing to say here
+        try:
+            shown = dates.show(date.fromisoformat(day).isoformat(), style)
+        except ValueError:
+            continue
+        out.append({"shift": said["shift"], "what": f"a change in {measure.title.lower()}", "day": shown,
+                    "taken_back": said["taken_back"],
+                    "see": "/analysis/when-it-changed?" + urlencode({"first": value, "range": "1y"})
+                           + "#analysis-headline"})
+    return out
+
+
 def notes_part(store: records.Records, subject_table: str, subject_id: int, chart_id: str, style: str,
                start: str | None, end: str | None) -> tuple[list[dict], list[charts.NoteMark]]:
     """The household's notes about one record that touch the dates shown (decision 0214): numbered oldest first, as
     rows for the list under the chart and as marks on the drawing. Nothing here says a note explains a reading."""
+    from dashboard.web.chart_noticed import said_related  # the household's own answers (decisions 0224, 0228)
     rows, marks = [], []
-    for number, note in enumerate(chart_notes.notes(store.conn, store.registry, subject_table, subject_id, start,
-                                                    end), start=1):
+    found = chart_notes.notes(store.conn, store.registry, subject_table, subject_id, start, end)
+    said = said_related(store.conn) if found else {}
+    for number, note in enumerate(found, start=1):
         when = (dates.show(note.start.isoformat(), style) if note.one_day else
                 f"{dates.show(note.start.isoformat(), style)} to {dates.show(note.end.isoformat(), style)}")
         anchor = f"{chart_id}-note-{number}"
-        rows.append({"number": number, "when": when, "text": note.text, "anchor": anchor,
-                     "href": f"/t/{note.table}/{note.id}"})
-        marks.append(charts.NoteMark(number, note.start, note.end, f"Note {number}, {when}: {note.text}",
-                                     f"#{anchor}"))
+        related = related_words(store, said.get(f"{note.table}:{note.id}", []), subject_table, subject_id, style)
+        rows.append({"number": number, "when": when, "text": note.text, "anchor": anchor, "leave_out": note.leave_out,
+                     "href": f"/t/{note.table}/{note.id}", "ref": f"{note.table}:{note.id}", "related": related})
+        also = "".join(f" You said it may be related to {r['what']} around {r['day']}." for r in related
+                       if not r["taken_back"])
+        marks.append(charts.NoteMark(number, note.start, note.end, f"Note {number}, {when}: {note.text}.{also}"
+                                     if also else f"Note {number}, {when}: {note.text}", f"#{anchor}"))
     return rows, marks
 
 

@@ -326,6 +326,8 @@ A section prints at most 200 rows and says how many are left out, unless it says
 
 A sheet may say `country_pack = true` (decision 0193): it then prints, under its intro, the emergency numbers from the household's country pack (`src/dashboard/packs/`), each with its source site and check date, or the readiness module's own checked number while the pack has none, or "No country pack yet" for a country without one. The People module's two emergency sheets use it.
 
+A module may also add sections to a sheet of a module it requires (decision 0252): `[[adds_to_sheet]]` with `sheets = ["people.emergency"]` and `[[adds_to_sheet.section]]` parts written like a sheet's own. They print after the sheet's own sections, never anything private, and are left off when they have no rows. Any section may carry `note`, one sentence printed under its title. Utilities adds each service's fault line and its phones to both emergency sheets.
+
 ### 5.3 Records that change a count (stock in and out)
 
 A table may declare that each of its records adds to or takes from a number on a
@@ -760,7 +762,9 @@ looks = { done = "done", skipped = "skipped" }  # each choice: "done", "recorded
 due = true                  # optional: the linked record's one open date, from its own `watch.expiring` "due"
 
 # A dots chart (decision 0109) may add:
-chart = { ..., ranges = ["3m", "1y", "all"], change = true, line = { gap_days = 365 }, scale = "zero" }
+chart = { ..., ranges = ["3m", "1y", "all"], change = true, line = { gap_days = 365 }, scale = "zero",
+          running = true }  # running (decision 0244): a number that only adds up, never offered to Analysis;
+                            # its page also draws the average a day between readings next to each other (0248)
 ```
 
 - Looks are fixed (✓ done, ● recorded, – skipped, ○ due, ◇ planned), each with a symbol, a colour and, where
@@ -928,6 +932,8 @@ entry = ["weigh-in", "weigh-ins"]   # optional; else the daily, timeline or cale
 
 - The list page gets **Bring in earlier entries** (`/bring-in/<table>`); Settings, Import from a spreadsheet links to
   each such list. Only the household's own pages reach it, never the helper API.
+- Records with the same name on a choice list are told apart by the record they belong to (their first required,
+  non-private link: "Flea and tick (Biscuit)"), then "(1 of 2)" (decision 0245).
 - A list that is private, has a private column or a `link_rule` with `shows` starts with a pressed **Show**; every
   step after it is a POST that carries the press, and nothing private is ever in an address.
 - The CSV is read in memory only (the Import reader and limits, decision 0080), carried in the page between steps,
@@ -1200,10 +1206,12 @@ number and the core can load both for a transition period.
 - **Vegetable garden** (declarative; requires Household stock; shipped,
   decision 0076). Tables: beds (a link to `stock.places`), crops, plantings
   (a name, bed, crop, planted on, quantity), harvests (a planting, a date, an
-  amount) and jobs (a due date and "Done?"). Behaviour: a job is "due" from two
+  amount) and jobs (a due date, "Done?" and, optionally, who usually does it from
+  People, an `optional_requires` link, decision 0247). Behaviour: a job is "due" from two
   weeks before its date, only while not done (`where` on `expiring`, decision
   0072); one gap asks where a bed is; a **Garden plan** sheet prints beds,
-  plantings and jobs not done, without notes. No growing advice is stored.
+  plantings and jobs not done with who usually does each, without notes. No
+  growing advice is stored.
 - **Things lent out** (declarative; requires People and Household stock;
   shipped, decision 0073). Table: loans (what was lent; an optional
   `stock.items` link that changes no count; the borrower, a link to
@@ -1333,7 +1341,8 @@ number and the core can load both for a transition period.
   many a day, the medicine only after Show) use it; decision 0130 adds Vehicle running log (readings, estimates),
   Home care (work done) and Routines (done or skipped).
   **Bring in earlier entries (decision 0137, section 5.15):** Weigh-ins, Food
-  given, Medicine doses (after Show) and Odometer readings take a person's own
+  given, Medicine doses (after Show), Odometer readings, Treatments given and Vet
+  visits (decision 0245) and Meter readings (decision 0244) take a person's own
   old spreadsheet, every row previewed, added at once with one Undo.
   **Notes on charts (decision 0214, section 10.1):** a pet's or vehicle's own dated
   notes are drawn on its dots charts and listed under them. Saved chart settings
@@ -1750,6 +1759,12 @@ dots chart of that record draws each accepted note as a numbered dashed line on 
 day or a band across its days, with the notes listed under the chart and an **Add a
 note to this chart** link. `exclude` and `explain` wait for Analysis.
 
+**`exclude` built (decision 0218):** a notes table can name a yes/no column as
+`leave_out` (Pets and Vehicle running log do: **Leave these days out of
+Analysis**). Compare two measures, Days of the week and When it changed skip that record's days
+inside such a note, never fill them with 0, and list each note they skipped
+(guardrail 6). `explain` still waits for the question loop.
+
 ### 10.2 The loop
 
 ```text
@@ -1852,6 +1867,49 @@ the correction note. Example questions the person cares about: do days with
 less eating tend to be hotter? Do takeaway purchases line up with recurring
 meetings?
 
+**First stage built (decision 0215):** *Compare two measures*, linked from
+Home. Any two `bars` rules or dots charts, per record, over the last 3 months,
+the last year or all dates; Spearman's rank correlation with Pearson's beside
+it, the second measure 0 to 7 days later, at least 20 days with both, Holm's
+correction over the lags tested, a scatter and a table of the same days.
+Private, health, money, sensitive and running-total measures are not offered.
+An empty day is left out unless the household says every entry is in for those
+dates. Forecast error, change points, day-of-week averages, `exclude` notes and
+findings as questions are still to come (`exclude` notes: decision 0218).
+
+**Day-of-week averages built (decision 0217):** *Days of the week*, linked from
+Compare two measures: one measure's average on each day of the week, in the
+household's week order, as bars and a table, once every day of the week has at
+least 3 days; one Kruskal–Wallis test says whether the days differ, naming the
+highest and lowest only when they do. Month-of-the-year averages wait.
+
+**Change points built (decision 0219):** *When it changed*: one measure's most
+likely single shift in level (Pettitt's test on ranks), named only when clear
+and with at least 7 days on each side, with the middle value before and after,
+the months as bars and a table, and the household's notes within a week of the
+shift listed with no claim that they explain it. Forecast error waits.
+
+**From a chart (decision 0220):** every chart Analysis offers ends with **Look closer in
+Analysis**, linking its three pages for that measure and record. After a clear shift with
+no note within a week, When it changed asks "Do you know what happened around" that day
+and opens the record's note form with the day filled in; nothing is stored for the
+question itself.
+
+**Detect and ask, first stage (decision 0221):** *Noticed in your records*, linked from
+Home, checks every offered measure for every record over the last year, with Holm's
+correction over all of them, and asks about up to 3 clear shifts from the last 3 months
+that have no note within a week. **Not now** sets one aside (Ask again, Undo). Topics
+and the plausibility gate (10.2) are still to come.
+
+**Ask and remember (decision 0224):** a clear shift with a note about the same record within a week is asked
+"Could they be related?" (Yes, No, Not sure, That doesn't make sense, with Undo), one note at a time; the answer is
+kept, a Yes is shown beside the note on When it changed, Not sure returns once after a month, and That doesn't make
+sense mutes that measure with that notes list for good. `explain` annotations that change charts or averages wait.
+While a shift waits to be asked about, Home shows a **Noticed in your records** card with up to 3 of them (decision 0225).
+A Yes is shown under the note on the record's charts, in the household's words, and can be taken back there (decision 0228).
+After a Yes, Compare two measures, Days of the week and When it changed offer the days since that shift as one more
+range (**Since the change you linked to a note**), the new period looked at on its own; nothing else changes (decision 0234).
+
 ### 10.4 Outcomes: showing the difference it made
 
 The loop explains changes. Outcomes answer the question "was it worth my
@@ -1903,6 +1961,11 @@ names, no content) that a household may choose to send to the maintainers. There
 is no automatic reporting of any kind (see the non-goals). Over time this is how
 we find out whether the product delivers the experience intended.
 
+**Usefulness report, built (decision 0231).** Settings has **Usefulness report**: the page shows every line of
+the report (Was this page useful?, Did your records help?, Could they be related? answers, measures muted, shifts set
+aside, questions waiting and the share answered), counts only, and **Save the usefulness report** saves the same lines
+as a text file. Nothing is sent; a household chooses whether to share it.
+
 **First stage, shipped (decision 0185).** Before any comparison, a month's count needs the household's word: a
 table declares `[[tables.<name>.outcomes]]` (a date column, optional choice or yes/no filters, and plain words), and
 **Month by month** shows each month's number only when the household has said every entry is in from a date through a
@@ -1913,6 +1976,63 @@ Comparisons, baselines and wins above are still to come.
 the same rule; a month notes suggestions still waiting on Review that would fall in it without counting them, and
 entries whose date was moved into or out of it after the household's word; there is a printable view; and the
 statements are in Export my records.
+**Third stage, shipped (decision 0216).** Each count says its newest whole counted month against the counted month
+just before it, in counts ("2 fewer than October 2026"), never better or worse, and "collecting your baseline" until
+two whole months in a row are counted; the months are drawn as bars, with no bar for a month not counted yet.
+Metrics with a direction, wins and the monthly screen are still to come.
+**Fourth stage, shipped (decision 0222).** Wins *recorded by the person* live in a small module, **What our
+records did**: Add a win (day, kind, what happened, which records helped, and an amount in the household's own unit
+only if it knows one), never suggested by a helper and never worked out by the program, and counted on Month by
+month as "Wins written down". Computed and proposed wins, and the monthly screen, are still to come.
+**Fifth stage, shipped (decision 0223).** **What your records did** puts one month on one page, last month by
+default: the wins written down, amounts added only within the same unit, each count beside the month before once
+both are whole and counted, a link to Noticed in your records, and Was this page useful, one answer a month kept
+locally. Metrics with a direction, days of cover and items rotated before expiry are still to come.
+**Sixth stage, shipped (decision 0226).** The first win *computed from records*: a table declares
+`[[tables.<name>.in_time]]` (`when` and `where` as for a count, and `by`, a date column here or on a linked record).
+What your records did then says, under **Worked out from your records**, how many of the month's entries were on or
+before that date and how many after, with every entry listed under **Show the entries**. Stock declares it for things
+marked used against their batch's use-by date. An entry with no date to set against is said apart and never counted
+either way; it needs no "every entry is in", because it speaks only of entries that were recorded.
+**Seventh stage, shipped (decision 0229).** A table declares `ask_win = { when, per, entry }` and What your records
+did asks **Did your records help?** about each of the month's entries in it, by its kind, the linked name and the day
+only. Yes is kept and opens Add a win on that day, empty but for the date, so the household writes what helped in
+its own words; Not this time is kept and never asked again; Ask again takes either back. Pets declares it for vet
+visits. Nothing is proposed or written for the household.
+**Eighth stage, shipped (decision 0230).** What your records did shows **Days of cover today**: each supply's days
+of cover beside its aim, worked out as Home does, with a link to the working. It is today's figure on every month's
+page and says so, because past totals are not kept; it is never called enough or short.
+**Ninth stage, shipped (decision 0232).** A count whose month is whole and counted but whose month before is not says
+"collecting a baseline" and names the month that is missing, as this section asks, instead of standing alone.
+
+**Tenth stage, shipped (decision 0235).** Days of cover are kept: each day Home is opened, each supply's figure is
+kept beside its aim and the people and pets it was worked out for (`core__cover_kept`, one row a day, the day's last
+figure). What your records did adds each month's lowest and on how many kept days it was under the aim, and the
+supply's page lists and draws the last 90 days kept. A day the dashboard was not open has no figure, never a zero.
+
+**Eleventh stage, shipped (decision 0236).** The Running low list is kept the same way: each day Home is opened, how
+many things were below their minimum, how many had none left, and which (ids only, `core__low_kept`). What your
+records did says on how many of the month's kept days something was low or had none left, and names up to three
+things listed most often; never good or bad.
+
+**Twelfth stage, shipped (decision 0237).** Questions looked at are kept the same way: each day Home or the questions
+list is opened, each module's count of questions that fit with a current answer, and how many fit
+(`core__looked_at_kept`). The questions list draws the last 90 days kept with an equal table, and What your records
+did gives the month's first and last count. A count, never a verdict.
+**Thirteenth stage, shipped (decision 0238).** Two more `in_time` wins: Home care work done on or before the Do again
+by date the job had, which Mark done now keeps in the Work done entry (`due_by`), and Routines marked done on or
+before the date each was planned for, skips never counted. `in_time` gains a required `words` setting (`against`,
+`date`, `short`) so each module names its own date on the page.
+Export my records writes the three kept figures as `core__cover_kept.csv`, `core__low_kept.csv` (today's names
+beside the ids) and `core__looked_at_kept.csv`, oldest day first (decision 0239).
+Garden declares `in_time` too: garden jobs marked done against their own Due on date (decision 0240).
+Medical's Record a check keeps the kit's Check again by as Was due by, and Kit checks declare `in_time` against it
+(decision 0241).
+Things lent out declares `in_time` too: loans marked returned against their own Due back date (decision 0250).
+Vehicles' Record it done adds a Services done entry keeping the date the service had, and Services done declares
+`in_time` against it (decision 0251).
+In the first two weeks of a month Home shows **Last month in your records**: up to 3 of last month's worked-out
+figures, only when there is one (decision 0242).
 
 ### 10.5 Prompts: helping a household think
 
@@ -2182,6 +2302,28 @@ for that Mac's processor (Apple silicon or Intel) and zips it with a read-me.
   (both-processor) app. Gatekeeper warns on first open; the README explains
   *Open Anyway*. CI builds and starts the Apple silicon app on every change.
 
+### Portable Linux folder (test build)
+
+Decision 0233. `tools/build_linux.py` makes the Windows folder's layout for
+64-bit Intel and AMD Linux and packs it as
+`Dashboard-Plus-<version>-linux-x86_64.tar.gz`.
+
+- **Inside:** `app/python` is the Mac app's python-build-standalone CPython
+  3.12.10 built for Linux (glibc 2.17 or later), pinned with its checksum in
+  `tools/linux.toml`, pip removed; `app/lib` the locked manylinux2014
+  libraries; `app/src` and `app/modules` our code. A `dashboard-plus.pth`
+  points the bundled Python at those folders only.
+- **Launchers:** `open-dashboard.sh` and `save-and-exit.sh` run the bundled
+  Python with `-I` and `--data` set to the `data` folder beside them, so the
+  folder can live on a USB drive like the Windows one.
+- **Menu entry (decision 0243):** `add-to-menu.sh`, run by the household, writes
+  one `dashboard-plus.desktop` under `$XDG_DATA_HOME` (or `~/.local/share`)
+  pointing at that folder, with Save and exit as a second action;
+  `remove-from-menu.sh` takes it out.
+- **Packing:** a tar.gz keeps the launchers and Python runnable; owner names
+  and ids from the build computer are left out.
+- **Not done yet:** ARM, an icon, signing, and publishing it in a release.
+
 ### Choosing the bundling method
 
 See decision record 0003. Both options keep the same folder layout so the choice can be
@@ -2230,6 +2372,9 @@ changed later.
   unsigned app is built, started through its own launcher, checked and closed
   safely (`tools/smoke_test_portable.py`), and its zip kept for 14 days
   (decision 0096).
+- **Linux folder test.** On `ubuntu-latest` the portable Linux folder is built,
+  its tar.gz unpacked, started, checked and closed safely with the same smoke
+  test, and the tar.gz kept for 14 days (decision 0233).
 
 ## 15. Decisions and their records
 
@@ -2354,7 +2499,7 @@ Open a module's own INDEX.md before its files.
 | person_visits/ | Doctor and other visits: a private health list added from a person's page, closed until Show (files only; shipped, decision 0181) | changing visits |
 | site_capabilities/ | Site plans, stage (a): static records, People and Stock optional (files only; shipped, decision 0176) | changing site plan tables |
 | bills_insurance/ | Bills and insurance (files only; links People, and Vehicles and Household stock optionally; takes over Vehicle insurance reminders by choice; shipped, decision 0117) | changing bills or policies |
-| utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115) | changing utility records |
+| utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115), with meter readings (0244) | changing utility records |
 | graphing/ | Charts over any table | changing chart behaviour |
 | analysis/ | Statistics and the question loop | changing how findings are made |
 | api_connector/ | Pulls data from outside APIs | adding or fixing a source |

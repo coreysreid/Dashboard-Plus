@@ -225,7 +225,12 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                          "supplies": watch.supplies(conn, registry()),
                          "gaps": watch.gaps(conn, registry()),
                          "weights": [w for w in weight_watch.lines(conn, registry()) if not w.stopped]}
-            asked = questions.next_up(conn, registry(), today=app.config["TODAY"]())
+            from dashboard.core.outcomes import keep_cover, keep_low  # kept for later months (decisions 0235, 0236)
+            keep_cover(conn, attention["supplies"], app.config["TODAY"]())
+            keep_low(conn, registry(), attention["low"], app.config["TODAY"]())
+            asked, covered = questions.look(conn, registry(), today=app.config["TODAY"]())
+            from dashboard.core.outcomes import keep_looked_at  # today's counts, kept for later (decision 0237)
+            keep_looked_at(conn, covered, app.config["TODAY"]())
             from dashboard.web.home_setup import summary
             my_home = summary(conn, registry())
             from dashboard.web.checklist import home_summary
@@ -242,12 +247,22 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         from dashboard.web.home import home_cards as cards_of_home
         tables = [t for group in groups for t in group["main"] + group["more"]]
         suggestions = waiting_suggestions()
-        cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
-                              daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
-                              my_views=my_views, week=week)
         from dashboard.core.outcomes import measures  # Month by month (decision 0185): one quiet link on Home
         month_by_month = bool(groups) and bool(measures(registry()))
-        return {"month_by_month": month_by_month, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
+        from dashboard.core.analysis import measures as comparable  # Compare two measures (decision 0215)
+        compare = bool(groups) and len(comparable(registry())) > 0
+        noticed = None
+        if compare and app.config["DATA_DIR"] is not None:  # Noticed in your records on Home (decision 0225)
+            from dashboard.web.chart_noticed import found as noticed_found
+            noticed = noticed_found(connection(), registry(), app.config["TODAY"]())
+        last_month = None
+        if groups and app.config["DATA_DIR"] is not None:  # Last month in your records on Home (decision 0242)
+            from dashboard.web.outcome_month import last_month as worked_out
+            last_month = worked_out(connection(), registry(), app.config["TODAY"]())
+        cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
+                              daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
+                              my_views=my_views, week=week, noticed=noticed, last_month=last_month)
+        return {"month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
                 "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy}
 
@@ -297,6 +312,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     from dashboard.web.checklist import checklist_pages
     from dashboard.web.export_page import export_pages
     from dashboard.web.sharing_page import sharing_pages
+    from dashboard.web.settings_usefulness_page import usefulness_pages
     from dashboard.web.csv_import import imports
     from dashboard.web.helper_settings import helper_settings
     from dashboard.web.home_setup import home_setup
@@ -314,6 +330,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(helper_settings)
     app.register_blueprint(export_pages)
     app.register_blueprint(sharing_pages)
+    app.register_blueprint(usefulness_pages)
     app.register_blueprint(imports)
     app.register_blueprint(review_pages)
     app.register_blueprint(line_pages)
@@ -337,6 +354,10 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(calendar_pages)
     from dashboard.web.bar_pages import bar_pages  # bars over time (decision 0124)
     app.register_blueprint(bar_pages)
+    from dashboard.web.chart_analysis import analysis_pages  # Compare two measures (decision 0215)
+    app.register_blueprint(analysis_pages)
+    from dashboard.web.chart_noticed import noticed_pages  # Noticed in your records (decision 0221)
+    app.register_blueprint(noticed_pages)
     from dashboard.web.bar_compare_pages import compare_pages  # compare two things: food and weight (decision 0151)
     app.register_blueprint(compare_pages)
     from dashboard.web.compare_month_pages import compare_month_pages  # fuel and distance by month (decision 0197)
@@ -375,6 +396,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(my_views_pages)
     from dashboard.web.outcome_pages import outcome_pages  # Month by month (decision 0185)
     app.register_blueprint(outcome_pages)
+    from dashboard.web.outcome_month import outcome_month  # What your records did (decision 0223)
+    app.register_blueprint(outcome_month)
 
     def for_helpers() -> bool:
         return request.path.startswith("/api/v1/")

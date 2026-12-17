@@ -279,7 +279,7 @@ class WaterChartTests(ChartPagesTestCase):
 
     def test_check_9_the_water_chart_is_today_only(self):
         page = self.get(WATER_PAGE)
-        self.assertIn("This is today's count, not a history", html.unescape(page))
+        self.assertIn("This is today's count, not a promise that the water is safe", html.unescape(page))
         texts = [t.text or "" for t in svgs(page)[0].iter(f"{SVG}text")]
         self.assertFalse([t for t in texts if re.search(r"\d\d/\d\d/\d\d", t)], "no dates along the chart")
         self.get("/charts/stock__movements", status=404)  # no spend chart until purchase prices exist

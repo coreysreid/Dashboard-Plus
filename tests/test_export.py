@@ -51,6 +51,7 @@ class ExportTests(TempDirTestCase):
         files = self.export()
         shared = [n for n, i in self.registry.items() if not i.table.private]  # private history is left out (0120)
         lists = {f"{n}.csv" for n in shared} | {export.STATEMENTS_FILE}  # with Month by month's statements (0190)
+        lists |= set(export.KEPT_FILES)  # and the figures kept each day (0239)
         self.assertEqual(set(files), {"README.txt", "manifest.json"} | lists)
         manifest = json.loads(files["manifest.json"])
         self.assertEqual(manifest["private_tables_left_out"], ["Medicine doses", "Medicine plans", "Money back linked to a purchase", "Visits"])  # 0161, 0181, 0184

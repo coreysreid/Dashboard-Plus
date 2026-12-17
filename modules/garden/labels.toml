@@ -30,8 +30,10 @@ columns.amount = { label = "How much" }
 [tables.jobs]
 home = "main"
 empty = "Add a garden job if you want a reminder."
-form = ["title", "bed", "due_on", "done", "done_on", "notes"]
-list = ["title", "bed", "due_on", "done", "done_on"]
+form = ["title", "bed", "who_does_it", "due_on", "done", "done_on", "notes"]
+list = ["title", "bed", "who_does_it", "due_on", "done", "done_on"]
+# Decision 0247: People is optional. These are the words when it is off, or a saved person is gone (decision 0115).
+columns.who_does_it = { label = "Who usually does it", help = "Choose one of your People if one person usually does this job. Leave it blank if anyone does it.", optional = { off_help = "You can choose who usually does a job if you switch on People. You can save this job without one.", kept_help = "A person is saved for this job. Switch on People to see or change who.", kept = "Person saved; switch on People to see who.", none = "No one chosen.", gone = "The person chosen for this job is no longer in People.", missing = "The person chosen for this job is no longer in People. Choose someone else, or leave it blank." } }
 columns.due_on = { label = "Due on", help = "A date you choose. The dashboard reminds you two weeks before, only while the job is not done." }
 columns.done = { label = "Done", help = "Tick when the job is finished. A finished job is never a reminder." }
 columns.done_on = { label = "Done on", help = "The day the job was done. If you tick Done yourself, enter this day. Mark done fills in today; change it if it was another day. Jobs done before this field existed have no date." }

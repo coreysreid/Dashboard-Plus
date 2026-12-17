@@ -29,6 +29,7 @@
   <figcaption class="muted">{{ bv.caption }}</figcaption>
 </figure>
 {% endif %}
+{% with view = bv %}{% include "_analysis_links.html" %}{% endwith %}
 {% if bv.full %}<details class="bars-table"><summary>{{ bv.heading }}, as a table</summary>{% else %}
 <h{{ level or 3 }}>{{ bv.heading }}</h{{ level or 3 }}>{% endif %}
 <table class="grid chart-table">

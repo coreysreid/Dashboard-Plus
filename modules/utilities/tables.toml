@@ -20,3 +20,55 @@ message = "Who would you contact about a fault with {name}? Add a People contact
 [[tables.services.watch.gaps]]
 missing = "fault_contact.phone"
 message = "What is the fault-line number for {name}? Add it to the People contact."
+
+# Meter readings (decision 0244): the number a household copies from a service's meter on a day. Readings are
+# observations, never the provider's figures or a bill; nothing here works out a cost. The chart's "Since the reading
+# before" and the timeline's change are only the difference between two readings someone wrote down, in one unit.
+[tables.readings]
+title = "Meter readings"
+description = "The number shown on a service's meter on a day, copied down by the household."
+record_name = "{service}, {reading} {unit}"
+columns.service = { type = "link", to = "services", required = true, on_delete = "restrict" }
+columns.read_on = { type = "date", required = true, default = "today" }
+columns.reading = { type = "decimal", required = true, min = 0 }
+columns.unit = { type = "choice", required = true, choices = [{ key = "kwh", label = "kWh" }, { key = "m3", label = "m³" }, { key = "kl", label = "kL" }, { key = "l", label = "L" }, { key = "mj", label = "MJ" }, { key = "units", label = "units" }] }
+columns.notes = { type = "text" }
+# One service's readings as dots joined by a line on its page, never converted; only readings in the latest unit are
+# drawn. The scale is fitted, because a meter's number is large and its change small. `running`: the number only adds
+# up, so Analysis and Noticed in your records never offer it (it would line up with anything over time).
+chart = { kind = "dots", x = "read_on", y = "reading", per = "service", unit = "unit", what = ["reading", "readings"], entry = ["meter reading", "meter readings"], subject = "service", latest = "Last recorded", ranges = ["3m", "1y", "all"], change = true, line = true, scale = "fitted", running = true, caveat = "These are the readings written down, not the provider's figures or a bill. Nothing here works out a cost." }
+
+# A gentle check before saving, never a block: Go back, or Save as entered for a new or reset meter.
+[[tables.readings.confirm]]
+key = "lower"
+when = "lower"
+column = "reading"
+per = "service"
+order = "read_on"
+among = "unit"
+message = "This is lower than the last reading. Check the service and unit before saving; a new or reset meter can start lower."
+later = "This is higher than a later reading. Check the date, service and unit before saving."
+
+[[tables.readings.confirm]]
+key = "unit"
+when = "different"
+column = "unit"
+per = "service"
+order = "read_on"
+message = "The reading before this one for this service is in {before}. Dashboard does not convert units. Check the unit on the meter before saving."
+
+# On the service's timeline: each reading with its change since the reading before, only in the same unit.
+[tables.readings.timeline]
+when = "read_on"
+per = "service"
+entry = ["meter reading", "meter readings"]
+words = "{reading} {unit}"
+look = "measured"
+change = "reading"
+change_unit = "unit"
+
+# Bring in earlier entries (decision 0137): readings from the household's own old spreadsheet, the service matched by
+# its exact name or the person's choice, the unit as written (nothing is converted). One Undo removes them.
+[tables.readings.bring_in]
+when = "read_on"
+per = "service"

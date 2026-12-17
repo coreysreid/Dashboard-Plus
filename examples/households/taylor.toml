@@ -443,6 +443,30 @@ fault_contact = "Example Water Faults UK"
 account_last4 = "0103"
 meter = "Flat water meter"
 
+[[utilities.readings]]
+service = "Flat water"
+read_on = "today-180"
+reading = 1203.4
+unit = "m3"
+
+[[utilities.readings]]
+service = "Flat water"
+read_on = "today-120"
+reading = 1219.9
+unit = "m3"
+
+[[utilities.readings]]
+service = "Flat water"
+read_on = "today-60"
+reading = 1236.1
+unit = "m3"
+
+[[utilities.readings]]
+service = "Flat water"
+read_on = "today-7"
+reading = 1250.6
+unit = "m3"
+
 # ---- Bills and insurance ------------------------------------------------------
 # Sam keeps the car insurance here; Vehicles has no insurance record, so there is one reminder (decision 0117).
 

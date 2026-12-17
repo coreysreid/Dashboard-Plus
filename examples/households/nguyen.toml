@@ -16,7 +16,7 @@ home_type = "house"
 storeys = 1
 mobility_needs = true
 hazards = ["bushfire", "heat", "storm"]
-modules = ["home_care", "medicine_doses", "medicine_plan", "people", "person_visits", "pet_feeding", "pets", "routines", "stock", "vehicle_running", "vehicles"]
+modules = ["home_care", "medicine_doses", "medicine_plan", "people", "person_visits", "pet_feeding", "pets", "routines", "stock", "utilities", "vehicle_running", "vehicles"]
 
 # ---- People ----
 
@@ -28545,3 +28545,303 @@ item = "Bottled water (10 L)"
 reason = "used"
 amount = 10
 happened_on = "today-1"
+
+# ---- Utilities: four years of electricity meter readings ----
+
+[[utilities.services]]
+name = "Home electricity"
+kind = "electricity"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1460"
+reading = 52452.6
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1430"
+reading = 52925.4
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1400"
+reading = 53388.0
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1370"
+reading = 53816.5
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1340"
+reading = 54216.3
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1310"
+reading = 54649.6
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1280"
+reading = 55157.5
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1250"
+reading = 55644.7
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1220"
+reading = 56098.3
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1190"
+reading = 56488.1
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1160"
+reading = 56951.4
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1130"
+reading = 57298.1
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1100"
+reading = 57651.3
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1070"
+reading = 57991.8
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1040"
+reading = 58418.7
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-1010"
+reading = 58911.7
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-980"
+reading = 59363.0
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-950"
+reading = 59857.1
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-920"
+reading = 60332.3
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-890"
+reading = 60849.4
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-860"
+reading = 61184.0
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-830"
+reading = 61574.5
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-800"
+reading = 62075.9
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-770"
+reading = 62579.2
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-740"
+reading = 63004.1
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-710"
+reading = 63453.3
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-680"
+reading = 63844.4
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-650"
+reading = 64333.9
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-620"
+reading = 64754.5
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-590"
+reading = 65117.2
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-560"
+reading = 65573.8
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-530"
+reading = 66008.3
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-500"
+reading = 66339.7
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-470"
+reading = 66857.0
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-440"
+reading = 67314.5
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-410"
+reading = 67835.0
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-380"
+reading = 68251.7
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-350"
+reading = 68741.4
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-320"
+reading = 69212.4
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-290"
+reading = 69584.6
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-260"
+reading = 69944.8
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-230"
+reading = 70399.1
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-200"
+reading = 70739.7
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-170"
+reading = 71104.7
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-140"
+reading = 71473.2
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-110"
+reading = 71872.2
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-80"
+reading = 72269.3
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-50"
+reading = 72603.5
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-20"
+reading = 73038.4
+unit = "kwh"

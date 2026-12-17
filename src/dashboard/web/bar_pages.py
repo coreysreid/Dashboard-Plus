@@ -11,6 +11,7 @@ from dashboard.core import bars, daily, dates, records
 from dashboard.core.checklist import week_start
 from dashboard.core.schema import target_table
 from dashboard.web import charts, display
+from dashboard.web.chart_analysis import look_links
 
 bar_pages = Blueprint("bar_pages", __name__)
 
@@ -383,6 +384,9 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
             "can_show": ((private and bool(rule.get("group"))) or hidden) and not show and bool(total_n)
             and group_id is None,
             "hidden": bool(rule.get("hidden")), "hidden_words": HIDDEN_WORDS, "pressed": pressed,
+            "analysis": [] if group_id is not None or empty else look_links(store.registry,
+                                                                              f"bars.{info.name}.{rule['key']}",
+                                                                              subject_id),
             "show_action": f"/bars/{info.name}/{rule['key']}", "groups": groups,
             "group_title": (f"Each {_group_word(store, info, rule)}{' detail' if info.table.private else ''} on its own"
                             if rule.get("group") else None),

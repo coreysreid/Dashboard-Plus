@@ -1,6 +1,6 @@
 {% extends "help/_help.html" %}
 {% block help %}
-<p class="lead">Month by month counts entries your lists already hold, one month at a time: <strong>Thrown away or expired</strong> from Stock, <strong>Home care jobs done</strong> and <strong>Garden jobs done</strong>. Open it from the <strong>Month by month</strong> link near the bottom of Home.</p>
+<p class="lead">Month by month counts entries your lists already hold, one month at a time: <strong>Thrown away or expired</strong> from Stock, <strong>Home care jobs done</strong> <strong>Garden jobs done</strong> and, if you write them down, <strong>Wins written down</strong>. Open it from the <strong>Month by month</strong> link near the bottom of Home.</p>
 
 <h2 id="why-a-month-says-not-counted-yet">Why a month says "not counted yet"</h2>
 <p>An empty month could mean nothing happened, or that nobody wrote it down. So a month shows its number only after you say every entry for it is in. Until then it reads <strong>Not counted yet: you haven't said every entry is in</strong>, never 0. Once you have said it, an empty month reads "0 entries".</p>
@@ -14,6 +14,9 @@
 </ol>
 <p>Said it too soon? <strong>Take this back</strong> puts the months back to not counted yet. Straight after either press, <strong>Undo</strong> takes it back.</p>
 
+<h2 id="this-month-against-the-one-before">This month against the one before</h2>
+<p>Once two whole months in a row are counted, the sentence under each count gives the newer month's number against the one before, such as "November 2026: 1 entry, 2 fewer than October 2026 (3 entries)". It only counts; it never says whether that is good. A month still going on is never compared. Until two months in a row are counted, it says it is collecting your baseline. The bars under it show the same months; a month not counted yet has no bar, and each bar goes to its month in the list.</p>
+
 <h2 id="how-a-number-was-worked-out">How a number was worked out</h2>
 <ul>
   <li>A counted month has a <strong>How worked out</strong> link. It lists every entry in that number, with its date and a link to the record.</li>
@@ -25,7 +28,20 @@
 <ul>
   <li><strong>Print these months</strong> opens a page of six months with no buttons. It fits one A4 or Letter page.</li>
   <li><strong>Earlier months</strong> goes further back.</li>
-  <li><strong>Export my records</strong> in Settings includes every "every entry is in" you said and took back.</li>
+  <li><strong>Export my records</strong> in Settings includes every "every entry is in" you said and took back, and the days of cover, Running low and questions looked at kept each day.</li>
+</ul>
+<h2 id="what-your-records-did">What your records did</h2>
+<p><strong>What your records did</strong>, linked from Month by month and Home, puts one month on one page, last month to start with:</p>
+<ul>
+  <li>The times you said your records helped, from <strong>What our records did</strong>. Press <strong>Add a win</strong> to write one: what happened in a few words, and an amount only if you know it. Amounts are added up only when they are in the same unit, and only you write these.</li>
+  <li><strong>Did your records help?</strong> asks about one kind of entry, such as a vet visit, by its kind, name and day only. <strong>Yes, write it down</strong> opens Add a win on that day for you to say in your own words what helped; nothing is written for you. <strong>Not this time</strong> is kept, and <strong>Ask again</strong> brings the question back.</li>
+  <li><strong>Worked out from your records</strong>: with Stock on, how many things marked used that month were used on or before the use-by date of the batch they came from, and how many after. Something whose batch had no use-by date is said apart and not counted either way. Open <strong>Show the entries</strong> to see each one, with its date and use-by date. With Home care on, the same is worked out for jobs done by the Do again by date each job had when it was marked done; with Routines on, for routines marked done by the date each was planned for; with Vegetable garden on, for garden jobs done by their Due on date; with Medical readiness on, for first aid kit checks done by the Check again by date each kit had. A skipped routine is never counted.</li>
+  <li>Each count for that month, beside the month before once both are whole and counted. When that month is counted but the month before is not, it says it is collecting a baseline.</li>
+  <li><strong>Days of cover today</strong>: with Stock on, how many days your drinking water would last the people and pets who live here, beside the aim. Today's figure is the same on every month's page. From December 2026 each day's figure is kept when Home is opened, so a month also shows its lowest and on how many of the days kept it was under the aim; days the dashboard was not open have none. The link shows how it is worked out, and the kept days are listed and drawn at the end of that page.</li>
+  <li><strong>Running low on the days kept</strong>: with Stock on, from December 2026 each day's Running low list is kept when Home is opened, so a month says on how many of the days kept something was below its minimum, on how many something had none left, and the things on the list most often. Only which things were on the list is kept, not how much was left; days the dashboard was not open have none.</li>
+  <li><strong>Questions looked at on the days kept</strong>: for each list of questions to think through, the count of questions looked at on the first and last day kept that month, beside how many fit. It is a count of answers, never a verdict.</li>
+  <li>In the first two weeks of a month, Home has a <strong>Last month in your records</strong> card with up to 3 of last month's figures worked out from your records, such as how many jobs were done by the date you chose, linking to this page. It only appears when there is a figure, and Arrange Home can move or hide it.</li>
+  <li><strong>Was this page useful?</strong> Yes or No. Only your answer is kept, on this computer, and you can change it.</li>
 </ul>
 <p>These are counts of what was recorded, not of everything that happened. There are no scores, streaks or targets, and private and health lists are not counted here.</p>
 {% endblock %}

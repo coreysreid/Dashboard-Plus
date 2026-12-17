@@ -1,4 +1,4 @@
-"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month."""
+"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226); which entries to ask "Did your records help?" about (0229); and each day's days of cover, Running low list and questions looked at, kept (0235 to 0237)."""
 from __future__ import annotations
 
 import json
@@ -6,8 +6,9 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from dashboard.core import calendars, daily
+from dashboard.core import calendars, daily, db, settings
 from dashboard.core.records import _now
+from dashboard.core.schema import target_table
 
 SHOWN = 6  # months on one page, newest first; Earlier and Later move by the same number
 
@@ -75,7 +76,14 @@ def statements(conn: sqlite3.Connection, key: str) -> list[dict]:
 
 
 def current(conn: sqlite3.Connection, key: str) -> dict | None:
-    """What holds now: the latest statement not taken back, or None."""
+    """What holds now: the latest statement not taken back, or None. A page that keeps reads asks once for every
+    measure's (decision 0225)."""
+    if db.keeps_reads(conn):
+        held = db.kept_read(conn, ("complete_through_now",), lambda: {
+            r["measure"]: r for r in conn.execute("SELECT * FROM core__complete_through WHERE taken_back_at IS NULL "
+                                                  "ORDER BY id")})
+        row = held.get(key)
+        return dict(row) if row else None
     row = conn.execute("SELECT * FROM core__complete_through WHERE measure = ? AND taken_back_at IS NULL "
                        "ORDER BY id DESC LIMIT 1", (key,)).fetchone()
     return dict(row) if row else None
@@ -282,3 +290,218 @@ def months(conn: sqlite3.Connection, measure: Measure, last: date, today: date, 
         found.append(month)
         start = month_start(start - timedelta(days=1))
     return found
+
+
+@dataclass
+class Against:
+    """Month against month (decision 0216): the newest whole month that is counted and the month just before it,
+    counted too. Only whole, counted months are compared; a month still going on never is."""
+    month: Month
+    before: Month
+
+    @property
+    def difference(self) -> int:
+        return self.month.count - self.before.count
+
+
+def against(found: list[Month]) -> Against | None:
+    """From `months`' list (newest first), the newest whole counted month with a counted month just before it."""
+    for newer, older in zip(found, found[1:]):
+        if newer.counted and not newer.so_far and older.counted:
+            return Against(newer, older)
+    return None
+
+
+def whole_counted(found: list[Month]) -> int:
+    """How many months of the list are whole and counted: the baseline collected so far."""
+    return sum(1 for m in found if m.counted and not m.so_far)
+
+
+ASKED = "outcomes.asked_win"  # {"<table>:<id>": {"answer": "yes" or "no", "on": "YYYY-MM-DD"}}, this computer only
+
+
+def ask_win_tables(registry: dict) -> list:
+    """Every switched-on list that declares `ask_win` (decision 0229), never a private one."""
+    return [info for info in registry.values() if info.table.ask_win and not info.table.private]
+
+
+def asked(conn: sqlite3.Connection) -> dict:
+    """The household's answers to "Did your records help?", by entry."""
+    return dict(settings.get(conn, ASKED, {}) or {})
+
+
+def to_ask(conn: sqlite3.Connection, registry: dict, start: date, end: date) -> list[dict]:
+    """This month's accepted, undeleted entries of every `ask_win` list not answered yet, by date then list and id;
+    each row gains `_table` and `_ref` ("<table>:<id>")."""
+    said, found = asked(conn), []
+    for info in ask_win_tables(registry):
+        when = info.table.ask_win["when"]
+        for row in conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
+                                f"AND substr({when}, 1, 10) BETWEEN ? AND ? ORDER BY substr({when}, 1, 10), id",
+                                (start.isoformat(), end.isoformat())):
+            ref = f"{info.name}:{row['id']}"
+            if ref not in said:
+                found.append(dict(row, _table=info.name, _ref=ref, _day=str(row[when])[:10]))
+    found.sort(key=lambda r: (r["_day"], r["_table"], r["id"]))
+    return found
+
+
+def in_time_rules(registry: dict) -> list[Measure]:
+    """Every declared `in_time` of a switched-on list (decision 0226), in the registry's order; never a private or
+    health list (refused when the module loads, and left out here as well)."""
+    return [Measure(f"{info.name}.{rule['key']}", info, rule) for info in registry.values()
+            if not (info.table.private or info.table.health) for rule in info.table.in_time]
+
+
+def in_time(conn: sqlite3.Connection, registry: dict, measure: Measure, start: date, end: date) -> dict:
+    """This month's accepted, undeleted entries of the rule's kind (the same rule as a count), split into those on or
+    before the date they had (`by`), those after it, and those with no such date, which are never counted either
+    way. Each row gains `_by`, the date it is set against, or None."""
+    sql, params = _counted(measure, start, end)
+    by, when = measure.rule["by"], measure.rule["when"]
+    rows = [dict(r) for r in conn.execute(f"SELECT * {sql} ORDER BY substr({when}, 1, 10), id", params)]
+    if "link" in by:
+        target = target_table(measure.info.module.name, measure.info.table.columns[by["link"]])
+        ids = sorted({r[by["link"]] for r in rows if isinstance(r.get(by["link"]), int)})
+        dates_by_id = {r["id"]: r[1] for r in conn.execute(
+            f"SELECT id, {by['date']} FROM {target} WHERE id IN ({', '.join('?' for _ in ids)})", ids)} if ids else {}
+        for row in rows:
+            row["_by"] = dates_by_id.get(row.get(by["link"]))
+    else:
+        for row in rows:
+            row["_by"] = row.get(by["date"])
+    found = {"in_time": [], "after": [], "no_date": []}
+    for row in rows:
+        mark, day = str(row["_by"] or "")[:10], str(row[when] or "")[:10]
+        try:
+            date.fromisoformat(mark)
+        except ValueError:
+            row["_by"] = None
+            found["no_date"].append(row)
+            continue
+        row["_by"] = mark
+        found["in_time" if day <= mark else "after"].append(row)
+    return found
+
+
+# ---- days of cover kept each day (decision 0235) ---------------------------------------------------------------
+
+@dataclass
+class KeptCover:
+    """One day's last days-of-cover figure for one supply, beside the aim it was worked out against."""
+    day: date
+    days: float
+    target_days: float
+    people: int | None
+    pets: int | None
+
+
+def keep_cover(conn: sqlite3.Connection, supplies: list, today: date) -> None:
+    """Keep today's days of cover for each supply Home worked out (watch.Supply), replacing an earlier figure from
+    today. A supply with no figure (no people set, say) keeps nothing: a missing day is unknown, never zero. A
+    failure is logged and never stops the page."""
+    try:
+        for supply in supplies:
+            if supply.days is None:
+                continue
+            home = supply.household
+            conn.execute("INSERT INTO core__cover_kept (day, supply, days, target_days, people, pets, kept_at) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (supply, day) DO UPDATE SET days = excluded.days, "
+                         "target_days = excluded.target_days, people = excluded.people, pets = excluded.pets, "
+                         "kept_at = excluded.kept_at",
+                         (today.isoformat(), supply.table, max(0.0, float(supply.days)), float(supply.target_days),
+                          home.people if home else None, home.pets if home else None, _now()))
+    except sqlite3.Error:
+        import logging
+        logging.getLogger("dashboard.outcomes").exception("Today's days of cover could not be kept")
+
+
+def cover_kept(conn: sqlite3.Connection, supply: str, start: date, end: date) -> list[KeptCover]:
+    """The kept days of cover for one supply from `start` through `end`, oldest first."""
+    return [KeptCover(date.fromisoformat(r["day"]), r["days"], r["target_days"], r["people"], r["pets"])
+            for r in conn.execute("SELECT * FROM core__cover_kept WHERE supply = ? AND day BETWEEN ? AND ? "
+                                  "ORDER BY day", (supply, start.isoformat(), end.isoformat()))]
+
+
+# ---- running low kept each day (decision 0236) -------------------------------------------------------------------
+
+@dataclass
+class KeptLow:
+    """One day's last Running low state: how many records were below their minimum, how many had none left, and
+    which records they were (table and id)."""
+    day: date
+    low: int
+    none_left: int
+    items: list
+
+
+def keep_low(conn: sqlite3.Connection, registry: dict, low: list, today: date) -> None:
+    """Keep today's Running low list (watch.WatchItem rows Home worked out), replacing an earlier state from today:
+    the count, how many had none left, and the records by table and id only. Kept only while some list declares a
+    running_low watch, so a household without one keeps nothing. A failure is logged and never stops the page."""
+    try:
+        if not any(info.table.watch.get("running_low") for info in registry.values()):
+            return
+        none_left, items = 0, []
+        for item in low:
+            info = registry.get(item.table)
+            rule = info.table.watch.get("running_low") if info else None
+            if not rule:
+                continue
+            row = conn.execute(f"SELECT {rule['quantity']} AS q FROM {info.name} WHERE id = ?",
+                               (item.record_id,)).fetchone()
+            if row is not None and (row["q"] or 0) <= 0:
+                none_left += 1
+            items.append({"table": item.table, "id": item.record_id})
+        conn.execute("INSERT INTO core__low_kept (day, low, none_left, items, kept_at) VALUES (?, ?, ?, ?, ?) "
+                     "ON CONFLICT (day) DO UPDATE SET low = excluded.low, none_left = excluded.none_left, "
+                     "items = excluded.items, kept_at = excluded.kept_at",
+                     (today.isoformat(), len(items), none_left, json.dumps(items), _now()))
+    except sqlite3.Error:
+        import logging
+        logging.getLogger("dashboard.outcomes").exception("Today's running low list could not be kept")
+
+
+def low_kept(conn: sqlite3.Connection, start: date, end: date) -> list[KeptLow]:
+    """The kept Running low days from `start` through `end`, oldest first."""
+    kept = []
+    for r in conn.execute("SELECT * FROM core__low_kept WHERE day BETWEEN ? AND ? ORDER BY day",
+                          (start.isoformat(), end.isoformat())):
+        try:
+            items = [i for i in json.loads(r["items"]) if isinstance(i, dict)]
+        except (TypeError, ValueError):
+            items = []
+        kept.append(KeptLow(date.fromisoformat(r["day"]), r["low"], r["none_left"], items))
+    return kept
+
+
+# ---- questions looked at, kept each day (decision 0237) ----------------------------------------------------------
+
+@dataclass
+class KeptLookedAt:
+    """One day's last count of the questions that fit and had a current answer, for one module."""
+    day: date
+    looked_at: int
+    fit: int
+
+
+def keep_looked_at(conn: sqlite3.Connection, covered: dict[str, dict], today: date) -> None:
+    """Keep today's questions looked at for each module (questions.coverage results by module), replacing an earlier
+    count from today. A failure is logged and never stops the page."""
+    try:
+        for module, cover in covered.items():
+            fit, looked_at = int(cover.get("fit") or 0), int(cover.get("looked_at") or 0)
+            conn.execute("INSERT INTO core__looked_at_kept (day, module, looked_at, fit, kept_at) VALUES (?, ?, ?, ?, ?) "
+                         "ON CONFLICT (module, day) DO UPDATE SET looked_at = excluded.looked_at, fit = excluded.fit, "
+                         "kept_at = excluded.kept_at",
+                         (today.isoformat(), module, min(looked_at, fit), fit, _now()))
+    except sqlite3.Error:
+        import logging
+        logging.getLogger("dashboard.outcomes").exception("Today's questions looked at could not be kept")
+
+
+def looked_at_kept(conn: sqlite3.Connection, module: str, start: date, end: date) -> list[KeptLookedAt]:
+    """The kept question counts for one module from `start` through `end`, oldest first."""
+    return [KeptLookedAt(date.fromisoformat(r["day"]), r["looked_at"], r["fit"])
+            for r in conn.execute("SELECT * FROM core__looked_at_kept WHERE module = ? AND day BETWEEN ? AND ? "
+                                  "ORDER BY day", (module, start.isoformat(), end.isoformat()))]

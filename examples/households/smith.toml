@@ -988,6 +988,13 @@ name = "Routine service"
 last_done = "today-170"
 next_due = "today+12"
 
+# Saved with Record it done (decision 0251): the day it was done and the date the service had then.
+[[vehicles.services_done]]
+service = "Routine service"
+done_on = "today-170"
+due_by = "today-175"
+notes = "Oil and filter changed at the usual garage."
+
 # ---- Vehicle running log ----------------------------------------------------------
 # Odometer readings the family wrote down, and two invented quotes for the Routine service above. A quote is
 # an estimate, not a bill; the amount and scope are private and stay on this computer (decision 0111).
@@ -1227,6 +1234,7 @@ unit = "kg"
 [[garden.jobs]]
 title = "Check bed ties"
 bed = "Back yard raised bed"
+who_does_it = "Emily Smith"
 due_on = "today+7"
 done = false
 
@@ -1314,6 +1322,42 @@ provider = "Example Energy AU"
 fault_contact = "Example Energy Faults AU"
 account_last4 = "0101"
 meter = "Electricity meter"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-150"
+reading = 41230.0
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-120"
+reading = 41512.4
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-90"
+reading = 41790.1
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-60"
+reading = 42088.6
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-30"
+reading = 42371.2
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Home electricity"
+read_on = "today-3"
+reading = 42630.5
+unit = "kwh"
 
 # ---- Bills and insurance ------------------------------------------------------
 # A dated bill beside Utilities (decision 0117). The amount, cover summary and reference are private and stay on

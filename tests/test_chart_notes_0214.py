@@ -40,7 +40,7 @@ columns.note = { type = "text", required = true }
         module = self.load('suggestions = false\n'
                            'chart_note = { per = "animal", from = "from_day", to = "to_day", note = "note" }\n')
         self.assertEqual(module.tables["notes"].chart_note,
-                         {"per": "animal", "from": "from_day", "to": "to_day", "note": "note"})
+                         {"per": "animal", "from": "from_day", "to": "to_day", "note": "note", "leave_out": None})
 
     def test_to_is_optional(self):
         module = self.load('suggestions = false\nchart_note = { per = "animal", from = "from_day", note = "note" }\n')

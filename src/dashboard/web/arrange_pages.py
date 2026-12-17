@@ -1,4 +1,4 @@
-"""Arrange this page and Arrange Home (decisions 0149 and 0153): move, hide, show and widen cards with plain buttons, and put them back as they were."""
+"""Arrange this page and Arrange Home (decisions 0149 and 0153): move, hide, show and widen cards with plain buttons, or drag a card into place (decision 0227), and put them back as they were."""
 from __future__ import annotations
 
 from flask import Blueprint, abort, current_app, redirect, request
@@ -7,7 +7,7 @@ from dashboard.core import page_layouts, records
 
 arrange_pages = Blueprint("arrange_pages", __name__)
 DO = {"earlier": {"move": "earlier"}, "later": {"move": "later"}, "hide": {"hidden": True},
-      "show": {"hidden": False}}
+      "show": {"hidden": False}, "place": {}}
 
 
 def _place(conn, page: str, cards: list[dict]) -> dict:
@@ -43,13 +43,23 @@ def lay_out_home(conn, cards: list[dict]) -> dict:
 
 
 def _press(conn, page: str, cards: list[dict]) -> str:
-    """One press: Move earlier, Move later, Hide, Show or a width. A card that is not on the page now (its module
-    switched off, nothing to say) changes nothing; anything else not offered is refused. Returns where to land."""
+    """One press: Move earlier, Move later, Hide, Show or a width, or a card dropped in place (`do=place` with
+    `before`, the key of the card it now goes before, or empty for the end; decision 0227). A card that is not on the
+    page now (its module switched off, nothing to say) changes nothing, nor does a drop before a card that has gone
+    since the page was drawn; anything else not offered is refused. Returns where to land."""
     do, width = request.form.get("do", ""), request.form.get("width", "")
     if (do and do not in DO) or (width and width not in ("1", "2", "3")) or not (do or width):
         abort(400)
     key = request.form.get("card", "")
     found = next((c for c in cards if c["key"] == key), None)
+    if do == "place":
+        before = request.form.get("before", "")
+        if found is not None and before != key:
+            try:
+                page_layouts.change(conn, page, [(c["key"], c["width"]) for c in cards], key, before=before)
+            except page_layouts.LayoutError:
+                pass  # dropped before a card hidden or gone since the page was drawn: the page as it is now shows
+        return found["id"] if found is not None else "arrange-hidden"
     if found is not None:
         page_layouts.change(conn, page, [(c["key"], c["width"]) for c in cards], key,
                             width=int(width) if width else None, **DO.get(do, {}))

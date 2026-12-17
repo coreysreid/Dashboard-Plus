@@ -22,4 +22,4 @@
 | vehicle_running.svg | Vehicle running log: gauge arc and needle | changing that area's outline |
 | vehicles.svg | Vehicles: small side vehicle | changing that area's outline |
 | site_capabilities.svg | Site plans: clipboard with two lines | changing that area's outline |
-| wine.svg | Wine collection: plain bottle | changing that area's outline |
+| win*.svg | wine.svg: plain bottle (Wine collection); wins.svg: cup on a stand (What our records did) | changing that area's outline |

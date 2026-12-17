@@ -5,7 +5,7 @@
 <p class="lead">Know what you have, where it is, and when it's running out.</p>
 {% if arranging %}{# Arrange Home (decision 0153): plain buttons that post with the session check, saved straight away #}
 <div class="notice arrange-bar" role="status" id="arrange-bar" tabindex="-1">
-  <p class="arrange-words"><strong>Arranging Home.</strong> Move, hide or widen the cards. Each press is saved straight away; nothing about your records changes.</p>
+  <p class="arrange-words"><strong>Arranging Home.</strong> Move, hide or widen the cards, or drag a card to where you want it. Each press is saved straight away; nothing about your records changes.</p>
   {% if request.args.get("reset") %}<p class="arrange-words">Put back as it was.</p>{% endif %}
   {% if layout.attention_hidden %}<p class="arrange-words" data-warn-attention><strong>Needs attention is hidden.</strong> It says what is running low, expiring or worth filling in. Show it again below if you want it on Home.</p>{% endif %}
   <div class="actions">
@@ -110,6 +110,19 @@
     <ul>{% for day in w.days %}<li><strong>{{ day.long }}{% if day.today %} (today){% endif %}:</strong>
       {% if day.lines %}{% for line in day.lines %}{{ line.words }}: {{ line.when | lower }}{{ "; " if not loop.last else "." }}{% endfor %}{% else %}nothing due.{% endif %}</li>{% endfor %}</ul>
   </details>
+{% elif card.kind == "noticed" %}{% set n = item %}{# decision 0225: shifts to ask about, never a reason #}
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Noticed in your records<span class="vh">: </span></span><a href="/analysis/noticed">{{ n.count }} shift{{ "" if n.count == 1 else "s" }} to look at</a></h2>
+  <ul class="noticed-lines">
+    {% for s in n.shifts %}<li><a href="/analysis/noticed#noticed-{{ loop.index }}">{{ s.name }}</a> <span class="muted">· shifted around {{ s.when }}{% if s.related %} · asks about your note{% endif %}</span></li>{% endfor %}
+  </ul>
+  <p class="muted" style="margin:.2rem 0">It asks what happened; it never says why.</p>
+{% elif card.kind == "last_month" %}{% set m = item %}{# decision 0242: worked out from records, never good or bad #}
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Last month in your records<span class="vh">: </span></span><a href="{{ m.href }}">What your records did in {{ m.name }}</a></h2>
+  <ul class="noticed-lines">
+    {% for line in m.lines %}<li>{{ line.title }}: {{ line.words }}</li>{% endfor %}
+  </ul>
+  {% if m.more %}<p class="muted" style="margin:.2rem 0"><a href="{{ m.href }}">and {{ m.more }} more</a></p>{% endif %}
+  <p class="muted" style="margin:.2rem 0">Worked out from what you recorded; it never calls a month good or bad.</p>
 {% elif card.kind == "area" %}{% set g = item %}
     <h2 id="{{ name_id }}" class="area-name">{{ module_icon(g.name) }}<span>{{ g.title }}</span></h2>
     {% if g.main %}
@@ -178,6 +191,7 @@
   {% else %}<p class="muted">Nothing is hidden. Hide a card above to take it off Home; it is listed here to show again.</p>{% endif %}
   <div class="actions"><a class="button" href="/">Done</a></div>
 </section>
+<script src="/static/arrange-drag.js" defer></script>
 {% endif %}
 {% endif %}
 {% if not groups %}
@@ -185,7 +199,8 @@
   <p><strong>Nothing is switched on yet.</strong> Choose what to track in <a href="/settings">Settings</a>.</p>
 </div>
 {% endif %}
-{% if month_by_month %}<p class="muted" id="month-by-month"><a href="/outcomes">Month by month</a>: how many entries your lists hold each month, once you say every entry is in.</p>{% endif %}
+{% if month_by_month %}<p class="muted" id="month-by-month"><a href="/outcomes">Month by month</a>: how many entries your lists hold each month, once you say every entry is in. <a href="/outcomes/month">What your records did</a>: last month on one page, with the times you said your records helped.</p>{% endif %}
+{% if compare %}<p class="muted" id="compare-two"><a href="/analysis">Compare two measures</a>: whether two things you record day by day tended to go up and down together. <a href="/analysis/noticed">Noticed in your records</a>: clear shifts in the last 3 months, asked about, never explained.</p>{% endif %}
 {% if last_backup %}<p class="muted">Last backup: {{ last_backup[1].strftime("%d %b %Y %H:%M") }}.</p>{% endif %}
 {% if backup and backup.second_state == "failed" %}<p class="problem" role="alert">The second backup copy on this computer could not be made. Your data folder copy is fine. <a href="/settings#backup-status">See Settings</a>.</p>{% endif %}
 {% if report %}

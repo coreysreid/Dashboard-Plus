@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}What your records did: {{ name }} · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="top">What your records did: {{ name }}</h1>
+<p class="lead">One month in one place: the times you said your records helped, and how many entries your lists hold, beside the month before. It never calls a month good or bad.</p>
+<nav class="actions" aria-label="Other months">
+  <a href="/outcomes/month?month={{ earlier.month }}">Earlier: {{ earlier.name }}</a>
+  {% if later %}<a href="/outcomes/month?month={{ later.month }}">Later: {{ later.name }}</a>{% endif %}
+</nav>
+{% if so_far %}<p class="muted">{{ name }} has not ended yet, so it is never set against the month before.</p>{% endif %}
+
+<section class="card" aria-labelledby="wins-h">
+  <h2 id="wins-h">Times your records helped</h2>
+  {% if wins is none %}
+  <p>Switch on <strong>What our records did</strong> in <a href="/settings">Settings</a> to write these down.</p>
+  {% elif wins.rows %}
+  <ul class="month-wins">
+    {% for w in wins.rows %}
+    <li><a href="{{ w.href }}">{{ w.what }}</a> <span class="muted">({{ w.kind }}, {{ w.day }}{% if w.amount %}, {{ w.amount }}{% if w.unit %} {{ w.unit }}{% endif %}{% endif %})</span>{% if w.records %}<br><span class="muted">Records that helped: {{ w.records }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% if wins.totals %}<p>Together: {{ wins.totals | join("; ") }}. Amounts are added only within the same unit, as you wrote them.</p>{% endif %}
+  <p><a href="{{ wins.add }}">Add a win</a></p>
+  {% else %}
+  <p>No wins written down for {{ name }}. When your records help, such as noticing a pet eating less or using food before its use-by date, <a href="{{ wins.add }}">Add a win</a>.</p>
+  {% endif %}
+</section>
+
+{% if ask and (ask.waiting or ask.answered) %}
+<section class="card" id="helped" aria-labelledby="helped-h">
+  <h2 id="helped-h">Did your records help?</h2>
+  {% if asked %}<p role="status">Saved: not this time. Ask again below if you change your mind.</p>{% endif %}
+  {% if ask.waiting %}
+  <ul class="month-asked">
+    {% for a in ask.waiting %}
+    <li>
+      <form method="post" action="/outcomes/month/helped" class="actions">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="ref" value="{{ a.ref }}">
+        <span><a href="{{ a.href }}">{{ a.words }}</a>. Did your records help?</span>
+        <button type="submit" name="answer" value="yes" aria-label="Yes, write it down: {{ a.words }}">Yes, write it down</button>
+        <button type="submit" name="answer" value="no" class="quiet" aria-label="Not this time: {{ a.words }}">Not this time</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Yes opens Add a win on that day, for you to say in your own words what helped. Nothing is written for you.</p>
+  {% endif %}
+  {% if ask.answered %}
+  <details>
+    <summary>Already answered</summary>
+    <ul class="month-asked">
+      {% for a in ask.answered %}
+      <li>
+        <form method="post" action="/outcomes/month/helped/again" class="actions">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="ref" value="{{ a.ref }}">
+          <span>{{ a.words }}: {{ "yes, they helped" if a.helped else "not this time" }}.</span>
+          <button type="submit" class="quiet" aria-label="Ask again: {{ a.words }}">Ask again</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if in_time %}
+<section class="card" aria-labelledby="in-time-h">
+  <h2 id="in-time-h">Worked out from your records</h2>
+  {% for t in in_time %}
+  <h3>{{ t.title }}</h3>
+  {% if t.dated %}
+  <p>{{ t.in_time }} of {{ t.dated }} on or before {{ t.words.against }}{% if t.after %}; {{ t.after }} after it{% endif %}.</p>
+  {% else %}
+  <p>No entries in {{ name }} with a {{ t.words.date }} to set against.</p>
+  {% endif %}
+  {% if t.no_date %}<p class="muted">{{ t.no_date }} had no {{ t.words.date }}, so {{ "it is" if t.no_date.startswith("1 ") else "they are" }} not counted either way.</p>{% endif %}
+  {% if t.rows %}
+  <details>
+    <summary>Show the entries</summary>
+    <ul class="month-in-time">
+      {% for r in t.rows %}
+      <li><a href="{{ r.href }}">{{ r.what }}</a> <span class="muted">({{ r.day }}{% if r.by %}, {{ t.words.short }} {{ r.by }}{% if r.kind == "after" %}: after it{% endif %}{% else %}, no {{ t.words.date }}{% endif %})</span></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  {% endfor %}
+  <p class="muted">Worked out only from what you recorded: anything never entered is not in it, and it never calls a month good or bad.</p>
+</section>
+{% endif %}
+
+{% if cover %}
+<section class="card" aria-labelledby="cover-h">
+  <h2 id="cover-h">Days of cover today</h2>
+  <ul>
+    {% for c in cover %}
+    <li><a href="{{ c.href }}">{{ c.label }}</a>: {{ c.words }}.{% if c.month %} {{ c.month }}.{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Today's figure is the same on every month's page. Each day's figure is kept when Home is opened, from December 2026 on, so a month can show its own lowest; days the dashboard was not open have none. The link shows how it is worked out.</p>
+</section>
+{% endif %}
+
+{% if low %}
+<section class="card" aria-labelledby="low-h">
+  <h2 id="low-h">Running low on the days kept</h2>
+  <p>{{ low.words }}.</p>
+  {% if low.often %}
+  <p>Below its minimum on the most days kept:</p>
+  <ul>
+    {% for o in low.often %}
+    <li><a href="{{ o.href }}">{{ o.name }}</a>: {{ o.days }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p class="muted">Each day's <a href="/attention">Running low</a> list is kept when Home is opened, from December 2026 on; days the dashboard was not open have none. Which things were on the list is kept, not how much was left.</p>
+</section>
+{% endif %}
+
+{% if looked_at %}
+<section class="card" aria-labelledby="looked-h">
+  <h2 id="looked-h">Questions looked at on the days kept</h2>
+  <ul>
+    {% for q in looked_at %}
+    <li><a href="{{ q.href }}">{{ q.label }}</a>: {{ q.words }}.</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Each day's count is kept when Home or the questions list is opened, from December 2026 on; days the dashboard was not open have none. Looked at means someone answered a question; it does not say whether your household is ready.</p>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="counts-h">
+  <h2 id="counts-h">Entries this month</h2>
+  {% if counts %}
+  <ul class="month-counts">
+    {% for c in counts %}
+    <li><a href="{{ c.href }}">{{ c.title }}</a>: {{ c.words }}{% if c.against %}, {{ c.against }}{% endif %}.</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">A month is counted only after you say every entry for it is in, on <a href="/outcomes">Month by month</a>.</p>
+  {% else %}
+  <p>Nothing to count yet. Switch on Stock, Home care or Vegetable garden in <a href="/settings">Settings</a>.</p>
+  {% endif %}
+  <p><a href="/analysis/noticed">Noticed in your records</a> asks about clear shifts in the last 3 months.</p>
+</section>
+
+<section class="card" id="useful" aria-labelledby="useful-h">
+  <h2 id="useful-h">Was this page useful?</h2>
+  {% if thanks %}<p role="status">Thank you. Only your answer is kept, on this computer, and you can change it.</p>
+  {% elif useful %}<p>You said {{ "yes" if useful == "yes" else "no" }} for {{ name }}. You can change it.</p>{% endif %}
+  <form method="post" action="/outcomes/month/useful" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}">
+    <button type="submit" name="answer" value="yes"{% if useful == "yes" %} aria-pressed="true"{% endif %}>Yes</button>
+    <button type="submit" name="answer" value="no" class="quiet"{% if useful == "no" %} aria-pressed="true"{% endif %}>No</button>
+  </form>
+</section>
+{% endblock %}

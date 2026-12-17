@@ -48,7 +48,8 @@ anything important somewhere else too. See
   print cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
   internet. A second version also lists the medical details. It prints your
-  country's emergency number from its country pack, with where it came from.
+  country's emergency number from its country pack, with where it came from,
+  and, with Utilities on, each service's outage or fault line.
 - **Your country pack** (Australia, New Zealand, the United Kingdom and the
   United States so far): national emergency numbers, national bodies and the
   drinking water amount an official page gives, each linked to that page with
@@ -74,7 +75,8 @@ anything important somewhere else too. See
   jobs, alarm and kit checks, pet treatments, vehicle dates, document reviews,
   things lent out, and **Routines**, your own repeating tasks such as watering
   the pot plants or putting the bins out. Each task is finished the same way
-  as on its own page (Home care's Mark done, Garden's Mark done, or Open
+  as on its own page (Home care's Mark done, Garden's Mark done, a vehicle
+  service's Record it done, or Open
   to update). Something late shows once, as "Due since", never as a pile of
   missed days or a streak; a repeat only ever offers the next date, and Undo
   puts a tick (or a press of Mark done or Mark returned) back straight after.
@@ -93,6 +95,38 @@ anything important somewhere else too. See
   takes notes too. Each chart has a table with the same values, prints,
   and works with a keyboard or screen reader. They show what was written down,
   never a health or safety verdict.
+- **Compare two measures:** pick two things you record day by day, such as a
+  pet's food put out and its weight, and see whether they tended to go up and
+  down together, on the same day or up to a week later, as dots and a table.
+  It says how many days that rests on, says nothing below 20, never says one
+  caused the other, and counts an empty day as 0 only once you say every entry
+  is in for those dates. **Days of the week** shows one of them by day of the
+  week, and says whether some days tended to be higher or lower, only once
+  every day of the week has at least 3 days. A note on a pet's or vehicle's
+  chart can ask for its days to be left out of Analysis, such as a week at the
+  kennel, and the page lists them. **When it changed** finds the one day a
+  measure's level shifted most, only when it is clear, with the middle value
+  before and after and your notes near that day; with no note near it, it asks
+  whether you know what happened and opens a note for that day. Each chart
+  ends with **Look closer in Analysis**, linking these pages for what it shows.
+  **Noticed in your records**, linked from Home, checks everything at once and
+  asks about up to 3 clear shifts from the last 3 months, never saying why.
+  When you wrote a note near one, it asks whether they could be related and
+  remembers your answer; a Yes shows under that note on the record's chart,
+  where you can take it back. While one waits, Home shows a card for it.
+- **What our records did:** when your records help, such as noticing a pet
+  eating less before a vet visit or using food before its use-by date, **Add
+  a win** in a few words, with an amount only if you know it. Only you write
+  these, never a helper or the program, and Month by month counts them once
+  you say every win is in. **What your records did** shows one month on one
+  page: its wins, amounts added up only when the unit is the same, and each
+  Month by month count beside the month before. With Stock on, it also says
+  how many things used that month were used by their batch's use-by date,
+  and how many after. After a vet visit it asks **Did your records help?**;
+  Yes opens Add a win on that day for you to say what helped. It also shows
+  today's days of drinking water beside the aim.
+  **Usefulness report** in Settings saves how often the program's questions got
+  an answer, as counts only, for you to share if you choose.
 - **Pet feeding log:** each time you put food in a pet's bowl, refill it or
   give a treat, from the pet's page with **Add food** (a phone-sized form that
   fills in the time now and, for you to check, your last choices). An amount is
@@ -113,7 +147,9 @@ anything important somewhere else too. See
   deleting, Restore and Undo move that Stock out with the feeding, once.
 - **Calendars and trends:** a pet's page shows a **Feeding calendar**: the
   month as a grid where each day with a feeding shows ● and how many, and
-  Previous month and Next month. **Things to do → Calendar** shows every dated list together: ✓ Done and – Skipped on the day it happened, and each routine's
+  Previous month and Next month. Each of a pet's treatments and medicines has
+  a **Times given calendar** of the days it was given, and **Times given per
+  month** as bars; its Give again by date stays on the treatment's page. **Things to do → Calendar** shows every dated list together: ✓ Done and – Skipped on the day it happened, and each routine's
   next date once, ○ Due or ◇ Planned. Every mark has its own symbol as well
   as a colour, there is a legend, and the same days are listed in words. A
   blank day only means nothing was recorded; nothing is ever called missed.
@@ -151,6 +187,9 @@ anything important somewhere else too. See
   jobs keep no date, never a guessed one), and the Garden calendar and list
   link to **Jobs done per month**: every job together, one count for each day
   a job was done.
+  A garden job can also say **Who usually does it**, one of your People, shown on
+  the list and the Garden plan sheet (with People switched off, the job saves
+  without one and says how to add it).
 - **Food and weight:** a pet's page puts the food put out each week beside its
   recorded weights: two charts on the same weeks, each in its own unit, and the
   same weeks in a table. It says plainly that food put out is not food eaten,
@@ -231,6 +270,11 @@ anything important somewhere else too. See
   their dates; the amounts and what each covers stay private behind **Show
   estimated cost and scope**. They are estimates, not a bill or a
   recommendation, and the service date you typed stays the only reminder.
+- **Meter readings:** what an electricity, gas or water meter showed and when,
+  on the service's page in Utilities as dots joined by a line, with "up 180 kWh
+  since the reading before" and about how much a day that was, in words. Under it, **Average a day between
+  readings** draws one bar for each pair of readings, so a winter or a new appliance shows up. A lower reading, or
+  another unit, asks first; nothing works out a cost or a bill.
 - **Bills and insurance:** each bill or policy with who provides it (from
   People), how often it comes and the next date you want to check it, and
   optionally a vehicle or a place. Thirty days before, Needs attention and
@@ -369,8 +413,8 @@ anything important somewhere else too. See
   (Settings). You see which rows are ready and what is wrong with the rest
   before anything is sent, and nothing is added until you accept it on the
   Review page.
-- **Bring in earlier entries:** weigh-ins, food given, medicine doses and
-  odometer readings you kept in an old spreadsheet can be added in one go
+- **Bring in earlier entries:** weigh-ins, food given, medicine doses, a
+  pet's treatments given and vet visits, odometer and meter readings you kept in an old spreadsheet can be added in one go
   from that list's page, with every row shown first and one **Undo** for the
   whole lot. See [Bringing in your old tracker](#bringing-in-your-old-tracker).
 - **What your other computers get:** in Settings, every list and each of its
@@ -387,11 +431,13 @@ anything important somewhere else too. See
 
 ## Bringing in your old tracker
 
-If you kept pets' weights, feedings or medicine doses in a spreadsheet before,
+If you kept pets' weights, feedings, treatments, vet visits or medicine doses in a
+spreadsheet before,
 you do not have to type them again:
 
-1. Add the pets and people first, and for doses each person's medicines
-   (People, Important details, kind Medication). Nothing new is made from the
+1. Add the pets and people first, for doses each person's medicines
+   (People, Important details, kind Medication), and for treatments given each
+   pet's treatments (Pets, Treatments and medicine). Nothing new is made from the
    file: a name has to match one you already have, or you choose it.
 2. In your spreadsheet, choose Save As, then "CSV UTF-8". A heading row such as
    `Pet, Date, Weight` or `Date, Time, Given to, Medicine, Amount, Unit` works.
@@ -582,9 +628,12 @@ PYTHONPATH=src python -m dashboard --data <a folder outside this project>   # op
 python tools/make_migration.py <module> --name <what_changed>   # after editing a module's tables.toml
 ```
 
-On Linux, running from the project folder as above is the way to use it for
-now. The portable folder is Windows only; Macs have their own app, built with
-`python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
+On Linux (64-bit Intel or AMD), `python tools/build_linux.py` makes a portable
+folder like the Windows one, packed as a tar.gz: unpack it and run
+`./open-dashboard.sh` (decision 0233, a test build for now); `./add-to-menu.sh`
+lists it in the applications menu (decision 0243). On other Linux
+computers, run from the project folder as above. Macs have their own app, built
+with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
 
 GitHub runs the same checks on Windows, Linux and macOS for every change. A pull request that changes only
 modules runs the tests that use those modules; everything runs again on `main` after the merge (decision 0212). Start at

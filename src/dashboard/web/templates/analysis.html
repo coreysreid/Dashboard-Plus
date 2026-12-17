@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Compare two measures · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="top">Compare two measures</h1>
+{% if page.notice %}
+<div class="notice" role="status"><p style="margin:0">{{ page.notice.words }}</p>
+  {% if page.notice.undo %}<form method="post" action="{{ page.notice.undo }}" style="margin:.4rem 0 0">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="first" value="{{ page.first }}">
+    <input type="hidden" name="second" value="{{ page.second }}"><input type="hidden" name="range" value="{{ page.range }}">
+    <input type="hidden" name="which" value="{{ page.notice.which }}"><input type="hidden" name="row" value="{{ page.notice.row }}">
+    <button type="submit" class="quiet" data-analysis-undo>Undo</button></form>{% endif %}
+</div>
+{% endif %}
+<p class="lead">Pick two things you record day by day, such as food put out and a weight, and see whether they tended to go up and down together, on the same day or up to a week later. To see one thing by day of the week, use <a href="/analysis/days-of-the-week">Days of the week</a>; to find when one shifted, use <a href="/analysis/when-it-changed">When it changed</a>.</p>
+<form method="get" action="/analysis" class="card analysis-choose">
+  {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
+  {% if not page.choices %}
+  <p>Nothing to compare yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to compare; switch them on in <a href="/settings">Settings</a>.</p>
+  {% else %}
+  <p><label for="analysis-first">First</label><br>
+  <select id="analysis-first" name="first"{% if page.error %} aria-describedby="analysis-error"{% endif %}>
+    <option value="">Choose…</option>
+    {% for c in page.choices %}<option value="{{ c.value }}"{% if c.value == page.first %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+  </select></p>
+  <p><label for="analysis-second">Second</label><br>
+  <select id="analysis-second" name="second"{% if page.error %} aria-describedby="analysis-error"{% endif %}>
+    <option value="">Choose…</option>
+    {% for c in page.choices %}<option value="{{ c.value }}"{% if c.value == page.second %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+  </select></p>
+  <fieldset><legend>Dates</legend>
+    {% for key, r in page.ranges.items() %}<label class="choice"><input type="radio" name="range" value="{{ key }}"{% if key == page.range %} checked{% endif %}> {{ r[0] }}</label> {% endfor %}
+  </fieldset>
+  <p><button type="submit">Compare</button></p>
+  {% endif %}
+</form>
+{% if page.chosen %}
+<section class="card analysis-result" aria-labelledby="analysis-headline">
+  <p class="chart-headline" id="analysis-headline" role="status"><strong>{{ page.headline }}</strong></p>
+  <ul class="analysis-facts">
+    <li>{{ page.period }}: {{ page.first_name }} on {{ page.first_days }} day{{ "" if page.first_days == 1 else "s" }}, {{ page.second_name }} on {{ page.second_days }} day{{ "" if page.second_days == 1 else "s" }}.</li>
+    <li>Nothing is said about fewer than {{ page.minimum }} days with both. {% if page.tested %}{{ page.tested }} way{{ "" if page.tested == 1 else "s" }} of lining the days up {{ "was" if page.tested == 1 else "were" }} tested, and Holm's correction allows for testing that many.{% endif %}</li>
+    {% for words in page.left_out %}<li>Left out: {{ words }}.</li>{% endfor %}
+  </ul>
+  <p class="muted">{{ page.caveat }}</p>
+  {% for side in page.sides %}
+  <details class="analysis-complete"{% if side.error %} open{% endif %} data-which="{{ side.which }}">
+    <summary>Empty days for {{ side.name }}{% if side.said %}: count as 0 from {{ side.said.since }} through {{ side.said.through }}{% else %}: left out{% endif %}</summary>
+    {% if side.said %}
+    <p>You said {{ side.every }} for {{ side.name }} is recorded from <strong>{{ side.said.since }}</strong> through <strong>{{ side.said.through }}</strong> <span class="muted">(said on {{ side.said.on }})</span>, so {{ side.zero_days }} empty day{{ "" if side.zero_days == 1 else "s" }} in these dates count{{ "s" if side.zero_days == 1 else "" }} as 0.</p>
+    <form method="post" action="/analysis/take-back" class="actions">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="first" value="{{ page.first }}">
+      <input type="hidden" name="second" value="{{ page.second }}"><input type="hidden" name="range" value="{{ page.range }}">
+      <input type="hidden" name="which" value="{{ side.which }}"><input type="hidden" name="row" value="{{ side.said.id }}">
+      <button type="submit" class="quiet" data-analysis-take-back>Take this back</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/analysis/say">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="first" value="{{ page.first }}">
+      <input type="hidden" name="second" value="{{ page.second }}"><input type="hidden" name="range" value="{{ page.range }}">
+      <input type="hidden" name="which" value="{{ side.which }}">
+      <p style="margin:.4rem 0">Only say this if {{ side.every }} for {{ side.name }} between these dates is recorded. Then a day with none counts as 0.</p>
+      {% if side.error %}<p class="error" role="alert" id="analysis-{{ side.which }}-error">{{ side.error }}</p>{% endif %}
+      <p><label for="analysis-{{ side.which }}-since">From</label> <input id="analysis-{{ side.which }}-since" name="since" value="{{ side.since }}" inputmode="numeric" autocomplete="off"{% if side.error %} aria-describedby="analysis-{{ side.which }}-error"{% endif %}>
+      <label for="analysis-{{ side.which }}-through">through</label> <input id="analysis-{{ side.which }}-through" name="through" value="{{ side.through }}" inputmode="numeric" autocomplete="off"{% if side.error %} aria-describedby="analysis-{{ side.which }}-error"{% endif %}></p>
+      <p><button type="submit">Say every entry is in</button></p>
+    </form>
+  </details>
+  {% endfor %}
+  {% if page.chart %}
+  <figure class="chart">
+    {{ page.chart }}
+    <figcaption class="muted">Each dot is one day: {{ page.first_name }} across and {{ page.second_name }} up{% if not page.same_day %}, {{ page.lag_words }}{% endif %}. Nothing is drawn between the dots.</figcaption>
+  </figure>
+  {% endif %}
+  <h2>How they lined up</h2>
+  <table class="grid chart-table analysis-lags">{# a card per row on a phone, like every chart table #}
+    <caption class="vh">Each way of lining the days up, with the days with both and the correlations</caption>
+    <thead><tr><th scope="col">Second one</th><th scope="col">Days with both</th><th scope="col">Rank correlation</th><th scope="col">Pearson</th><th scope="col">After correction</th></tr></thead>
+    <tbody>
+    {% for lag in page.lags %}
+    <tr{% if lag.shown %} class="analysis-shown"{% endif %}>
+      <td data-label="Second one">{{ lag.words }}{% if lag.shown %} <span class="muted">(shown above)</span>{% endif %}</td>
+      <td data-label="Days with both">{{ lag.pairs }}</td>
+      <td data-label="Rank correlation">{{ lag.rho or "Not tested" }}</td>
+      <td data-label="Pearson">{{ lag.r or "Not tested" }}</td>
+      <td data-label="After correction">{{ lag.p or "Not tested" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">A correlation runs from −1 to +1: near 0 means they did not move together, + means up together, − means one up as the other went down. A lag needs {{ page.minimum }} days with both, and some change in each, to be tested.</p>
+  {% if page.rows %}
+  <h2>The days shown</h2>
+  <table class="grid chart-table">
+    <caption class="vh">The days used, with both values</caption>
+    <thead><tr><th scope="col">Day</th><th scope="col">{{ page.first_name }}</th>{% if not page.same_day %}<th scope="col">Day, {{ page.lag_words }}</th>{% endif %}<th scope="col">{{ page.second_name }}</th></tr></thead>
+    <tbody>
+    {% for r in page.rows %}
+    <tr id="{{ r.id }}"><td data-label="Day">{{ r.first_day }}</td><td data-label="{{ page.first_name }}">{{ r.x }}</td>{% if not page.same_day %}<td data-label="Day, {{ page.lag_words }}">{{ r.second_day }}</td>{% endif %}<td data-label="{{ page.second_name }}">{{ r.y }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
