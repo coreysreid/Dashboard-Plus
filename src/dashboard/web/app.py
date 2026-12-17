@@ -341,6 +341,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(bar_pages)
     from dashboard.web.chart_analysis import analysis_pages  # Compare two measures (decision 0215)
     app.register_blueprint(analysis_pages)
+    from dashboard.web.chart_noticed import noticed_pages  # Noticed in your records (decision 0221)
+    app.register_blueprint(noticed_pages)
     from dashboard.web.bar_compare_pages import compare_pages  # compare two things: food and weight (decision 0151)
     app.register_blueprint(compare_pages)
     from dashboard.web.compare_month_pages import compare_month_pages  # fuel and distance by month (decision 0197)

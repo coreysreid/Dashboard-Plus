@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): choose two day-by-day measures, see the days lined up as dots and in a table, how they moved together at the same day and up to a week later, and the guardrails in words; one measure by day of the week (decision 0217) and when it shifted (decision 0219)."""
+"""Compare two measures (decision 0215): choose two day-by-day measures, see the days lined up as dots and in a table, how they moved together at the same day and up to a week later, and the guardrails in words; one measure by day of the week (decision 0217) and when it shifted (decision 0219); links from a chart, and a note about a shift (decision 0220)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -36,6 +36,39 @@ def _choices(conn, registry: dict) -> list[dict]:
             found.append({"value": f"{measure.key}:{row['id']}", "measure": measure, "subject": row["id"],
                           "label": f"{name}: {measure.title} ({source})", "name": f"{name}: {measure.title}"})
     return found
+
+
+def look_links(registry: dict, key: str, subject_id) -> list[dict]:
+    """The links under a chart to the Analysis pages about its own measure (decision 0220), or none when Analysis
+    does not offer it (private, health, money or a running total)."""
+    if analysis.find(registry, key) is None:
+        return []
+    value = f"{key}:{'' if subject_id is None else int(subject_id)}"
+    return [{"words": "Days of the week", "href": "/analysis/days-of-the-week?" + urlencode({"first": value})},
+            {"words": "When it changed", "href": "/analysis/when-it-changed?" + urlencode({"first": value})},
+            {"words": "Compare with something else", "href": "/analysis?" + urlencode({"first": value})}]
+
+
+def note_ask(registry: dict, choice: dict, day: date, style: str) -> dict | None:
+    """"Add a note about" a day: the record's own note form with the record and day filled in (decision 0220), or
+    None when the measure is not about one record or its record has no notes table."""
+    if choice["subject"] is None:
+        return None
+    holders = chart_notes.tables_for(registry, choice["measure"].subject_table or "")
+    link = chart_notes.add_link(registry, choice["measure"].subject_table or "", choice["subject"])
+    if not holders or not link:
+        return None
+    return {"day": dates.show(day.isoformat(), style), "record": choice["name"].split(": ")[0],
+            "href": link + "&" + urlencode({holders[0].table.chart_note["from"]: day.isoformat()})}
+
+
+def near_notes(conn, registry: dict, choice: dict, day: date) -> list:
+    """The household's notes on the measure's record within a week of a day (decision 0219)."""
+    if not choice["measure"].subject_table or choice["subject"] is None:
+        return []
+    week = timedelta(days=7)
+    return chart_notes.notes(conn, registry, choice["measure"].subject_table, choice["subject"],
+                             (day - week).isoformat(), (day + week).isoformat())
 
 
 def _with_unit(name: str, unit: str) -> str:
@@ -105,6 +138,8 @@ def view(conn, registry: dict, first_value: str, second_value: str, range_key: s
     result = {"choices": choices, "first": first_value, "second": second_value, "ranges": RANGES,
               "range": range_key if range_key in RANGES else "1y", "error": None, "chosen": False}
     if not first_value and not second_value:
+        return result
+    if first_value in by_value and not second_value:  # from a chart (decision 0220): the second is theirs to choose
         return result
     first, second = by_value.get(first_value), by_value.get(second_value)
     if first is None or second is None:
@@ -425,15 +460,15 @@ def change_view(conn, registry: dict, value: str, range_key: str, today: date, e
                      "mean": charts.number_text(round(average, 2)), "shift": month == shift})
         bars.append(charts.PeriodBar(f"{month:%b %Y}", f"{month:%B %Y}", average, text, f"#{anchor}"))
     near = []
-    if found is not None and found.clear and choice["measure"].subject_table and choice["subject"] is not None:
-        week = timedelta(days=7)
-        for note in chart_notes.notes(conn, registry, choice["measure"].subject_table, choice["subject"],
-                                      (found.day - week).isoformat(), (found.day + week).isoformat()):
+    if found is not None and found.clear:
+        for note in near_notes(conn, registry, choice, found.day):
             near.append(_note_words(choice["name"].split(": ")[0], note, style).split(", as you asked")[0]
                         + f": “{note.text}”")
+    # a clear shift with no note near it: offer a note on that day, never a reason (decision 0220)
+    ask = note_ask(registry, choice, found.day, style) if found is not None and found.clear and not near else None
     result.update({"chosen": True, "name": name, "unit": unit, "rows": rows, "days": len(part.values),
                    "headline": change_headline(f"“{choice['name']}”", found, len(part.values), unit, style),
-                   "clear": bool(found and found.clear), "near": near, "left_out": left_out,
+                   "clear": bool(found and found.clear), "near": near, "ask": ask, "left_out": left_out,
                    "caveat": CHANGE_CAVEAT, "period": RANGES[result["range"]][0], "minimum": analysis.MINIMUM_DAYS,
                    "side": analysis.CHANGE_SIDE_MINIMUM,
                    "sides": [side for side in (_side(conn, "first", choice, part, style, today, error, typed),) if side]})

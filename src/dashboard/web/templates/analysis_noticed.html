@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Noticed in your records · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="top">Noticed in your records</h1>
+{% if page.notice %}
+<div class="notice" role="status"><p style="margin:0">{{ page.notice.words }}</p>
+  {% if page.notice.key %}<form method="post" action="/analysis/noticed/ask-again" style="margin:.4rem 0 0">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ page.notice.key }}">
+    <button type="submit" class="quiet" data-noticed-undo>Undo</button></form>{% endif %}
+</div>
+{% endif %}
+<p class="lead">Each thing you record day by day is checked for one clear shift in its level that began in the last 3 months. Nothing here says why: it asks. To look at one thing yourself, use <a href="/analysis/when-it-changed">When it changed</a>.</p>
+<section class="card analysis-result" aria-labelledby="noticed-headline">
+  {% if page.shifts %}
+  <p class="chart-headline" id="noticed-headline"><strong>{{ page.count }} shift{{ "" if page.count == 1 else "s" }} to look at, from {{ page.checked }} thing{{ "" if page.checked == 1 else "s" }} checked over the last year.</strong></p>
+  {% else %}
+  <p class="chart-headline" id="noticed-headline"><strong>Nothing to ask about: no clear shift began in the last 3 months in the {{ page.checked }} thing{{ "" if page.checked == 1 else "s" }} with enough days to check.</strong></p>
+  {% endif %}
+  <ul class="analysis-facts">
+    <li>Each is checked over the last year once it has at least 20 days. A shift counts only when it is still clear after allowing for checking all {{ page.checked }}, with at least a week of days on each side.</li>
+    <li>A shift you already wrote a note about, within a week of it, isn't asked about.</li>
+  </ul>
+  <p class="muted">A shift in your records can come from a real change, from writing things down differently, or from chance. It can't say which.</p>
+</section>
+{% for item in page.shifts %}
+<section class="card noticed-item" id="noticed-{{ loop.index }}" aria-labelledby="noticed-{{ loop.index }}-heading">
+  <h2 id="noticed-{{ loop.index }}-heading">{{ item.name }}</h2>
+  <p>{{ item.headline }}</p>
+  {% if item.ask %}
+  <p><strong>Do you know what happened around {{ item.when }}?</strong> If something changed for {{ item.ask.record }} then, <a href="{{ item.ask.href }}">Add a note about {{ item.when }}</a>. It's fine not to know.</p>
+  {% endif %}
+  <form method="post" action="/analysis/noticed/not-now" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ item.key }}">
+    <a href="{{ item.see }}">See it on When it changed</a>
+    <button type="submit" class="quiet" aria-label="Not now: {{ item.name }} around {{ item.when }}">Not now</button>
+  </form>
+</section>
+{% endfor %}
+{% if page.more %}<p class="muted">{{ page.more }} more will show here once you write a note about one or set it aside.</p>{% endif %}
+{% if page.aside %}
+<section class="card" aria-labelledby="noticed-aside">
+  <h2 id="noticed-aside">You set these aside</h2>
+  <ul>
+  {% for item in page.aside %}
+  <li>{{ item.name }} around {{ item.when }}
+    <form method="post" action="/analysis/noticed/ask-again" style="display:inline">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ item.key }}">
+      <button type="submit" class="quiet" aria-label="Ask again: {{ item.name }} around {{ item.when }}">Ask again</button>
+    </form></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

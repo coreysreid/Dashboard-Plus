@@ -1752,7 +1752,7 @@ note to this chart** link. `exclude` and `explain` wait for Analysis.
 
 **`exclude` built (decision 0218):** a notes table can name a yes/no column as
 `leave_out` (Pets and Vehicle running log do: **Leave these days out of
-Analysis**). Compare two measures and Days of the week skip that record's days
+Analysis**). Compare two measures, Days of the week and When it changed skip that record's days
 inside such a note, never fill them with 0, and list each note they skipped
 (guardrail 6). `explain` still waits for the question loop.
 
@@ -1880,6 +1880,18 @@ and with at least 7 days on each side, with the middle value before and after,
 the months as bars and a table, and the household's notes within a week of the
 shift listed with no claim that they explain it. Forecast error waits.
 
+**From a chart (decision 0220):** every chart Analysis offers ends with **Look closer in
+Analysis**, linking its three pages for that measure and record. After a clear shift with
+no note within a week, When it changed asks "Do you know what happened around" that day
+and opens the record's note form with the day filled in; nothing is stored for the
+question itself.
+
+**Detect and ask, first stage (decision 0221):** *Noticed in your records*, linked from
+Home, checks every offered measure for every record over the last year, with Holm's
+correction over all of them, and asks about up to 3 clear shifts from the last 3 months
+that have no note within a week. **Not now** sets one aside (Ask again, Undo). Topics
+and the plausibility gate (10.2) are still to come.
+
 ### 10.4 Outcomes: showing the difference it made
 
 The loop explains changes. Outcomes answer the question "was it worth my
@@ -1945,6 +1957,10 @@ statements are in Export my records.
 just before it, in counts ("2 fewer than October 2026"), never better or worse, and "collecting your baseline" until
 two whole months in a row are counted; the months are drawn as bars, with no bar for a month not counted yet.
 Metrics with a direction, wins and the monthly screen are still to come.
+**Fourth stage, shipped (decision 0222).** Wins *recorded by the person* live in a small module, **What our
+records did**: Add a win (day, kind, what happened, which records helped, and an amount in the household's own unit
+only if it knows one), never suggested by a helper and never worked out by the program, and counted on Month by
+month as "Wins written down". Computed and proposed wins, and the monthly screen, are still to come.
 
 ### 10.5 Prompts: helping a household think
 

@@ -80,10 +80,10 @@ TOPICS = (
           "Everything recorded for one pet, person, car, job or routine, newest first.",
           ("What happened, newest first", "Show", "Earlier")),
     Topic("charts", "Charts and bars",
-          "A pet's weights, bars per day, week or month, Food and weight, two measures compared, days of the week, when one shifted, and empty bars.",
+          "A pet's weights, bars per day, week or month, Food and weight, two measures compared, days of the week, when one shifted, what was noticed, and empty bars.",
           ("Last 3 months", "Last year", "All dates", "By day", "By week", "By month", "Earlier", "Food put out",
            "Times done", "Work done", "Jobs done", "Services done", "Doses recorded", "Show", "Food and weight",
-           "Check as complete", "Compare two measures", "Days of the week", "Show by day of the week", "When it changed", "Look for a shift", "Say every entry is in", "Take this back", "Leave these days out of Analysis", "Spent per month")),
+           "Check as complete", "Compare two measures", "Days of the week", "Show by day of the week", "When it changed", "Look for a shift", "Add a note about", "Look closer in Analysis", "Noticed in your records", "Not now", "Ask again", "Say every entry is in", "Take this back", "Leave these days out of Analysis", "Spent per month")),
     Topic("my-views", "My views and arranging a page",
           "Your own page of up to three panels, private views, and moving or hiding cards on a page and on Home.",
           ("My views", "Make a new view", "Show a card for it on Home", "Make this view", "Add this panel",
@@ -207,6 +207,7 @@ PAGE_HELP: dict[str, str | None] = {
     "analysis_pages.page": "charts#compare-two-measures",
     "analysis_pages.week_page": "charts#days-of-the-week",
     "analysis_pages.change_page": "charts#when-it-changed",
+    "noticed_pages.page": "charts#noticed-in-your-records",
     "timeline_pages.timeline_page": "timeline",
     "pages.count_batch": "stock-and-batches#count-this-batch",
     "pages.unit_change_form": "stock-and-batches#change-unit",
@@ -297,6 +298,7 @@ LIST_HELP: dict[str, str] = {
     "lent_out": "records#a-records-page",
     "utilities": "records#a-records-page",
     "wine": "records#a-records-page",
+    "wins": "records#a-records-page",
 }
 # A printable sheet points to the part of help about it; any other sheet to printing one.
 SHEET_HELP: dict[str, str] = {
