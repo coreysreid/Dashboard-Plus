@@ -403,13 +403,19 @@ def changes(conn, after_seq: int = 0, limit: int = 500) -> list[dict]:
     return found
 
 
-def snapshot(conn, registry) -> dict:
+def snapshot(conn, registry, agreed: dict | None = None) -> dict:
     """Every record (deleted ones as tombstones) and many-to-many pair, filtered by the travel rule exactly
-    as the change log is: the full copy a later stage would send first. Built offline; nothing is sent."""
+    as the change log is: the full copy a later stage would send first. Built offline; nothing is sent.
+
+    With `agreed` (a pairing's consent rules, decision 0302) the copy follows those rules instead of today's
+    choices, so it is exactly what was agreed; anything the household has kept here since stays out too."""
     state = read_state(conn) or {}
     records, pairs = [], []
+    frozen = {}
     for name, info in registry.items():
         shared = sharing.rules(conn, info)  # decision 0140: a list kept on this computer is not in the copy
+        if agreed is not None:
+            shared = frozen[name] = sharing.stricter(shared, sharing.agreed_rules(info, agreed))
         if not has_identity(conn, name) or sharing.kept_here(shared.list):
             continue
         held: dict[str, set] = {}
@@ -431,10 +437,17 @@ def snapshot(conn, registry) -> dict:
             target = target_table(info.module.name, column)
             for pair in conn.execute(f"SELECT from_id, to_id FROM {join} ORDER BY from_id, to_id").fetchall():
                 pairs.append({"table": join, "from": ids.get(pair[0]), "to": _id_of(conn, target, pair[1], False)})
-    return {"exchange_schema": EXCHANGE_SCHEMA, "household_id": state.get("household_id"),
-            "epoch": state.get("epoch"), "records": records, "pairs": pairs,
-            # which records were moved to remind from another list, by permanent IDs only (decision 0117)
-            "reminder_moves": _reminder_moves(conn)}
+    moves = _reminder_moves(conn)
+    if agreed is not None:  # decision 0302: no move that names a record of a list kept here
+        moves = [m for m in moves if all(t in frozen and not sharing.kept_here(frozen[t].list)
+                                         for t in (m["from_table"], m["to_table"]))]
+    found = {"exchange_schema": EXCHANGE_SCHEMA, "household_id": state.get("household_id"),
+             "epoch": state.get("epoch"), "records": records, "pairs": pairs,
+             # which records were moved to remind from another list, by permanent IDs only (decision 0117)
+             "reminder_moves": moves}
+    if agreed is not None:
+        found["rules"] = "agreed"
+    return found
 
 
 def _reminder_moves(conn) -> list[dict]:
@@ -482,3 +495,12 @@ def check(conn, registry) -> list[str]:
             problems.append(f"{name} is not declared by any module in use, so it cannot be shared.")
     problems += [f"{c} is private and does not say whether it travels." for c in unreviewed(registry)]
     return problems
+
+
+def before_pairing(conn, registry) -> list[str]:
+    """Everything that would stop a pairing's first exchange, in plain words: what `check` finds, and each health
+    list nobody has answered "Share them or keep them here?" for yet (decision 0145 point 5, decision 0302).
+    `check` itself is unchanged, so the screens and tests that read it see what they always did."""
+    return check(conn, registry) + [
+        f"{name} holds health details and nobody has answered \"Share them or keep them here?\" for it yet."
+        for name in sharing.unanswered(conn, registry)]
