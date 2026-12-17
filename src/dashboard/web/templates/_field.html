@@ -67,6 +67,9 @@
       {% elif f.kind == "date" %}
         <input type="text" id="{{ fid }}" name="{{ f.name }}"{{ aria }}{% if f.kept_private %} hidden{% endif %} value="{{ f.value or '' }}" inputmode="numeric" autocomplete="off" size="12" data-date-style="{{ f.date_style }}">
         <span class="date-preview help" id="{{ fid }}-preview" aria-live="polite"></span>
+        {% if f.last_for %}{# decision 0213: the date saved last time for the record chosen, never filled in #}
+        <p class="help" data-last-time data-last-for="f-{{ f.last_for }}" data-last-times="{{ f.last_times | tojson | forceescape }}"{% if not f.last_now %} hidden{% endif %}>{% if f.last_now %}Last time: {{ f.last_now }}.{% endif %}</p>
+        {% endif %}
       {% elif f.kind == "datetime" %}
         <input type="datetime-local" id="{{ fid }}" name="{{ f.name }}"{{ aria }}{{ closed }} value="{{ f.value or '' }}">
       {% elif f.kind in ("integer", "decimal", "measure", "money") %}

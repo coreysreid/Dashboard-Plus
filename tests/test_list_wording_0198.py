@@ -154,7 +154,8 @@ class SharingWordsTests(ShippedListsTestCase):
                                                          "price_basis": "total", "currency": "AUD"})
         self.store.create("stock__refunds", {"movement": bought, "amount": "1.20", "happened_on": "2026-11-19"})
         (line,) = self.found({"stock__refunds": "shared"})
-        self.assertTrue(line["words"].startswith("Money back for Kidney beans."), line["words"])
+        # The Stock in it belongs to is named with its amount since decision 0213.
+        self.assertTrue(line["words"].startswith("Money back for Kidney beans: Bought or added, 2 tins."), line["words"])
         self.assertIn("stay on this computer: ", line["words"])
         self.assertNotIn("Which Stock in", line["words"])  # a field's name is not the thing
 
