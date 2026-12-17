@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, render_template, request
 
-from dashboard.core import chart_notes, dates, records, watch
+from dashboard.core import analysis, chart_notes, dates, records, watch
 from dashboard.core.schema import target_table
 from dashboard.core.units import unit_for
 from dashboard.web import charts, display
@@ -432,20 +432,49 @@ def notes_sentence(count: int) -> str:
             f"a dashed line for one day, a light band for several days. The notes are listed under the chart.")
 
 
+def related_words(store: records.Records, shifts: list[dict], subject_table: str, subject_id: int,
+                  style: str) -> list[dict]:
+    """What the household said about one note (decision 0228): each shift of this record's measures they said it may
+    be related to, in their words' terms, with a link to When it changed. Never a reason the program found."""
+    out, today = [], current_app.config["TODAY"]().isoformat()
+    for said in shifts:
+        if said["taken_back"] and said["taken_back"] != today:
+            continue  # taken back on an earlier day: nothing more to say, and no Undo
+        value, _, day = said["shift"].rpartition("@")
+        key, _, subject = value.rpartition(":")
+        measure = analysis.find(store.registry, key)
+        if measure is None or measure.subject_table != subject_table or subject != str(subject_id):
+            continue  # its list switched off since, or about another record: nothing to say here
+        try:
+            shown = dates.show(date.fromisoformat(day).isoformat(), style)
+        except ValueError:
+            continue
+        out.append({"shift": said["shift"], "what": f"a change in {measure.title.lower()}", "day": shown,
+                    "taken_back": said["taken_back"],
+                    "see": "/analysis/when-it-changed?" + urlencode({"first": value, "range": "1y"})
+                           + "#analysis-headline"})
+    return out
+
+
 def notes_part(store: records.Records, subject_table: str, subject_id: int, chart_id: str, style: str,
                start: str | None, end: str | None) -> tuple[list[dict], list[charts.NoteMark]]:
     """The household's notes about one record that touch the dates shown (decision 0214): numbered oldest first, as
     rows for the list under the chart and as marks on the drawing. Nothing here says a note explains a reading."""
+    from dashboard.web.chart_noticed import said_related  # the household's own answers (decisions 0224, 0228)
     rows, marks = [], []
-    for number, note in enumerate(chart_notes.notes(store.conn, store.registry, subject_table, subject_id, start,
-                                                    end), start=1):
+    found = chart_notes.notes(store.conn, store.registry, subject_table, subject_id, start, end)
+    said = said_related(store.conn) if found else {}
+    for number, note in enumerate(found, start=1):
         when = (dates.show(note.start.isoformat(), style) if note.one_day else
                 f"{dates.show(note.start.isoformat(), style)} to {dates.show(note.end.isoformat(), style)}")
         anchor = f"{chart_id}-note-{number}"
+        related = related_words(store, said.get(f"{note.table}:{note.id}", []), subject_table, subject_id, style)
         rows.append({"number": number, "when": when, "text": note.text, "anchor": anchor, "leave_out": note.leave_out,
-                     "href": f"/t/{note.table}/{note.id}"})
-        marks.append(charts.NoteMark(number, note.start, note.end, f"Note {number}, {when}: {note.text}",
-                                     f"#{anchor}"))
+                     "href": f"/t/{note.table}/{note.id}", "ref": f"{note.table}:{note.id}", "related": related})
+        also = "".join(f" You said it may be related to {r['what']} around {r['day']}." for r in related
+                       if not r["taken_back"])
+        marks.append(charts.NoteMark(number, note.start, note.end, f"Note {number}, {when}: {note.text}.{also}"
+                                     if also else f"Note {number}, {when}: {note.text}", f"#{anchor}"))
     return rows, marks
 
 

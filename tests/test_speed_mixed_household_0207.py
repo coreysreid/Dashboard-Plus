@@ -285,7 +285,10 @@ class MixedHouseholdTests(TempDirTestCase):
         pay = self.one("SELECT MAX(id) FROM money__transactions WHERE payee = 'Example pay'")
         views = [r[0] for r in self.conn.execute("SELECT id FROM core__views ORDER BY id")]
         return [
-            ("Home with This week at a glance", "GET", "/", {}, 120),
+            # Home also checks every measure for Noticed in your records (decision 0225): 120 measured, one question
+            # per list of records rather than one per record.
+            ("Home with This week at a glance", "GET", "/", {}, 135),
+            ("Noticed in your records", "GET", "/analysis/noticed", {}, 30),
             ("Needs attention", "GET", "/attention", {}, 40),
             ("Money accounts, shown", "POST", "/ledger/money", {}, 20),
             ("A Money account with three years of entries", "GET", f"/ledger/money/account/{card}", {}, 25),
@@ -337,7 +340,8 @@ class MixedHouseholdTests(TempDirTestCase):
         """Pages with reads kept and read ahead in one go (0199, 0202, 0207) against the same pages read one by one."""
         stamp = re.compile(r"\d{1,2}(:|%3A)\d\d( ?[ap]m)?")
         car = self.one("SELECT MIN(id) FROM vehicles__vehicles")
-        paths = ["/review", f"/t/vehicles__vehicles/{car}", "/", "/calendar/medicine_doses__doses?month=2026-11",
+        paths = ["/review", f"/t/vehicles__vehicles/{car}", "/", "/analysis/noticed",
+                 "/calendar/medicine_doses__doses?month=2026-11",
                  f"/compare-months/vehicle_running__fuel/distance?subject={car}"]
         ahead = {p: stamp.sub("TIME", self.open("GET", p)[0]) for p in paths}
         with mock.patch.object(db, "keep_reads", lambda conn: None):

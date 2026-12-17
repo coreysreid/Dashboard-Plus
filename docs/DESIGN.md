@@ -1892,6 +1892,13 @@ correction over all of them, and asks about up to 3 clear shifts from the last 3
 that have no note within a week. **Not now** sets one aside (Ask again, Undo). Topics
 and the plausibility gate (10.2) are still to come.
 
+**Ask and remember (decision 0224):** a clear shift with a note about the same record within a week is asked
+"Could they be related?" (Yes, No, Not sure, That doesn't make sense, with Undo), one note at a time; the answer is
+kept, a Yes is shown beside the note on When it changed, Not sure returns once after a month, and That doesn't make
+sense mutes that measure with that notes list for good. `explain` annotations that change charts or averages wait.
+While a shift waits to be asked about, Home shows a **Noticed in your records** card with up to 3 of them (decision 0225).
+A Yes is shown under the note on the record's charts, in the household's words, and can be taken back there (decision 0228).
+
 ### 10.4 Outcomes: showing the difference it made
 
 The loop explains changes. Outcomes answer the question "was it worth my
@@ -1961,6 +1968,24 @@ Metrics with a direction, wins and the monthly screen are still to come.
 records did**: Add a win (day, kind, what happened, which records helped, and an amount in the household's own unit
 only if it knows one), never suggested by a helper and never worked out by the program, and counted on Month by
 month as "Wins written down". Computed and proposed wins, and the monthly screen, are still to come.
+**Fifth stage, shipped (decision 0223).** **What your records did** puts one month on one page, last month by
+default: the wins written down, amounts added only within the same unit, each count beside the month before once
+both are whole and counted, a link to Noticed in your records, and Was this page useful, one answer a month kept
+locally. Metrics with a direction, days of cover and items rotated before expiry are still to come.
+**Sixth stage, shipped (decision 0226).** The first win *computed from records*: a table declares
+`[[tables.<name>.in_time]]` (`when` and `where` as for a count, and `by`, a date column here or on a linked record).
+What your records did then says, under **Worked out from your records**, how many of the month's entries were on or
+before that date and how many after, with every entry listed under **Show the entries**. Stock declares it for things
+marked used against their batch's use-by date. An entry with no date to set against is said apart and never counted
+either way; it needs no "every entry is in", because it speaks only of entries that were recorded.
+**Seventh stage, shipped (decision 0229).** A table declares `ask_win = { when, per, entry }` and What your records
+did asks **Did your records help?** about each of the month's entries in it, by its kind, the linked name and the day
+only. Yes is kept and opens Add a win on that day, empty but for the date, so the household writes what helped in
+its own words; Not this time is kept and never asked again; Ask again takes either back. Pets declares it for vet
+visits. Nothing is proposed or written for the household.
+**Eighth stage, shipped (decision 0230).** What your records did shows **Days of cover today**: each supply's days
+of cover beside its aim, worked out as Home does, with a link to the working. It is today's figure on every month's
+page and says so, because past totals are not kept; it is never called enough or short.
 
 ### 10.5 Prompts: helping a household think
 

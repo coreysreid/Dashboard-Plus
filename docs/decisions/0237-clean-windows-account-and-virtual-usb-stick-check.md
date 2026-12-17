@@ -1,4 +1,4 @@
-# 0223. Check the Windows build as a clean PC meets it, from a virtual USB stick
+# 0237. Check the Windows build as a clean PC meets it, from a virtual USB stick
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
@@ -36,7 +36,7 @@ new to it) still needs User 1.
   starts at once and runs beside the other checks. On pull requests it runs only when something that ships in the zip
   changes (`src/`, `modules/`, `requirements.lock`, the build tool and its settings, this tool, this workflow); always
   on `main` and by hand.
-- **`tests/test_smoke_test_usb.py`** runs everywhere: the form reader, and the same questions, 20 items, list check and
+- **`tests/test_server_usb_stick.py`** runs everywhere: the form reader, and the same questions, 20 items, list check and
   *Save and exit* against a real server in the test process, so a change to those forms fails on Linux first.
 - **Once only, not kept:** the same 20 items typed in headless Chromium as a newcomer would, using only what the screens
   show, to find where a person would slow down. The result and friction list are in `docs/releases/M1.md`; a script

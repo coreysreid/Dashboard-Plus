@@ -1,0 +1,246 @@
+"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), "Did your records help?" after an entry such as a vet visit (decision 0229), today's days of cover against the aim (decision 0230), and Was this useful."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
+
+from flask import Blueprint, current_app, redirect, render_template, request
+
+from dashboard.core import calendars, dates, outcomes, settings, watch
+from dashboard.core.schema import target_table
+from dashboard.web import charts, display
+from dashboard.web.outcome_pages import NOT_COUNTED
+from dashboard.web.outcome_pages import _what as what_entry
+
+outcome_month = Blueprint("outcome_month", __name__)
+WINS = "wins__wins"
+USEFUL = "outcomes.month_useful"  # {"2026-11": "yes"}: one answer a month, kept on this computer only
+
+
+def _conn():
+    return current_app.config["CONNECT"]()
+
+
+def _month_name(day: date) -> str:
+    return f"{dates.MONTHS[day.month - 1]} {day.year}"
+
+
+def chosen_month(param: str | None, today: date) -> date:
+    """?month=2026-09 when given and not after this month, else the last whole month."""
+    try:
+        year, month = (int(p) for p in (param or "").split("-"))
+        return min(date(year, month, 1), today.replace(day=1))
+    except ValueError:
+        return (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+
+
+def amount_text(value) -> str | None:
+    """12.5 reads "12.50" only when typed so; a whole number has no ".0"; nothing for an empty amount."""
+    if value in (None, ""):
+        return None
+    try:
+        number = Decimal(str(value))
+    except InvalidOperation:
+        return str(value)
+    return f"{number.normalize():f}" if number == number.to_integral() else f"{number:f}"
+
+
+def totals(rows: list[dict]) -> list[str]:
+    """Amounts added up only within the same unit, as the household typed it (case and spaces aside); an amount with
+    no unit is never added to anything."""
+    found: dict[str, tuple[str, Decimal, int]] = {}
+    for row in rows:
+        unit = " ".join((row.get("unit") or "").split())
+        if row.get("amount") in (None, "") or not unit:
+            continue
+        try:
+            amount = Decimal(str(row["amount"]))
+        except InvalidOperation:
+            continue
+        shown, total, n = found.get(unit.casefold(), (unit, Decimal(0), 0))
+        found[unit.casefold()] = (shown, total + amount, n + 1)
+    return [f"{amount_text(total)} {unit} across {n} win{'' if n == 1 else 's'}" for unit, total, n in found.values()
+            if n > 1]
+
+
+def _wins(conn, registry: dict, start: date, end: date) -> dict | None:
+    measure = outcomes.find(registry, f"{WINS}.wins")
+    if measure is None:
+        return None
+    labels = {c.key: c.label for c in measure.info.table.columns["kind"].choices}
+    rows = outcomes.entries(conn, measure, start, end)
+    style = dates.household_style(conn)
+    shown = [{"day": dates.long(r["day"], style), "kind": labels.get(r["kind"], r["kind"]), "what": r["what"],
+              "records": r.get("records"), "amount": amount_text(r.get("amount")), "unit": r.get("unit"),
+              "href": f"/t/{WINS}/{r['id']}"} for r in rows]
+    return {"rows": shown, "totals": totals(rows), "add": f"/t/{WINS}/new"}
+
+
+def _counts(conn, registry: dict, start: date, today: date) -> list[dict]:
+    """Each count but wins for this month, with the month before beside it only when both are whole and counted."""
+    found = []
+    for measure in outcomes.measures(registry):
+        if measure.info.name == WINS:
+            continue
+        month, before = outcomes.months(conn, measure, start, today, shown=2)
+        words = measure.words(month.count) if month.counted else NOT_COUNTED
+        if month.so_far and month.counted:
+            words += " so far"
+        against = None
+        if month.counted and not month.so_far and before.counted:
+            difference = month.count - before.count
+            name = _month_name(before.start)
+            against = (f"the same as {name}" if difference == 0 else
+                       f"{abs(difference)} {'more' if difference > 0 else 'fewer'} than {name} "
+                       f"({measure.words(before.count)})")
+        found.append({"title": measure.title, "words": words, "against": against,
+                      "href": f"/outcomes?to={start:%Y-%m}#m-" + measure.key.replace(".", "-").replace("_", "-")})
+    return found
+
+
+def _in_time(conn, registry: dict, start: date, end: date) -> list[dict]:
+    """Each declared "used by its date" for this month (decision 0226): how many entries were on or before the date
+    they had, how many after, and how many had none, with every entry listed by date so the number can be checked."""
+    style, found = dates.household_style(conn), []
+    for measure in outcomes.in_time_rules(registry):
+        parts = outcomes.in_time(conn, registry, measure, start, end)
+        when, dated = measure.rule["when"], len(parts["in_time"]) + len(parts["after"])
+        rows = sorted([(r, "in_time") for r in parts["in_time"]] + [(r, "after") for r in parts["after"]]
+                      + [(r, "no_date") for r in parts["no_date"]], key=lambda p: (str(p[0][when])[:10], p[0]["id"]))
+        found.append({
+            "title": measure.title,
+            "in_time": len(parts["in_time"]), "dated": dated and measure.words(dated),
+            "after": parts["after"] and measure.words(len(parts["after"])),
+            "no_date": parts["no_date"] and measure.words(len(parts["no_date"])),
+            "rows": [{"what": what_entry(conn, registry, measure, row, style, []),
+                      "day": dates.long(str(row[when])[:10], style),
+                      "by": row["_by"] and dates.long(row["_by"], style), "kind": kind,
+                      "href": f"/t/{measure.info.name}/{row['id']}"} for row, kind in rows]})
+    return found
+
+
+def _entry_words(conn, registry: dict, row: dict, style: str) -> str:
+    """"A vet visit for Rex on 12 November 2026": the declared words, the record it is for, and its day; never what
+    else the entry holds (decision 0229)."""
+    info = registry[row["_table"]]
+    rule, whose = info.table.ask_win, ""
+    per = info.table.columns.get(rule.get("per") or "")
+    if per is not None and row.get(per.name) not in (None, ""):
+        target = registry.get(target_table(info.module.name, per))
+        found = target and conn.execute(f"SELECT * FROM {target.name} WHERE id = ?", (row[per.name],)).fetchone()
+        if found is not None:
+            whose = f" for {display.display_name(target, dict(found))}"
+    words = rule["entry"]
+    return f"{words[:1].upper()}{words[1:]}{whose} on {dates.long(row['_day'], style)}"
+
+
+def _ask(conn, registry: dict, start: date, end: date) -> dict:
+    """"Did your records help?" (decision 0229): this month's entries of lists that ask, not answered yet, and the
+    ones answered, each with Ask again."""
+    style, said = dates.household_style(conn), outcomes.asked(conn)
+    waiting = [{"ref": r["_ref"], "words": _entry_words(conn, registry, r, style), "href": f"/t/{r['_table']}/{r['id']}"}
+               for r in outcomes.to_ask(conn, registry, start, end)]
+    answered = []
+    for info in outcomes.ask_win_tables(registry):
+        when = info.table.ask_win["when"]
+        refs = [ref for ref in said if ref.split(":")[0] == info.name]
+        ids = [int(ref.split(":")[1]) for ref in refs if ref.split(":")[1].isdigit()]
+        if not ids:
+            continue
+        marks = ",".join("?" * len(ids))
+        for row in conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
+                                f"AND id IN ({marks}) AND substr({when}, 1, 10) BETWEEN ? AND ? "
+                                f"ORDER BY substr({when}, 1, 10), id", (*ids, start.isoformat(), end.isoformat())):
+            row = dict(row, _table=info.name, _day=str(row[when])[:10])
+            ref = f"{info.name}:{row['id']}"
+            answered.append({"ref": ref, "words": _entry_words(conn, registry, row, style),
+                             "helped": said[ref].get("answer") == "yes"})
+    return {"waiting": waiting, "answered": answered}
+
+
+def _cover(conn, registry) -> list[dict]:
+    """Today's days of cover for each supply (decision 0230): the figure beside the aim, never called enough or short,
+    with the working one link away. Only today's is known, because past totals are not kept."""
+    shown = []
+    for supply in watch.supplies(conn, registry):
+        label = supply.label[:1].upper() + supply.label[1:]
+        if supply.days is not None:
+            days = round(supply.days, 1)
+            who = f"{supply.household.people} {'person' if supply.household.people == 1 else 'people'}"
+            if supply.household.pets and "per pet" in supply.basis:
+                who += f" and {supply.household.pets} pet{'' if supply.household.pets == 1 else 's'}"
+            words = (f"about {charts.number_text(days)} day{'' if days == 1 else 's'} for {who}; "
+                     f"the aim is {charts.number_text(supply.target_days)} days")
+        else:
+            words = supply.working.rstrip(".")
+        shown.append({"label": label, "words": words, "href": f"/supplies/{supply.table}"})
+    return shown
+
+
+@outcome_month.get("/outcomes/month")
+def page():
+    conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
+    today = current_app.config["TODAY"]()
+    start = chosen_month(request.args.get("month"), today)
+    end = date(*calendars.shift(start.year, start.month, 1), 1) - timedelta(days=1)
+    earlier = date(*calendars.shift(start.year, start.month, -1), 1)
+    later = date(*calendars.shift(start.year, start.month, 1), 1)
+    answers = settings.get(conn, USEFUL, {}) or {}
+    wins = _wins(conn, registry, start, end)
+    return render_template("outcome_month.html", name=_month_name(start), month=f"{start:%Y-%m}",
+                           so_far=start <= today <= end, wins=wins,
+                           ask=_ask(conn, registry, start, end) if wins is not None else None,
+                           asked=request.args.get("done") == "asked",
+                           counts=_counts(conn, registry, start, today), in_time=_in_time(conn, registry, start, end),
+                           cover=_cover(conn, registry),
+                           earlier={"month": f"{earlier:%Y-%m}", "name": _month_name(earlier)},
+                           later=later <= today and {"month": f"{later:%Y-%m}", "name": _month_name(later)},
+                           useful=answers.get(f"{start:%Y-%m}"), thanks=request.args.get("done") == "useful")
+
+
+@outcome_month.post("/outcomes/month/useful")
+def useful():
+    """Was this useful? One answer a month, which a later press changes; only the answer is kept, on this computer."""
+    conn = _conn()
+    today = current_app.config["TODAY"]()
+    answer = request.form.get("answer")
+    start = chosen_month(request.form.get("month"), today)
+    if answer not in ("yes", "no") or f"{start:%Y-%m}" != request.form.get("month"):
+        return redirect("/outcomes/month", 303)
+    answers = dict(settings.get(conn, USEFUL, {}) or {})
+    answers[f"{start:%Y-%m}"] = answer
+    settings.put(conn, USEFUL, answers)
+    return redirect(f"/outcomes/month?month={start:%Y-%m}&done=useful#useful", 303)
+
+
+@outcome_month.post("/outcomes/month/helped")
+def helped():
+    """"Did your records help?" (decision 0229): only for an entry asked about on this month's page now. Yes is kept and
+    opens Add a win on that day, for the household to write in its own words; No is kept and the page says so."""
+    conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
+    today = current_app.config["TODAY"]()
+    start = chosen_month(request.form.get("month"), today)
+    end = date(*calendars.shift(start.year, start.month, 1), 1) - timedelta(days=1)
+    ref, answer = request.form.get("ref", ""), request.form.get("answer")
+    row = next((r for r in outcomes.to_ask(conn, registry, start, end) if r["_ref"] == ref), None)
+    if row is None or answer not in ("yes", "no") or WINS not in registry \
+            or f"{start:%Y-%m}" != request.form.get("month"):
+        return redirect(f"/outcomes/month?month={start:%Y-%m}#helped", 303)
+    said = outcomes.asked(conn)
+    said[ref] = {"answer": answer, "on": today.isoformat()}
+    settings.put(conn, outcomes.ASKED, said)
+    if answer == "yes":
+        return redirect(f"/t/{WINS}/new?day={row['_day']}", 303)
+    return redirect(f"/outcomes/month?month={start:%Y-%m}&done=asked#helped", 303)
+
+
+@outcome_month.post("/outcomes/month/helped/again")
+def ask_again():
+    """Ask again: the answer about one entry is taken back, so the question comes back on its month's page."""
+    conn = _conn()
+    today = current_app.config["TODAY"]()
+    start = chosen_month(request.form.get("month"), today)
+    said = outcomes.asked(conn)
+    if said.pop(request.form.get("ref", ""), None) is not None:
+        settings.put(conn, outcomes.ASKED, said)
+    return redirect(f"/outcomes/month?month={start:%Y-%m}#helped", 303)

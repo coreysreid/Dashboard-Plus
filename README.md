@@ -109,11 +109,20 @@ anything important somewhere else too. See
   ends with **Look closer in Analysis**, linking these pages for what it shows.
   **Noticed in your records**, linked from Home, checks everything at once and
   asks about up to 3 clear shifts from the last 3 months, never saying why.
+  When you wrote a note near one, it asks whether they could be related and
+  remembers your answer; a Yes shows under that note on the record's chart,
+  where you can take it back. While one waits, Home shows a card for it.
 - **What our records did:** when your records help, such as noticing a pet
   eating less before a vet visit or using food before its use-by date, **Add
   a win** in a few words, with an amount only if you know it. Only you write
   these, never a helper or the program, and Month by month counts them once
-  you say every win is in.
+  you say every win is in. **What your records did** shows one month on one
+  page: its wins, amounts added up only when the unit is the same, and each
+  Month by month count beside the month before. With Stock on, it also says
+  how many things used that month were used by their batch's use-by date,
+  and how many after. After a vet visit it asks **Did your records help?**;
+  Yes opens Add a win on that day for you to say what helped. It also shows
+  today's days of drinking water beside the aim.
 - **Pet feeding log:** each time you put food in a pet's bowl, refill it or
   give a treat, from the pet's page with **Add food** (a phone-sized form that
   fills in the time now and, for you to check, your last choices). An amount is

@@ -1,4 +1,4 @@
-"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, and a whole month against the one before (0216)."""
+"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226); and which entries to ask "Did your records help?" about (0229)."""
 from __future__ import annotations
 
 import json
@@ -6,8 +6,9 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from dashboard.core import calendars, daily
+from dashboard.core import calendars, daily, db, settings
 from dashboard.core.records import _now
+from dashboard.core.schema import target_table
 
 SHOWN = 6  # months on one page, newest first; Earlier and Later move by the same number
 
@@ -75,7 +76,14 @@ def statements(conn: sqlite3.Connection, key: str) -> list[dict]:
 
 
 def current(conn: sqlite3.Connection, key: str) -> dict | None:
-    """What holds now: the latest statement not taken back, or None."""
+    """What holds now: the latest statement not taken back, or None. A page that keeps reads asks once for every
+    measure's (decision 0225)."""
+    if db.keeps_reads(conn):
+        held = db.kept_read(conn, ("complete_through_now",), lambda: {
+            r["measure"]: r for r in conn.execute("SELECT * FROM core__complete_through WHERE taken_back_at IS NULL "
+                                                  "ORDER BY id")})
+        row = held.get(key)
+        return dict(row) if row else None
     row = conn.execute("SELECT * FROM core__complete_through WHERE measure = ? AND taken_back_at IS NULL "
                        "ORDER BY id DESC LIMIT 1", (key,)).fetchone()
     return dict(row) if row else None
@@ -307,3 +315,70 @@ def against(found: list[Month]) -> Against | None:
 def whole_counted(found: list[Month]) -> int:
     """How many months of the list are whole and counted: the baseline collected so far."""
     return sum(1 for m in found if m.counted and not m.so_far)
+
+
+ASKED = "outcomes.asked_win"  # {"<table>:<id>": {"answer": "yes" or "no", "on": "YYYY-MM-DD"}}, this computer only
+
+
+def ask_win_tables(registry: dict) -> list:
+    """Every switched-on list that declares `ask_win` (decision 0229), never a private one."""
+    return [info for info in registry.values() if info.table.ask_win and not info.table.private]
+
+
+def asked(conn: sqlite3.Connection) -> dict:
+    """The household's answers to "Did your records help?", by entry."""
+    return dict(settings.get(conn, ASKED, {}) or {})
+
+
+def to_ask(conn: sqlite3.Connection, registry: dict, start: date, end: date) -> list[dict]:
+    """This month's accepted, undeleted entries of every `ask_win` list not answered yet, by date then list and id;
+    each row gains `_table` and `_ref` ("<table>:<id>")."""
+    said, found = asked(conn), []
+    for info in ask_win_tables(registry):
+        when = info.table.ask_win["when"]
+        for row in conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
+                                f"AND substr({when}, 1, 10) BETWEEN ? AND ? ORDER BY substr({when}, 1, 10), id",
+                                (start.isoformat(), end.isoformat())):
+            ref = f"{info.name}:{row['id']}"
+            if ref not in said:
+                found.append(dict(row, _table=info.name, _ref=ref, _day=str(row[when])[:10]))
+    found.sort(key=lambda r: (r["_day"], r["_table"], r["id"]))
+    return found
+
+
+def in_time_rules(registry: dict) -> list[Measure]:
+    """Every declared `in_time` of a switched-on list (decision 0226), in the registry's order; never a private or
+    health list (refused when the module loads, and left out here as well)."""
+    return [Measure(f"{info.name}.{rule['key']}", info, rule) for info in registry.values()
+            if not (info.table.private or info.table.health) for rule in info.table.in_time]
+
+
+def in_time(conn: sqlite3.Connection, registry: dict, measure: Measure, start: date, end: date) -> dict:
+    """This month's accepted, undeleted entries of the rule's kind (the same rule as a count), split into those on or
+    before the date they had (`by`), those after it, and those with no such date, which are never counted either
+    way. Each row gains `_by`, the date it is set against, or None."""
+    sql, params = _counted(measure, start, end)
+    by, when = measure.rule["by"], measure.rule["when"]
+    rows = [dict(r) for r in conn.execute(f"SELECT * {sql} ORDER BY substr({when}, 1, 10), id", params)]
+    if "link" in by:
+        target = target_table(measure.info.module.name, measure.info.table.columns[by["link"]])
+        ids = sorted({r[by["link"]] for r in rows if isinstance(r.get(by["link"]), int)})
+        dates_by_id = {r["id"]: r[1] for r in conn.execute(
+            f"SELECT id, {by['date']} FROM {target} WHERE id IN ({', '.join('?' for _ in ids)})", ids)} if ids else {}
+        for row in rows:
+            row["_by"] = dates_by_id.get(row.get(by["link"]))
+    else:
+        for row in rows:
+            row["_by"] = row.get(by["date"])
+    found = {"in_time": [], "after": [], "no_date": []}
+    for row in rows:
+        mark, day = str(row["_by"] or "")[:10], str(row[when] or "")[:10]
+        try:
+            date.fromisoformat(mark)
+        except ValueError:
+            row["_by"] = None
+            found["no_date"].append(row)
+            continue
+        row["_by"] = mark
+        found["in_time" if day <= mark else "after"].append(row)
+    return found
