@@ -1750,6 +1750,12 @@ dots chart of that record draws each accepted note as a numbered dashed line on 
 day or a band across its days, with the notes listed under the chart and an **Add a
 note to this chart** link. `exclude` and `explain` wait for Analysis.
 
+**`exclude` built (decision 0218):** a notes table can name a yes/no column as
+`leave_out` (Pets and Vehicle running log do: **Leave these days out of
+Analysis**). Compare two measures and Days of the week skip that record's days
+inside such a note, never fill them with 0, and list each note they skipped
+(guardrail 6). `explain` still waits for the question loop.
+
 ### 10.2 The loop
 
 ```text
@@ -1860,7 +1866,19 @@ correction over the lags tested, a scatter and a table of the same days.
 Private, health, money, sensitive and running-total measures are not offered.
 An empty day is left out unless the household says every entry is in for those
 dates. Forecast error, change points, day-of-week averages, `exclude` notes and
-findings as questions are still to come.
+findings as questions are still to come (`exclude` notes: decision 0218).
+
+**Day-of-week averages built (decision 0217):** *Days of the week*, linked from
+Compare two measures: one measure's average on each day of the week, in the
+household's week order, as bars and a table, once every day of the week has at
+least 3 days; one Kruskal–Wallis test says whether the days differ, naming the
+highest and lowest only when they do. Month-of-the-year averages wait.
+
+**Change points built (decision 0219):** *When it changed*: one measure's most
+likely single shift in level (Pettitt's test on ranks), named only when clear
+and with at least 7 days on each side, with the middle value before and after,
+the months as bars and a table, and the household's notes within a week of the
+shift listed with no claim that they explain it. Forecast error waits.
 
 ### 10.4 Outcomes: showing the difference it made
 

@@ -66,7 +66,7 @@ CHART_RANGES = ("3m", "1y", "all")
 # Notes on charts (decision 0214): a table of the household's own dated notes about one subject, such as "Started
 # the new food" on a pet. `per` is the required link to the subject, `from` the required day the note is about,
 # `to` an optional last day (a range) and `note` the one-line words. Every chart of that subject draws them.
-CHART_NOTE_KEYS = ("per", "from", "to", "note")
+CHART_NOTE_KEYS = ("per", "from", "to", "note", "leave_out")
 CHART_SCALES = ("zero", "fitted")
 # A month calendar of a table's dated or timed records by the household's own day (decision 0119). Each record has
 # one of a few fixed looks (colour, symbol and pattern together); a linked record's open due date is shown only when
@@ -1109,6 +1109,10 @@ def _check_chart_note(file: str, table: Table, raw, problems: list[str]) -> dict
                         f"note is about several days.")
     if note is None or note.type != "text" or not note.required or note.sensitive:
         problems.append(f"{where}: 'note' must name a required one-line text column that is not private.")
+    leave_out = table.columns.get(raw["leave_out"]) if isinstance(raw.get("leave_out"), str) else None
+    if "leave_out" in raw and (leave_out is None or leave_out.type != "boolean" or leave_out.default is not False):
+        problems.append(f"{where}: 'leave_out' must name a yes/no column that starts as no: whether the household "
+                        f"asked for these days to be left out of Analysis (decision 0218).")
     if table.private:
         problems.append(f"{where}: a private table can't hold notes drawn on charts.")
     if table.suggestions:
@@ -1116,7 +1120,8 @@ def _check_chart_note(file: str, table: Table, raw, problems: list[str]) -> dict
                         f"suggestions = false.")
     if len(problems) > before:
         return {}
-    return {"per": raw["per"], "from": raw["from"], "to": raw.get("to"), "note": raw["note"]}
+    return {"per": raw["per"], "from": raw["from"], "to": raw.get("to"), "note": raw["note"],
+            "leave_out": raw.get("leave_out")}
 
 
 def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[dict]:
