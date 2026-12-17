@@ -11,6 +11,7 @@
 {% if key_error %}<p class="problem" role="alert">{{ key_error }}</p>{% endif %}
 {% if allowed %}<p class="notice" role="status">{{ allowed.name }} may now send {{ allow_more }} more suggestions today: {{ allowed_limit }} in all for today. Tomorrow its limit is back to 200.</p>{% endif %}
 {% if allow_error %}<p class="problem" role="alert">{{ allow_error }}</p>{% endif %}
+{% if saved %}<p class="notice" role="status">Saved for {{ saved.name }}. {{ saved_words }}. This holds from its next request.</p>{% endif %}
 
 {% include "helper_connect.html" %}
 
@@ -21,6 +22,7 @@
   <h3 style="margin:0 0 .25rem">{{ h.name }}</h3>
   {% if h.active %}
   <p style="margin:.1rem 0">{{ h.access }} · Parts: {{ h.parts }}</p>
+  <p style="margin:.1rem 0" data-consent-line>{{ h.consent }}</p>
   <p class="muted" style="margin:.1rem 0">Private details: never shared · Made {{ h.made }}{% if h.key_changed %} · Key changed {{ h.key_changed }}{% endif %} · Last used {{ h.last_used }}{% if h.connected %} · Connected from this computer{% endif %}</p>
   {% if h.today %}<p class="muted" style="margin:.1rem 0">Today: {{ h.today.used }} of {{ h.today.limit }} suggestions used.{% if h.today.used >= h.today.limit %} It has used all of today's.{% elif h.today.near %} It is near today's limit.{% endif %}</p>{% endif %}
   {% if h.unfinished %}<p class="problem" role="status" style="margin:.25rem 0">{{ not_finished }}</p>{% endif %}
@@ -43,6 +45,15 @@
     </form>
   </div>
   <p class="help" id="new-key-help-{{ h.id }}" style="margin:.25rem 0 0">Use this if the key was lost or may have been seen. Your helper keeps the same name, access and Review history. Its old key stops when the new one is made. You will need to replace the key in your assistant app.</p>
+  <form method="post" action="/settings/helpers/{{ h.id }}/consent" style="margin-top:.5rem" data-consent-form>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">What else may {{ h.name }} read?</legend>
+      <label style="font-weight:400"><input type="checkbox" name="health" value="yes" {% if h.health %}checked{% endif %}> Let it use health lists</label>
+      {% if h.hints_shown %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints</label>{% endif %}
+      <p class="help" style="margin:.25rem 0 0">Untick and save to take a yes back. It holds from the helper's next request.</p>
+    </fieldset>
+    <button type="submit" class="quiet" aria-label="Save what {{ h.name }} may read">Save what it may read</button>
+  </form>
   <details style="margin-top:.5rem">
     <summary>Starting message for your assistant</summary>
     {% with message=h.starting_message, box_id="starting-message-" ~ h.id, level=4 %}{% include "helper_start_message.html" %}{% endwith %}
@@ -75,8 +86,12 @@
       <label style="font-weight:400"><input type="checkbox" name="modules" value="{{ p.name }}" {% if p.name in (values.modules or []) %}checked{% endif %}> {{ p.title }}</label>
     {% endfor %}</div>
     <p class="help">Nothing is ticked until you choose.</p>
-    <p class="help" data-no-health>Health lists are never given to helpers, whichever parts you tick: medical details, medicines, pet treatments, vet and doctor visits, and notes on why a weight changed.</p>
     {% for p in parts if p.money %}<p class="help">{{ p.title }}: a helper sees names, dates and categories only, never an amount, a balance, who was paid or a note, and it can never add anything to {{ p.title }}.</p>{% endfor %}</fieldset>
+  <fieldset style="border:0;padding:0;margin:0" data-consent><legend style="font-weight:600">{% if any_hints %}Health lists and access hints{% else %}Health lists{% endif %}</legend>
+    <label style="font-weight:400"><input type="checkbox" name="health" value="yes" aria-describedby="health-help" {% if values.health %}checked{% endif %}> Let it use health lists</label>
+    <p class="help" id="health-help">Off until you tick it. Ticked, this helper may read the health lists in the parts you tick, and suggest records there if it may suggest: pet treatments and when they were given, vet visits, food and weight notes, and which kinds of important details a person has. Private fields stay hidden, and medicine doses, medicine plans and doctor visits are never given. If the helper uses an online AI service, what it reads is sent there.</p>
+    {% if any_hints %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" aria-describedby="hints-help" {% if values.access_hints %}checked{% endif %}> Let it read access hints</label>
+    <p class="help" id="hints-help">Off until you tick it. Ticked, a helper given Home layout may read “Who to ask, or where the code is kept” for ways out, shut-offs, alarms and meters, and suggest it if it may suggest. Dashboard Plus never keeps the codes themselves.</p>{% endif %}</fieldset>
   <div class="actions"><button type="submit">Make a key</button></div>
 </form>
 {% else %}
