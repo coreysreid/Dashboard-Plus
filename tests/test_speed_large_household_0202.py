@@ -137,7 +137,7 @@ class LargeHouseholdTests(TempDirTestCase):
         item = self.one("SELECT id FROM stock__items WHERE name = 'Example supply 0150'")
         place = self.one("SELECT id FROM stock__places WHERE name = 'Level 5 place 150'")
         return [
-            ("Home", "/", 55),
+            ("Home", "/", 60),  # 56 since Stock used per item is offered to Noticed in your records (decision 0258)
             ("Needs attention", "/attention", 30),
             ("Stock list", "/t/stock__items", 12),
             ("Stock list sorted by name, last first", "/t/stock__items?sort=name&desc=1", 12),

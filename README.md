@@ -233,6 +233,10 @@ anything important somewhere else too. See
   page says it covers only prices that were typed in. Prices are never on
   lists, sheets, the export or a helper's screen. They stay on this computer
   unless you choose to share them with your other computers.
+- **Used per week:** each Stock item's page draws how much was marked **used**
+  each week or month, in the unit saved on each Stock out, so you can see how
+  fast you go through rice or water. Thrown away, given away and stocktake
+  corrections are not counted as use (decision 0258).
 - **Money back and a price on Review:** on a Stock in with a price, **Record
   money back** saves a refund tied to it, in the same currency and never more
   than was paid unless you tick that it is. **Spent per month** says it in

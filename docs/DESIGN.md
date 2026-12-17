@@ -1329,7 +1329,8 @@ number and the core can load both for a transition period.
   declared `bars` list counts entries or adds one number column in one unit
   per day, week or month; Pet feeding (food put out), Routines (times done)
   and Medicine doses (counted, each medicine only after Show) use it, and
-  Vegetable garden's harvests per planting (decision 0257).
+  Vegetable garden's harvests per planting (decision 0257) and Household
+  stock's amount used per item (decision 0258).
   **Spent per month (decision 0128, section 5.13a):** Household stock adds
   up the prices people typed on a bought Stock in, in one currency at a time,
   overall and for each category, after a pressed Show. **Money back (decision
