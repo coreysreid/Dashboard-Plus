@@ -145,6 +145,7 @@ class HelpLinksTest(TempDirTestCase):
             "home_setup.page": ("/set-up-home", ok), "home_setup.place_page": (f"/set-up-home/places/{place}", ok),
             "restore.backup_list": ("/settings/backups", ok), "restore.preview": (backup, ok),
             "export_pages.export_page": ("/settings/export", ok),
+            "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
             "helper_settings.helpers_page": ("/settings/helpers", ok),
             "imports.choose": ("/settings/import", ok), "sharing_pages.sharing_page": ("/settings/sharing", ok),
             "sheets.show_sheet": ("/sheet/people/emergency", ok),
