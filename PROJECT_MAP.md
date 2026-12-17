@@ -326,6 +326,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0283](0283-tasting-notes-over-time.md) | A wine's tasting notes counted per month or week as bars on its page; never bottles, amounts or anything about drinking | Accepted |
 | [0284](0284-kit-checks-over-time.md) | A first aid kit's checks counted per month or week as bars on its page; never notes, who checked or a missed check | Accepted |
 | [0285](0285-lent-over-time.md) | Things lent out counted per month or week as bars of the whole list, by the day lent; never per borrower or named | Accepted |
+| [0286](0286-vet-visits-over-time.md) | A pet's vet visits counted per month or week as bars on its page; never why, the vet or what it cost | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -699,7 +700,7 @@ Generate the next one with: python tools/make_migration.py pet_feeding --name <w
 | Entry | What it is | Open it when |
 |---|---|---|
 | module.toml | Name, version, description; requires People (for vets and owners) | changing the module's details |
-| tables.toml | Pets, treatments and medicine with next due, treatments given (a Times given calendar and bars on each treatment's page, 0249), weigh-ins (a dots chart with ranges, change words and a line), vet visits, notes drawn on the pet's charts (`chart_note`, 0214), each able to leave its days out of Analysis (`leave_out`, 0218); a pet's own "tell me if the weight goes below or above" (`weight_watch`, 0183); due dates and gaps; weigh-ins can be brought in from a spreadsheet (`bring_in`, 0137) | adding a field, a choice or a gap question |
+| tables.toml | Pets, treatments and medicine with next due, treatments given (a Times given calendar and bars on each treatment's page, 0249), weigh-ins (a dots chart with ranges, change words and a line), vet visits (counted per month or week as bars, 0286), notes drawn on the pet's charts (`chart_note`, 0214), each able to leave its days out of Analysis (`leave_out`, 0218); a pet's own "tell me if the weight goes below or above" (`weight_watch`, 0183); due dates and gaps; weigh-ins can be brought in from a spreadsheet (`bring_in`, 0137) | adding a field, a choice or a gap question |
 | labels.toml | Friendly labels, help text, form and list order | changing wording or order |
 | sheets.toml | Pet details sheet for a sitter, kennel or evacuation | changing what prints |
 | migrations/ | Numbered database changes | after changing tables.toml |

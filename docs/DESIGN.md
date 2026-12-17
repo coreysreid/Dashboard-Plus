@@ -1142,7 +1142,9 @@ number and the core can load both for a transition period.
   due), treatments and medicine (with how often and next due), treatments
   given, weigh-ins and vet visits (with cost). Gaps ask for a missing vet or vet
   phone number; due dates appear under *Needs attention*; a pet details sheet
-  prints for a sitter, kennel or evacuation. Setup asks each pet's name and
+  prints for a sitter, kennel or evacuation; a pet's page links to its **Vet
+  visits** per month or week as bars of the count, never why or the cost
+  (decision 0286). Setup asks each pet's name and
   kind. Later: meals and daily food totals, litter or walk logs, entering data
   off paper (below).
 - **People** (declarative; on by default; a pillar of resilience). Tables:
