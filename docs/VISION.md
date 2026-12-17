@@ -200,6 +200,12 @@ before it happens both come from other people's work. We credit them in
 12. **Every technical decision has a written reason.** Choices are recorded
    in `docs/decisions/` with their downsides and the sign that they were
    wrong, so any of them can be judged and reversed later.
+13. **Everything is consent based.** Decision (User 1), 18 December 2026.
+   Nothing about the household is read, shared or sent unless someone in the
+   household has said yes to it. Another computer, a phone or a helper gets a
+   list or a detail only after that yes, anything not answered yet stays on
+   this computer, and taking a yes back is always possible (decisions 0140,
+   0145, 0301, 0302).
 
 ## What ships first
 

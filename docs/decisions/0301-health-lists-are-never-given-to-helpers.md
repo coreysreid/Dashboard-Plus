@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
-- **Decided by:** Claude (technical decision delegated by User 1; it only tightens who can see what). Offering helpers health lists at all is left for User 1 (below).
+- **Decided by:** Claude (technical decision delegated by User 1), confirmed by User 1 on 18 December 2026 with a rule for the whole project (below).
 - **Builds on:** 0074 (a list not given answers like one that does not exist), 0082 and 0086 (helper keys), 0093 (key changes), 0120 (private lists), 0145 (health lists ask first), 0191 (a grant that could touch health needs User 1)
 - **Acts on:** finding 3 of an independent review of the consent and access model (helper keys ignored `health = true`)
 
@@ -51,8 +51,8 @@ plans and doctor visits. No helper sees them, whatever parts you tick.
   through every route and fails if a new route is added without being walked.
 
 ## What else we considered
-- A separate "health" tick on each helper (the review's suggestion). Not built: it gives helpers more reach, so it is
-  User 1's choice (below). Leaving it out is the safe default until then.
+- A separate "health" tick on each helper (the review's suggestion). Not built here: it gives helpers more reach.
+  User 1's rule (below) makes it the next step, as a yes that is off until ticked.
 - Hiding only the health columns and keeping the lists. Lost: a list's records still say what happened and when
   (a vet visit on a day, a medication record existing), which is itself health information.
 
@@ -65,16 +65,20 @@ plans and doctor visits. No helper sees them, whatever parts you tick.
   name and record number, which it already knew; nothing new is revealed.
 
 ## How hard it is to undo
-Easy in code (one condition in `allowed_registry`), but undoing it gives helpers health records, so it needs User 1.
+Easy in code (one condition in `allowed_registry`), but undoing it gives helpers health records without a yes, which
+User 1's rule rules out.
 
-## Left for User 1
-- **Owner decision: whether to offer a separate health tick for helpers.** Today there is none, and none is planned
-  until you say so.
-- **Home layout access hints.** Decision 0300 (another pull request) stops "who to ask, or where the code is kept"
-  hints travelling to other computers, but a helper given Home layout can still read them (they are ordinary
-  fields there). Not changed here. Should helpers stop seeing them too?
+## User 1's answer
+- **Decision (User 1), 18 December 2026: "Everything is consent based."** Asked whether helpers should be kept out of
+  health lists for good, User 1 answered with a rule for the whole project: nothing is read or shared unless the
+  household has said yes to it. So helpers stay out of health lists by default, as built here, and a yes for each
+  helper, off until someone ticks it, comes next in its own decision record. Until then there is no way to give a
+  helper a health list.
+- **Home layout access hints.** Decision 0300 stops "who to ask, or where the code is kept" hints travelling to
+  other computers, but a helper given Home layout can still read them (they are ordinary fields there). Under User
+  1's rule these follow in the same next step: kept from helpers unless the household says yes.
 
 ## We should revisit this if
-- A household asks a helper for help with treatments or vet visits and is surprised it cannot (then User 1 decides
-  on the health tick).
+- A household asks a helper for help with treatments or vet visits and is surprised it cannot (the per-helper yes
+  is the answer).
 - A new list holds health details without saying `health = true` (then mark it; this rule follows the mark).
