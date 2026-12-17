@@ -9,6 +9,7 @@ columns.notes = { type = "longtext" }
 
 # Record a check (decision 0163): one save adds a Kit checks entry, sets Last checked and the chosen Check again by
 # (kept on the entry too), and can be undone. A check entered straight into Kit checks changes no kit dates.
+# It also keeps the Check again by date the kit had before this check, as Was due by (decision 0241).
 [[tables.kits.actions]]
 key = "check"
 label = "Record a check"
@@ -16,7 +17,7 @@ title = "Record a check of “{record}”"
 intro = "Record that this kit was looked through, and choose when to check it again. Nothing changes until you save."
 done = "Check recorded for {checked_on}. Kit checks was saved."
 undo = "Undo this check"
-adds = { table = "kit_checks", link = "kit", ask = ["checked_on", "checked_by", "notes"], add_button = "Add an earlier kit check (does not change the kit dates)" }
+adds = { table = "kit_checks", link = "kit", ask = ["checked_on", "checked_by", "notes"], copy = { due_by = "next_check" }, add_button = "Add an earlier kit check (does not change the kit dates)" }
 latest = { date = "checked_on", into = "last_checked" }
 next_date = { into = "next_check", question = "When do you want to check it again?", also_into = "next_check" }
 help = { checked_on = "The day someone looked through this kit.", checked_by = "Choose one of your People if you want to.", notes = "What you found, such as what needs replacing. Update those supplies in Household stock." }
@@ -72,6 +73,9 @@ columns.checked_on = { type = "date", required = true, default = "today" }
 columns.next_check = { type = "date" }
 columns.checked_by = { type = "link", to = "people.people" }
 columns.notes = { type = "longtext" }
+# The kit's Check again by date when Record a check saved this (decision 0241); blank for checks added by hand, and
+# for checks saved before 0241, unless the household fills it in.
+columns.due_by = { type = "date" }
 
 [tables.training]
 title = "First aid training"
@@ -95,3 +99,13 @@ title = "First aid kit calendar"
 entry = ["kit check", "kit checks"]
 look = "done"
 due = true
+
+# What your records did (decision 0241): of a month's kit checks, how many were on or before the Check again by date
+# the kit had. A check with no such date is said apart and never counted either way.
+[[tables.kit_checks.in_time]]
+key = "checked_by_date"
+title = "First aid kits checked by the date you chose"
+when = "checked_on"
+by = { date = "due_by" }
+entry = ["kit check", "kit checks"]
+words = { against = "the Check again by date the kit had", date = "Check again by date", short = "due by" }
