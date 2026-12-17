@@ -760,7 +760,8 @@ looks = { done = "done", skipped = "skipped" }  # each choice: "done", "recorded
 due = true                  # optional: the linked record's one open date, from its own `watch.expiring` "due"
 
 # A dots chart (decision 0109) may add:
-chart = { ..., ranges = ["3m", "1y", "all"], change = true, line = { gap_days = 365 }, scale = "zero" }
+chart = { ..., ranges = ["3m", "1y", "all"], change = true, line = { gap_days = 365 }, scale = "zero",
+          running = true }  # running (decision 0244): a number that only adds up, never offered to Analysis
 ```
 
 - Looks are fixed (✓ done, ● recorded, – skipped, ○ due, ◇ planned), each with a symbol, a colour and, where
@@ -928,6 +929,8 @@ entry = ["weigh-in", "weigh-ins"]   # optional; else the daily, timeline or cale
 
 - The list page gets **Bring in earlier entries** (`/bring-in/<table>`); Settings, Import from a spreadsheet links to
   each such list. Only the household's own pages reach it, never the helper API.
+- Records with the same name on a choice list are told apart by the record they belong to (their first required,
+  non-private link: "Flea and tick (Biscuit)"), then "(1 of 2)" (decision 0245).
 - A list that is private, has a private column or a `link_rule` with `shows` starts with a pressed **Show**; every
   step after it is a POST that carries the press, and nothing private is ever in an address.
 - The CSV is read in memory only (the Import reader and limits, decision 0080), carried in the page between steps,
@@ -1333,7 +1336,8 @@ number and the core can load both for a transition period.
   many a day, the medicine only after Show) use it; decision 0130 adds Vehicle running log (readings, estimates),
   Home care (work done) and Routines (done or skipped).
   **Bring in earlier entries (decision 0137, section 5.15):** Weigh-ins, Food
-  given, Medicine doses (after Show) and Odometer readings take a person's own
+  given, Medicine doses (after Show), Odometer readings, Treatments given and Vet
+  visits (decision 0245) and Meter readings (decision 0244) take a person's own
   old spreadsheet, every row previewed, added at once with one Undo.
   **Notes on charts (decision 0214, section 10.1):** a pet's or vehicle's own dated
   notes are drawn on its dots charts and listed under them. Saved chart settings
@@ -2483,7 +2487,7 @@ Open a module's own INDEX.md before its files.
 | person_visits/ | Doctor and other visits: a private health list added from a person's page, closed until Show (files only; shipped, decision 0181) | changing visits |
 | site_capabilities/ | Site plans, stage (a): static records, People and Stock optional (files only; shipped, decision 0176) | changing site plan tables |
 | bills_insurance/ | Bills and insurance (files only; links People, and Vehicles and Household stock optionally; takes over Vehicle insurance reminders by choice; shipped, decision 0117) | changing bills or policies |
-| utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115) | changing utility records |
+| utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115), with meter readings (0244) | changing utility records |
 | graphing/ | Charts over any table | changing chart behaviour |
 | analysis/ | Statistics and the question loop | changing how findings are made |
 | api_connector/ | Pulls data from outside APIs | adding or fixing a source |

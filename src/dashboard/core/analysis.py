@@ -65,7 +65,8 @@ class Lag:
 def measures(registry: dict) -> list[Measure]:
     """Every measure that may be compared: bars and dots charts on lists that are neither private nor health
     records (decisions 0120 and 0145), never money (Spent per month is shown only after Show, 0128), never a private
-    amount, never a calendar of done days read from history, and never a running total such as an odometer."""
+    amount, never a calendar of done days read from history, and never a running total such as an odometer or a
+    meter (a compare marked `running`, or a chart with `running = true`, decision 0244)."""
     running = set()  # a running total, like an odometer, only climbs: it would line up with anything over time
     for info in registry.values():
         rule = info.table.compare
@@ -84,7 +85,7 @@ def measures(registry: dict) -> list[Measure]:
             found.append(Measure(f"bars.{info.name}.{rule['key']}", "bars", info, rule, rule["title"]))
         chart = table.chart
         if chart and chart.get("kind") == "dots" and not table.columns[chart["y"]].sensitive \
-                and info.name not in running:
+                and info.name not in running and not chart.get("running"):
             what = chart["what"][0]
             found.append(Measure(f"dots.{info.name}", "dots", info, chart, what[:1].upper() + what[1:]))
     return found

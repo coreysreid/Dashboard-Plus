@@ -263,6 +263,10 @@ anything important somewhere else too. See
   their dates; the amounts and what each covers stay private behind **Show
   estimated cost and scope**. They are estimates, not a bill or a
   recommendation, and the service date you typed stays the only reminder.
+- **Meter readings:** what an electricity, gas or water meter showed and when,
+  on the service's page in Utilities as dots joined by a line, with "up 180 kWh
+  since the reading before" and about how much a day that was, in words. A lower reading, or another unit, asks
+  first; nothing works out a cost or a bill.
 - **Bills and insurance:** each bill or policy with who provides it (from
   People), how often it comes and the next date you want to check it, and
   optionally a vehicle or a place. Thirty days before, Needs attention and
@@ -401,8 +405,8 @@ anything important somewhere else too. See
   (Settings). You see which rows are ready and what is wrong with the rest
   before anything is sent, and nothing is added until you accept it on the
   Review page.
-- **Bring in earlier entries:** weigh-ins, food given, medicine doses and
-  odometer readings you kept in an old spreadsheet can be added in one go
+- **Bring in earlier entries:** weigh-ins, food given, medicine doses, a
+  pet's treatments given and vet visits, odometer and meter readings you kept in an old spreadsheet can be added in one go
   from that list's page, with every row shown first and one **Undo** for the
   whole lot. See [Bringing in your old tracker](#bringing-in-your-old-tracker).
 - **What your other computers get:** in Settings, every list and each of its
@@ -419,11 +423,13 @@ anything important somewhere else too. See
 
 ## Bringing in your old tracker
 
-If you kept pets' weights, feedings or medicine doses in a spreadsheet before,
+If you kept pets' weights, feedings, treatments, vet visits or medicine doses in a
+spreadsheet before,
 you do not have to type them again:
 
-1. Add the pets and people first, and for doses each person's medicines
-   (People, Important details, kind Medication). Nothing new is made from the
+1. Add the pets and people first, for doses each person's medicines
+   (People, Important details, kind Medication), and for treatments given each
+   pet's treatments (Pets, Treatments and medicine). Nothing new is made from the
    file: a name has to match one you already have, or you choose it.
 2. In your spreadsheet, choose Save As, then "CSV UTF-8". A heading row such as
    `Pet, Date, Weight` or `Date, Time, Given to, Medicine, Amount, Unit` works.
