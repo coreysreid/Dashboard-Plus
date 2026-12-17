@@ -103,7 +103,8 @@ OUTCOME_KEYS = ("key", "title", "when", "where", "every", "entry")
 # Used by its date (decision 0226): of this table's accepted entries in a month (`when`, narrowed by `where` as for
 # outcomes), how many were on or before a date `by` names: a date column of this table, or of the record a link
 # column points at, like by = { link = "lot", date = "expires" }.
-IN_TIME_KEYS = ("key", "title", "when", "where", "by", "entry")
+IN_TIME_KEYS = ("key", "title", "when", "where", "by", "entry", "words")
+IN_TIME_WORDS = ("against", "date", "short")  # how the page names the date (decision 0238)
 ASK_WIN_KEYS = ("when", "per", "entry")
 WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
 COMPARE_KEYS = ("key", "title", "by", "running", "bars", "with", "confirm", "ask", "explain", "caption", "closing",
@@ -2069,12 +2070,14 @@ def _check_ask_win(file: str, table: Table, tables: dict[str, Table], raw, probl
 
 def _check_in_time(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> list[dict]:
     """Check `in_time` (decision 0226): entries of this table in a month, by `when` and `where` as for `outcomes`,
-    told apart by whether they were on or before the date `by` names, here or on the record a link points at. A
-    private or health list never has one, and no column it reads may be private."""
+    told apart by whether they were on or before the date `by` names, here or on the record a link points at, and
+    `words` naming that date on the page (0238). A private or health list never has one, and no column it reads may be
+    private."""
     where = f"In {file}, table '{table.name}', in_time"
     example = ('[[tables.movements.in_time]] with key = "used_in_time", title = "Used by its use-by date", '
                'when = "happened_on", where = { reason = "used" }, by = { link = "lot", date = "expires" }, '
-               'entry = ["entry", "entries"]')
+               'entry = ["entry", "entries"], words = { against = "the use-by date of the batch it came from", '
+               'date = "use-by date", short = "use by" }')
     if not isinstance(raw, list) or not raw:
         problems.append(f"{where}: write each one as {example}.")
         return []
@@ -2088,8 +2091,13 @@ def _check_in_time(file: str, table: Table, tables: dict[str, Table], raw, probl
             continue
         problems.extend(_unknown_keys(where, rule, IN_TIME_KEYS))
         before = len(problems)
-        checked = _check_outcomes(file, table, [{"every": "-", **{k: v for k, v in rule.items() if k != "by"}}],
-                                  problems)
+        checked = _check_outcomes(file, table, [{"every": "-", **{k: v for k, v in rule.items()
+                                                                  if k not in ("by", "words")}}], problems)
+        words = rule.get("words")
+        if not isinstance(words, dict) or set(words) != set(IN_TIME_WORDS) or not all(
+                isinstance(v, str) and v.strip() and "{" not in v for v in words.values()):
+            problems.append(f"{where}: 'words' names the date in plain words, like words = {{ against = \"the "
+                            f"use-by date of the batch it came from\", date = \"use-by date\", short = \"use by\" }}.")
         key = rule.get("key")
         if key in keys:
             problems.append(f"{where}: each one needs its own 'key'.")

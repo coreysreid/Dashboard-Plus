@@ -168,6 +168,7 @@ when = "happened_on"
 where = { reason = "used" }
 by = { link = "lot", date = "expires" }
 entry = ["entry", "entries"]
+words = { against = "the use-by date of the batch it came from", date = "use-by date", short = "use by" }
 
 [tables.movements.adjusts]
 # Each movement changes one batch, and so the item's amount: "bought" (and counting more) adds, the others take away.

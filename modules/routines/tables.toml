@@ -102,3 +102,15 @@ per = "routine"
 entry = ["routine outcome", "routine outcomes"]
 words = "{outcome} · {done_by}"
 look = "done"
+
+# What your records did (decision 0238): of a month's times marked done, how many were on or before the date each was
+# planned for. Skipped times are not counted, a time with no planned date is said apart, and a time never recorded is
+# never called missed.
+[[tables.times.in_time]]
+key = "done_by_date"
+title = "Routines done by the planned date"
+when = "done_on"
+where = { outcome = "done" }
+by = { date = "planned_for" }
+entry = ["time done", "times done"]
+words = { against = "the date it was planned for", date = "planned date", short = "planned for" }
