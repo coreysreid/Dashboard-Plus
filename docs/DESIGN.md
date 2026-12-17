@@ -149,7 +149,8 @@ A table may say `health = true` (decision 0145: Medicine doses, People's
 Important details, Pets' treatments, treatments given and vet visits): it starts
 "not answered yet", treated exactly as Only on this computer, until someone
 answers **Share them or keep them here?** on that page (a health list may not
-also say `travels`).
+also say `travels`). A health list is never given to a helper either, whichever
+parts are ticked for it (decision 0301).
 
 Dropdown values are stored by stable key (`dry_food`), shown by label
 ("Dry food"). Renaming a label never changes stored data.
