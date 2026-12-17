@@ -1,6 +1,6 @@
 # 0233. A portable Linux folder, built and started by CI
 
-- **Status:** Accepted (a test build; publishing it as a release is for User 1 to decide)
+- **Status:** Accepted (User 1 chose to offer it as a preview download: decision 0290)
 - **Date:** 2026-12-17
 - **Decided by:** Claude (technical decision delegated by User 1)
 - **Builds on:** 0003 (bundling method), 0096 (the Mac app and its pinned python-build-standalone Python),

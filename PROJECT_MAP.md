@@ -305,6 +305,8 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0252](0252-fault-lines-on-the-emergency-sheet.md) | A module may add sections to a sheet of a module it requires (`[[adds_to_sheet]]`, nothing private, left off when empty, an optional `note`); each utility's fault line and its phones on both emergency sheets under Who to call | Accepted |
 | [0253](0253-clean-windows-account-and-virtual-usb-stick-check.md) | M1 checks 1 and 7 on GitHub's Windows computers: a new standard account with no Python, no C++ runtime and no admin rights opens the zip from a virtual USB stick (FAT32 and exFAT), answers the first questions, adds 20 items, saves and exits, the stick is detached and attached at another letter and all 20 are there; what it cannot stand in for (a Windows 10 or 11 PC, the warning box, a real stick pulled out, a person new to it) stays with User 1 | Accepted |
 | [0254](0254-m1-done-hands-on-checks-move-to-m2.md) | M1 is done (User 1, 17 December 2026): every machine check passes; the three hands-on Windows checks (first start, a newcomer's 20 items, a real stick pulled out) and one real print move to the M2 release checks | Accepted |
+| [0290](0290-linux-download-offered.md) | The portable Linux folder is offered as a preview download on every release (User 1: app in beta, get as much up as possible) | Accepted |
+| [0291](0291-beta-releases.md) | Beta releases: version 0.1.0, a tag `v<version>-beta` builds Windows, Mac and Linux, checks each and makes a draft pre-release with checksums; User 1 publishes | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -314,10 +316,11 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | household-sharing.md | Sharing with your household: three options (shared folder, home base on Wi-Fi, true sync), the mode label on every page, a recommendation and questions for User 1 | choosing or building household sharing |
 | accounts-and-consent.md | Open discussion: individual and joint accounts, owners and administrators, one consent ledger for people and agents, with User 1's answers of 4 December 2026 | designing accounts, consent or agent access |
 
-## docs/releases/  (summary: release checks, one file per milestone)
+## docs/releases/  (summary: release checks and release notes, one file per milestone or release)
 | Entry | What it is | Open it when |
 |---|---|---|
 | M1.md | The M1 checks: what passed, how it was checked, and what needs a person on Windows | judging whether M1 is ready |
+| v0.1.0-beta.md | Notes for the first beta release; the release workflow adds the checksums (decision 0291) | publishing or reading that release |
 
 ## docs/screenshots/  (summary: generated screenshots of the example households)
 Made by `python tools/make_screenshots.py`; shown in docs/EXAMPLES.md. Do not edit by hand.
