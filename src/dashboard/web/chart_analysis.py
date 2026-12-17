@@ -461,9 +461,12 @@ def change_view(conn, registry: dict, value: str, range_key: str, today: date, e
         bars.append(charts.PeriodBar(f"{month:%b %Y}", f"{month:%B %Y}", average, text, f"#{anchor}"))
     near = []
     if found is not None and found.clear:
+        from dashboard.web.chart_noticed import related_yes  # the household's own answers (decision 0224)
+        said = related_yes(conn, f"{choice['value']}@{found.day.isoformat()}")
         for note in near_notes(conn, registry, choice, found.day):
             near.append(_note_words(choice["name"].split(": ")[0], note, style).split(", as you asked")[0]
-                        + f": “{note.text}”")
+                        + f": “{note.text}”"
+                        + (" (you said they may be related)" if f"{note.table}:{note.id}" in said else ""))
     # a clear shift with no note near it: offer a note on that day, never a reason (decision 0220)
     ask = note_ask(registry, choice, found.day, style) if found is not None and found.clear and not near else None
     result.update({"chosen": True, "name": name, "unit": unit, "rows": rows, "days": len(part.values),
