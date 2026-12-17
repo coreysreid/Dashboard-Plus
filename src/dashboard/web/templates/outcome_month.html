@@ -102,6 +102,22 @@
 </section>
 {% endif %}
 
+{% if low %}
+<section class="card" aria-labelledby="low-h">
+  <h2 id="low-h">Running low on the days kept</h2>
+  <p>{{ low.words }}.</p>
+  {% if low.often %}
+  <p>Below its minimum on the most days kept:</p>
+  <ul>
+    {% for o in low.often %}
+    <li><a href="{{ o.href }}">{{ o.name }}</a>: {{ o.days }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p class="muted">Each day's <a href="/attention">Running low</a> list is kept when Home is opened, from December 2026 on; days the dashboard was not open have none. Which things were on the list is kept, not how much was left.</p>
+</section>
+{% endif %}
+
 <section class="card" aria-labelledby="counts-h">
   <h2 id="counts-h">Entries this month</h2>
   {% if counts %}
