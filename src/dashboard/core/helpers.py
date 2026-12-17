@@ -39,6 +39,8 @@ class Helper:
     rotated_at: str | None = None      # when its key was last replaced (decision 0093)
     key_pending_at: str | None = None  # a key change started and not finished: no key of this helper works
     key_generation: int = 0            # goes up with each new key; a write checked with an older one is refused
+    health_yes_at: str | None = None   # when the household said it may read health lists (decision 0305); None = no
+    access_hints_yes_at: str | None = None  # when it said it may read access hints (decision 0305); None = no
 
     @property
     def actor(self) -> str:
@@ -57,6 +59,16 @@ class Helper:
     def key_unfinished(self) -> bool:
         return self.key_pending_at is not None
 
+    @property
+    def reads_health(self) -> bool:
+        """Whether the household said yes to this helper using the health lists in its parts (decision 0305)."""
+        return self.health_yes_at is not None
+
+    @property
+    def reads_access_hints(self) -> bool:
+        """Whether the household said yes to this helper reading access hints (decision 0305)."""
+        return self.access_hints_yes_at is not None
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -65,7 +77,8 @@ def _now() -> str:
 def _from_row(row) -> Helper:
     return Helper(row["id"], row["key_id"], row["slug"], row["name"], row["access"],
                   list(json.loads(row["modules"])), row["created_at"], row["last_used_at"], row["revoked_at"],
-                  row["rotated_at"], row["key_pending_at"], int(row["key_generation"]))
+                  row["rotated_at"], row["key_pending_at"], int(row["key_generation"]), row["health_yes_at"],
+                  row["access_hints_yes_at"])
 
 
 def fingerprint(key: str) -> str:
@@ -190,11 +203,14 @@ def verify(conn, data_dir: Path, header: str | None) -> Helper | None:
 def still_current(conn, helper: Helper) -> bool:
     """Inside a write transaction: True only if `helper`, as it was when its key was checked, may still write.
 
-    A request checked with a key that was then turned off or replaced is refused at the write (decision 0093)."""
-    row = conn.execute("SELECT revoked_at, key_pending_at, key_generation FROM core__helpers WHERE id = ?",
-                       (helper.id,)).fetchone()
+    A request checked with a key that was then turned off or replaced is refused at the write (decision 0093).
+    A yes taken back meanwhile (decision 0305) is refused the same way, so it holds from the moment it is taken back."""
+    row = conn.execute("SELECT revoked_at, key_pending_at, key_generation, health_yes_at, access_hints_yes_at "
+                       "FROM core__helpers WHERE id = ?", (helper.id,)).fetchone()
     return (row is not None and row["revoked_at"] is None and row["key_pending_at"] is None
-            and int(row["key_generation"]) == helper.key_generation)
+            and int(row["key_generation"]) == helper.key_generation
+            and (row["health_yes_at"] is not None or not helper.reads_health)
+            and (row["access_hints_yes_at"] is not None or not helper.reads_access_hints))
 
 
 def turn_off(conn, data_dir: Path, helper_id: int) -> Helper:
@@ -323,15 +339,77 @@ LOOK_ONLY = ("This helper may only look: it cannot suggest new records or change
 
 def allowed_registry(registry: dict, helper: Helper) -> dict:
     """The tables a helper may use: those of the modules switched on that the household ticked for it. A private
-    table (decision 0120), such as medicine doses, is never one of them: a helper cannot read or find it. Nor is a
-    health list (decision 0301), such as a pet's treatments or People's important details, whichever parts were
-    ticked: every route a helper has starts here, so none of them reads, counts or suggests into one. Nor is a
+    table (decision 0120), such as medicine doses, is never one of them: a helper cannot read or find it. A health
+    list (decision 0301), such as a pet's treatments or People's important details, is one of them only if the
+    household said yes to this helper reading health lists (decision 0305); without that yes, whichever parts were
+    ticked, every route a helper has starts here, so none of them reads, counts or suggests into one. Nor is a
     money ledger's bank file layouts (decision 0158): how a bank's file is laid out is for the person bringing one
     in, and it can tell which bank the household uses."""
     never = machinery(registry)
     return {name: info for name, info in registry.items()
-            if info.module.name in helper.modules and not info.table.private and not info.table.health
-            and name not in never}
+            if info.module.name in helper.modules and not info.table.private
+            and (helper.reads_health or not info.table.health) and name not in never}
+
+
+def access_hints(table) -> list:
+    """A table's access hints (decision 0305): the fields that say who to ask or where a code is kept, such as Home
+    layout's "Who to ask, or where the code is kept" (`guard = "where_kept"`, decision 0141), that are not already
+    private. A helper reads them only if the household said yes to that helper."""
+    return [c for c in table.columns.values() if c.guard == "where_kept" and not c.sensitive]
+
+
+def private_columns(info, helper: Helper | None) -> set[str]:
+    """The fields of a table a helper is never sent and may never send: every private (`sensitive`) field, and its
+    access hints unless the household said yes to this helper reading them (decision 0305). They are left out and
+    refused exactly like a private field, so a helper without the yes is told only that a private field was left out."""
+    private = {c.name for c in info.table.columns.values() if c.sensitive}
+    if helper is None or not helper.reads_access_hints:
+        private |= {c.name for c in access_hints(info.table)}
+    return private
+
+
+CONSENTS = {"health": ("health_yes_at", "helper_health"), "access_hints": ("access_hints_yes_at", "helper_hints")}
+
+
+def set_yes(conn, helper_id: int, what: str, yes: bool) -> Helper:
+    """Give or take back one of a helper's yeses (decision 0305): `health` or `access_hints`. It holds from the next
+    request the helper makes. Giving a yes already given keeps when it was first given; each real change is noted in
+    the history (`helper_health_yes`, `helper_health_no`, `helper_hints_yes`, `helper_hints_no`), never a key."""
+    column, action = CONSENTS[what]
+    helper = get(conn, helper_id)
+    if helper is None:
+        raise PlainError("That helper could not be found.")
+    if yes and not helper.active:
+        raise HelperOff("This helper's access is off, so nothing was given.")
+    if (getattr(helper, column) is not None) == yes:
+        return helper
+    now = _now()
+    with db.transaction(conn):
+        conn.execute(f"UPDATE core__helpers SET {column} = ? WHERE id = ?", (now if yes else None, helper_id))
+        conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
+                     "VALUES (?, 'person', ?, 'core__helpers', ?, ?, ?)",
+                     (now, f"{action}_{'yes' if yes else 'no'}", helper_id,
+                      json.dumps({what: not yes}), json.dumps({what: yes})))
+    return get(conn, helper_id)
+
+
+def clear_yeses(conn, actor: str = "system") -> list[int]:
+    """Take back every helper's yeses (decision 0305), noting each in the history. A restore does this, so a copy
+    from before a yes was taken back can never give it again; the household ticks it again if it still wants it."""
+    now, cleared = _now(), []
+    rows = conn.execute("SELECT id, health_yes_at, access_hints_yes_at FROM core__helpers "
+                        "WHERE health_yes_at IS NOT NULL OR access_hints_yes_at IS NOT NULL").fetchall()
+    with db.transaction(conn):
+        for row in rows:
+            for what, (column, action) in CONSENTS.items():
+                if row[column] is not None:
+                    conn.execute(f"UPDATE core__helpers SET {column} = NULL WHERE id = ?", (row["id"],))
+                    conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
+                                 "VALUES (?, ?, ?, 'core__helpers', ?, ?, ?)",
+                                 (now, actor, f"{action}_no", row["id"], json.dumps({what: True}),
+                                  json.dumps({what: False})))
+            cleared.append(row["id"])
+    return cleared
 
 
 def machinery(registry: dict) -> set[str]:
