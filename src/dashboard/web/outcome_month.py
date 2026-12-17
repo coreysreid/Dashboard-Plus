@@ -1,4 +1,4 @@
-"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, and Was this useful."""
+"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), and Was this useful."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -8,6 +8,7 @@ from flask import Blueprint, current_app, redirect, render_template, request
 
 from dashboard.core import calendars, dates, outcomes, settings
 from dashboard.web.outcome_pages import NOT_COUNTED
+from dashboard.web.outcome_pages import _what as what_entry
 
 outcome_month = Blueprint("outcome_month", __name__)
 WINS = "wins__wins"
@@ -95,6 +96,27 @@ def _counts(conn, registry: dict, start: date, today: date) -> list[dict]:
     return found
 
 
+def _in_time(conn, registry: dict, start: date, end: date) -> list[dict]:
+    """Each declared "used by its date" for this month (decision 0226): how many entries were on or before the date
+    they had, how many after, and how many had none, with every entry listed by date so the number can be checked."""
+    style, found = dates.household_style(conn), []
+    for measure in outcomes.in_time_rules(registry):
+        parts = outcomes.in_time(conn, registry, measure, start, end)
+        when, dated = measure.rule["when"], len(parts["in_time"]) + len(parts["after"])
+        rows = sorted([(r, "in_time") for r in parts["in_time"]] + [(r, "after") for r in parts["after"]]
+                      + [(r, "no_date") for r in parts["no_date"]], key=lambda p: (str(p[0][when])[:10], p[0]["id"]))
+        found.append({
+            "title": measure.title,
+            "in_time": len(parts["in_time"]), "dated": dated and measure.words(dated),
+            "after": parts["after"] and measure.words(len(parts["after"])),
+            "no_date": parts["no_date"] and measure.words(len(parts["no_date"])),
+            "rows": [{"what": what_entry(conn, registry, measure, row, style, []),
+                      "day": dates.long(str(row[when])[:10], style),
+                      "by": row["_by"] and dates.long(row["_by"], style), "kind": kind,
+                      "href": f"/t/{measure.info.name}/{row['id']}"} for row, kind in rows]})
+    return found
+
+
 @outcome_month.get("/outcomes/month")
 def page():
     conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
@@ -106,7 +128,7 @@ def page():
     answers = settings.get(conn, USEFUL, {}) or {}
     return render_template("outcome_month.html", name=_month_name(start), month=f"{start:%Y-%m}",
                            so_far=start <= today <= end, wins=_wins(conn, registry, start, end),
-                           counts=_counts(conn, registry, start, today),
+                           counts=_counts(conn, registry, start, today), in_time=_in_time(conn, registry, start, end),
                            earlier={"month": f"{earlier:%Y-%m}", "name": _month_name(earlier)},
                            later=later <= today and {"month": f"{later:%Y-%m}", "name": _month_name(later)},
                            useful=answers.get(f"{start:%Y-%m}"), thanks=request.args.get("done") == "useful")

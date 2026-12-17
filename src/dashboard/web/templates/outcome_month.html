@@ -26,6 +26,32 @@
   {% endif %}
 </section>
 
+{% if in_time %}
+<section class="card" aria-labelledby="in-time-h">
+  <h2 id="in-time-h">Worked out from your records</h2>
+  {% for t in in_time %}
+  <h3>{{ t.title }}</h3>
+  {% if t.dated %}
+  <p>{{ t.in_time }} of {{ t.dated }} on or before the use-by date of the batch it came from{% if t.after %}; {{ t.after }} after it{% endif %}.</p>
+  {% else %}
+  <p>No entries in {{ name }} with a use-by date to set against.</p>
+  {% endif %}
+  {% if t.no_date %}<p class="muted">{{ t.no_date }} had no use-by date, so {{ "it is" if t.no_date.startswith("1 ") else "they are" }} not counted either way.</p>{% endif %}
+  {% if t.rows %}
+  <details>
+    <summary>Show the entries</summary>
+    <ul class="month-in-time">
+      {% for r in t.rows %}
+      <li><a href="{{ r.href }}">{{ r.what }}</a> <span class="muted">({{ r.day }}{% if r.by %}, use by {{ r.by }}{% if r.kind == "after" %}: after it{% endif %}{% else %}, no use-by date{% endif %})</span></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  {% endfor %}
+  <p class="muted">Worked out only from what you recorded: food that was never entered is not in it, and it never calls a month good or bad.</p>
+</section>
+{% endif %}
+
 <section class="card" aria-labelledby="counts-h">
   <h2 id="counts-h">Entries this month</h2>
   {% if counts %}

@@ -1971,6 +1971,12 @@ month as "Wins written down". Computed and proposed wins, and the monthly screen
 default: the wins written down, amounts added only within the same unit, each count beside the month before once
 both are whole and counted, a link to Noticed in your records, and Was this page useful, one answer a month kept
 locally. Metrics with a direction, days of cover and items rotated before expiry are still to come.
+**Sixth stage, shipped (decision 0226).** The first win *computed from records*: a table declares
+`[[tables.<name>.in_time]]` (`when` and `where` as for a count, and `by`, a date column here or on a linked record).
+What your records did then says, under **Worked out from your records**, how many of the month's entries were on or
+before that date and how many after, with every entry listed under **Show the entries**. Stock declares it for things
+marked used against their batch's use-by date. An entry with no date to set against is said apart and never counted
+either way; it needs no "every entry is in", because it speaks only of entries that were recorded.
 
 ### 10.5 Prompts: helping a household think
 
