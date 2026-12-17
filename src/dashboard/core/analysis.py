@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; one measure by day of the week (0217); a note's days left out on the household's ask (0218)."""
+"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; one measure by day of the week (0217); a note's days left out on the household's ask (0218); when a measure shifted (0219)."""
 from __future__ import annotations
 
 import math
@@ -468,3 +468,59 @@ def by_weekday(part: Series, first_day: str = "monday") -> ByWeekday:
         if tested is not None:
             found.h, found.p = tested
     return found
+
+
+# ---- when a measure changed (decision 0219) --------------------------------------------------------------------
+
+CHANGE_SIDE_MINIMUM = 7  # a shift is named only with at least a week of days on each side of it
+
+
+@dataclass
+class Change:
+    """The one place a measure's level shifted most (Pettitt's test): the first day after the shift, the values on
+    each side, and the p value of the test over every place it could have been."""
+    day: date
+    before: list[float]
+    after: list[float]
+    p: float
+
+    @property
+    def clear(self) -> bool:
+        return self.p < ALPHA and min(len(self.before), len(self.after)) >= CHANGE_SIDE_MINIMUM
+
+    @property
+    def up(self) -> bool:
+        return Weekday(0, self.after).median > Weekday(0, self.before).median or (
+            Weekday(0, self.after).median == Weekday(0, self.before).median
+            and sum(self.after) / len(self.after) > sum(self.before) / len(self.before))
+
+
+def pettitt(values: list[float]) -> tuple[int, float] | None:
+    """Pettitt's test for one shift in level, from ranks (ties share a rank): the number of values before the most
+    likely shift and the approximate two-sided p value, 2 exp(-6K^2 / (n^3 + n^2)), at most 1. None when every value
+    is the same."""
+    n = len(values)
+    if n < 2 or len(set(values)) == 1:
+        return None
+    every = ranks(values)
+    best_k, best, running = 0, -1.0, 0.0
+    for k in range(1, n):
+        running += every[k - 1]
+        u = abs(2 * running - k * (n + 1))
+        if u > best:
+            best_k, best = k, u
+    return best_k, min(1.0, 2 * math.exp(-6 * best * best / (n ** 3 + n ** 2)))
+
+
+def change_point(part: Series) -> Change | None:
+    """Where one measure's days shifted most, once it has MINIMUM_DAYS days; None below that or when nothing
+    changes. Days are taken in date order; a day left out is simply not there."""
+    days = sorted(part.values)
+    if len(days) < MINIMUM_DAYS:
+        return None
+    values = [part.values[d] for d in days]
+    found = pettitt(values)
+    if found is None:
+        return None
+    k, p = found
+    return Change(days[k], values[:k], values[k:], p)

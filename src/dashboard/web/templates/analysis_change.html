@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}When it changed · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="top">When it changed</h1>
+{% if page.notice %}
+<div class="notice" role="status"><p style="margin:0">{{ page.notice.words }}</p>
+  {% if page.notice.undo %}<form method="post" action="{{ page.notice.undo }}" style="margin:.4rem 0 0">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="look" value="change">
+    <input type="hidden" name="first" value="{{ page.first }}"><input type="hidden" name="range" value="{{ page.range }}">
+    <input type="hidden" name="which" value="{{ page.notice.which }}"><input type="hidden" name="row" value="{{ page.notice.row }}">
+    <button type="submit" class="quiet" data-analysis-undo>Undo</button></form>{% endif %}
+</div>
+{% endif %}
+<p class="lead">Pick one thing you record day by day and see whether, and around which day, its level shifted up or down and stayed there. To line two things up instead, use <a href="/analysis">Compare two measures</a>; to see it by day of the week, use <a href="/analysis/days-of-the-week">Days of the week</a>.</p>
+<form method="get" action="/analysis/when-it-changed" class="card analysis-choose">
+  {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
+  {% if not page.choices %}
+  <p>Nothing to look at yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to look at; switch them on in <a href="/settings">Settings</a>.</p>
+  {% else %}
+  <p><label for="analysis-first">Measure</label><br>
+  <select id="analysis-first" name="first"{% if page.error %} aria-describedby="analysis-error"{% endif %}>
+    <option value="">Choose…</option>
+    {% for c in page.choices %}<option value="{{ c.value }}"{% if c.value == page.first %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+  </select></p>
+  <fieldset><legend>Dates</legend>
+    {% for key, r in page.ranges.items() %}<label class="choice"><input type="radio" name="range" value="{{ key }}"{% if key == page.range %} checked{% endif %}> {{ r[0] }}</label> {% endfor %}
+  </fieldset>
+  <p><button type="submit">Look for a shift</button></p>
+  {% endif %}
+</form>
+{% if page.chosen %}
+<section class="card analysis-result" aria-labelledby="analysis-headline">
+  <p class="chart-headline" id="analysis-headline" role="status"><strong>{{ page.headline }}</strong></p>
+  <ul class="analysis-facts">
+    <li>{{ page.period }}: {{ page.name }} on {{ page.days }} day{{ "" if page.days == 1 else "s" }}.</li>
+    <li>Nothing is said about fewer than {{ page.minimum }} days, and a shift is named only with at least {{ page.side }} days on each side of it. One test (Pettitt's) looks at every day the shift could have been, so no correction for testing more is needed.</li>
+    {% for words in page.left_out %}<li>Left out: {{ words }}.</li>{% endfor %}
+  </ul>
+  {% if page.near %}
+  <h2>Your notes within a week of that day</h2>
+  <ul>{% for words in page.near %}<li>{{ words }}</li>{% endfor %}</ul>
+  <p class="muted">A note says what you wrote down, not why the level shifted.</p>
+  {% endif %}
+  <p class="muted">{{ page.caveat }}</p>
+  {% with look = "change" %}{% include "_analysis_complete.html" %}{% endwith %}
+  {% if page.chart %}
+  <figure class="chart">
+    {{ page.chart }}
+    <figcaption class="muted">One bar for each month, the average a day over the days with a value. Each bar goes to its row in the table.</figcaption>
+  </figure>
+  {% endif %}
+  {% if page.rows %}
+  <h2>Each month</h2>
+  <table class="grid chart-table analysis-change">{# a card per row on a phone, like every chart table #}
+    <caption class="vh">Each month with a value, with its days and its average a day</caption>
+    <thead><tr><th scope="col">Month</th><th scope="col">Days with a value</th><th scope="col">Average a day</th></tr></thead>
+    <tbody>
+    {% for r in page.rows %}
+    <tr id="{{ r.id }}">
+      <td data-label="Month">{{ r.month }}{% if r.shift %} <span class="muted">(the shift was found in this month)</span>{% endif %}</td>
+      <td data-label="Days with a value">{{ r.days }}</td>
+      <td data-label="Average a day">{{ r.mean }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if page.unit %}<p class="muted">Values are in {{ page.unit }}.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

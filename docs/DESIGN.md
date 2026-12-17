@@ -1874,6 +1874,12 @@ household's week order, as bars and a table, once every day of the week has at
 least 3 days; one Kruskal–Wallis test says whether the days differ, naming the
 highest and lowest only when they do. Month-of-the-year averages wait.
 
+**Change points built (decision 0219):** *When it changed*: one measure's most
+likely single shift in level (Pettitt's test on ranks), named only when clear
+and with at least 7 days on each side, with the middle value before and after,
+the months as bars and a table, and the household's notes within a week of the
+shift listed with no claim that they explain it. Forecast error waits.
+
 ### 10.4 Outcomes: showing the difference it made
 
 The loop explains changes. Outcomes answer the question "was it worth my
