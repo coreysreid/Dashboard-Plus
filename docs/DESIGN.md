@@ -1898,6 +1898,8 @@ kept, a Yes is shown beside the note on When it changed, Not sure returns once a
 sense mutes that measure with that notes list for good. `explain` annotations that change charts or averages wait.
 While a shift waits to be asked about, Home shows a **Noticed in your records** card with up to 3 of them (decision 0225).
 A Yes is shown under the note on the record's charts, in the household's words, and can be taken back there (decision 0228).
+After a Yes, Compare two measures, Days of the week and When it changed offer the days since that shift as one more
+range (**Since the change you linked to a note**), the new period looked at on its own; nothing else changes (decision 0234).
 
 ### 10.4 Outcomes: showing the difference it made
 

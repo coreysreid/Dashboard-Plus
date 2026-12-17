@@ -12,6 +12,43 @@ from dashboard.web.display import module_title
 
 analysis_pages = Blueprint("analysis_pages", __name__)
 RANGES = {"3m": ("The last 3 months", 91), "1y": ("The last year", 365), "all": ("All dates", None)}
+
+
+def linked_change(conn, chosen: list[dict], today: date) -> tuple[date, dict] | None:
+    """The latest shift in one of these measures that the household said may be related to a note, and its
+    measure (decision 0234): the day the new period began. A Yes taken back does not count."""
+    from dashboard.web.chart_noticed import said_related  # the household's own answers (decision 0224)
+    found = None
+    for items in said_related(conn).values():
+        for item in items:
+            value, _, day = item["shift"].rpartition("@")
+            choice = next((c for c in chosen if c["value"] == value), None)
+            if item["taken_back"] or choice is None:
+                continue
+            try:
+                began = date.fromisoformat(day)
+            except ValueError:
+                continue
+            if began <= today and (found is None or began > found[0]):
+                found = (began, choice)
+    return found
+
+
+def period(conn, chosen: list[dict], range_key: str, today: date) -> tuple[str, dict, date, str]:
+    """The date range a page uses: (key, the choices to offer, first day, words for it). After a Yes to "Could
+    they be related?", the days since that shift can be looked at on their own (DESIGN 10.2, decision 0234)."""
+    ranges = dict(RANGES)
+    linked = linked_change(conn, chosen, today)
+    words = {}
+    if linked:
+        when = dates.long(linked[0].isoformat(), dates.household_style(conn))
+        ranges["since"] = (f"Since the change you linked to a note ({when})", None)
+        words["since"] = f"Since {when}, when the change you linked to a note began"
+    key = range_key if range_key in ranges else "1y"
+    if key == "since":
+        return key, ranges, linked[0], words["since"]
+    days = ranges[key][1]
+    return key, ranges, today - timedelta(days=days - 1) if days else date(1900, 1, 1), ranges[key][0]
 WEEK_CAVEAT = ("This shows how the days of the week differed in your records. It can't say why: a different routine "
                "on some days, who writes things down, or chance over a few weeks can all make one day look different.")
 CAVEAT = ("This shows how the two moved together in your records. It can't tell whether one caused the other: two "
@@ -148,8 +185,7 @@ def view(conn, registry: dict, first_value: str, second_value: str, range_key: s
     if first_value == second_value:
         result["error"] = "Choose two different things: the same measure always moves with itself."
         return result
-    days = RANGES[result["range"]][1]
-    start = today - timedelta(days=days - 1) if days else date(1900, 1, 1)
+    result["range"], result["ranges"], start, period_words = period(conn, [first, second], range_key, today)
     said = [outcomes.current(conn, analysis.complete_key(c["measure"], c["subject"])) for c in (first, second)]
     skips = [analysis.skipped_notes(conn, registry, c["measure"], c["subject"], start, today) for c in (first, second)]
     one = analysis.series(conn, first["measure"], first["subject"], start, today, said[0], skips[0][1])
@@ -188,7 +224,7 @@ def view(conn, registry: dict, first_value: str, second_value: str, range_key: s
                              typed if error and error[0] == "second" else None)) if side],
                    "first_days": len(one.values), "second_days": len(two.values), "lags": lag_rows,
                    "tested": len(tested), "left_out": left_out, "caveat": CAVEAT,
-                   "minimum": analysis.MINIMUM_DAYS, "period": RANGES[result["range"]][0]})
+                   "minimum": analysis.MINIMUM_DAYS, "period": period_words})
     if chosen is not None:
         chart_id = "analysis-pairs"
         rows, points = [], []
@@ -229,7 +265,7 @@ def _form_choice(registry: dict) -> tuple[dict, dict]:
     if choice is None or choice["measure"].kind != "bars":
         abort(404)
     chosen = {"first": request.form.get("first", ""), "second": request.form.get("second", ""),
-              "range": request.form.get("range", "1y") if request.form.get("range") in RANGES else "1y"}
+              "range": request.form.get("range", "1y") if request.form.get("range") in (*RANGES, "since") else "1y"}
     if request.form.get("look") in ONE_MEASURE:  # pressed on a page about one measure: go back there
         chosen = {"look": request.form["look"], "first": chosen["first"], "range": chosen["range"]}
     return choice, chosen
@@ -346,8 +382,7 @@ def week_view(conn, registry: dict, value: str, range_key: str, today: date, err
     if choice is None:
         result["error"] = "Choose something to look at from the list."
         return result
-    days = RANGES[result["range"]][1]
-    start = today - timedelta(days=days - 1) if days else date(1900, 1, 1)
+    result["range"], result["ranges"], start, period_words = period(conn, [choice], range_key, today)
     said = outcomes.current(conn, analysis.complete_key(choice["measure"], choice["subject"]))
     notes, skip = analysis.skipped_notes(conn, registry, choice["measure"], choice["subject"], start, today)
     part = analysis.series(conn, choice["measure"], choice["subject"], start, today, said, skip)
@@ -371,7 +406,7 @@ def week_view(conn, registry: dict, value: str, range_key: str, today: date, err
         left_out.append(f"{part.no_amount} with no amount, and their days")
     result.update({"chosen": True, "name": name, "unit": unit, "rows": rows, "enough": enough,
                    "headline": week_headline(f"“{choice['name']}”", found, unit, same),
-                   "days": found.days, "minimum": analysis.WEEKDAY_MINIMUM, "period": RANGES[result["range"]][0],
+                   "days": found.days, "minimum": analysis.WEEKDAY_MINIMUM, "period": period_words,
                    "tested": found.tested, "clear": found.clear, "left_out": left_out, "caveat": WEEK_CAVEAT,
                    "sides": [side for side in (_side(conn, "first", choice, part, style, today, error, typed),) if side]})
     if enough:
@@ -434,8 +469,7 @@ def change_view(conn, registry: dict, value: str, range_key: str, today: date, e
     if choice is None:
         result["error"] = "Choose something to look at from the list."
         return result
-    days = RANGES[result["range"]][1]
-    start = today - timedelta(days=days - 1) if days else date(1900, 1, 1)
+    result["range"], result["ranges"], start, period_words = period(conn, [choice], range_key, today)
     said = outcomes.current(conn, analysis.complete_key(choice["measure"], choice["subject"]))
     skipped, skip = analysis.skipped_notes(conn, registry, choice["measure"], choice["subject"], start, today)
     part = analysis.series(conn, choice["measure"], choice["subject"], start, today, said, skip)
@@ -467,12 +501,15 @@ def change_view(conn, registry: dict, value: str, range_key: str, today: date, e
             near.append(_note_words(choice["name"].split(": ")[0], note, style).split(", as you asked")[0]
                         + f": “{note.text}”"
                         + (" (you said they may be related)" if f"{note.table}:{note.id}" in said else ""))
+    linked = linked_change(conn, [choice], today) if near else None
+    since = (f"/analysis/days-of-the-week?{urlencode({'first': choice['value'], 'range': 'since'})}"
+             if linked and linked[0] == found.day and result["range"] != "since" else None)
     # a clear shift with no note near it: offer a note on that day, never a reason (decision 0220)
     ask = note_ask(registry, choice, found.day, style) if found is not None and found.clear and not near else None
     result.update({"chosen": True, "name": name, "unit": unit, "rows": rows, "days": len(part.values),
                    "headline": change_headline(f"“{choice['name']}”", found, len(part.values), unit, style),
-                   "clear": bool(found and found.clear), "near": near, "ask": ask, "left_out": left_out,
-                   "caveat": CHANGE_CAVEAT, "period": RANGES[result["range"]][0], "minimum": analysis.MINIMUM_DAYS,
+                   "clear": bool(found and found.clear), "near": near, "ask": ask, "since": since, "left_out": left_out,
+                   "caveat": CHANGE_CAVEAT, "period": period_words, "minimum": analysis.MINIMUM_DAYS,
                    "side": analysis.CHANGE_SIDE_MINIMUM,
                    "sides": [side for side in (_side(conn, "first", choice, part, style, today, error, typed),) if side]})
     if len(part.values) >= analysis.MINIMUM_DAYS and bars:
