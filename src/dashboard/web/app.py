@@ -225,6 +225,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                          "supplies": watch.supplies(conn, registry()),
                          "gaps": watch.gaps(conn, registry()),
                          "weights": [w for w in weight_watch.lines(conn, registry()) if not w.stopped]}
+            from dashboard.core.outcomes import keep_cover  # today's figure, kept for later months (decision 0235)
+            keep_cover(conn, attention["supplies"], app.config["TODAY"]())
             asked = questions.next_up(conn, registry(), today=app.config["TODAY"]())
             from dashboard.web.home_setup import summary
             my_home = summary(conn, registry())

@@ -95,10 +95,10 @@
   <h2 id="cover-h">Days of cover today</h2>
   <ul>
     {% for c in cover %}
-    <li><a href="{{ c.href }}">{{ c.label }}</a>: {{ c.words }}.</li>
+    <li><a href="{{ c.href }}">{{ c.label }}</a>: {{ c.words }}.{% if c.month %} {{ c.month }}.{% endif %}</li>
     {% endfor %}
   </ul>
-  <p class="muted">This is today's figure on every month's page, because past totals are not kept. The link shows how it is worked out.</p>
+  <p class="muted">Today's figure is the same on every month's page. Each day's figure is kept when Home is opened, from December 2026 on, so a month can show its own lowest; days the dashboard was not open have none. The link shows how it is worked out.</p>
 </section>
 {% endif %}
 
