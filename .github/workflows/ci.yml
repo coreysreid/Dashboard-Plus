@@ -128,3 +128,29 @@ jobs:
           name: dashboard-plus-macos-arm64-unsigned
           path: dist/*.zip
           retention-days: 14
+
+  linux:
+    # The portable Linux folder for 64-bit Intel and AMD computers (decision 0233): the same pinned
+    # python-build-standalone Python as the Mac app, checked by its checksum. A test build, not a release.
+    name: Portable Linux build
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the portable Linux folder and tar.gz
+        run: python tools/build_linux.py --out dist
+      - name: Unpack it as a person would, then start it, check it answers, close it safely
+        run: |
+          mkdir unpacked
+          tar -xzf dist/*.tar.gz -C unpacked
+          python tools/smoke_test_portable.py "unpacked/Dashboard Plus"
+      - name: Keep the tar.gz for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-plus-linux-x86_64
+          path: dist/*.tar.gz
+          retention-days: 14

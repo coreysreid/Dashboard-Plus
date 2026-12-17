@@ -1,0 +1,12 @@
+# Settings for tools/build_linux.py. The Python version is pinned exactly.
+# It is python-build-standalone's ready-made, relocatable CPython, the same
+# release and 3.12.10 as the Mac app (macos.toml), built for 64-bit Intel and
+# AMD Linux with glibc 2.17 or later. sha256 is the checksum the project
+# publishes in that release's SHA256SUMS (whose Mac line matches macos.toml),
+# checked again against our own download on 17 December 2026; the build
+# refuses a file that does not match.
+[python]
+version = "3.12.10"
+release = "20250409"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20250409/cpython-3.12.10%2B20250409-x86_64-unknown-linux-gnu-install_only.tar.gz"
+sha256 = "e9cf6f7da499a4400ba30ae1da8f7ef25ce97827bd8c1084717aa05438035186"
