@@ -1293,7 +1293,8 @@ number and the core can load both for a transition period.
   on, an ordinary Price paid) and tasting notes (a date and text). Behaviour:
   counts never change by themselves, and a tasting note does not take a bottle
   away; one gap asks where the bottles of a wine are kept; a wine with bottles
-  or notes cannot be deleted; a **Wine collection** sheet prints wine, count,
+  or notes cannot be deleted; a wine's page links to its **Tasting notes** per
+  month or week as bars of the count (decision 0283); a **Wine collection** sheet prints wine, count,
   place and bought on, without price or notes. Price paid and tasting notes are
   ordinary fields: a helper granted Wine reads them and the spreadsheet export
   includes them, and the forms say so. No drinking, storage, buying, health or
