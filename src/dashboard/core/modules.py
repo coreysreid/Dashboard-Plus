@@ -223,7 +223,7 @@ UNDER_KEYS = ("link", "title", "intro", "columns", "order", "reveal")
 LABEL_ACTION_KEYS = ("label", "done", "title", "intro", "undo")  # new words for an action's button, form, notice
 HOME_PLACES = ("main", "more")  # where a table sits on the home page: shown large, or in the line of links
 LABEL_COLUMN_KEYS = ("label", "help", "show_when", "suggest_from", "fills", "answers", "blank", "optional", "mismatch",
-                     "reworded", "reworded_keep", "more")  # 0162: a link_rule's shown words changed while records show them;
+                     "reworded", "reworded_keep", "more", "last_time")  # 0162: a link_rule's shown words changed while records show them;
 # `more` (decision 0176): the field sits under "More details" on the form, closed until opened
 # The household words for a link into a module listed under optional_requires (decision 0115): the sentence
 # beside a hidden picker, a link kept while that module is off (on the form, and short for lists and sheets),
@@ -747,7 +747,7 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
     supply = raw.get("supply")
     if supply is not None:
         keys = ("quantity", "per_person_per_day", "per_pet_per_day", "target_days", "unit", "label", "where",
-                "counts_only", "unit_from", "unit_words")
+                "counts_only", "unit_from", "unit_words", "kept_at")
         if not isinstance(supply, dict):
             problems.append(f"{where}, supply: write it as settings, like {{ quantity = \"quantity\", ... }}.")
         else:
@@ -794,6 +794,12 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
                         problems.append(f"{where}, supply: 'counts_only' must name a yes/no column with true or "
                                         f"false, like {{ drinking = true }}.")
                         ok = False
+            kept_at = supply.get("kept_at")  # where the counted supply is kept, said on Home (decision 0213)
+            if kept_at is not None and (kept_at not in columns or columns[kept_at].type != "link"
+                                        or columns[kept_at].sensitive):
+                problems.append(f"{where}, supply: 'kept_at' must name a link column saying where each row is "
+                                f"kept, like kept_at = \"place\", not a private one.")
+                ok = False
             if ok:
                 watch["supply"] = {"quantity": supply["quantity"],
                                    "per_person_per_day": supply["per_person_per_day"],
@@ -803,7 +809,8 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
                                    "label": str(supply.get("label", "supplies")), "where": dict(filters),
                                    "counts_only": dict(supply.get("counts_only", {})),
                                    "unit_from": supply.get("unit_from"),
-                                   "unit_words": [str(w).lower() for w in supply.get("unit_words", [])]}
+                                   "unit_words": [str(w).lower() for w in supply.get("unit_words", [])],
+                                   "kept_at": kept_at}
     return watch
 
 
@@ -3104,6 +3111,13 @@ def _check_labels(data: dict, tables: dict[str, Table], problems: list[str]) -> 
                     elif known[cname].required or "show_when" in craw:
                         problems.append(f"{where}, column '{cname}': a field that is always required, or shown only "
                                         f"for one choice, can't sit behind More details.")
+                if "last_time" in craw:  # decision 0213: "Last time: 20/05/27" beside a date, by the record chosen
+                    owner = known.get(craw["last_time"]) if isinstance(craw["last_time"], str) else None
+                    if column.type != "date" or column.sensitive or tables[tname].private or owner is None or \
+                            owner.type != "link" or not owner.required or owner.sensitive:
+                        problems.append(f"{where}, column '{cname}': last_time names the required link this date is "
+                                        f"remembered by, like last_time = \"item\", and only applies to a date that "
+                                        f"is not private.")
                 if "show_when" in craw:
                     shown = craw["show_when"]
                     if not isinstance(shown, dict) or len(shown) != 1:
