@@ -1,4 +1,4 @@
-"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained; a note near a shift is asked "Could they be related?" and the answer kept (decision 0224); Home shows a card while one waits (decision 0225)."""
+"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained; a note near a shift is asked "Could they be related?" and the answer kept (decision 0224); Home shows a card while one waits (decision 0225); a Yes shows under the note on its record's charts and can be taken back there (decision 0228)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -37,6 +37,22 @@ def related_yes(conn, shift: str) -> set[str]:
     """The notes the household said may be related to this shift (DESIGN 10.1 `explain`)."""
     latest = {a["note"]: a["answer"] for a in answers(conn, shift)}
     return {note for note, answer in latest.items() if answer == "yes"}
+
+
+def said_related(conn) -> dict[str, list[dict]]:
+    """Every note the household said may be related to a shift, as note -> [{"shift", "taken_back"}], oldest first
+    (decision 0228). `taken_back` is the day a Yes was taken back under a chart, or None while it stands; a Yes taken
+    back any other way, or later answered again, is left out. Read once, so a chart asks the database one question."""
+    latest = {}
+    for a in settings.get(conn, RELATED, []) or []:
+        latest.pop((a.get("note"), a.get("shift")), None)  # newest last, so the order follows the newest answer
+        latest[(a.get("note"), a.get("shift"))] = a
+    found = {}
+    for (note, shift), a in latest.items():
+        if note and shift and (a.get("answer") == "yes" or a.get("taken_back")):
+            found.setdefault(note, []).append({"shift": shift,
+                                               "taken_back": a.get("on") if a.get("taken_back") else None})
+    return found
 
 
 def _askable(conn, shift: str, note, measure_key: str, today: date) -> bool:
@@ -197,6 +213,43 @@ def related_undo():
         pair = f"{measure}|{note.split(':')[0]}"
         settings.put(conn, MUTED, [m for m in (settings.get(conn, MUTED, []) or []) if m != pair])
     return redirect("/analysis/noticed?done=undone", 303)
+
+
+def _chart_back(back: str, anchor: str) -> str:
+    """Back to the chart the press came from: only a page of this program, never another site (decision 0228)."""
+    if not back.startswith("/") or back.startswith("//") or "\\" in back or "#" in back:
+        back = "/"
+    return back.rstrip("?") + (f"#{anchor}" if anchor.replace("-", "").isalnum() else "")
+
+
+@noticed_pages.post("/analysis/related/take-back")
+def take_back_related():
+    """Under a chart: the household no longer says this note may be related to that shift (decision 0228). Kept as
+    their No, so the note is not asked about with that shift again; Undo straight after puts the Yes back."""
+    conn = current_app.config["CONNECT"]()
+    shift, note = request.form.get("shift", ""), request.form.get("note", "")
+    back = _chart_back(request.form.get("back", ""), request.form.get("anchor", ""))
+    if not any(s["shift"] == shift and not s["taken_back"] for s in said_related(conn).get(note, [])):
+        return redirect(back, 303)
+    kept = list(settings.get(conn, RELATED, []) or [])
+    settings.put(conn, RELATED, (kept + [{"shift": shift, "note": note, "answer": "no", "taken_back": True,
+                                          "on": current_app.config["TODAY"]().isoformat()}])[-KEPT * 5:])
+    return redirect(back, 303)
+
+
+@noticed_pages.post("/analysis/related/put-back")
+def put_back_related():
+    """Undo for Take back: only when the newest answer about that note and shift is the one taken back under a chart."""
+    conn = current_app.config["CONNECT"]()
+    shift, note = request.form.get("shift", ""), request.form.get("note", "")
+    back = _chart_back(request.form.get("back", ""), request.form.get("anchor", ""))
+    kept = list(settings.get(conn, RELATED, []) or [])
+    index = next((i for i in range(len(kept) - 1, -1, -1)
+                  if kept[i].get("shift") == shift and kept[i].get("note") == note), None)
+    if index is not None and kept[index].get("taken_back"):
+        kept.pop(index)
+        settings.put(conn, RELATED, kept)
+    return redirect(back, 303)
 
 
 @noticed_pages.post("/analysis/noticed/ask-again")

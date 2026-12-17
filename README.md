@@ -110,7 +110,8 @@ anything important somewhere else too. See
   **Noticed in your records**, linked from Home, checks everything at once and
   asks about up to 3 clear shifts from the last 3 months, never saying why.
   When you wrote a note near one, it asks whether they could be related and
-  remembers your answer. While one waits, Home shows a card for it.
+  remembers your answer; a Yes shows under that note on the record's chart,
+  where you can take it back. While one waits, Home shows a card for it.
 - **What our records did:** when your records help, such as noticing a pet
   eating less before a vet visit or using food before its use-by date, **Add
   a win** in a few words, with an amount only if you know it. Only you write
