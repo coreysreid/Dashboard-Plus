@@ -15,6 +15,10 @@ A list its module marks `health = true` (medicine doses, medical details, a pet'
 "not answered yet" (decision 0145): kept here exactly like Only on this computer until someone in the household
 answers "Share them or keep them here?". The answer is saved like any other choice, and Undo of sharing puts the
 question back. "Not answered yet" is never offered as a choice: only the answer is.
+
+For pairing (decision 0302, not used until pairing is built): the rules a household agreed to can be read back as
+Rules (`agreed_rules`), never looser than today's (`stricter`), compared with today's by the same test as the page's
+confirmation (`compare`), and the history says which lists were shared again after a point (`shared_again`).
 """
 from __future__ import annotations
 
@@ -246,6 +250,13 @@ def starts(conn, registry, wanted: dict) -> list[dict]:
     computer that its records exist. `kept` is only for the words: the private details that still stay here."""
     before = {t: rules(conn, registry[t]) for t in {k.partition(".")[0] for k in wanted}}
     after = _with(conn, registry, wanted)
+    return compare(registry, before, after)
+
+
+def compare(registry, before: dict, after: dict) -> list[dict]:
+    """What would start travelling going from `before` to `after` ({table: Rules} each, same tables), in the
+    format of `starts`: the one definition of "more" for a choice on the page and for a pairing's fresh yes
+    (decision 0302)."""
     found = []
     for table in sorted(after):
         info = registry[table]
@@ -389,6 +400,31 @@ def hold_unanswered(conn, registry, after_seq: int = 0) -> int:
     return scrub(conn, registry, unanswered(conn, registry), after_seq)
 
 
+# ----- rules a household agreed to at pairing (decision 0302) ----------------------------------------------
+
+def agreed_rules(info, agreed: dict) -> Rules:
+    """One list's sharing exactly as agreed (`agreed` is `current()` as it was then). Anything the agreement does
+    not name, or names with a choice this list or detail no longer offers, is kept here: a list or detail that
+    appeared since (a module switched on, a detail its module now lets travel) was never agreed to."""
+    choice = agreed.get(info.name)
+    if choice not in LIST_RANK:
+        choice = "local"
+    details = {}
+    for column in info.table.columns.values():
+        wanted = agreed.get(f"{info.name}.{column.name}")
+        details[column.name] = wanted if wanted in detail_options(column) else "local"
+    return Rules(info, choice, details)
+
+
+def stricter(one: Rules, other: Rules) -> Rules:
+    """The tighter of two Rules for the same list, list and detail one at a time: a value travels only where both
+    would let it (keeping something here takes effect at once, even over an agreement)."""
+    choice = min(one.list, other.list, key=LIST_RANK.__getitem__)
+    details = {name: min(one.details.get(name, "local"), other.details.get(name, "local"), key=DETAIL_CHOICES.index)
+               for name in one.info.table.columns}
+    return Rules(one.info, choice, details)
+
+
 # ----- history and Undo ------------------------------------------------------------------------------------
 
 def history(conn, limit: int = 20) -> list[dict]:
@@ -435,3 +471,45 @@ def undo(conn, registry, entry_id: int, actor: str = "person") -> int:
     if done is None:
         raise SharingError("Nothing needed undoing.")
     return done
+
+
+def _shared_again_kind(key: str, was: str, choice: str) -> str | None:
+    """"list" for a list kept here (or not answered) now shared, "private details" for a list whose private details
+    were kept here and now travel, "detail" for a detail kept here now shared; None for anything else."""
+    if "." in key:
+        return "detail" if was == "local" and choice != "local" else None
+    if kept_here(was) and not kept_here(choice):
+        return "list"
+    return "private details" if was == "shared_not_private" and choice == "shared" else None
+
+
+def shared_again(conn, registry, after_id: int = 0, after_time: str | None = None) -> list[dict]:
+    """Lists, and details, that moved from kept here (or not answered yet) to shared after a point in history (an
+    audit line number, or a time), and are still shared now, oldest move first: {"key", "table", "column", "kind",
+    "id", "at"}. Their records' revisions did not move while they were kept here, so stage 2 must send them from a
+    full copy, not the change log (decision 0140's downside, decision 0302)."""
+    query = ("SELECT id, at, before, after FROM core__audit WHERE table_name = ? AND action IN "
+             "('sharing_choice', 'sharing_undo') AND id > ?")
+    params: list = [HISTORY, max(0, int(after_id or 0))]
+    if after_time is not None:
+        query += " AND at > ?"
+        params.append(after_time)
+    found: dict = {}
+    for r in conn.execute(query + " ORDER BY id", params).fetchall():
+        before = json.loads(r["before"] or "{}").get("choices", {})
+        for key, choice in json.loads(r["after"] or "{}").get("choices", {}).items():
+            kind = None if key in found or key not in before else _shared_again_kind(key, before[key], choice)
+            if kind is not None:
+                found[key] = {"key": key, "table": key.partition(".")[0], "column": key.partition(".")[2],
+                              "kind": kind, "id": r["id"], "at": r["at"]}
+    now = current(conn, registry)
+    still = []
+    for key, entry in found.items():
+        if entry["table"] not in registry or kept_here(now.get(entry["table"], "local")):
+            continue  # moved back to kept here since: nothing of it goes, so nothing to copy
+        if entry["kind"] == "detail" and now.get(key, "local") == "local":
+            continue
+        if entry["kind"] == "private details" and now.get(key) != "shared":
+            continue
+        still.append(entry)
+    return sorted(still, key=lambda e: (e["id"], e["key"]))
