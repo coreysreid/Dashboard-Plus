@@ -256,7 +256,9 @@ def starts(conn, registry, wanted: dict) -> list[dict]:
             # private history, a private detail, or a list with private details starting to be shared at all
             # (another computer would learn, say, that money came back)
             private = bool(info.table.private or any(c.sensitive for c in columns) or
-                           (list_starts and any(c.sensitive for c in info.table.columns.values())))
+                           (list_starts and any(c.sensitive for c in info.table.columns.values())) or
+                           # decision 0300: a health list once kept here asks again before it starts going
+                           (list_starts and info.table.health and old.list != ASK))
             kept = [c for c in info.table.columns.values() if c.sensitive and new.status(c) == 0]
             found.append({"table": table, "info": info, "columns": columns, "list_starts": list_starts,
                           "private": private, "kept": kept})
@@ -381,6 +383,40 @@ def mask_waiting_cards(conn, after_seq: int = 0) -> int:
             conn.execute(f"UPDATE {LOG} SET patch = ? WHERE seq = ?", (json.dumps(cleaned, sort_keys=True), line["seq"]))
             changed += 1
     return changed
+
+
+def clean_waiting(conn, registry, after_seq: int = 0) -> int:
+    """Decision 0300: at every start, waiting lines follow today's rules for every list, so a module that now keeps
+    a list or detail here (or a health list not answered yet, decision 0145) leaves nothing of it ready to go. Only
+    lists with something to clean are scrubbed, so a large household's start stays quick. Returns lines changed."""
+    try:
+        conn.execute(f"SELECT 1 FROM {LOG} LIMIT 1")
+    except sqlite3.OperationalError:
+        return 0
+    dirty = []
+    for table, info in registry.items():
+        now = rules(conn, info)
+        names = [table] + [join_table_name(info.module.name, info.table.name, c.name)
+                           for c in info.table.columns.values() if c.type == "links"]
+        if kept_here(now.list):
+            if any(conn.execute(f"SELECT 1 FROM {LOG} WHERE seq > ? AND table_name = ? LIMIT 1", (after_seq, n))
+                   .fetchone() for n in names):
+                dirty.append(table)
+            continue
+        for column in info.table.columns.values():
+            if now.status(column) != 0:
+                continue
+            if column.type == "links":
+                join = join_table_name(info.module.name, info.table.name, column.name)
+                found = conn.execute(f"SELECT 1 FROM {LOG} WHERE seq > ? AND table_name = ? LIMIT 1",
+                                     (after_seq, join)).fetchone()
+            else:
+                found = conn.execute(f"SELECT 1 FROM {LOG} WHERE seq > ? AND table_name = ? AND patch LIKE ? LIMIT 1",
+                                     (after_seq, table, f'%"{column.name}"%')).fetchone()
+            if found:
+                dirty.append(table)
+                break
+    return scrub(conn, registry, dirty, after_seq) if dirty else 0
 
 
 def hold_unanswered(conn, registry, after_seq: int = 0) -> int:
