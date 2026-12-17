@@ -166,7 +166,7 @@ class StockModuleTests(TempDirTestCase):
         self.assertEqual(supply.total, 31)  # 10 + 12 x 1.5 + 5 x 0.6
         self.assertEqual(supply.wrong_unit, ["Slab (2 24 x 600 ml)"])
         self.assertEqual(supply.not_counted, 8)  # 4 bottles of 2 L, not marked as drinking water
-        self.assertIn("or its unit gives each one's size, like bottles of 1.5 L", supply.notes[0])
+        self.assertIn("or its unit gives each one's size, like bottles of 1.5 L", supply.notes[1])  # after Not counted
         self.assertEqual(watch.size_each("Bottles (1,5 L)", {"l": 1}), 1.5)
         self.assertIsNone(watch.size_each("bottles", {"l": 1}))
 
