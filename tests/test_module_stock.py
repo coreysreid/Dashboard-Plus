@@ -154,6 +154,34 @@ class StockModuleTests(TempDirTestCase):
         self.assertEqual(supply.wrong_unit, ["Water bottles (6 bottles)"])
         self.assertIn("Not counted until its total is entered in litres", supply.notes[0])
 
+    def test_bottles_with_their_size_count_in_litres(self):
+        # Decision 0271: count the bottles and give their size in the unit; anything unclear stays left out.
+        self.records.create("people__people", {"name": "Person A", "lives_here": True})
+        self.item(name="Water casks", category="water", quantity=10, unit="litres", drinking=True)
+        self.item(name="Bottled drinking water", category="water", quantity=12, unit="bottles of 1.5 L", drinking=True)
+        self.item(name="Small bottles", category="water", quantity=5, unit="600 ml bottles", drinking=True)
+        self.item(name="Slab", category="water", quantity=2, unit="24 x 600 ml", drinking=True)
+        self.item(name="Old bottles", category="water", quantity=4, unit="bottles of 2 L", drinking=False)
+        supply = watch.supplies(self.conn, self.registry)[0]
+        self.assertEqual(supply.total, 31)  # 10 + 12 x 1.5 + 5 x 0.6
+        self.assertEqual(supply.wrong_unit, ["Slab (2 24 x 600 ml)"])
+        self.assertEqual(supply.not_counted, 8)  # 4 bottles of 2 L, not marked as drinking water
+        self.assertIn("or its unit gives each one's size, like bottles of 1.5 L", supply.notes[1])  # after Not counted
+        self.assertEqual(watch.size_each("Bottles (1,5 L)", {"l": 1}), 1.5)
+        self.assertIsNone(watch.size_each("bottles", {"l": 1}))
+
+    def test_sized_units_must_name_positive_sizes_and_a_unit_column(self):
+        columns = self.registry["stock__items"].table.columns
+        base = {"quantity": "quantity", "per_person_per_day": 3, "target_days": 3, "unit": "litres"}
+        for bad in ({"sized_units": {"l": 0}, "unit_from": "unit"}, {"sized_units": {"l": 1}}):
+            problems = []
+            modules._check_watch("tables.toml", "items", {"supply": dict(base, **bad)}, columns, problems)
+            self.assertTrue(any("'sized_units' must be" in p for p in problems), problems)
+        problems = []
+        rule = modules._check_watch("tables.toml", "items", {"supply": dict(
+            base, unit_from="unit", sized_units={"L": 1, "ml": 0.001})}, columns, problems)
+        self.assertEqual((problems, rule["supply"]["sized_units"]), ([], {"l": 1.0, "ml": 0.001}))
+
     def test_water_recorded_before_the_change_stays_counted(self):
         sql = (ROOT / "modules" / "stock" / "migrations" / "0003_drinking_water.sql").read_text(encoding="utf-8")
         self.assertIn("UPDATE stock__items SET drinking = 1 WHERE category = 'water'", sql)

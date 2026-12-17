@@ -53,7 +53,7 @@ def _left_out(row: watch.SupplyRow, supply: watch.Supply) -> str:
             return f"Left out: not answered whether this is {supply.label}"
         return f"Left out: marked as not {supply.label}"
     if row.status == "wrong_unit":
-        return f"Left out: recorded in {(row.unit or '').strip()}, not {supply.unit}"
+        return f"Left out: recorded in {(row.unit or '').strip()}, not {supply.unit} or a size like bottles of 1.5 L"
     if row.status == "no_amount":
         return "Left out: no amount recorded (unknown, not zero)"
     return ""

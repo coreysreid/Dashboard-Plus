@@ -15,6 +15,10 @@ A list its module marks `health = true` (medicine doses, medical details, a pet'
 "not answered yet" (decision 0145): kept here exactly like Only on this computer until someone in the household
 answers "Share them or keep them here?". The answer is saved like any other choice, and Undo of sharing puts the
 question back. "Not answered yet" is never offered as a choice: only the answer is.
+
+For pairing (decision 0302, not used until pairing is built): the rules a household agreed to can be read back as
+Rules (`agreed_rules`), never looser than today's (`stricter`), compared with today's by the same test as the page's
+confirmation (`compare`), and the history says which lists were shared again after a point (`shared_again`).
 """
 from __future__ import annotations
 
@@ -25,7 +29,7 @@ from datetime import datetime, timezone
 
 from dashboard.core import db, fraud_guard
 from dashboard.core.modules import Column
-from dashboard.core.schema import join_table_name
+from dashboard.core.schema import join_table_name, target_table
 from dashboard.errors import PlainError
 
 TABLE = "core__sharing_choices"
@@ -42,6 +46,10 @@ LIST_WORDS = {"shared": "Shared with your other computers",
 DETAIL_WORDS = {"shared": "Shared with your other computers", "kinds": "Shared only for some kinds",
                 "local": "Only on this computer"}
 MONEY_TYPES = ("money",)
+# Decision 0304: the wire form of a link from a shared record to a record whose list stays on this computer (kept here,
+# a health list not answered yet, or a list whose module is off here). It carries no ID and no name: only that the
+# linked record is kept on this computer. When that list is shared again, its full copy reconnects the link.
+KEPT_LINK = {"kept_here": True}
 UNREVIEWED = "Its module has not said yet whether this may travel, so it stays on this computer."
 
 
@@ -78,6 +86,15 @@ def list_default(info) -> str:
 def kept_here(choice: str) -> bool:
     """Only on this computer, or a health list not answered yet: nothing of it is written to go anywhere."""
     return choice in ("local", ASK)
+
+
+def target_kept(conn, registry, target: str, saved: dict | None = None) -> bool:
+    """Decision 0304: is the list a link points at kept on this computer, so another computer must not get the
+    linked record's ID? True for a list kept here, a health list not answered yet, and a list that is not in
+    `registry` (its module is off or not installed here, or no registry was given): fail closed."""
+    if registry is None or target not in registry:
+        return True
+    return kept_here(rules(conn, registry[target], saved).list)
 
 
 def unanswered(conn, registry) -> list[str]:
@@ -246,6 +263,13 @@ def starts(conn, registry, wanted: dict) -> list[dict]:
     computer that its records exist. `kept` is only for the words: the private details that still stay here."""
     before = {t: rules(conn, registry[t]) for t in {k.partition(".")[0] for k in wanted}}
     after = _with(conn, registry, wanted)
+    return compare(registry, before, after)
+
+
+def compare(registry, before: dict, after: dict) -> list[dict]:
+    """What would start travelling going from `before` to `after` ({table: Rules} each, same tables), in the
+    format of `starts`: the one definition of "more" for a choice on the page and for a pairing's fresh yes
+    (decision 0302)."""
     found = []
     for table in sorted(after):
         info = registry[table]
@@ -256,7 +280,9 @@ def starts(conn, registry, wanted: dict) -> list[dict]:
             # private history, a private detail, or a list with private details starting to be shared at all
             # (another computer would learn, say, that money came back)
             private = bool(info.table.private or any(c.sensitive for c in columns) or
-                           (list_starts and any(c.sensitive for c in info.table.columns.values())))
+                           (list_starts and any(c.sensitive for c in info.table.columns.values())) or
+                           # decision 0300: a health list once kept here asks again before it starts going
+                           (list_starts and info.table.health and old.list != ASK))
             kept = [c for c in info.table.columns.values() if c.sensitive and new.status(c) == 0]
             found.append({"table": table, "info": info, "columns": columns, "list_starts": list_starts,
                           "private": private, "kept": kept})
@@ -342,6 +368,7 @@ def scrub(conn, registry, tables, after_seq: int = 0) -> int:
             for name in [table] + joins:
                 touched += conn.execute(f"DELETE FROM {LOG} WHERE seq > ? AND table_name = ?",
                                         (after_seq, name)).rowcount
+            touched += _scrub_links_into(conn, registry, table, after_seq)
             continue
         kept = {c.name for c in info.table.columns.values() if now.status(c) == 0}
         for column in info.table.columns.values():
@@ -358,6 +385,35 @@ def scrub(conn, registry, tables, after_seq: int = 0) -> int:
                     patch.pop(name)
                 conn.execute(f"UPDATE {LOG} SET patch = ?, withheld = ? WHERE seq = ?",
                              (json.dumps(patch, sort_keys=True), json.dumps(sorted(withheld | gone)), line["seq"]))
+                touched += 1
+    return touched
+
+
+def _scrub_links_into(conn, registry, table: str, after_seq: int = 0) -> int:
+    """Decision 0304: a list now kept here leaves no ID of its records in other lists' waiting lines. A link to one
+    of its records becomes the kept-here marker, and a many-to-many pair that names one is removed."""
+    touched = 0
+    for name, info in registry.items():
+        if name == table:
+            continue
+        links = [c.name for c in info.table.columns.values()
+                 if c.type == "link" and target_table(info.module.name, c) == table]
+        for column in info.table.columns.values():
+            if column.type == "links" and target_table(info.module.name, column) == table:
+                join = join_table_name(info.module.name, info.table.name, column.name)
+                touched += conn.execute(f"DELETE FROM {LOG} WHERE seq > ? AND table_name = ? AND target_id IN "
+                                        f"(SELECT global_id FROM {table})", (after_seq, join)).rowcount
+        if not links:
+            continue
+        for line in conn.execute(f"SELECT seq, patch FROM {LOG} WHERE seq > ? AND table_name = ?",
+                                 (after_seq, name)).fetchall():
+            patch = json.loads(line["patch"])
+            found = [c for c in links if isinstance(patch.get(c), str)]
+            if found:
+                for column in found:
+                    patch[column] = dict(KEPT_LINK)
+                conn.execute(f"UPDATE {LOG} SET patch = ? WHERE seq = ?", (json.dumps(patch, sort_keys=True),
+                                                                          line["seq"]))
                 touched += 1
     return touched
 
@@ -383,10 +439,69 @@ def mask_waiting_cards(conn, after_seq: int = 0) -> int:
     return changed
 
 
+def clean_waiting(conn, registry, after_seq: int = 0) -> int:
+    """Decision 0300: at every start, waiting lines follow today's rules for every list, so a module that now keeps
+    a list or detail here (or a health list not answered yet, decision 0145) leaves nothing of it ready to go. Only
+    lists with something to clean are scrubbed, so a large household's start stays quick. Returns lines changed."""
+    try:
+        conn.execute(f"SELECT 1 FROM {LOG} LIMIT 1")
+    except sqlite3.OperationalError:
+        return 0
+    dirty = []
+    for table, info in registry.items():
+        now = rules(conn, info)
+        names = [table] + [join_table_name(info.module.name, info.table.name, c.name)
+                           for c in info.table.columns.values() if c.type == "links"]
+        if kept_here(now.list):
+            if any(conn.execute(f"SELECT 1 FROM {LOG} WHERE seq > ? AND table_name = ? LIMIT 1", (after_seq, n))
+                   .fetchone() for n in names):
+                dirty.append(table)
+            continue
+        for column in info.table.columns.values():
+            if now.status(column) != 0:
+                continue
+            if column.type == "links":
+                join = join_table_name(info.module.name, info.table.name, column.name)
+                found = conn.execute(f"SELECT 1 FROM {LOG} WHERE seq > ? AND table_name = ? LIMIT 1",
+                                     (after_seq, join)).fetchone()
+            else:
+                found = conn.execute(f"SELECT 1 FROM {LOG} WHERE seq > ? AND table_name = ? AND patch LIKE ? LIMIT 1",
+                                     (after_seq, table, f'%"{column.name}"%')).fetchone()
+            if found:
+                dirty.append(table)
+                break
+    return scrub(conn, registry, dirty, after_seq) if dirty else 0
+
+
 def hold_unanswered(conn, registry, after_seq: int = 0) -> int:
     """Decision 0145: a health list not answered yet has nothing waiting to go. Lines written before it was asked
     about (when such lists started Shared) are removed, as for a list kept here. Returns how many went."""
     return scrub(conn, registry, unanswered(conn, registry), after_seq)
+
+
+# ----- rules a household agreed to at pairing (decision 0302) ----------------------------------------------
+
+def agreed_rules(info, agreed: dict) -> Rules:
+    """One list's sharing exactly as agreed (`agreed` is `current()` as it was then). Anything the agreement does
+    not name, or names with a choice this list or detail no longer offers, is kept here: a list or detail that
+    appeared since (a module switched on, a detail its module now lets travel) was never agreed to."""
+    choice = agreed.get(info.name)
+    if choice not in LIST_RANK:
+        choice = "local"
+    details = {}
+    for column in info.table.columns.values():
+        wanted = agreed.get(f"{info.name}.{column.name}")
+        details[column.name] = wanted if wanted in detail_options(column) else "local"
+    return Rules(info, choice, details)
+
+
+def stricter(one: Rules, other: Rules) -> Rules:
+    """The tighter of two Rules for the same list, list and detail one at a time: a value travels only where both
+    would let it (keeping something here takes effect at once, even over an agreement)."""
+    choice = min(one.list, other.list, key=LIST_RANK.__getitem__)
+    details = {name: min(one.details.get(name, "local"), other.details.get(name, "local"), key=DETAIL_CHOICES.index)
+               for name in one.info.table.columns}
+    return Rules(one.info, choice, details)
 
 
 # ----- history and Undo ------------------------------------------------------------------------------------
@@ -435,3 +550,45 @@ def undo(conn, registry, entry_id: int, actor: str = "person") -> int:
     if done is None:
         raise SharingError("Nothing needed undoing.")
     return done
+
+
+def _shared_again_kind(key: str, was: str, choice: str) -> str | None:
+    """"list" for a list kept here (or not answered) now shared, "private details" for a list whose private details
+    were kept here and now travel, "detail" for a detail kept here now shared; None for anything else."""
+    if "." in key:
+        return "detail" if was == "local" and choice != "local" else None
+    if kept_here(was) and not kept_here(choice):
+        return "list"
+    return "private details" if was == "shared_not_private" and choice == "shared" else None
+
+
+def shared_again(conn, registry, after_id: int = 0, after_time: str | None = None) -> list[dict]:
+    """Lists, and details, that moved from kept here (or not answered yet) to shared after a point in history (an
+    audit line number, or a time), and are still shared now, oldest move first: {"key", "table", "column", "kind",
+    "id", "at"}. Their records' revisions did not move while they were kept here, so stage 2 must send them from a
+    full copy, not the change log (decision 0140's downside, decision 0302)."""
+    query = ("SELECT id, at, before, after FROM core__audit WHERE table_name = ? AND action IN "
+             "('sharing_choice', 'sharing_undo') AND id > ?")
+    params: list = [HISTORY, max(0, int(after_id or 0))]
+    if after_time is not None:
+        query += " AND at > ?"
+        params.append(after_time)
+    found: dict = {}
+    for r in conn.execute(query + " ORDER BY id", params).fetchall():
+        before = json.loads(r["before"] or "{}").get("choices", {})
+        for key, choice in json.loads(r["after"] or "{}").get("choices", {}).items():
+            kind = None if key in found or key not in before else _shared_again_kind(key, before[key], choice)
+            if kind is not None:
+                found[key] = {"key": key, "table": key.partition(".")[0], "column": key.partition(".")[2],
+                              "kind": kind, "id": r["id"], "at": r["at"]}
+    now = current(conn, registry)
+    still = []
+    for key, entry in found.items():
+        if entry["table"] not in registry or kept_here(now.get(entry["table"], "local")):
+            continue  # moved back to kept here since: nothing of it goes, so nothing to copy
+        if entry["kind"] == "detail" and now.get(key, "local") == "local":
+            continue
+        if entry["kind"] == "private details" and now.get(key) != "shared":
+            continue
+        still.append(entry)
+    return sorted(still, key=lambda e: (e["id"], e["key"]))

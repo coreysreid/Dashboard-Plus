@@ -26,11 +26,11 @@ Who lives here, the home, what to track and backups.
 
 ![Setup, answered](screenshots/smith/02-setup-answered.png)
 
-### Set up my home, offered next
+### Set up my home, offered as optional
 
-Straight after setup: add rooms, storage spots and which rooms connect, or skip it for now.
+Home offers it straight after setup (decision 0270): add rooms, storage spots and which rooms connect, or skip it for now.
 
-![Set up my home, offered next](screenshots/smith/02b-set-up-my-home.png)
+![Set up my home, offered as optional](screenshots/smith/02b-set-up-my-home.png)
 
 ### The first home page
 
@@ -118,7 +118,7 @@ What the household has, how much, and how much to keep.
 
 ### Adding a stock item
 
-Start typing and pick from 800 common goods; picking one fills in its kind and usual unit. Your own items come first.
+Start typing and pick from nearly 900 common goods; picking one fills in its kind and usual unit. Your own items come first.
 
 ![Adding a stock item](screenshots/smith/12b-adding-stock.png)
 
@@ -428,11 +428,11 @@ Who lives here, the home, what to track and backups.
 
 ![Setup, answered](screenshots/garcia/02-setup-answered.png)
 
-### Set up my home, offered next
+### Set up my home, offered as optional
 
-Straight after setup: add rooms, storage spots and which rooms connect, or skip it for now.
+Home offers it straight after setup (decision 0270): add rooms, storage spots and which rooms connect, or skip it for now.
 
-![Set up my home, offered next](screenshots/garcia/02b-set-up-my-home.png)
+![Set up my home, offered as optional](screenshots/garcia/02b-set-up-my-home.png)
 
 ### The first home page
 
@@ -520,7 +520,7 @@ What the household has, how much, and how much to keep.
 
 ### Adding a stock item
 
-Start typing and pick from 800 common goods; picking one fills in its kind and usual unit. Your own items come first.
+Start typing and pick from nearly 900 common goods; picking one fills in its kind and usual unit. Your own items come first.
 
 ![Adding a stock item](screenshots/garcia/12b-adding-stock.png)
 
@@ -830,11 +830,11 @@ Who lives here, the home, what to track and backups.
 
 ![Setup, answered](screenshots/taylor/02-setup-answered.png)
 
-### Set up my home, offered next
+### Set up my home, offered as optional
 
-Straight after setup: add rooms, storage spots and which rooms connect, or skip it for now.
+Home offers it straight after setup (decision 0270): add rooms, storage spots and which rooms connect, or skip it for now.
 
-![Set up my home, offered next](screenshots/taylor/02b-set-up-my-home.png)
+![Set up my home, offered as optional](screenshots/taylor/02b-set-up-my-home.png)
 
 ### The first home page
 
@@ -922,7 +922,7 @@ What the household has, how much, and how much to keep.
 
 ### Adding a stock item
 
-Start typing and pick from 800 common goods; picking one fills in its kind and usual unit. Your own items come first.
+Start typing and pick from nearly 900 common goods; picking one fills in its kind and usual unit. Your own items come first.
 
 ![Adding a stock item](screenshots/taylor/12b-adding-stock.png)
 
