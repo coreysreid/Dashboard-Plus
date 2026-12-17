@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): choose two day-by-day measures, see the days lined up as dots and in a table, how they moved together at the same day and up to a week later, and the guardrails in words."""
+"""Compare two measures (decision 0215): choose two day-by-day measures, see the days lined up as dots and in a table, how they moved together at the same day and up to a week later, and the guardrails in words; and one measure by day of the week (decision 0217)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -6,12 +6,14 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 
-from dashboard.core import analysis, daily, dates, outcomes
+from dashboard.core import analysis, checklist, daily, dates, outcomes
 from dashboard.web import charts, display
 from dashboard.web.display import module_title
 
 analysis_pages = Blueprint("analysis_pages", __name__)
 RANGES = {"3m": ("The last 3 months", 91), "1y": ("The last year", 365), "all": ("All dates", None)}
+WEEK_CAVEAT = ("This shows how the days of the week differed in your records. It can't say why: a different routine "
+               "on some days, who writes things down, or chance over a few weeks can all make one day look different.")
 CAVEAT = ("This shows how the two moved together in your records. It can't tell whether one caused the other: two "
           "things that both changed slowly over the same months can line up without being linked.")
 
@@ -177,11 +179,17 @@ def _form_choice(registry: dict) -> tuple[dict, dict]:
     choice = next((c for c in _choices(conn, registry) if c["value"] == request.form.get(which, "")), None)
     if choice is None or choice["measure"].kind != "bars":
         abort(404)
-    return choice, {"first": request.form.get("first", ""), "second": request.form.get("second", ""),
-                    "range": request.form.get("range", "1y") if request.form.get("range") in RANGES else "1y"}
+    chosen = {"first": request.form.get("first", ""), "second": request.form.get("second", ""),
+              "range": request.form.get("range", "1y") if request.form.get("range") in RANGES else "1y"}
+    if request.form.get("look") == "week":  # pressed on Days of the week: go back there
+        chosen = {"look": "week", "first": chosen["first"], "range": chosen["range"]}
+    return choice, chosen
 
 
 def _back(chosen: dict, **args) -> str:
+    if chosen.get("look") == "week":
+        rest = {k: v for k, v in chosen.items() if k != "look"}
+        return "/analysis/days-of-the-week?" + urlencode({**rest, **args}) + "#analysis-headline"
     return "/analysis?" + urlencode({**chosen, **args}) + "#analysis-headline"
 
 
@@ -198,6 +206,9 @@ def say():
         since, through = (dates.parse(text, style) for text in typed)
         row = outcomes.say(conn, analysis.complete_key(choice["measure"], choice["subject"]), since, through, today)
     except ValueError as problem:
+        if chosen.get("look") == "week":
+            shown = week_view(conn, registry, chosen["first"], chosen["range"], today, str(problem), typed)
+            return render_template("analysis_week.html", page=shown), 400
         shown = view(conn, registry, chosen["first"], chosen["second"], chosen["range"], today,
                      (request.form["which"], str(problem)), typed)
         return render_template("analysis.html", page=shown), 400
@@ -244,3 +255,87 @@ def notice(page: dict) -> dict | None:
     if done == "undone":
         return {"words": f"Put back: empty days for {side['name']} inside those dates count as 0 again."}
     return None
+
+
+# ---- one measure by day of the week (decision 0217) ------------------------------------------------------------
+
+def week_headline(name: str, found: analysis.ByWeekday, unit: str, same: bool) -> str:
+    """The first sentence: not enough days on some day of the week yet, nothing that changes, no clear difference,
+    or which day of the week was highest and lowest on average, always "tended to" and never a reason."""
+    if found.short or found.days < analysis.MINIMUM_DAYS:
+        short = ", ".join(f"{w.name} has {len(w.values)}" for w in found.short)
+        return (f"Not enough days to compare the days of the week yet: each needs at least "
+                f"{analysis.WEEKDAY_MINIMUM} days with a value" + (f", and {short}." if short else "."))
+    if same:
+        return (f"Nothing to compare yet: {name} was the same on every day it has. A day with nothing recorded is "
+                f"left out, unless you say every entry is in for those dates.")
+    if not found.clear:
+        return (f"No clear difference between the days of the week for {name} over {found.days} days: the averages "
+                f"below could be chance.")
+    high = max(found.weekdays, key=lambda w: w.mean)
+    low = min(found.weekdays, key=lambda w: w.mean)
+    say = lambda w: f"{w.name}s ({charts.number_text(round(w.mean, 1))}{' ' + unit if unit else ''})"  # noqa: E731
+    return (f"{name} tended to differ by day of the week over {found.days} days: highest on average on {say(high)} "
+            f"and lowest on {say(low)}.")
+
+
+def week_view(conn, registry: dict, value: str, range_key: str, today: date, error: str | None = None,
+              typed: tuple[str, str] | None = None) -> dict:
+    """Everything Days of the week shows for one measure and a date range. `error` is a refused "every entry is
+    in", shown beside its form with what was `typed`."""
+    choices = _choices(conn, registry)
+    result = {"choices": choices, "first": value, "ranges": RANGES,
+              "range": range_key if range_key in RANGES else "1y", "error": None, "chosen": False}
+    if not value:
+        return result
+    choice = next((c for c in choices if c["value"] == value), None)
+    if choice is None:
+        result["error"] = "Choose something to look at from the list."
+        return result
+    days = RANGES[result["range"]][1]
+    start = today - timedelta(days=days - 1) if days else date(1900, 1, 1)
+    said = outcomes.current(conn, analysis.complete_key(choice["measure"], choice["subject"]))
+    part = analysis.series(conn, choice["measure"], choice["subject"], start, today, said)
+    found = analysis.by_weekday(part, checklist.week_start(conn))
+    enough = not found.short and found.days >= analysis.MINIMUM_DAYS
+    same = enough and len(set(part.values.values())) == 1
+    name = _with_unit(choice["name"], part.unit)
+    style = dates.household_style(conn)
+    unit = part.unit
+    rows = []
+    for w in found.weekdays:
+        rows.append({"id": f"analysis-week-{w.name.lower()}", "name": w.name, "days": len(w.values),
+                     "mean": charts.number_text(round(w.mean, 2)) if enough else None,
+                     "median": charts.number_text(round(w.median, 2)) if enough else None,
+                     "low": charts.number_text(min(w.values)) if enough else None,
+                     "high": charts.number_text(max(w.values)) if enough else None})
+    left_out = []
+    if part.other_units:
+        left_out.append(f"{part.other_units} in another unit, not {part.unit}, and their days (never converted)")
+    if part.no_amount:
+        left_out.append(f"{part.no_amount} with no amount, and their days")
+    result.update({"chosen": True, "name": name, "unit": unit, "rows": rows, "enough": enough,
+                   "headline": week_headline(f"“{choice['name']}”", found, unit, same),
+                   "days": found.days, "minimum": analysis.WEEKDAY_MINIMUM, "period": RANGES[result["range"]][0],
+                   "tested": found.tested, "clear": found.clear, "left_out": left_out, "caveat": WEEK_CAVEAT,
+                   "sides": [side for side in (_side(conn, "first", choice, part, style, today, error, typed),) if side]})
+    if enough:
+        chart_id = "analysis-week"
+        bars = [charts.PeriodBar(w.name[:3], w.name, w.mean,
+                                 f"{charts.number_text(round(w.mean, 1))}{' ' + unit if unit else ''} on average",
+                                 f"#analysis-week-{w.name.lower()}") for w in found.weekdays]
+        description = (f"One bar for each day of the week: the average of {name} over the {found.days} days with a "
+                       f"value. The same averages are in the table below.")
+        result["chart"] = charts.period_chart(chart_id, f"{name} by day of the week", description, bars,
+                                              f"Average {unit}".strip(), "")
+    return result
+
+
+@analysis_pages.get("/analysis/days-of-the-week")
+def week_page():
+    conn = current_app.config["CONNECT"]()
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    shown = week_view(conn, registry, request.args.get("first", ""), request.args.get("range", "1y"),
+                      current_app.config["TODAY"]())
+    shown["notice"] = notice(shown)
+    return render_template("analysis_week.html", page=shown), 400 if shown["error"] else 200

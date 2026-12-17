@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Days of the week · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="top">Days of the week</h1>
+{% if page.notice %}
+<div class="notice" role="status"><p style="margin:0">{{ page.notice.words }}</p>
+  {% if page.notice.undo %}<form method="post" action="{{ page.notice.undo }}" style="margin:.4rem 0 0">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="look" value="week">
+    <input type="hidden" name="first" value="{{ page.first }}"><input type="hidden" name="range" value="{{ page.range }}">
+    <input type="hidden" name="which" value="{{ page.notice.which }}"><input type="hidden" name="row" value="{{ page.notice.row }}">
+    <button type="submit" class="quiet" data-analysis-undo>Undo</button></form>{% endif %}
+</div>
+{% endif %}
+<p class="lead">Pick one thing you record day by day and see whether some days of the week tend to be higher or lower than others. To line two things up instead, use <a href="/analysis">Compare two measures</a>.</p>
+<form method="get" action="/analysis/days-of-the-week" class="card analysis-choose">
+  {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
+  {% if not page.choices %}
+  <p>Nothing to look at yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to look at; switch them on in <a href="/settings">Settings</a>.</p>
+  {% else %}
+  <p><label for="analysis-first">Measure</label><br>
+  <select id="analysis-first" name="first"{% if page.error %} aria-describedby="analysis-error"{% endif %}>
+    <option value="">Choose…</option>
+    {% for c in page.choices %}<option value="{{ c.value }}"{% if c.value == page.first %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+  </select></p>
+  <fieldset><legend>Dates</legend>
+    {% for key, r in page.ranges.items() %}<label class="choice"><input type="radio" name="range" value="{{ key }}"{% if key == page.range %} checked{% endif %}> {{ r[0] }}</label> {% endfor %}
+  </fieldset>
+  <p><button type="submit">Show by day of the week</button></p>
+  {% endif %}
+</form>
+{% if page.chosen %}
+<section class="card analysis-result" aria-labelledby="analysis-headline">
+  <p class="chart-headline" id="analysis-headline" role="status"><strong>{{ page.headline }}</strong></p>
+  <ul class="analysis-facts">
+    <li>{{ page.period }}: {{ page.name }} on {{ page.days }} day{{ "" if page.days == 1 else "s" }}.</li>
+    <li>Nothing is said until every day of the week has at least {{ page.minimum }} days with a value. {% if page.tested %}One test was made across all seven days (Kruskal–Wallis), so no correction for testing more is needed.{% endif %}</li>
+    {% for words in page.left_out %}<li>Left out: {{ words }}.</li>{% endfor %}
+  </ul>
+  <p class="muted">{{ page.caveat }}</p>
+  {% for side in page.sides %}
+  <details class="analysis-complete"{% if side.error %} open{% endif %} data-which="{{ side.which }}">
+    <summary>Empty days for {{ side.name }}{% if side.said %}: count as 0 from {{ side.said.since }} through {{ side.said.through }}{% else %}: left out{% endif %}</summary>
+    {% if side.said %}
+    <p>You said {{ side.every }} for {{ side.name }} is recorded from <strong>{{ side.said.since }}</strong> through <strong>{{ side.said.through }}</strong> <span class="muted">(said on {{ side.said.on }})</span>, so {{ side.zero_days }} empty day{{ "" if side.zero_days == 1 else "s" }} in these dates count{{ "s" if side.zero_days == 1 else "" }} as 0.</p>
+    <form method="post" action="/analysis/take-back" class="actions">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="look" value="week">
+      <input type="hidden" name="first" value="{{ page.first }}"><input type="hidden" name="range" value="{{ page.range }}">
+      <input type="hidden" name="which" value="{{ side.which }}"><input type="hidden" name="row" value="{{ side.said.id }}">
+      <button type="submit" class="quiet" data-analysis-take-back>Take this back</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/analysis/say">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="look" value="week">
+      <input type="hidden" name="first" value="{{ page.first }}"><input type="hidden" name="range" value="{{ page.range }}">
+      <input type="hidden" name="which" value="{{ side.which }}">
+      <p style="margin:.4rem 0">Only say this if {{ side.every }} for {{ side.name }} between these dates is recorded. Then a day with none counts as 0.</p>
+      {% if side.error %}<p class="error" role="alert" id="analysis-{{ side.which }}-error">{{ side.error }}</p>{% endif %}
+      <p><label for="analysis-{{ side.which }}-since">From</label> <input id="analysis-{{ side.which }}-since" name="since" value="{{ side.since }}" inputmode="numeric" autocomplete="off"{% if side.error %} aria-describedby="analysis-{{ side.which }}-error"{% endif %}>
+      <label for="analysis-{{ side.which }}-through">through</label> <input id="analysis-{{ side.which }}-through" name="through" value="{{ side.through }}" inputmode="numeric" autocomplete="off"{% if side.error %} aria-describedby="analysis-{{ side.which }}-error"{% endif %}></p>
+      <p><button type="submit">Say every entry is in</button></p>
+    </form>
+  </details>
+  {% endfor %}
+  {% if page.chart %}
+  <figure class="chart">
+    {{ page.chart }}
+    <figcaption class="muted">One bar for each day of the week, the average of the days that fell on it. Each bar goes to its row in the table.</figcaption>
+  </figure>
+  {% endif %}
+  <h2>Each day of the week</h2>
+  <table class="grid chart-table analysis-week">{# a card per row on a phone, like every chart table #}
+    <caption class="vh">Each day of the week, with its days and, once there are enough, its average, middle value and range</caption>
+    <thead><tr><th scope="col">Day</th><th scope="col">Days with a value</th><th scope="col">Average</th><th scope="col">Middle value</th><th scope="col">Lowest to highest</th></tr></thead>
+    <tbody>
+    {% for r in page.rows %}
+    <tr id="{{ r.id }}">
+      <td data-label="Day">{{ r.name }}</td>
+      <td data-label="Days with a value">{{ r.days }}</td>
+      <td data-label="Average">{{ r.mean or "Not enough days" }}</td>
+      <td data-label="Middle value">{{ r.median or "Not enough days" }}</td>
+      <td data-label="Lowest to highest">{% if r.low is not none %}{{ r.low }} to {{ r.high }}{% else %}Not enough days{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if page.unit %}<p class="muted">Values are in {{ page.unit }}.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
