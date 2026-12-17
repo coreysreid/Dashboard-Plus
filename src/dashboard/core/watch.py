@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 import sqlite3
 import string
 from dataclasses import dataclass, field
@@ -254,6 +255,22 @@ class SupplyRow:
     updated_at: str = ""
 
 
+def size_each(unit: str | None, sizes: dict) -> float | None:
+    """How much of the supply's unit one of these holds, read from a size in the unit (decision 0271):
+    "bottles of 1.5 L" -> 1.5, "600 ml bottles" -> 0.6, "10 litre casks" -> 10. None without exactly one size."""
+    if not sizes or not unit:
+        return None
+    text = unit.strip().lower()
+    if len(re.findall(r"\d+(?:[.,]\d+)?", text)) != 1:  # "24 x 600 ml" is a slab, not one bottle: left out
+        return None
+    words = "|".join(re.escape(w) for w in sorted(sizes, key=len, reverse=True))
+    found = re.findall(rf"(\d+(?:[.,]\d+)?)\s*({words})(?![a-z])", text)
+    if len(found) != 1:
+        return None
+    number, word = found[0]
+    return round(float(number.replace(",", ".")) * sizes[word], 6) or None
+
+
 def supply_rows(conn: sqlite3.Connection, info: TableInfo, rule: dict) -> list[SupplyRow]:
     """Every record a supply rule looks at, each sorted into counted or left out, in one read (decision 0109)."""
     filters = rule["where"]
@@ -274,16 +291,19 @@ def supply_rows(conn: sqlite3.Connection, info: TableInfo, rule: dict) -> list[S
         amount = None if row["_amount"] is None else float(row["_amount"])
         unit = row["_unit"] if rule.get("unit_from") else rule["unit"]
         answers = [row[f"_only_{i}"] for i in range(len(only))]
+        each = 1.0
+        if accepted is not None and (unit or "").strip().lower() not in accepted:
+            each = size_each(unit, rule.get("sized_units") or {})  # 12 "bottles of 1.5 L" are 18 litres
         if not all((a or 0) == int(v) for a, v in zip(answers, only.values())):
             status = "not_counted"
-        elif accepted is not None and (unit or "").strip().lower() not in accepted:
+        elif each is None:
             status = "wrong_unit"
         elif amount is None:
             status = "no_amount"
         else:
             status = "counted"
         rows.append(SupplyRow(row["id"], str(row["_name"]), amount, unit, answers[0] if answers else None,
-                              amount if status == "counted" else 0.0, status, row["updated_at"] or ""))
+                              amount * each if status == "counted" else 0.0, status, row["updated_at"] or ""))
     return rows
 
 
@@ -298,7 +318,9 @@ def supplies(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[S
         rows = supply_rows(conn, info, rule)
         count = len(rows)
         total = math.fsum(r.counted for r in rows)
-        not_counted = math.fsum(r.amount or 0 for r in rows if r.status == "not_counted")
+        sizes = rule.get("sized_units") or {}
+        not_counted = math.fsum((r.amount or 0) * (size_each(r.unit, sizes) or 1) for r in rows
+                                if r.status == "not_counted")
         wrong_unit = [f"{r.name} ({_number(r.amount or 0)} {r.unit})" for r in rows if r.status == "wrong_unit"]
         unit = rule["unit"]
         u = f" {unit}" if unit else ""
@@ -330,7 +352,8 @@ def supplies(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[S
                    f"= about {_number(round(days, 1))} days (aim: {_number(target)} days).")
         notes = ["The daily figures are a starting point. Your local authority's advice comes first."]
         if wrong_unit:
-            notes.insert(0, f"Not counted until its total is entered in {unit}: {', '.join(wrong_unit)}.")
+            sized = " or its unit gives each one's size, like bottles of 1.5 L" if rule.get("sized_units") else ""
+            notes.insert(0, f"Not counted until its total is entered in {unit}{sized}: {', '.join(wrong_unit)}.")
         if not_counted:
             notes.insert(0, f"Not counted: {_number(not_counted)}{u} not marked as {rule['label']} "
                             f"(for example water for washing or flushing).")
