@@ -239,7 +239,8 @@ anything important somewhere else too. See
   corrections are not counted as use (decision 0258).
 - **Thrown away or expired:** the same page draws how much of the item went off
   or past its date each week or month, so you can see when you buy more than you
-  get through (decision 0262).
+  get through (decision 0262), and how much was **bought or added**, so what
+  came in sits beside what went out (decision 0264).
 - **Money back and a price on Review:** on a Stock in with a price, **Record
   money back** saves a refund tied to it, in the same currency and never more
   than was paid unless you tick that it is. **Spent per month** says it in

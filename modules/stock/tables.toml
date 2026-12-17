@@ -183,6 +183,24 @@ entry = ["Stock out", "Stock outs"]
 subject = "item"
 caveat = "Only Stock outs marked thrown away or expired are added up: given away, returned and stocktake corrections are not."
 
+# Bought or added per week or month (decision 0264): how much of one item came in, in the unit saved on each Stock in,
+# one unit at a time and never converted, beside Used and Thrown away or expired. Stocktake "more than recorded" is a
+# correction, not a purchase, so it is left out.
+[[tables.movements.bars]]
+key = "bought"
+title = "Bought or added"
+when = "happened_on"
+per = "item"
+measure = "sum"
+amount = "amount"
+unit = "unit"
+where = { reason = "bought" }
+verb = "bought or added"
+by = ["week", "month"]
+entry = ["Stock in", "Stock ins"]
+subject = "item"
+caveat = "Only Stock ins marked bought or added are added up: stocktake corrections are not."
+
 # Month by month (decision 0185): how many Stock out entries were thrown away or expired, one count per entry (two
 # tins on one entry is one entry), amounts never added. A month is counted only once the household says everything
 # thrown away or expired is in through a date; an empty month is otherwise "not counted yet", never 0.

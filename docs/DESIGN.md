@@ -1331,7 +1331,8 @@ number and the core can load both for a transition period.
   and Medicine doses (counted, each medicine only after Show) use it, and
   Vegetable garden's harvests per planting (decision 0257) and Household
   stock's amount used per item (decision 0258) and thrown away or expired
-  per item, a bars `where` listing two choices (decision 0262). A year in Money draws its
+  per item, a bars `where` listing two choices (decision 0262), and bought or
+  added per item (decision 0264). A year in Money draws its
   By month table as Money out and Money in bars per month after Show
   (decision 0259) and one chosen category per month with an equal table
   (decision 0261), the Money plan page one plan's Money out over 12 months
