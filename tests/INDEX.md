@@ -67,7 +67,7 @@
 | test_main.py | Tests for the command-line entry point and its plain-language messages. | changing the command line |
 | test_home_noticed_0225.py | Tests for Noticed in your records on Home (decision 0225): a card only while there is a shift to ask about, its lines link to the page, it says a note will be asked about, it never gives a reason, and Arrange Home can hide it. | changing the Noticed card on Home |
 | test_home_page.py | Tests for the grouped home page: one group per area, main lists large, other lists as links, all reachable. | changing the home page or `home` in labels.toml |
-| test_build_*.py | Three builds, tested with stand-ins for the Python download: the portable Windows folder (test_build_portable), the unsigned Mac app (test_build_macos, runs on any system) and the portable Linux folder (test_build_linux, decision 0233) | changing a build |
+| test_build_*.py | Three builds, tested with stand-ins for the Python download: the portable Windows folder (test_build_portable), the unsigned Mac app (test_build_macos, runs on any system) and the portable Linux folder and its menu scripts (test_build_linux, decisions 0233 and 0243) | changing a build |
 | test_run_tests_0211.py | Tests for decision 0211: the parallel test runner covers every module once, splits the same way every time and fails loudly. | changing tools/run_tests.py or how CI splits the tests |
 | test_data_location.py | Tests for choosing the data folder: Application Support inside a Mac app, never inside the app (decision 0096). | changing where records are kept by default |
 | test_lock_requirements.py | Tests for the requirements lock generator. | changing how libraries are locked |

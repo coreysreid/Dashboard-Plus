@@ -616,7 +616,8 @@ python tools/make_migration.py <module> --name <what_changed>   # after editing 
 
 On Linux (64-bit Intel or AMD), `python tools/build_linux.py` makes a portable
 folder like the Windows one, packed as a tar.gz: unpack it and run
-`./open-dashboard.sh` (decision 0233, a test build for now). On other Linux
+`./open-dashboard.sh` (decision 0233, a test build for now); `./add-to-menu.sh`
+lists it in the applications menu (decision 0243). On other Linux
 computers, run from the project folder as above. Macs have their own app, built
 with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
 
