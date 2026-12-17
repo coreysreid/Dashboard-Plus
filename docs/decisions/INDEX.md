@@ -260,4 +260,5 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0257](0257-harvests-over-time.md) | Each Vegetable garden planting's page draws what was harvested per week or month as bars, in kilograms, items or bunches one at a time, harvests with no amount counted apart; also offered to Analysis | Accepted |
 | [0258](0258-stock-used-over-time.md) | Each Stock item's page draws how much was marked used per week or month, in the unit saved on each Stock out; thrown away, given away and stocktake corrections are not use; also offered to Analysis | Accepted |
 | [0259](0259-a-year-in-money-as-bars.md) | A year in Money draws Money out and Money in per month as bars after Show, each bar linked to its row of the By month table; no picture for a side with nothing recorded | Accepted |
+| [0260](0260-an-accounts-balance-by-day.md) | After Show, an account's page draws the balance at the end of each day with an entry as dots for the year up to the newest entry; a card or loan as what is owed; a fitted scale when a dot is below zero | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
