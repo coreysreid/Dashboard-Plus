@@ -465,8 +465,10 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
         else:
             summary = f"{name} · {latest} · {said}" + (f" from {period}" if chosen_period and (start or end) else "")
     chart = None
-    notes, marks_drawn = notes_part(store, subject_info.name, subject_id, chart_id, style,
-                                    found[0]["day"] if latest_only and found else start, end)
+    marked, marks_drawn = notes_part(store, subject_info.name, subject_id, chart_id, style,
+                                     found[0]["day"] if latest_only and found else start, end)
+    notes = [n for n in marked if not n.get("event")]
+    events = [n for n in marked if n.get("event")]
     line = bool(rule.get("line")) and len(dots) > 1
     gap = rule.get("gap_days")
     joined = ("A line joins readings next to each other in time" + (
@@ -483,7 +485,8 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
         description = (f"One dot for each recorded {what_one} of {name}, {span}, in {unit or 'the recorded unit'}, "
                        f"{scale}. {joined} The table lists the same values"
                        + (f", and {left_out} in another unit that is not drawn." if left_out else ".")
-                       + (f" {notes_sentence(len(notes))}" if notes else ""))
+                       + (f" {notes_sentence(len(notes))}" if notes else "")
+                       + (f" {events_sentence(len(events))}" if events else ""))
         chart = charts.dot_chart(chart_id, f"{name}'s recorded {what_many}", description, dots,
                                  display.column_label(info, x), unit, lambda d: dates.show(d, style),
                                  line=line, gap_days=gap, fitted=rule.get("scale") == "fitted", notes=marks_drawn)
@@ -521,7 +524,7 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
             "y_label": display.column_label(info, y) + (f" ({fixed})" if fixed else ""),
             "entry_one": entry_one, "add": f"/t/{info.name}/new?{per.name}={subject_id}",
             "changes": changes, "trend": trend, "presets": presets, "between": between, "caption": joined + " Choose a dot to go to its row.",
-            "notes": notes, "add_note": chart_notes.add_link(store.registry, subject_info.name, subject_id),
+            "notes": notes, "events": events, "add_note": chart_notes.add_link(store.registry, subject_info.name, subject_id),
             "note_tables": [t.name for t in chart_notes.tables_for(store.registry, subject_info.name)],
             "analysis": look_links(store.registry, f"dots.{info.name}", subject_id)}
 
@@ -530,6 +533,12 @@ def notes_sentence(count: int) -> str:
     """What a screen reader hears about the notes on a chart (decision 0214)."""
     return (f"{count} note{'' if count == 1 else 's'} you wrote {'is' if count == 1 else 'are'} marked with a number: "
             f"a dashed line for one day, a light band for several days. The notes are listed under the chart.")
+
+
+def events_sentence(count: int) -> str:
+    """What a screen reader hears about the entries marked on a chart, such as vet visits (decision 0288)."""
+    return (f"{count} other entr{'y is' if count == 1 else 'ies are'} marked with a number and a dotted line, and "
+            f"listed under the chart.")
 
 
 def related_words(store: records.Records, shifts: list[dict], subject_table: str, subject_id: int,
@@ -559,7 +568,8 @@ def related_words(store: records.Records, shifts: list[dict], subject_table: str
 def notes_part(store: records.Records, subject_table: str, subject_id: int, chart_id: str, style: str,
                start: str | None, end: str | None) -> tuple[list[dict], list[charts.NoteMark]]:
     """The household's notes about one record that touch the dates shown (decision 0214): numbered oldest first, as
-    rows for the list under the chart and as marks on the drawing. Nothing here says a note explains a reading."""
+    rows for the list under the chart and as marks on the drawing, then its entries such as vet visits (decision
+    0288), each in the module's own words. Nothing here says a note or an entry explains a reading."""
     from dashboard.web.chart_noticed import said_related  # the household's own answers (decisions 0224, 0228)
     rows, marks = [], []
     found = chart_notes.notes(store.conn, store.registry, subject_table, subject_id, start, end)
@@ -575,6 +585,14 @@ def notes_part(store: records.Records, subject_table: str, subject_id: int, char
                        if not r["taken_back"])
         marks.append(charts.NoteMark(number, note.start, note.end, f"Note {number}, {when}: {note.text}.{also}"
                                      if also else f"Note {number}, {when}: {note.text}", f"#{anchor}"))
+    first = len(found) + 1  # entries such as vet visits are numbered after the notes, in their own list (0288)
+    for number, event in enumerate(chart_notes.events(store.conn, store.registry, subject_table, subject_id, start,
+                                                      end), start=first):
+        when, anchor = dates.show(event.start.isoformat(), style), f"{chart_id}-note-{number}"
+        rows.append({"number": number, "when": when, "text": event.text, "anchor": anchor, "event": True,
+                     "href": f"/t/{event.table}/{event.id}"})
+        marks.append(charts.NoteMark(number, event.start, event.end, f"{event.text} {number}, {when}", f"#{anchor}",
+                                     event=True))
     return rows, marks
 
 

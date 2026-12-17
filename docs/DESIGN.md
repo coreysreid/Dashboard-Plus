@@ -1144,7 +1144,8 @@ number and the core can load both for a transition period.
   phone number; due dates appear under *Needs attention*; a pet details sheet
   prints for a sitter, kennel or evacuation; a pet's page links to its **Vet
   visits** per month or week as bars of the count, never why or the cost
-  (decision 0286). Setup asks each pet's name and
+  (decision 0286), and each visit is marked on the pet's charts by its day
+  (decision 0288). Setup asks each pet's name and
   kind. Later: meals and daily food totals, litter or walk logs, entering data
   off paper (below).
 - **People** (declarative; on by default; a pillar of resilience). Tables:
@@ -1385,7 +1386,9 @@ number and the core can load both for a transition period.
   visits (decision 0245) and Meter readings (decision 0244) take a person's own
   old spreadsheet, every row previewed, added at once with one Undo.
   **Notes on charts (decision 0214, section 10.1):** a pet's or vehicle's own dated
-  notes are drawn on its dots charts and listed under them. Saved chart settings
+  notes are drawn on its dots charts and listed under them, and a pet's vet
+  visits are marked on its charts as a numbered dotted line in the module's own
+  words, never why or the cost (decision 0288). Saved chart settings
   are still to come; a charting library (0004) may return for those.
 - **Analysis** (module, section 10.3).
 - **API connector** (module, section 6.1).

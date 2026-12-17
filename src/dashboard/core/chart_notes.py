@@ -1,4 +1,4 @@
-"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it; a note can ask for its days to be left out of Analysis (decision 0218); a record's first entries, like a new food, asked about beside a shift (decision 0268)."""
+"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it; a note can ask for its days to be left out of Analysis (decision 0218); a record's first entries, like a new food, asked about beside a shift (decision 0268); entries such as a vet visit marked on the record's charts in the module's own words (decision 0288)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -18,6 +18,7 @@ class Note:
     text: str
     leave_out: bool = False  # the household asked for these days to be left out of Analysis (decision 0218)
     entry: bool = False  # not a note: the first entry of its kind for the record, in the program's words (0268)
+    event: bool = False  # not a note: an entry such as a vet visit, in the module's own words (decision 0288)
 
     @property
     def one_day(self) -> bool:
@@ -111,4 +112,29 @@ def entries(conn, registry: dict, subject_table: str, subject_id: int, start: st
                 continue
             if start <= day.isoformat() <= end:
                 found.append(Note(info.name, row["id"], day, day, f"{rule['entry']} “{words}”", entry=True))
+    return sorted(found, key=lambda n: (n.start, n.table, n.id))
+
+
+def events(conn, registry: dict, subject_table: str, subject_id: int, start: str | None = None,
+           end: str | None = None) -> list[Note]:
+    """Every accepted, undeleted entry declared with `chart_event` (decision 0288) about one record on the days from
+    `start` to `end` (each optional, YYYY-MM-DD), oldest first, such as a pet's vet visits. Each is a one-day Note in
+    the module's own words ("Vet visit"), never what the entry says, so it is not a note and Analysis never reads it."""
+    found: list[Note] = []
+    for info in sorted(registry.values(), key=lambda i: i.name):
+        rule = info.table.chart_event
+        if not rule or target_table(info.module.name, info.table.columns[rule["per"]]) != subject_table:
+            continue
+        clause, params = "", [subject_id]
+        if start:
+            clause, params = clause + f" AND {rule['when']} >= ?", params + [start]
+        if end:
+            clause, params = clause + f" AND {rule['when']} <= ?", params + [end]
+        rows = conn.execute(f"SELECT id, {rule['when']} AS day FROM {info.name} WHERE deleted_at IS NULL "
+                            f"AND review_status = 'confirmed' AND {rule['per']} = ?{clause} ORDER BY {rule['when']}, id",
+                            params)
+        for row in rows:
+            day = _day(row["day"])
+            if day is not None:
+                found.append(Note(info.name, row["id"], day, day, rule["words"], event=True))
     return sorted(found, key=lambda n: (n.start, n.table, n.id))

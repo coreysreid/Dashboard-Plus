@@ -279,4 +279,5 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0285](0285-lent-over-time.md) | Things lent out counted per month or week as bars of the whole list, by the day lent; never per borrower or named | Accepted |
 | [0286](0286-vet-visits-over-time.md) | A pet's vet visits counted per month or week as bars on its page; never why, the vet or what it cost | Accepted |
 | [0287](0287-alarm-tests-over-time.md) | Alarm and safety equipment tests counted per month or week as bars, every alarm together, from Last tested and its history | Accepted |
+| [0288](0288-vet-visits-on-charts.md) | A pet's vet visits marked on its charts as a numbered dotted line and listed under them; never why, the vet or the cost | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |

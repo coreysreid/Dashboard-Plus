@@ -177,6 +177,9 @@ ask_win = { when = "day", per = "pet", entry = "a vet visit" }
 # Bring in earlier entries (decision 0245): visits from the household's own old tracker, each matched to a pet and,
 # if named, a vet already in People; nothing new is made. One Undo removes them all.
 bring_in = { when = "day", per = "pet", entry = ["vet visit", "vet visits"] }
+# Marked on the pet's charts (decision 0288): each visit as a numbered dotted line on its day, listed under the chart
+# as "Vet visit" with its date, never why, the vet or the cost, and never said to explain a reading.
+chart_event = { per = "pet", when = "day", words = "Vet visit" }
 
 # Bars over time (decision 0286): how many vet visits each pet has per month or week, counted only. Never why,
 # what it cost or which vet, and a month with no bar only has no visit written down.

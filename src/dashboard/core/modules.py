@@ -37,7 +37,7 @@ MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind"
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
-              "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total")
+              "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total", "chart_event")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -107,6 +107,7 @@ IN_TIME_KEYS = ("key", "title", "when", "where", "by", "entry", "words")
 IN_TIME_WORDS = ("against", "date", "short")  # how the page names the date (decision 0238)
 ASK_WIN_KEYS = ("when", "per", "entry")
 NEAR_SHIFT_KEYS = ("per", "when", "first", "entry")
+CHART_EVENT_KEYS = ("per", "when", "words")
 WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
 COMPARE_KEYS = ("key", "title", "by", "running", "bars", "with", "confirm", "ask", "explain", "caption", "closing",
                 "advice")
@@ -309,6 +310,7 @@ class Table:
     pair: dict = field(default_factory=dict)  # checked `pair`: joins two different records, each pair once (5.6)
     chart: dict = field(default_factory=dict)  # checked `chart`: one subject's dated readings drawn as dots (0109)
     chart_note: dict = field(default_factory=dict)  # checked `chart_note`: dated notes drawn on charts (0214)
+    chart_event: dict = field(default_factory=dict)  # checked `chart_event`: entries marked on a record's charts (0288)
     daily: dict = field(default_factory=dict)  # checked `daily`: totals by the household's own day (0110)
     confirm: list = field(default_factory=list)  # checked gentle checks before a form saves (decision 0111)
     takes_over: dict = field(default_factory=dict)  # checked `takes_over`: one reminder per policy (0117)
@@ -1148,6 +1150,33 @@ def _check_chart_note(file: str, table: Table, raw, problems: list[str]) -> dict
         return {}
     return {"per": raw["per"], "from": raw["from"], "to": raw.get("to"), "note": raw["note"],
             "leave_out": raw.get("leave_out")}
+
+
+def _check_chart_event(file: str, table: Table, raw, problems: list[str]) -> dict:
+    """Check `chart_event` (decision 0288): each entry of this table is marked on its record's charts on its day,
+    such as a vet visit on a pet's weight chart, in the module's own short words. Nothing the entry says is shown,
+    so a health list may have one; a private list never does, since even its dates are private."""
+    where = f"In {file}, table '{table.name}', chart_event"
+    example = 'chart_event = { per = "pet", when = "day", words = "Vet visit" }'
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, CHART_EVENT_KEYS))
+    before = len(problems)
+    per, when = (table.columns.get(raw.get(k)) if isinstance(raw.get(k), str) else None for k in ("per", "when"))
+    if per is None or per.type != "link" or not per.required:
+        problems.append(f"{where}: 'per' must name a required link column: the record whose charts show the entry.")
+    if when is None or when.type != "date" or not when.required or when.sensitive:
+        problems.append(f"{where}: 'when' must name a required date column that is not private: the entry's day.")
+    words = raw.get("words")
+    if not isinstance(words, str) or not words.strip() or len(words) > 30:
+        problems.append(f"{where}: 'words' must be a few words of 30 letters or fewer, like \"Vet visit\": the "
+                        f"same for every entry, so nothing the entry says is shown.")
+    if table.private:
+        problems.append(f"{where}: a private table can't be marked on charts.")
+    if len(problems) > before:
+        return {}
+    return {"per": raw["per"], "when": raw["when"], "words": " ".join(words.split())}
 
 
 def _check_near_shift(file: str, table: Table, raw, problems: list[str]) -> dict:
@@ -2563,6 +2592,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                 tables[tname].chart = _check_chart(file, tables[tname], raw["chart"], problems)
             if "chart_note" in raw:
                 tables[tname].chart_note = _check_chart_note(file, tables[tname], raw["chart_note"], problems)
+            if "chart_event" in raw:
+                tables[tname].chart_event = _check_chart_event(file, tables[tname], raw["chart_event"], problems)
             if "near_shift" in raw:
                 tables[tname].near_shift = _check_near_shift(file, tables[tname], raw["near_shift"], problems)
             if "daily" in raw:

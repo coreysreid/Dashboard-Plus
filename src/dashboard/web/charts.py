@@ -45,6 +45,7 @@ class NoteMark:
     end: date
     text: str
     href: str
+    event: bool = False  # an entry such as a vet visit (decision 0288): a dotted line, not the note's dashes
 
 
 def number_text(value: float) -> str:
@@ -167,7 +168,7 @@ def _note_marks(notes: list[NoteMark], x_of, top: float, base: float, low: float
             x1, x2 = x2, x1
         if note.start == note.end or x2 - x1 < 2:
             shape = (f'<line class="chart-note" x1="{x1:.1f}" x2="{x1:.1f}" y1="{top:.1f}" y2="{base:.1f}" '
-                     f'stroke-dasharray="4 3"/>')
+                     f'stroke-dasharray="{"1 3" if note.event else "4 3"}"/>')
         else:
             shape = (f'<rect class="chart-note-band" x="{x1:.1f}" y="{top:.1f}" width="{x2 - x1:.1f}" '
                      f'height="{base - top:.1f}"/>')
