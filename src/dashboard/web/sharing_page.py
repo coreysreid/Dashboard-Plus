@@ -118,8 +118,9 @@ def _page(problem: str | None = None, status: int = 200, saved: list[int] = ()):
     just_saved = [h for h in history if h["id"] in saved]
     groups = _groups(conn, registry)
     questions = [item for group in groups for item in group["lists"] if item["question"]]
+    from dashboard.web import held_detail_page  # decision 0303
     return render_template("sharing.html", groups=groups, changed=_changed(groups), history=history, problem=problem,
-                           questions=questions,
+                           questions=questions, held=held_detail_page.summary(records.Records(conn, registry)),
                            just_saved=just_saved, undone=request.args.get("undone") == "1"), status
 
 
