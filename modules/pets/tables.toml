@@ -100,6 +100,27 @@ columns.notes = { type = "text" }
 # Give again by date changes. One Undo removes them all.
 bring_in = { when = "given_on", per = "treatment", entry = ["time given", "times given"] }
 
+# On a treatment's own page (decision 0249): each day it was given as a mark on a month calendar, and the times given
+# per month or week as bars. A blank day only means nothing was recorded, never a missed dose, and nothing here says
+# how often it should be given. No `due`: a due calendar also joins Things to do's Calendar, which shows whole lists,
+# not one calendar per treatment. The Give again by date stays in the treatment's summary.
+[tables.given.calendar]
+when = "given_on"
+per = "treatment"
+show = "one"
+title = "Times given calendar"
+entry = ["time given", "times given"]
+
+[[tables.given.bars]]
+key = "given"
+title = "Times given"
+when = "given_on"
+per = "treatment"
+measure = "count"
+by = ["month", "week"]
+entry = ["time given", "times given"]
+subject = "treatment"
+
 [tables.weigh_ins]
 title = "Weigh-ins"
 description = "A pet's weight over time, so slow changes are noticed."

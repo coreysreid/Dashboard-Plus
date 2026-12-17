@@ -123,3 +123,33 @@ class PetsModuleTests(TempDirTestCase):
     def test_migration_matches_its_description(self):
         from dashboard.core.schema import next_migration_sql
         self.assertIsNone(next_migration_sql(modules.load_module(ROOT / "modules" / "pets")))
+
+    def test_a_treatment_page_shows_the_days_it_was_given_on_a_calendar_and_as_bars(self):
+        """Decision 0249: a mark on each day it was given, never a missed day, kept off Things to do's Calendar,
+        and the times given per month with the same values in words."""
+        import re
+        today = date.today()
+        rex = self.records.create("pets__pets", {"name": "Rex", "species": "dog"})
+        flea = self.records.create("pets__treatments", {"pet": rex, "name": "Flea and tick", "kind": "flea",
+                                                        "next_due": (today + timedelta(days=10)).isoformat()})
+        worm = self.records.create("pets__treatments", {"pet": rex, "name": "Worming tablet", "kind": "worming"})
+        for days in (0, 33, 63):  # today's is always in the month the calendar opens on
+            self.records.create("pets__given", {"treatment": flea, "given_on": (today - timedelta(days=days)).isoformat()})
+        self.records.create("pets__given", {"treatment": worm, "given_on": today.isoformat()})
+        client = self.client()
+        page = client.get(f"/t/pets__treatments/{flea}", base_url=BASE).get_data(as_text=True)
+        words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page))
+        self.assertIn("Times given calendar", words)
+        self.assertIn("1 time given recorded", words)
+        self.assertIn("It does not mean anything was missed", words)
+        self.assertIn("Give again by Due", words)  # the date stays in the summary, not on the calendar
+        self.assertIn("Times given per month", words)
+        self.assertIn("3 times given recorded", words)
+        self.assertNotIn("missed dose", words)
+        calendar = client.get(f"/calendar/pets__given?subject={flea}", base_url=BASE)
+        self.assertEqual(calendar.status_code, 200)
+        bars = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", client.get(
+            f"/bars/pets__given/given?subject={worm}&by=month", base_url=BASE).get_data(as_text=True)))
+        self.assertIn("1 time given recorded", bars)  # each treatment counts only its own times
+        self.assertNotIn("Times given", client.get("/to-do/calendar", base_url=BASE).get_data(as_text=True))
+

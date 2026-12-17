@@ -145,7 +145,9 @@ anything important somewhere else too. See
   deleting, Restore and Undo move that Stock out with the feeding, once.
 - **Calendars and trends:** a pet's page shows a **Feeding calendar**: the
   month as a grid where each day with a feeding shows ● and how many, and
-  Previous month and Next month. **Things to do → Calendar** shows every dated list together: ✓ Done and – Skipped on the day it happened, and each routine's
+  Previous month and Next month. Each of a pet's treatments and medicines has
+  a **Times given calendar** of the days it was given, and **Times given per
+  month** as bars; its Give again by date stays on the treatment's page. **Things to do → Calendar** shows every dated list together: ✓ Done and – Skipped on the day it happened, and each routine's
   next date once, ○ Due or ◇ Planned. Every mark has its own symbol as well
   as a colour, there is a legend, and the same days are listed in words. A
   blank day only means nothing was recorded; nothing is ever called missed.

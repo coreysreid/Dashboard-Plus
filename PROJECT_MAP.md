@@ -298,6 +298,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0246](0246-example-meter-readings.md) | Every example household has a few meter readings; Nguyen has four years of monthly electricity readings, generated after every other record so the rest stay the same | Accepted |
 | [0247](0247-who-does-a-garden-job.md) | A garden job can say who usually does it, an optional link to People (0115) cleared when the person is deleted, shown on the list and the Garden plan sheet by name only | Accepted |
 | [0248](0248-average-a-day-between-readings.md) | A running chart (meter readings) also draws the average a day between each pair of readings next to each other, with an equal table; same-day pairs have no row, a lower reading or no change is words with no bar; never by calendar month | Accepted |
+| [0249](0249-times-given-calendar.md) | A pet treatment's page has a Times given calendar (never missed, no due mark, as Things to do's Calendar draws whole lists) and Times given per month or week bars, declared on `pets.given` with no core change | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -671,7 +672,7 @@ Generate the next one with: python tools/make_migration.py pet_feeding --name <w
 | Entry | What it is | Open it when |
 |---|---|---|
 | module.toml | Name, version, description; requires People (for vets and owners) | changing the module's details |
-| tables.toml | Pets, treatments and medicine with next due, treatments given, weigh-ins (a dots chart with ranges, change words and a line), vet visits, notes drawn on the pet's charts (`chart_note`, 0214), each able to leave its days out of Analysis (`leave_out`, 0218); a pet's own "tell me if the weight goes below or above" (`weight_watch`, 0183); due dates and gaps; weigh-ins can be brought in from a spreadsheet (`bring_in`, 0137) | adding a field, a choice or a gap question |
+| tables.toml | Pets, treatments and medicine with next due, treatments given (a Times given calendar and bars on each treatment's page, 0249), weigh-ins (a dots chart with ranges, change words and a line), vet visits, notes drawn on the pet's charts (`chart_note`, 0214), each able to leave its days out of Analysis (`leave_out`, 0218); a pet's own "tell me if the weight goes below or above" (`weight_watch`, 0183); due dates and gaps; weigh-ins can be brought in from a spreadsheet (`bring_in`, 0137) | adding a field, a choice or a gap question |
 | labels.toml | Friendly labels, help text, form and list order | changing wording or order |
 | sheets.toml | Pet details sheet for a sitter, kennel or evacuation | changing what prints |
 | migrations/ | Numbered database changes | after changing tables.toml |
