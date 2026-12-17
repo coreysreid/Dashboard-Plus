@@ -255,9 +255,13 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         if compare and app.config["DATA_DIR"] is not None:  # Noticed in your records on Home (decision 0225)
             from dashboard.web.chart_noticed import found as noticed_found
             noticed = noticed_found(connection(), registry(), app.config["TODAY"]())
+        last_month = None
+        if groups and app.config["DATA_DIR"] is not None:  # Last month in your records on Home (decision 0242)
+            from dashboard.web.outcome_month import last_month as worked_out
+            last_month = worked_out(connection(), registry(), app.config["TODAY"]())
         cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
                               daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
-                              my_views=my_views, week=week, noticed=noticed)
+                              my_views=my_views, week=week, noticed=noticed, last_month=last_month)
         return {"month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
                 "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy}

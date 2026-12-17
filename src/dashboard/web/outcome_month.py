@@ -1,4 +1,4 @@
-"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), "Did your records help?" after an entry such as a vet visit (decision 0229), today's days of cover against the aim (decision 0230), a count still collecting a baseline said so (decision 0232), and Was this useful."""
+"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), "Did your records help?" after an entry such as a vet visit (decision 0229), today's days of cover against the aim (decision 0230), a count still collecting a baseline said so (decision 0232), and Was this useful; and last month's worked-out figures for a card on Home (decision 0242)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -120,6 +120,33 @@ def _in_time(conn, registry: dict, start: date, end: date) -> list[dict]:
                       "by": row["_by"] and dates.long(row["_by"], style), "kind": kind,
                       "href": f"/t/{measure.info.name}/{row['id']}"} for row, kind in rows]})
     return found
+
+
+HOME_DAYS = 14  # the Home card shows last month's worked-out figures for the first two weeks of a month (0242)
+HOME_LINES = 3
+
+
+def last_month(conn, registry: dict, today: date) -> dict | None:
+    """Last month's wins worked out from records, for a card on Home (decision 0242): each declared `in_time` with any
+    dated entries, as "3 of 4 jobs done" under its title, up to 3, linking to What your records did. Only in the first
+    two weeks of a month, and only when there is a figure; never called good or bad."""
+    if today.day > HOME_DAYS:
+        return None
+    rules = outcomes.in_time_rules(registry)
+    if not rules:
+        return None
+    end = today.replace(day=1) - timedelta(days=1)
+    start = end.replace(day=1)
+    lines = []
+    for measure in rules:
+        parts = outcomes.in_time(conn, registry, measure, start, end)
+        dated = len(parts["in_time"]) + len(parts["after"])
+        if dated:
+            lines.append({"title": measure.title, "words": f"{len(parts['in_time'])} of {measure.words(dated)}"})
+    if not lines:
+        return None
+    return {"name": _month_name(start), "href": f"/outcomes/month?month={start:%Y-%m}#in-time-h",
+            "lines": lines[:HOME_LINES], "more": max(0, len(lines) - HOME_LINES)}
 
 
 def _entry_words(conn, registry: dict, row: dict, style: str) -> str:
