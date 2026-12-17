@@ -6,7 +6,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from dashboard.core import calendars, daily
+from dashboard.core import calendars, daily, db
 from dashboard.core.records import _now
 
 SHOWN = 6  # months on one page, newest first; Earlier and Later move by the same number
@@ -75,7 +75,14 @@ def statements(conn: sqlite3.Connection, key: str) -> list[dict]:
 
 
 def current(conn: sqlite3.Connection, key: str) -> dict | None:
-    """What holds now: the latest statement not taken back, or None."""
+    """What holds now: the latest statement not taken back, or None. A page that keeps reads asks once for every
+    measure's (decision 0225)."""
+    if db.keeps_reads(conn):
+        held = db.kept_read(conn, ("complete_through_now",), lambda: {
+            r["measure"]: r for r in conn.execute("SELECT * FROM core__complete_through WHERE taken_back_at IS NULL "
+                                                  "ORDER BY id")})
+        row = held.get(key)
+        return dict(row) if row else None
     row = conn.execute("SELECT * FROM core__complete_through WHERE measure = ? AND taken_back_at IS NULL "
                        "ORDER BY id DESC LIMIT 1", (key,)).fetchone()
     return dict(row) if row else None

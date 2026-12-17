@@ -242,13 +242,17 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         from dashboard.web.home import home_cards as cards_of_home
         tables = [t for group in groups for t in group["main"] + group["more"]]
         suggestions = waiting_suggestions()
-        cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
-                              daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
-                              my_views=my_views, week=week)
         from dashboard.core.outcomes import measures  # Month by month (decision 0185): one quiet link on Home
         month_by_month = bool(groups) and bool(measures(registry()))
         from dashboard.core.analysis import measures as comparable  # Compare two measures (decision 0215)
         compare = bool(groups) and len(comparable(registry())) > 0
+        noticed = None
+        if compare and app.config["DATA_DIR"] is not None:  # Noticed in your records on Home (decision 0225)
+            from dashboard.web.chart_noticed import found as noticed_found
+            noticed = noticed_found(connection(), registry(), app.config["TODAY"]())
+        cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
+                              daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
+                              my_views=my_views, week=week, noticed=noticed)
         return {"month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
                 "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy}

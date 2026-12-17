@@ -1,4 +1,4 @@
-"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained; a note near a shift is asked "Could they be related?" and the answer kept (decision 0224)."""
+"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained; a note near a shift is asked "Could they be related?" and the answer kept (decision 0224); Home shows a card while one waits (decision 0225)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
