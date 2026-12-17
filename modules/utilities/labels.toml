@@ -10,3 +10,14 @@ columns.account_last4 = { label = "Last 4 digits of the account", help = "Option
 # Decision 0115: Home layout (Our home) is optional. These are the words when it is off, or a saved meter is gone.
 columns.meter = { label = "Meter in Our home", help = "Choose a meter from Our home. Leave blank for a service without a household meter, such as internet.", optional = { off_help = "Meter places are available if you switch on Our home. You can save this service without one.", kept_help = "A meter link is saved. Switch on Our home to see or change it.", kept = "Meter link saved; switch on Our home to see it.", none = "No meter place linked.", gone = "The linked meter is no longer there.", missing = "The linked meter is no longer there. Choose another, or leave it blank." } }
 columns.notes = { help = "Private household notes. Avoid passwords, login codes and payment card details." }
+
+[tables.readings]
+empty = "Add a reading from the meter of a service you have recorded."
+add_button = "Add a reading"
+form = ["service", "read_on", "reading", "unit", "notes"]
+list = ["service", "read_on", "reading", "unit"]
+columns.service = { label = "Service", help = "Choose the service whose meter you read, such as Home electricity." }
+columns.read_on = { label = "Read on", help = "The day you looked at the meter." }
+columns.reading = { label = "Meter showed", help = "Copy the whole number shown; do not subtract the last reading." }
+columns.unit = { label = "Unit on the meter", help = "Keep the same unit for this service. Dashboard does not convert units." }
+columns.notes = { help = "Optional, such as \"estimated by the provider\" or \"new meter\"." }
