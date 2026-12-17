@@ -47,3 +47,15 @@ when = "returned_on"
 history = true  # also each earlier date this was moved on from, from its history (decision 0129)
 due = true
 not_done = "not marked returned yet"  # a loan is not "done": its action is Mark returned (decision 0142)
+
+# What your records did (decision 0250): of a month's things marked returned, how many came back on or before the Due
+# back date on the loan. Only the date the loan has now is kept, so a date moved later is the one compared. Nothing
+# here names a borrower as late; it is the household's own count.
+[[tables.loans.in_time]]
+key = "back_by_due"
+title = "Things lent out back by their Due back date"
+when = "returned_on"
+where = { status = "returned" }
+by = { date = "due_back" }
+entry = ["thing returned", "things returned"]
+words = { against = "the Due back date on the loan", date = "Due back date", short = "due back" }
