@@ -1563,7 +1563,17 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await goto('/?mode=arrange');
     const shown = await order();
     const last = shown[shown.length - 1];
-    await Promise.all([page.waitForNavigation(), page.dragAndDrop(`#home-cards > section[data-card="${last}"]`, `#home-cards > section[data-card="${shown[0]}"]`, { targetPosition: { x: 8, y: 8 } })]);
+    // The drag events are sent to the cards themselves, as a mouse drag would send them, so the check does not
+    // depend on where the pointer lands inside a card.
+    const source = page.locator(`#home-cards > section[data-card="${last}"]`);
+    const target = page.locator(`#home-cards > section[data-card="${shown[0]}"]`);
+    const box = await target.boundingBox();
+    const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
+    const point = { dataTransfer, clientX: box.x + 8, clientY: box.y + 8 };
+    await source.dispatchEvent('dragstart', { dataTransfer });
+    await target.dispatchEvent('dragover', point);
+    expect(await target.evaluate((s) => s.classList.contains('drop-before')), 'While dragging, the first card should show where the dragged card will land.');
+    await Promise.all([page.waitForNavigation(), target.dispatchEvent('drop', point)]);
     const dropped = await order();
     expect(dropped.join() === [last, ...shown.slice(0, -1)].join(), `Dragging ${last} onto the first card should put it first; Home reads ${dropped.join(', ')}.`);
     await page.focus('#arrange-reset');

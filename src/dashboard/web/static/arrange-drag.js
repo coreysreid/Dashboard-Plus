@@ -35,8 +35,10 @@
   };
   cards.forEach((card) => {
     card.draggable = true;
+    // A link or picture inside a card would otherwise be dragged on its own (and dropping it opens it), so a drag
+    // that starts on one moves the whole card instead.
+    card.querySelectorAll('a, img').forEach((part) => { part.draggable = false; });
     card.addEventListener('dragstart', (event) => {
-      if (event.target !== card) return;
       dragged = card;
       card.classList.add('dragging');
       event.dataTransfer.effectAllowed = 'move';

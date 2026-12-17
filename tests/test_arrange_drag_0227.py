@@ -91,6 +91,17 @@ class DragPagesTests(BarsTestCase):
         self.drop("history", "")
         self.assertEqual(keys(self.page(self.address, self.web)), [k for k in before if k != "history"] + ["history"])
 
+    def test_a_drop_on_home_moves_the_card_with_another_hidden(self):
+        start = keys(self.page("/?mode=arrange", self.web))
+        data = {"_csrf": self.web.csrf, "card": start[0], "do": "hide"}
+        self.web.post("/arrange-home", base_url=BASE, data=data)
+        shown = keys(self.page("/?mode=arrange", self.web))
+        self.assertEqual(shown, start[1:])
+        data = {"_csrf": self.web.csrf, "card": shown[-1], "do": "place", "before": shown[0]}
+        reply = self.web.post("/arrange-home", base_url=BASE, data=data)
+        self.assertEqual(reply.status_code, 302)
+        self.assertEqual(keys(self.page("/?mode=arrange", self.web)), [shown[-1]] + shown[:-1])
+
     def test_a_drop_on_itself_or_before_a_card_gone_since_changes_nothing(self):
         before = keys(self.page(self.address, self.web))
         self.drop("history", "history")
@@ -111,14 +122,16 @@ class DragPagesTests(BarsTestCase):
         self.assertIn('<script src="/static/arrange-drag.js" defer></script>', arranging)
         self.assertIn("drag a card to where you want it", arranging)
         self.assertIn('value="later" aria-label="Move Summary later"', arranging)
-        self.assertEqual(self.web.get("/static/arrange-drag.js", base_url=BASE).status_code, 200)
+        script = self.web.get("/static/arrange-drag.js", base_url=BASE)
+        self.addCleanup(script.close)
+        self.assertEqual(script.status_code, 200)
         home = self.page("/?mode=arrange", self.web)
         self.assertIn('<script src="/static/arrange-drag.js" defer></script>', home)
         self.assertNotIn("arrange-drag.js", self.page("/", self.web))
 
     def test_the_script_sends_the_same_form_as_the_buttons(self):
         script = SCRIPT.read_text(encoding="utf-8")
-        for part in ("form.arrange-tools", "add('do', 'place')", "add('before'", "form.submit()",
+        for part in ("form.arrange-tools", "part.draggable = false", "add('do', 'place')", "add('before'", "form.submit()",
                      'input[type="hidden"]'):
             self.assertIn(part, script)
         self.assertNotIn("fetch(", script)  # the page always comes back from the program
