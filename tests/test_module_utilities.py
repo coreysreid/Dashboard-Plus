@@ -281,6 +281,7 @@ class UtilitiesModuleTests(UtilitiesTestCase):
         page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page(f"/t/utilities__services/{power}")))
         self.assertIn("Last recorded: 12330.25 kWh on 01/12/26 · 3 meter readings recorded", page)
         self.assertIn("Since the reading before, on 15/11/26: up 180.25 kWh, from 12150 kWh to 12330.25 kWh.", page)
+        self.assertIn("That is about 11.27 kWh a day on average over those 16 days, not the amount on any one day.", page)
         self.assertIn("on a scale starting at 12000 kWh, not 0", page)
         self.assertIn("15/11/26: 12150 kWh", page)
         self.assertIn("not the provider&#39;s figures or a bill. Nothing here works out a cost.", page)

@@ -265,7 +265,7 @@ anything important somewhere else too. See
   recommendation, and the service date you typed stays the only reminder.
 - **Meter readings:** what an electricity, gas or water meter showed and when,
   on the service's page in Utilities as dots joined by a line, with "up 180 kWh
-  since the reading before" in words. A lower reading, or another unit, asks
+  since the reading before" and about how much a day that was, in words. A lower reading, or another unit, asks
   first; nothing works out a cost or a bill.
 - **Bills and insurance:** each bill or policy with who provides it (from
   People), how often it comes and the next date you want to check it, and

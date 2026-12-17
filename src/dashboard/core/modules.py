@@ -1076,7 +1076,8 @@ def _check_chart(file: str, table: Table, raw, problems: list[str]) -> dict:
         ranges = []
     if "change" in raw and not isinstance(raw["change"], bool):
         problems.append(f"{where}: 'change' must be true or false.")
-    # Decision 0244: a running total, like a meter, only climbs, so Analysis never offers it as a measure.
+    # Decision 0244: a running total, like a meter, only climbs, so Analysis never offers it as a measure, and its
+    # change since the reading before is also said as an average a day.
     if "running" in raw and not isinstance(raw["running"], bool):
         problems.append(f"{where}: 'running' must be true or false: true for a number that only adds up, like a "
                         f"meter or an odometer.")

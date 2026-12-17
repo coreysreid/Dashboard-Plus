@@ -274,6 +274,21 @@ def change_words(column, before: dict, after: dict, unit: str) -> str:
             f"{_value_text(column, before['value'], unit)} to {_value_text(column, after['value'], unit)}")
 
 
+def per_day_words(before: dict, after: dict, unit: str) -> str | None:
+    """For a running total such as a meter (decision 0244): "That is about 11.27 kWh a day on average over those 16
+    days, not the amount on any one day." Only when the number went up between two different days."""
+    try:
+        days = (date.fromisoformat(str(after["day"])[:10]) - date.fromisoformat(str(before["day"])[:10])).days
+    except ValueError:
+        return None
+    gap = Decimal(str(after["value"])) - Decimal(str(before["value"]))
+    if days < 1 or gap <= 0:
+        return None
+    each = charts.number_text(float(gap / days))
+    return (f"That is about {each} {unit} a day on average over those {days} day{'s' if days != 1 else ''}, "
+            f"not the amount on any one day.").replace("  ", " ")
+
+
 def latest_fact(store: records.Records, info: records.TableInfo, subject_id: int) -> dict | None:
     """The latest reading of one subject in a line of plain words, for the summary at the top of its page (decision
     0148): "3.8 kg on 29/10/26 (down 0.3 kg)". The change is said only where the chart asks for it, and only against
@@ -435,6 +450,8 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
         last, before, first = shown[-1], shown[-2], shown[0]
         changes.append(f"Since the reading before, on {dates.show(before['day'], style)}: "
                        f"{change_words(y, before, last, unit)}.")
+        if rule.get("running") and (words := per_day_words(before, last, unit)):
+            changes.append(words)
         if first is not before:
             where = ("the start of this period" if (chosen_period and (start or end)) or preset in ("3m", "1y")
                      else f"the first of these {len(shown)}" if latest_only and recorded > len(found)
