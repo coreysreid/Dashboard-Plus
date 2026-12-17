@@ -67,6 +67,7 @@ test_home_page = 2.43
 test_home_setup = 3.51
 test_kept_meaning_0162 = 3.84
 test_kept_reads_0199 = 14.97
+test_server_m1_checks = 31.00
 test_lane_b_batch22_fixes = 2.57
 test_lane_b_batch23_fixes = 1.98
 test_lane_b_batch23_privacy = 1.61
