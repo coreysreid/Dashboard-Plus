@@ -42,6 +42,20 @@
 </div>
 {% endif %}
 
+{% if held %}{# decision 0303: each held detail named by list, kind and record, never its text #}
+<div class="card" data-sharing-held>
+  <h2>Held on this computer</h2>
+  <p>{{ "This detail was" if held | length == 1 else "These details were" }} typed as a kind that stays on this computer, and {{ "its kind was" if held | length == 1 else "their kind was" }} changed later to one that is shared. So the old text stays here, and is not kept ready for your other computers, until someone types new text.</p>
+  <ul>
+    {% for h in held %}
+    <li><a href="{{ h.record_href }}">{{ h.title }}</a>{% if h.owner %} ({{ h.owner }}){% endif %}: {{ h.list }}, {{ h.detail | lower }}, kind now “{{ h.kind }}”. Held since {{ h.since }}.
+      <a href="{{ h.href }}">Replace this detail<span class="vh">: {{ h.title }}</span></a></li>
+    {% endfor %}
+  </ul>
+  <p>To keep it held, do nothing: it stays on this computer until its text is typed again.</p>
+</div>
+{% endif %}
+
 {% if groups %}
 <nav aria-label="Parts of this page" data-sharing-jump>
   <p>Jump to: {% for group in groups %}<a href="#sharing-{{ loop.index }}">{{ group.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>

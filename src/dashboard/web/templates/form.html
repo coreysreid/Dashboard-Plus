@@ -34,6 +34,10 @@
   </form>{% else %} <a href="{{ f.href }}">{{ f.label }}</a>{% endif %}{% endfor %}
 </div>
 {% endfor %}
+{% for h in held_here %}{# held on this computer after its kind changed: named, never shown (decision 0303) #}
+<div class="notice" role="status" data-held="{{ h.column }}"><p style="margin:0">{{ h.detail }} is held on this computer. It was typed as a kind that stays here, and its kind is now “{{ h.kind }}”, so its text stays here until someone types it again.
+  <a href="{{ h.href }}">Replace this detail<span class="vh">: {{ h.detail }}</span></a></p></div>
+{% endfor %}
 {% if errors and errors._form %}<p class="problem" role="alert">{{ errors._form }}</p>
 {% elif errors %}
 <div class="problem" role="alert" id="error-summary" tabindex="-1">
