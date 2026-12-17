@@ -1,4 +1,4 @@
-"""Group the home page by area, each module's main lists shown large and its other lists as one line of links, and list Home's cards with stable keys."""
+"""Group the home page by area, each module's main lists shown large and its other lists as one line of links, and list Home's cards with stable keys and the Days meter (0266)."""
 from __future__ import annotations
 
 from dashboard.core.modules import HOME_PLACES
@@ -58,6 +58,19 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
     return sorted(groups.values(), key=position)
 
 
+def days_meter(supply):
+    """Days of a supply against its aim as one bar and a dashed line (decision 0266), only when days are worked out;
+    the card's own words say the same."""
+    if getattr(supply, "days", None) is None or not getattr(supply, "target_days", None):
+        return None
+    from dashboard.web import charts
+    days, aim = round(supply.days, 1), supply.target_days
+    return charts.meter(
+        f"meter-{supply.table.replace('__', '-')}", f"Days of {supply.label} against the aim",
+        f"About {charts.number_text(days)} days of {supply.label}; the aim is {charts.number_text(aim)} days.",
+        days, aim, "days")
+
+
 def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, daily_cards: list, my_home,
                attention, groups: list[dict], my_views: list = (), week=None, noticed=None,
                last_month=None) -> list[dict]:
@@ -86,8 +99,9 @@ def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, dail
     found += [card(f"view:{v['id']}", "my_view", f"my-view-{v['id']}", v["name"], v) for v in my_views]
     if attention and (attention["low"] or attention["expiring"] or attention["supplies"] or attention["gaps"]
                       or attention.get("weights")):
-        found += [card(f"supplies:{s.table}", "supplies", f"supplies-{s.table}", f"Days of {s.label}", s)
-                  for s in attention["supplies"]]
+        for s in attention["supplies"]:
+            found.append(card(f"supplies:{s.table}", "supplies", f"supplies-{s.table}", f"Days of {s.label}", s))
+            found[-1]["meter"] = days_meter(s)
         found.append(card("needs-attention", "attention", "needs-attention", "Needs attention", attention))
     if week:  # This week at a glance (decision 0179): after Needs attention, so a phone meets that first
         found.append(card("week-glance", "week", "week-glance", "This week at a glance", week))

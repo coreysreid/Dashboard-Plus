@@ -68,7 +68,8 @@ anything important somewhere else too. See
   least, and when it expires. Record what comes in and goes out (bought, used,
   expired, thrown away, given away) and the count updates itself.
 - **Needs attention:** what is running low, what expires soon, about how many
-  days of water you have for the people (and pets) in the house, and details
+  days of water you have for the people (and pets) in the house, drawn as a
+  bar against the aim on Home (decision 0266), and details
   worth filling in, such as an emergency contact with no phone number.
 - **Things to do:** Today, This week, This month and This year (and No date
   yet) in one place, from the dates you already recorded: Home care and Garden

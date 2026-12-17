@@ -105,6 +105,30 @@ def bar_chart(chart_id: str, title: str, description: str, bars: list[Bar], axis
     return _svg(chart_id, axis + 2 * SMALL + 22, title, description, body)
 
 
+def meter(chart_id: str, title: str, description: str, value: float, aim: float, unit: str) -> Markup:
+    """One bar from zero against an aim (decision 0266): the bar is how much there is, a dashed line with its words
+    is the aim, and both numbers are printed, so nothing depends on colour or on reading the scale."""
+    top, _ = axis_steps(max(value, aim, 0.0), most=4)
+    left, span = 4, WIDTH - 4 - 72  # room on the right for the value, like "12.5 days", as bar_chart leaves
+    x_of = lambda v: left + span * max(0.0, min(v, top)) / top  # noqa: E731
+    bar_y, aim_x = SMALL + 10, x_of(aim)
+    length = x_of(value) - left
+    anchor = "end" if aim_x > WIDTH * 0.7 else ("start" if aim_x < WIDTH * 0.3 else "middle")
+    body = [
+        f'<text x="{aim_x:.1f}" y="{SMALL}" font-size="{SMALL}" text-anchor="{anchor}" class="chart-label">'
+        f'Aim {escape(number_text(aim))} {escape(unit)}</text>',
+        f'<rect class="chart-bar" x="{left}" y="{bar_y}" width="{length:.1f}" height="18" rx="2"/>',
+        f'<text x="{left + length + 6:.1f}" y="{bar_y + 14}" class="chart-value">'
+        f'{escape(f"{number_text(value)} {unit}".strip())}</text>',
+        f'<line class="chart-aim" x1="{aim_x:.1f}" x2="{aim_x:.1f}" y1="{SMALL + 3}" y2="{bar_y + 24}" '
+        f'stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>',
+        f'<line class="chart-axis" x1="{left}" x2="{left + span}" y1="{bar_y + 26}" y2="{bar_y + 26}"/>',
+        f'<text x="{left}" y="{bar_y + 28 + SMALL}" font-size="{SMALL}">0</text>',
+        f'<text x="{left + span}" y="{bar_y + 28 + SMALL}" font-size="{SMALL}" text-anchor="end">'
+        f'{number_text(top)} {escape(unit)}</text>']
+    return _svg(chart_id, bar_y + 32 + SMALL, title, description, body)
+
+
 def fitted_steps(low: float, high: float, most: int = 5) -> tuple[float, float, float]:
     """A value axis around the readings only, for a chart that asks for it (decision 0119): a round start below the
     lowest reading, a round end above the highest and the step between labels. 4.4 to 4.8 -> (4.3, 4.8, 0.1)."""

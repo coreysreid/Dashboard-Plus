@@ -1338,6 +1338,9 @@ number and the core can load both for a transition period.
   (decision 0261), the Money plan page one plan's Money out over 12 months
   with what each month had available (decision 0263), and an account's page its balance at the end of each day
   as dots for the last year, a card or loan as what is owed (decision 0260).
+  **Days meter (decision 0266):** Home's Days of card draws the days as one
+  bar from zero with the aim as a dashed line and both numbers written
+  (`charts.meter`), from the figure Home already has, never coloured by verdict.
   **Spent per month (decision 0128, section 5.13a):** Household stock adds
   up the prices people typed on a bought Stock in, in one currency at a time,
   overall and for each category, after a pressed Show. **Money back (decision

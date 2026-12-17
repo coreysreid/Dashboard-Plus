@@ -266,4 +266,5 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0263](0263-one-plan-over-12-months.md) | After Show, the Money plan page draws one chosen plan over the 12 months up to the month shown: Money out recorded each month with what was available, or no plan, and an equal table | Accepted |
 | [0264](0264-bought-over-time.md) | Each Stock item's page draws how much was bought or added per week or month, in the unit saved on each Stock in, beside Used and Thrown away or expired; stocktake corrections left out; also offered to Analysis | Accepted |
 | [0265](0265-a-views-picture-on-home.md) | A view pinned on Home draws its first chart or bars small on its card with its one sentence; never for a view with a private source or a panel with nothing recorded | Accepted |
+| [0266](0266-days-meter-on-home.md) | Home's Days of card draws the days as one bar against a dashed aim line, both numbers written, no colour verdict, only when days are worked out | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
