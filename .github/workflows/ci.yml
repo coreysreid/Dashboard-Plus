@@ -21,7 +21,7 @@ jobs:
     # and uses every CPU of its machine. The three quick checks run once per OS, in shard 1.
     name: Checks on ${{ matrix.os }} (part ${{ matrix.shard }} of ${{ matrix.shards }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 90 || 30 }}
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 150 || 30 }}  # Windows: decision 0292
     strategy:
       fail-fast: false
       matrix:
