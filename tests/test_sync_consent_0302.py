@@ -2,6 +2,7 @@
 import json
 import re
 import shutil
+import tomllib
 from unittest import mock
 
 from support import ROOT, TempDirTestCase
@@ -103,7 +104,9 @@ class RecordTests(ConsentTestCase):
             if column:
                 self.assertIn(column, self.registry[table].table.columns)
             self.assertIn(choice, words)
-        self.assertEqual(consent["modules"], {"medicine_doses": "1.0.0", "people": "1.0.0", "stock": "1.0.0"})
+        versions = {name: tomllib.loads((ROOT / "modules" / name / "module.toml").read_text(encoding="utf-8"))["version"]
+                    for name in ("medicine_doses", "people", "stock")}  # each module's own version, whatever it is now
+        self.assertEqual(consent["modules"], versions)
         state = sync.read_state(self.conn)
         self.assertEqual((consent["epoch"], consent["household_id"]), (state["epoch"], state["household_id"]))
         self.assertEqual(consent["exchange_schema"], sync.EXCHANGE_SCHEMA)
