@@ -1,4 +1,4 @@
-"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226); which entries to ask "Did your records help?" about (0229); and each day's days of cover, kept (0235)."""
+"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226); which entries to ask "Did your records help?" about (0229); and each day's days of cover and Running low list, kept (0235, 0236)."""
 from __future__ import annotations
 
 import json
@@ -421,3 +421,55 @@ def cover_kept(conn: sqlite3.Connection, supply: str, start: date, end: date) ->
     return [KeptCover(date.fromisoformat(r["day"]), r["days"], r["target_days"], r["people"], r["pets"])
             for r in conn.execute("SELECT * FROM core__cover_kept WHERE supply = ? AND day BETWEEN ? AND ? "
                                   "ORDER BY day", (supply, start.isoformat(), end.isoformat()))]
+
+
+# ---- running low kept each day (decision 0236) -------------------------------------------------------------------
+
+@dataclass
+class KeptLow:
+    """One day's last Running low state: how many records were below their minimum, how many had none left, and
+    which records they were (table and id)."""
+    day: date
+    low: int
+    none_left: int
+    items: list
+
+
+def keep_low(conn: sqlite3.Connection, registry: dict, low: list, today: date) -> None:
+    """Keep today's Running low list (watch.WatchItem rows Home worked out), replacing an earlier state from today:
+    the count, how many had none left, and the records by table and id only. Kept only while some list declares a
+    running_low watch, so a household without one keeps nothing. A failure is logged and never stops the page."""
+    try:
+        if not any(info.table.watch.get("running_low") for info in registry.values()):
+            return
+        none_left, items = 0, []
+        for item in low:
+            info = registry.get(item.table)
+            rule = info.table.watch.get("running_low") if info else None
+            if not rule:
+                continue
+            row = conn.execute(f"SELECT {rule['quantity']} AS q FROM {info.name} WHERE id = ?",
+                               (item.record_id,)).fetchone()
+            if row is not None and (row["q"] or 0) <= 0:
+                none_left += 1
+            items.append({"table": item.table, "id": item.record_id})
+        conn.execute("INSERT INTO core__low_kept (day, low, none_left, items, kept_at) VALUES (?, ?, ?, ?, ?) "
+                     "ON CONFLICT (day) DO UPDATE SET low = excluded.low, none_left = excluded.none_left, "
+                     "items = excluded.items, kept_at = excluded.kept_at",
+                     (today.isoformat(), len(items), none_left, json.dumps(items), _now()))
+    except sqlite3.Error:
+        import logging
+        logging.getLogger("dashboard.outcomes").exception("Today's running low list could not be kept")
+
+
+def low_kept(conn: sqlite3.Connection, start: date, end: date) -> list[KeptLow]:
+    """The kept Running low days from `start` through `end`, oldest first."""
+    kept = []
+    for r in conn.execute("SELECT * FROM core__low_kept WHERE day BETWEEN ? AND ? ORDER BY day",
+                          (start.isoformat(), end.isoformat())):
+        try:
+            items = [i for i in json.loads(r["items"]) if isinstance(i, dict)]
+        except (TypeError, ValueError):
+            items = []
+        kept.append(KeptLow(date.fromisoformat(r["day"]), r["low"], r["none_left"], items))
+    return kept

@@ -2001,6 +2001,11 @@ kept beside its aim and the people and pets it was worked out for (`core__cover_
 figure). What your records did adds each month's lowest and on how many kept days it was under the aim, and the
 supply's page lists and draws the last 90 days kept. A day the dashboard was not open has no figure, never a zero.
 
+**Eleventh stage, shipped (decision 0236).** The Running low list is kept the same way: each day Home is opened, how
+many things were below their minimum, how many had none left, and which (ids only, `core__low_kept`). What your
+records did says on how many of the month's kept days something was low or had none left, and names up to three
+things listed most often; never good or bad.
+
 ### 10.5 Prompts: helping a household think
 
 > **Built (decision 0104).** The shipped format differs from the sketch below: a module's
