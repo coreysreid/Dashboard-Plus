@@ -53,7 +53,7 @@ class CoverTests(TempDirTestCase):
             page, text = self.text(f"/outcomes/month?month={month}")
             self.assertIn("Days of cover today Drinking water: about 2 days for 2 people and 1 pet; the aim is 3 days.",
                           text)
-            self.assertIn("This is today's figure on every month's page, because past totals are not kept.", text)
+            self.assertIn("Today's figure is the same on every month's page.", text)
             self.assertIn('href="/supplies/stock__items">Drinking water</a>', page)
             for word in ("short", "enough", "only", "good", "bad", "should", "better", "worse"):
                 self.assertNotIn(f" {word} ", text.lower()[text.index("Days of cover today"):

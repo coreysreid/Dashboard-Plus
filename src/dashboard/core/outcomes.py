@@ -1,4 +1,4 @@
-"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226); and which entries to ask "Did your records help?" about (0229)."""
+"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226); which entries to ask "Did your records help?" about (0229); and each day's days of cover, kept (0235)."""
 from __future__ import annotations
 
 import json
@@ -382,3 +382,42 @@ def in_time(conn: sqlite3.Connection, registry: dict, measure: Measure, start: d
         row["_by"] = mark
         found["in_time" if day <= mark else "after"].append(row)
     return found
+
+
+# ---- days of cover kept each day (decision 0235) ---------------------------------------------------------------
+
+@dataclass
+class KeptCover:
+    """One day's last days-of-cover figure for one supply, beside the aim it was worked out against."""
+    day: date
+    days: float
+    target_days: float
+    people: int | None
+    pets: int | None
+
+
+def keep_cover(conn: sqlite3.Connection, supplies: list, today: date) -> None:
+    """Keep today's days of cover for each supply Home worked out (watch.Supply), replacing an earlier figure from
+    today. A supply with no figure (no people set, say) keeps nothing: a missing day is unknown, never zero. A
+    failure is logged and never stops the page."""
+    try:
+        for supply in supplies:
+            if supply.days is None:
+                continue
+            home = supply.household
+            conn.execute("INSERT INTO core__cover_kept (day, supply, days, target_days, people, pets, kept_at) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (supply, day) DO UPDATE SET days = excluded.days, "
+                         "target_days = excluded.target_days, people = excluded.people, pets = excluded.pets, "
+                         "kept_at = excluded.kept_at",
+                         (today.isoformat(), supply.table, max(0.0, float(supply.days)), float(supply.target_days),
+                          home.people if home else None, home.pets if home else None, _now()))
+    except sqlite3.Error:
+        import logging
+        logging.getLogger("dashboard.outcomes").exception("Today's days of cover could not be kept")
+
+
+def cover_kept(conn: sqlite3.Connection, supply: str, start: date, end: date) -> list[KeptCover]:
+    """The kept days of cover for one supply from `start` through `end`, oldest first."""
+    return [KeptCover(date.fromisoformat(r["day"]), r["days"], r["target_days"], r["people"], r["pets"])
+            for r in conn.execute("SELECT * FROM core__cover_kept WHERE supply = ? AND day BETWEEN ? AND ? "
+                                  "ORDER BY day", (supply, start.isoformat(), end.isoformat()))]

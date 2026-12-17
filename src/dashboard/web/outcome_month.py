@@ -161,9 +161,23 @@ def _ask(conn, registry: dict, start: date, end: date) -> dict:
     return {"waiting": waiting, "answered": answered}
 
 
-def _cover(conn, registry) -> list[dict]:
+def _kept_words(kept: list, start: date, style: str) -> str:
+    """One month's kept days of cover in words (decision 0235): the lowest, and on how many kept days it was under
+    that day's aim. Never called enough or short."""
+    if not kept:
+        return f"No figures were kept in {_month_name(start)}"
+    low = min(kept, key=lambda k: (k.days, k.day))
+    under = sum(1 for k in kept if k.days < k.target_days)
+    days = round(low.days, 1)
+    return (f"In {_month_name(start)}, the lowest was about {charts.number_text(days)} day{'' if days == 1 else 's'}"
+            f" on {dates.show(low.day.isoformat(), style)}; under the aim on {under} of the {len(kept)} "
+            f"day{'' if len(kept) == 1 else 's'} kept")
+
+
+def _cover(conn, registry, start: date | None = None, end: date | None = None) -> list[dict]:
     """Today's days of cover for each supply (decision 0230): the figure beside the aim, never called enough or short,
-    with the working one link away. Only today's is known, because past totals are not kept."""
+    with the working one link away; and, for the month shown, the lowest of the figures kept each day (0235)."""
+    style = dates.household_style(conn)
     shown = []
     for supply in watch.supplies(conn, registry):
         label = supply.label[:1].upper() + supply.label[1:]
@@ -176,7 +190,10 @@ def _cover(conn, registry) -> list[dict]:
                      f"the aim is {charts.number_text(supply.target_days)} days")
         else:
             words = supply.working.rstrip(".")
-        shown.append({"label": label, "words": words, "href": f"/supplies/{supply.table}"})
+        month = None
+        if start is not None and end is not None:
+            month = _kept_words(outcomes.cover_kept(conn, supply.table, start, end), start, style)
+        shown.append({"label": label, "words": words, "href": f"/supplies/{supply.table}", "month": month})
     return shown
 
 
@@ -195,7 +212,7 @@ def page():
                            ask=_ask(conn, registry, start, end) if wins is not None else None,
                            asked=request.args.get("done") == "asked",
                            counts=_counts(conn, registry, start, today), in_time=_in_time(conn, registry, start, end),
-                           cover=_cover(conn, registry),
+                           cover=_cover(conn, registry, start, min(end, today)),
                            earlier={"month": f"{earlier:%Y-%m}", "name": _month_name(earlier)},
                            later=later <= today and {"month": f"{later:%Y-%m}", "name": _month_name(later)},
                            useful=answers.get(f"{start:%Y-%m}"), thanks=request.args.get("done") == "useful")
