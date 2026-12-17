@@ -2262,6 +2262,24 @@ for that Mac's processor (Apple silicon or Intel) and zips it with a read-me.
   (both-processor) app. Gatekeeper warns on first open; the README explains
   *Open Anyway*. CI builds and starts the Apple silicon app on every change.
 
+### Portable Linux folder (test build)
+
+Decision 0233. `tools/build_linux.py` makes the Windows folder's layout for
+64-bit Intel and AMD Linux and packs it as
+`Dashboard-Plus-<version>-linux-x86_64.tar.gz`.
+
+- **Inside:** `app/python` is the Mac app's python-build-standalone CPython
+  3.12.10 built for Linux (glibc 2.17 or later), pinned with its checksum in
+  `tools/linux.toml`, pip removed; `app/lib` the locked manylinux2014
+  libraries; `app/src` and `app/modules` our code. A `dashboard-plus.pth`
+  points the bundled Python at those folders only.
+- **Launchers:** `open-dashboard.sh` and `save-and-exit.sh` run the bundled
+  Python with `-I` and `--data` set to the `data` folder beside them, so the
+  folder can live on a USB drive like the Windows one.
+- **Packing:** a tar.gz keeps the launchers and Python runnable; owner names
+  and ids from the build computer are left out.
+- **Not done yet:** ARM, a menu entry, signing, and publishing it in a release.
+
 ### Choosing the bundling method
 
 See decision record 0003. Both options keep the same folder layout so the choice can be
@@ -2306,6 +2324,9 @@ changed later.
   unsigned app is built, started through its own launcher, checked and closed
   safely (`tools/smoke_test_portable.py`), and its zip kept for 14 days
   (decision 0096).
+- **Linux folder test.** On `ubuntu-latest` the portable Linux folder is built,
+  its tar.gz unpacked, started, checked and closed safely with the same smoke
+  test, and the tar.gz kept for 14 days (decision 0233).
 
 ## 15. Decisions and their records
 
