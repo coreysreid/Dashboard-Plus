@@ -435,18 +435,28 @@ def changes(conn, after_seq: int = 0, limit: int = 500) -> list[dict]:
     return found
 
 
-def snapshot(conn, registry) -> dict:
+def snapshot(conn, registry, agreed: dict | None = None) -> dict:
     """Every record (deleted ones as tombstones) and many-to-many pair, filtered by the travel rule exactly
     as the change log is: the full copy a later stage would send first. Built offline; nothing is sent.
     A link into a list kept here is the kept-here marker, a pair into one is left out, and a reminder move is
-    in only when both its lists are shared (decision 0304)."""
+    in only when both its lists are shared (decision 0304).
+
+    With `agreed` (a pairing's consent rules, decision 0302) the copy follows those rules instead of today's
+    choices, so it is exactly what was agreed; anything the household has kept here since stays out too. A
+    list kept here by either counts as kept for the links into it as well."""
     state = read_state(conn) or {}
     records, pairs = [], []
+    frozen = {}
+    if agreed is not None:
+        frozen = {name: sharing.stricter(sharing.rules(conn, info), sharing.agreed_rules(info, agreed))
+                  for name, info in registry.items()}
+    kept_by_agreement = {name for name, rules in frozen.items() if sharing.kept_here(rules.list)}
     for name, info in registry.items():
-        shared = sharing.rules(conn, info)  # decision 0140: a list kept on this computer is not in the copy
+        # decision 0140: a list kept on this computer is not in the copy
+        shared = frozen[name] if agreed is not None else sharing.rules(conn, info)
         if not has_identity(conn, name) or sharing.kept_here(shared.list):
             continue
-        kept = kept_targets(conn, registry, info)
+        kept = kept_targets(conn, registry, info) | (kept_by_agreement - {name})
         held: dict[str, set] = {}
         for r in conn.execute("SELECT global_id, column_name FROM core__sync_held WHERE table_name = ?", (name,)):
             held.setdefault(r[0], set()).add(r[1])
@@ -466,10 +476,17 @@ def snapshot(conn, registry) -> dict:
             join = join_table_name(info.module.name, info.table.name, column.name)
             for pair in conn.execute(f"SELECT from_id, to_id FROM {join} ORDER BY from_id, to_id").fetchall():
                 pairs.append({"table": join, "from": ids.get(pair[0]), "to": _id_of(conn, target, pair[1], False)})
-    return {"exchange_schema": EXCHANGE_SCHEMA, "household_id": state.get("household_id"),
-            "epoch": state.get("epoch"), "records": records, "pairs": pairs,
-            # which records were moved to remind from another list, by permanent IDs only (decision 0117)
-            "reminder_moves": _reminder_moves(conn, registry)}
+    moves = _reminder_moves(conn, registry)
+    if agreed is not None:  # decision 0302: no move that names a record of a list kept here by the agreement
+        moves = [m for m in moves if all(t in frozen and t not in kept_by_agreement
+                                         for t in (m["from_table"], m["to_table"]))]
+    found = {"exchange_schema": EXCHANGE_SCHEMA, "household_id": state.get("household_id"),
+             "epoch": state.get("epoch"), "records": records, "pairs": pairs,
+             # which records were moved to remind from another list, by permanent IDs only (decision 0117)
+             "reminder_moves": moves}
+    if agreed is not None:
+        found["rules"] = "agreed"
+    return found
 
 
 def _reminder_moves(conn, registry) -> list[dict]:
@@ -555,3 +572,12 @@ def check(conn, registry) -> list[str]:
             problems.append(f"{name} is not declared by any module in use, so it cannot be shared.")
     problems += [f"{c} is private and does not say whether it travels." for c in unreviewed(registry)]
     return problems
+
+
+def before_pairing(conn, registry) -> list[str]:
+    """Everything that would stop a pairing's first exchange, in plain words: what `check` finds, and each health
+    list nobody has answered "Share them or keep them here?" for yet (decision 0145 point 5, decision 0302).
+    `check` itself is unchanged, so the screens and tests that read it see what they always did."""
+    return check(conn, registry) + [
+        f"{name} holds health details and nobody has answered \"Share them or keep them here?\" for it yet."
+        for name in sharing.unanswered(conn, registry)]

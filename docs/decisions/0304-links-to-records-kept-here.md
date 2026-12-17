@@ -35,7 +35,9 @@ Separately, a module can no longer make a health or private list write lines int
    - `sync.snapshot`: each record's `values` (via `_project`), the `pairs` (left out the same way), and
      `reminder_moves`, the one core table the copy includes. A reminder move is in the copy only when both of its
      lists are in use and shared; otherwise it is left out whole, IDs, list names and state. `household_id`,
-     `epoch` and `exchange_schema` are the household's own and unchanged.
+     `epoch` and `exchange_schema` are the household's own and unchanged. For a pairing's first copy under
+     the rules agreed (decision 0302), a list kept here by today's choices or by the agreement counts as kept,
+     so the links into it are the marker too.
    - `sync_sharing.scrub`, which rewrites waiting lines when a list is kept here: it now also turns links into
      that list from other lists' waiting lines into the marker and removes pair lines that name its records. It
      runs when the household keeps a list here and at start-up for health lists not answered yet.
