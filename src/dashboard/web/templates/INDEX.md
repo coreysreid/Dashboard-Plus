@@ -12,6 +12,7 @@
 | home.html | Home page: one grid of cards (days of cover, needs attention, areas with their lists and counts, and the rest) in the arranged order with Arrange Home (0153), then backup and data file status | changing the home screen |
 | attention.html | Running low, expiring soon, days of cover with the working shown, and gaps worth filling in | changing the attention page |
 | count.html | Count this batch: the count, its review and what was saved | changing the stocktake wording |
+| held_detail.html | Replace this detail (decision 0303): why a detail is held, an empty box for new text, where it will go, the warning about copies already made, and Keep it held; never the held text | changing the Replace this detail wording |
 | unit_change.html | Change unit (decision 0163): the new unit, convert or count again, the preview, what was saved and Undo | changing the Change unit wording |
 | import.html | Import from a spreadsheet: choose a list and file, match columns, see which rows are ready, send to Review | changing the import wording |
 | bring_in.html | Bring in earlier entries: Show for a private list, choose the file, match columns and names, every row previewed, possible repeats, then Undo | changing the Bring in earlier entries wording |

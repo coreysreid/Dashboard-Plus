@@ -26,7 +26,7 @@ TOPICS = (
           "and backups.",
           ("Welcome to Dashboard Plus", "What to track", "People", "Household stock", "Finish setup", "Settings",
            "Start here", "Who to call", "Emergency contact", "Call order", "Places", "Inside", "Stock items",
-           "Amount on hand", "Keep at least", "Is this water safe to drink now?", "Batches", "Count this batch",
+           "Amount on hand", "Unit", "Keep at least", "Is this water safe to drink now?", "Batches", "Count this batch",
            "Stock in and out", "Bought or added", "Save and add another", "Shopping list", "Bring in a receipt",
            "Emergency sheet (fridge copy)", "Emergency sheet with private medical details", "Save and exit",
            "Save and exit now", "Saved and closed", "Restore from a backup", "Export my records", "Save a report")),
@@ -158,7 +158,7 @@ TOPICS = (
           ("What your other computers get", "Shared with your other computers", "Only on this computer",
            "Shared, but not the private details", "Shared, but not the amount", "Usual",
            "Share them or keep them here?", "Share them", "Keep them here", "Start sharing these private things?",
-           "Undo", "Earlier sharing choices")),
+           "Undo", "Earlier sharing choices", "Held on this computer", "Replace this detail", "Keep it held")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
 # The Help index's plain headings (decision 0195), in a household's order; every topic is in exactly one, and TOPICS
@@ -264,6 +264,7 @@ PAGE_HELP: dict[str, str | None] = {
     "review.earlier": "helpers-and-review#checking-what-a-helper-sent",
     "helper_settings.helpers_page": "helpers-and-review#add-a-helper-and-its-key",
     "sharing_pages.sharing_page": "sharing",
+    "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",
     "export_pages.export_page": "backups#where-the-copies-are",
     "usefulness_pages.usefulness_page": "backups#where-the-copies-are",

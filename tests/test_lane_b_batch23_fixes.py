@@ -107,7 +107,7 @@ class ReadMeWordsTests(unittest.TestCase):
         self.assertIn("The next start backs up your records first", self.windows)
         self.assertIn("Moving to a new computer?", self.windows)
         self.assertIn("Backups are in data\\backups and in %LOCALAPPDATA%\\Dashboard Plus\\backups.", self.windows)
-        self.assertIn("This is an early test version.", self.windows)
+        self.assertIn("This is a beta: it works, but it is new.", self.windows)
 
     def test_the_mac_read_me_names_the_update_backup_and_the_second_copy(self):
         self.assertIn("backs up your records before changing anything", self.mac)
@@ -115,7 +115,7 @@ class ReadMeWordsTests(unittest.TestCase):
 
     def test_the_readme_opening_status_prices_charts_calendar_and_helper_words(self):
         for words in ("connect a helper (an AI assistant you give a key) or, later, pair another computer of your own",
-                      "Status: an early test version.**",
+                      "Status: beta.**",
                       "unless you choose to share them with your other computers",
                       "**Charts:**", "**Things to do → Calendar** shows every dated list together",
                       "Do not type codes or medicines into ordinary notes",

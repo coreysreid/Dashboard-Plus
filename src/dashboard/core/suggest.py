@@ -14,21 +14,38 @@ def normalise(text: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9]+", " ", text).split())
 
 
+def _one(word: str) -> str:
+    """A word without a plural "s", so "oats" and "oat" compare equal."""
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
+
+
+def _within(query: str, name: str) -> bool:
+    """Every word of the name is among the words typed, and more was typed: "rolled oats" holds "Oats"."""
+    typed, wanted = {_one(w) for w in query.split()}, {_one(w) for w in name.split()}
+    return bool(wanted) and len(typed) > len(wanted) and wanted <= typed
+
+
 def _score(query: str, name: str, also: list[str]) -> int | None:
-    """0: the name starts with what was typed; 1: a word in the name does, or several words from that word on,
-    such as "top shelf" in "Garage › Top shelf" (decision 0202); 2: another name for it does."""
+    """-1: what was typed is exactly the name or another name for it (decision 0272); 0: the name starts with what
+    was typed; 1: a word in the name does, or several words from that word on, such as "top shelf" in
+    "Garage › Top shelf" (decision 0202); 2: another name for it does; 3: what was typed holds every word of the
+    name or another name, with more words, like "rolled oats" for "Oats" (decision 0272)."""
     singular = query[:-1] if len(query) > 3 and query.endswith("s") else query
     words = normalise(name)
+    aliases = [normalise(alias) for alias in also]
+    if _one(query) in {_one(n) for n in [words, *aliases] if n}:
+        return -1
     for q in (query, singular):
         if words.startswith(q):
             return 0
     for q in (query, singular):
         if f" {q}" in f" {words}":
             return 1
-    for alias in also:
-        alias = normalise(alias)
+    for alias in aliases:
         if any(alias.startswith(q) or any(w.startswith(q) for w in alias.split()) for q in (query, singular)):
             return 2
+    if any(_within(query, n) for n in [words, *aliases]):
+        return 3
     return None
 
 

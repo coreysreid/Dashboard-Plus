@@ -83,7 +83,8 @@ yet: there is no network code in this step.
    value is never silently erased. Neither direction is refused yet, because
    nothing is paired in stage 1. Before stage 2 pairs a computer, a deliberate
    "replace this detail" action and its wording must exist, with a warning that
-   a copy already made cannot be erased remotely (STAGE1.md).
+   a copy already made cannot be erased remotely (STAGE1.md). (Built in decision 0303: Held on this computer and
+   Replace this detail.)
 7. **Household ID and epochs.** `core__sync_state` keeps a random household ID,
    the current epoch and the exchange format version; `core__sync_epochs` keeps
    one line per epoch saying why it started. Epoch 1 starts with the first IDs.

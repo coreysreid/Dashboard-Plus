@@ -20,8 +20,11 @@ States, one person in the United Kingdom) at every stage, from the first start
 to saving and exiting. A fourth, the Nguyen household, has four years of records for
 charts and timelines: `python tools/load_example.py nguyen --data <an empty folder>`.
 
-**Status: an early test version.** It works, but it is new: keep a copy of
-anything important somewhere else too. See
+**Status: beta.** It works, but it is new: keep a copy of anything important
+somewhere else too, and tell us what goes wrong on the
+[Issues page](https://github.com/coreysreid/Dashboard-Plus/issues). Downloads
+for Windows, Mac (preview) and Linux (preview) are on the
+[Releases page](https://github.com/coreysreid/Dashboard-Plus/releases), each marked as a beta (decision 0291). See
 [`docs/ROADMAP.md`](docs/ROADMAP.md) for what comes next.
 
 ## What it does today
@@ -466,11 +469,12 @@ needed, and no settings on the computer are changed. A second backup copy is kep
 your account's local app data folder. It runs happily from a
 USB stick.
 
-1. **Get the zip.** Until the first release is published, the latest build is
-   on the [Actions page](https://github.com/coreysreid/Dashboard-Plus/actions):
-   open the newest run on `main` with a green tick and download
-   **dashboard-plus-windows** under *Artifacts* (you need to be signed in to
-   GitHub). Inside is `Dashboard-Plus-<version>-windows.zip`.
+1. **Get the zip.** Open the [Releases page](https://github.com/coreysreid/Dashboard-Plus/releases) and, under the newest
+   release, download `Dashboard-Plus-<version>-windows.zip`. (Before the first
+   release, or to try a newer test build: open the newest run on `main` with a
+   green tick on the [Actions page](https://github.com/coreysreid/Dashboard-Plus/actions)
+   and download **dashboard-plus-windows** under *Artifacts*; you need to be
+   signed in to GitHub, and the zip is inside a zip.)
 2. **Unzip it** where you want it to live: your Documents folder or a USB stick.
    Right-click the zip, choose *Extract All…*, then *Extract*. You get a folder
    called `Dashboard Plus`.
@@ -544,13 +548,13 @@ if **Chip** begins with M1, M2, M3 or a later Apple chip and your macOS version
 is 11 or later. If it says **Processor: Intel**, this preview download is not
 for your Mac.
 
-1. **Get the zip.** Sign in to GitHub. Open the
-   [Actions page](https://github.com/coreysreid/Dashboard-Plus/actions), choose
-   the newest completed run whose branch is **main** and whose result is a green
-   tick. Under *Artifacts*, download **dashboard-plus-macos-arm64-unsigned**.
-   Finder now has an outer ZIP; open it, then open the
-   `Dashboard-Plus-<version>-macos-arm64-unsigned.zip` inside it. If the
-   artifact is missing or has expired, stop and ask for a new main build.
+1. **Get the zip.** Open the [Releases page](https://github.com/coreysreid/Dashboard-Plus/releases) and, under the newest
+   release, download `Dashboard-Plus-<version>-macos-arm64-unsigned.zip`, then
+   open it in Finder. (For a newer test build: sign in to GitHub, open the
+   newest run on **main** with a green tick on the
+   [Actions page](https://github.com/coreysreid/Dashboard-Plus/actions) and
+   download **dashboard-plus-macos-arm64-unsigned** under *Artifacts*. That is
+   a ZIP inside a ZIP: open the outer one, then the inner one.)
 2. **Drag `Dashboard Plus.app` into your Applications folder.**
 3. **Double-click Dashboard Plus.** The first time, macOS says it could not
    verify that Dashboard Plus is free of malware. Click **Done** (not *Move to
@@ -592,6 +596,35 @@ folders:
 - `~/Library/Application Support/Dashboard Plus` (your records)
 - `~/.local/share/dashboard-plus` (the second backup copy)
 
+## On Linux (preview)
+
+There is a portable **preview** folder for Linux (decision 0290). It is built,
+unpacked, started and closed automatically on GitHub for every change, but has
+not yet been tried by a person on every kind of Linux. You need a 64-bit Intel
+or AMD computer (`uname -m` says `x86_64`) with a current Linux, such as Ubuntu
+20.04 or later. It is not for ARM computers such as a Raspberry Pi; those run it
+from the project folder (see *For contributors*). Nothing is installed and no
+administrator rights are needed.
+
+1. **Get the tar.gz.** Open the [Releases page](https://github.com/coreysreid/Dashboard-Plus/releases) and, under the newest
+   release, download `Dashboard-Plus-<version>-linux-x86_64.tar.gz`. To check
+   it, compare `sha256sum` of the file with the line for it in the release's
+   `SHA256SUMS.txt`.
+2. **Unpack it** where you want it to live, for example your home folder or a
+   USB stick: `tar -xzf Dashboard-Plus-<version>-linux-x86_64.tar.gz`. You get a
+   folder called `Dashboard Plus`.
+3. **Start it.** In a terminal, in that folder, run `./open-dashboard.sh`. Your
+   browser shows the dashboard; there is no app window. Answer the setup
+   questions as on Windows.
+4. **Stop it** with **Save and exit** on the page (or `./save-and-exit.sh`)
+   before you move the folder or unplug a USB stick.
+
+`./add-to-menu.sh` lists it in your applications menu (decision 0243); it
+writes one file in your home folder, and `./remove-from-menu.sh` takes it out.
+Your records are in the `data` folder beside the launchers. **To update:** Save
+and exit, then replace everything in the folder except `data`. The next start
+backs up your records first.
+
 ## About the project
 
 Start with the documents in `docs/`:
@@ -632,10 +665,16 @@ python tools/make_migration.py <module> --name <what_changed>   # after editing 
 
 On Linux (64-bit Intel or AMD), `python tools/build_linux.py` makes a portable
 folder like the Windows one, packed as a tar.gz: unpack it and run
-`./open-dashboard.sh` (decision 0233, a test build for now); `./add-to-menu.sh`
+`./open-dashboard.sh` (decision 0233, offered as a preview download from 0290); `./add-to-menu.sh`
 lists it in the applications menu (decision 0243). On other Linux
 computers, run from the project folder as above. Macs have their own app, built
 with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
+
+**Making a release** (decision 0291): set the version in `src/dashboard/__init__.py` and
+`pyproject.toml`, write `docs/releases/v<version>-beta.md`, merge, then push the tag
+`v<version>-beta` on `main`. GitHub builds the Windows, Mac and Linux downloads, checks each starts,
+and makes a **draft** beta release with them and their checksums. Publishing the draft is
+User 1's step.
 
 GitHub runs the same checks on Windows, Linux and macOS for every change. A pull request that changes only
 modules runs the tests that use those modules; everything runs again on `main` after the merge (decision 0212). Start at

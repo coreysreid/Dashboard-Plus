@@ -70,18 +70,19 @@ PTH_LINES = [
     "../../../../src",
 ]
 
-README_TXT = """Dashboard Plus for Mac (preview)
-================================
+README_TXT = """Dashboard Plus for Mac (beta, preview)
+=======================================
 
 Look after what your household has.
 
-This is an early test build. It is NOT signed or notarised by Apple yet, so
-macOS will warn you. Only use it if you are helping to test. It is for Macs
-with Apple silicon (About This Mac shows a Chip starting M1, M2, M3 or later)
-on macOS 11 or later; it is not for a Mac whose Processor says Intel. If you
-got this from GitHub, the download is a ZIP inside a ZIP: open the inner
-Dashboard-Plus-...-macos-arm64-unsigned.zip to get this folder. The full steps
-are in README.md on the project page.
+This is a beta, and the Mac app is an early preview. It is NOT signed or
+notarised by Apple yet, so macOS will warn you. Only use it if you are helping
+to test. It is for Macs with Apple silicon (About This Mac shows a Chip
+starting M1, M2, M3 or later) on macOS 11 or later; it is not for a Mac whose
+Processor says Intel. From a GitHub release, the download is the
+Dashboard-Plus-...-macos-arm64-unsigned.zip itself; from a test build on the
+Actions page it is a ZIP inside a ZIP, so open the inner one to get this
+folder. The full steps are in README.md on the project page.
 
 To install:  drag "Dashboard Plus.app" into your Applications folder.
 To start:    double-click Dashboard Plus. Look for a new page in your browser;
