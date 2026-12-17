@@ -324,6 +324,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0281](0281-visits-over-time.md) | Doctor and other visits count each person's visits per month or week as bars, never saying which kind or why, naming no one, like doses | Accepted |
 | [0282](0282-months-of-the-year.md) | Analysis's Months of the year: one measure's average in each month, every year together, tested once (Kruskal–Wallis) only when every month has 3 days from 2 different years; never a reason | Accepted |
 | [0283](0283-tasting-notes-over-time.md) | A wine's tasting notes counted per month or week as bars on its page; never bottles, amounts or anything about drinking | Accepted |
+| [0284](0284-kit-checks-over-time.md) | A first aid kit's checks counted per month or week as bars on its page; never notes, who checked or a missed check | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -579,7 +580,7 @@ Generate the next one with: python tools/make_migration.py lent_out --name <what
 | Entry | What it is | Open it when |
 |---|---|---|
 | module.toml | Name, version, description; requires People and Stock (for who and where) | changing the module's details |
-| tables.toml | First aid kits, kit checks and first aid training, with due checks, renewals and gaps; kit checks keep the date the kit had, set against it on What your records did (decision 0241) | adding a field or a gap question |
+| tables.toml | First aid kits, kit checks and first aid training, with due checks, renewals and gaps; kit checks keep the date the kit had, set against it on What your records did (decision 0241), and counted per kit per month or week as bars (decision 0284) | adding a field or a gap question |
 | labels.toml | Friendly labels, help text, form and list order | changing wording or order |
 | sheets.toml | First aid at home sheet: where the kits are and who has trained | changing what prints |
 | migrations/ | Numbered database changes | after changing tables.toml |

@@ -1177,7 +1177,9 @@ number and the core can load both for a transition period.
   - Behaviour: *kit check due*, *training due*, and prompts such as "Is there a
     first aid kit?" and "Does anyone here know how to use it?". The module does
     not give medical instruction or diagnose; it records what the household has
-    and links to guidance from recognised first aid and health bodies.
+    and links to guidance from recognised first aid and health bodies. A
+    kit's page links to its **Kit checks** per month or week as bars of the
+    count, never notes or who checked (decision 0284).
 - **Home layout** (declarative; requires Household stock; shipped, decision
   0054). Tables: ways out (floor, place, how to get there), shut-offs and power
   board, alarms and safety equipment (last tested, battery changed, test or
