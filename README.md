@@ -193,7 +193,9 @@ anything important somewhere else too. See
   Garden jobs now keep a **Done on** date (Mark done fills in today; older
   jobs keep no date, never a guessed one), and the Garden calendar and list
   link to **Jobs done per month**: every job together, one count for each day
-  a job was done.
+  a job was done. Each planting's page also draws what was **Harvested** per
+  week or month, in kilograms, items or bunches one at a time, never added
+  together (decision 0257).
   A garden job can also say **Who usually does it**, one of your People, shown on
   the list and the Garden plan sheet (with People switched off, the job saves
   without one and says how to add it).
