@@ -229,6 +229,9 @@ def _never_lines() -> list[str]:
     return ["", "NEVER FOR HELPERS (the household types these in Dashboard Plus on its own computer)",
             "- Anything about medicines taken or given, and private medical details. A list like that is not shown "
             "to you at all, so do not look for it or put it in a note.",
+            "- Anything about health: medical details, treatments, appointments with a vet or doctor, and notes on "
+            "why a weight changed. Health lists are never given to helpers, whichever parts the household ticks, so leave health "
+            "out of every name, note and why, and tell the person to type it in themselves.",
             "- Prices, what was paid, quotes and bill amounts, and money back (refunds). A send that names one is "
             "refused with private_detail and nothing in it is kept. A price read from a receipt goes only in "
             "\"source\", for checking on Review; the person types the price themselves when they accept.",

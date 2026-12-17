@@ -154,7 +154,8 @@ private detail or a health list). Pairing cannot start while any list is
 unanswered (`sync.before_pairing`). A table may say `health = true` (decision
 0145: Medicine doses, People's Important details, Pets' treatments, treatments
 given and vet visits): it is always answered on its own (a health list may not
-also say `travels`).
+also say `travels`). A health list is never given to a helper either, whichever
+parts are ticked for it (decision 0301).
 
 Dropdown values are stored by stable key (`dry_food`), shown by label
 ("Dry food"). Renaming a label never changes stored data.

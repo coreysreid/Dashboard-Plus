@@ -357,7 +357,9 @@ for Windows, Mac (preview) and Linux (preview) are on the
   accept it on the Review page, where a change shows each field as it was and as
   suggested, and can be accepted only while the record is still as the helper
   read it. A helper can never delete a record. Private
-  details (the fields marked private) are never shared with helpers. Do not type
+  details (the fields marked private) are never shared with helpers, and nor
+  are health lists (medical details, pet treatments, vet and doctor visits),
+  whichever parts you tick (decision 0301). Do not type
   codes or medicines into ordinary notes. A helper reading a receipt can show
   the line and price each row came from (for checking only, never saved), and
   can send a new Stock item with its first Stock in as one group: accepting
@@ -394,7 +396,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   helper may use, their fields, what is private, how stock amounts work and
   today's limits. It gives one invented example for each list with its own ways
   of working (pet weigh-ins, feedings, odometer readings, a routine's times, Garden
-  jobs) and says what is never for a helper (medicines, prices, money back, codes:
+  jobs) and says what is never for a helper (medicines, health, prices, money back, codes:
   you type those in yourself), and that units and times follow your own day. It
   holds no records, private details or key. The assistant
   can read the same guide itself (the `dashboard_how_to_help` tool). While
@@ -674,7 +676,9 @@ with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
 `pyproject.toml`, write `docs/releases/v<version>-beta.md`, merge, then push the tag
 `v<version>-beta` on `main`. GitHub builds the Windows, Mac and Linux downloads, checks each starts,
 and makes a **draft** beta release with them and their checksums. Publishing the draft is
-User 1's step.
+User 1's step. Without a computer at hand, User 1 can instead publish a release on GitHub's website
+with a new tag `v<version>-beta` on `main`: GitHub then builds the same downloads, checks them and adds
+them, with the notes and checksums, to that release (about half an hour).
 
 GitHub runs the same checks on Windows, Linux and macOS for every change. A pull request that changes only
 modules runs the tests that use those modules; everything runs again on `main` after the merge (decision 0212). Start at

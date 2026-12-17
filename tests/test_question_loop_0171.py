@@ -227,7 +227,9 @@ class AnswerTests(QuestionTestCase):
                 {"table": NOTES, "values": {"pet": self.rex, "answered_on": "2026-11-20", "answer": "yes",
                                             "note": "A helper's guess", "from_week": "2026-08-10",
                                             "to_week": "2026-11-15"}}]})
-        self.assertIn(helpers.NOT_SUGGESTED, str(refused.exception.problems))
+        # a health list is never a helper's at all (decision 0301): refused like a list that does not exist
+        self.assertEqual(refused.exception.code, "not_found")
+        self.assertNotIn(NOTES, helpers.allowed_registry(self.registry, helper))
         self.assertEqual(self.notes(), [])
         self.assertIsNotNone(self.notice())
 
