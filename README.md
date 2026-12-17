@@ -183,6 +183,9 @@ anything important somewhere else too. See
   jobs keep no date, never a guessed one), and the Garden calendar and list
   link to **Jobs done per month**: every job together, one count for each day
   a job was done.
+  A garden job can also say **Who usually does it**, one of your People, shown on
+  the list and the Garden plan sheet (with People switched off, the job saves
+  without one and says how to add it).
 - **Food and weight:** a pet's page puts the food put out each week beside its
   recorded weights: two charts on the same weeks, each in its own unit, and the
   same weeks in a table. It says plainly that food put out is not food eaten,
