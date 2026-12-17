@@ -2016,6 +2016,7 @@ before the date each was planned for, skips never counted. `in_time` gains a req
 `date`, `short`) so each module names its own date on the page.
 Export my records writes the three kept figures as `core__cover_kept.csv`, `core__low_kept.csv` (today's names
 beside the ids) and `core__looked_at_kept.csv`, oldest day first (decision 0239).
+Garden declares `in_time` too: garden jobs marked done against their own Due on date (decision 0240).
 
 ### 10.5 Prompts: helping a household think
 
