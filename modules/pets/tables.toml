@@ -146,6 +146,9 @@ columns.vet = { type = "link", to = "people.people", on_delete = "clear" }
 columns.reason = { type = "text", required = true }
 columns.cost = { type = "money", min = 0 }
 columns.notes = { type = "longtext" }
+# What your records did asks "Did your records help?" after each visit (decision 0229): only "a vet visit for Rex on
+# 12 November 2026", never why or what it cost; a Yes opens Add a win for the household to write in its own words.
+ask_win = { when = "day", per = "pet", entry = "a vet visit" }
 
 # One timeline on a pet's page (decision 0126): "What happened, newest first". Each weigh-in says the change since
 # the weigh-in before ("up 0.3 kg since 2 Oct"), only when both are in the same unit (decision 0165); a vet visit

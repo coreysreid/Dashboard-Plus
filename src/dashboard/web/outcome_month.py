@@ -1,4 +1,4 @@
-"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), and Was this useful."""
+"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), "Did your records help?" after an entry such as a vet visit (decision 0229), and Was this useful."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -7,6 +7,8 @@ from decimal import Decimal, InvalidOperation
 from flask import Blueprint, current_app, redirect, render_template, request
 
 from dashboard.core import calendars, dates, outcomes, settings
+from dashboard.core.schema import target_table
+from dashboard.web import display
 from dashboard.web.outcome_pages import NOT_COUNTED
 from dashboard.web.outcome_pages import _what as what_entry
 
@@ -117,6 +119,45 @@ def _in_time(conn, registry: dict, start: date, end: date) -> list[dict]:
     return found
 
 
+def _entry_words(conn, registry: dict, row: dict, style: str) -> str:
+    """"A vet visit for Rex on 12 November 2026": the declared words, the record it is for, and its day; never what
+    else the entry holds (decision 0229)."""
+    info = registry[row["_table"]]
+    rule, whose = info.table.ask_win, ""
+    per = info.table.columns.get(rule.get("per") or "")
+    if per is not None and row.get(per.name) not in (None, ""):
+        target = registry.get(target_table(info.module.name, per))
+        found = target and conn.execute(f"SELECT * FROM {target.name} WHERE id = ?", (row[per.name],)).fetchone()
+        if found is not None:
+            whose = f" for {display.display_name(target, dict(found))}"
+    words = rule["entry"]
+    return f"{words[:1].upper()}{words[1:]}{whose} on {dates.long(row['_day'], style)}"
+
+
+def _ask(conn, registry: dict, start: date, end: date) -> dict:
+    """"Did your records help?" (decision 0229): this month's entries of lists that ask, not answered yet, and the
+    ones answered, each with Ask again."""
+    style, said = dates.household_style(conn), outcomes.asked(conn)
+    waiting = [{"ref": r["_ref"], "words": _entry_words(conn, registry, r, style), "href": f"/t/{r['_table']}/{r['id']}"}
+               for r in outcomes.to_ask(conn, registry, start, end)]
+    answered = []
+    for info in outcomes.ask_win_tables(registry):
+        when = info.table.ask_win["when"]
+        refs = [ref for ref in said if ref.split(":")[0] == info.name]
+        ids = [int(ref.split(":")[1]) for ref in refs if ref.split(":")[1].isdigit()]
+        if not ids:
+            continue
+        marks = ",".join("?" * len(ids))
+        for row in conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
+                                f"AND id IN ({marks}) AND substr({when}, 1, 10) BETWEEN ? AND ? "
+                                f"ORDER BY substr({when}, 1, 10), id", (*ids, start.isoformat(), end.isoformat())):
+            row = dict(row, _table=info.name, _day=str(row[when])[:10])
+            ref = f"{info.name}:{row['id']}"
+            answered.append({"ref": ref, "words": _entry_words(conn, registry, row, style),
+                             "helped": said[ref].get("answer") == "yes"})
+    return {"waiting": waiting, "answered": answered}
+
+
 @outcome_month.get("/outcomes/month")
 def page():
     conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
@@ -126,8 +167,11 @@ def page():
     earlier = date(*calendars.shift(start.year, start.month, -1), 1)
     later = date(*calendars.shift(start.year, start.month, 1), 1)
     answers = settings.get(conn, USEFUL, {}) or {}
+    wins = _wins(conn, registry, start, end)
     return render_template("outcome_month.html", name=_month_name(start), month=f"{start:%Y-%m}",
-                           so_far=start <= today <= end, wins=_wins(conn, registry, start, end),
+                           so_far=start <= today <= end, wins=wins,
+                           ask=_ask(conn, registry, start, end) if wins is not None else None,
+                           asked=request.args.get("done") == "asked",
                            counts=_counts(conn, registry, start, today), in_time=_in_time(conn, registry, start, end),
                            earlier={"month": f"{earlier:%Y-%m}", "name": _month_name(earlier)},
                            later=later <= today and {"month": f"{later:%Y-%m}", "name": _month_name(later)},
@@ -147,3 +191,36 @@ def useful():
     answers[f"{start:%Y-%m}"] = answer
     settings.put(conn, USEFUL, answers)
     return redirect(f"/outcomes/month?month={start:%Y-%m}&done=useful#useful", 303)
+
+
+@outcome_month.post("/outcomes/month/helped")
+def helped():
+    """"Did your records help?" (decision 0229): only for an entry asked about on this month's page now. Yes is kept and
+    opens Add a win on that day, for the household to write in its own words; No is kept and the page says so."""
+    conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
+    today = current_app.config["TODAY"]()
+    start = chosen_month(request.form.get("month"), today)
+    end = date(*calendars.shift(start.year, start.month, 1), 1) - timedelta(days=1)
+    ref, answer = request.form.get("ref", ""), request.form.get("answer")
+    row = next((r for r in outcomes.to_ask(conn, registry, start, end) if r["_ref"] == ref), None)
+    if row is None or answer not in ("yes", "no") or WINS not in registry \
+            or f"{start:%Y-%m}" != request.form.get("month"):
+        return redirect(f"/outcomes/month?month={start:%Y-%m}#helped", 303)
+    said = outcomes.asked(conn)
+    said[ref] = {"answer": answer, "on": today.isoformat()}
+    settings.put(conn, outcomes.ASKED, said)
+    if answer == "yes":
+        return redirect(f"/t/{WINS}/new?day={row['_day']}", 303)
+    return redirect(f"/outcomes/month?month={start:%Y-%m}&done=asked#helped", 303)
+
+
+@outcome_month.post("/outcomes/month/helped/again")
+def ask_again():
+    """Ask again: the answer about one entry is taken back, so the question comes back on its month's page."""
+    conn = _conn()
+    today = current_app.config["TODAY"]()
+    start = chosen_month(request.form.get("month"), today)
+    said = outcomes.asked(conn)
+    if said.pop(request.form.get("ref", ""), None) is not None:
+        settings.put(conn, outcomes.ASKED, said)
+    return redirect(f"/outcomes/month?month={start:%Y-%m}#helped", 303)

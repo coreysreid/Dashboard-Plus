@@ -26,6 +26,44 @@
   {% endif %}
 </section>
 
+{% if ask and (ask.waiting or ask.answered) %}
+<section class="card" id="helped" aria-labelledby="helped-h">
+  <h2 id="helped-h">Did your records help?</h2>
+  {% if asked %}<p role="status">Saved: not this time. Ask again below if you change your mind.</p>{% endif %}
+  {% if ask.waiting %}
+  <ul class="month-asked">
+    {% for a in ask.waiting %}
+    <li>
+      <form method="post" action="/outcomes/month/helped" class="actions">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="ref" value="{{ a.ref }}">
+        <span><a href="{{ a.href }}">{{ a.words }}</a>. Did your records help?</span>
+        <button type="submit" name="answer" value="yes" aria-label="Yes, write it down: {{ a.words }}">Yes, write it down</button>
+        <button type="submit" name="answer" value="no" class="quiet" aria-label="Not this time: {{ a.words }}">Not this time</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Yes opens Add a win on that day, for you to say in your own words what helped. Nothing is written for you.</p>
+  {% endif %}
+  {% if ask.answered %}
+  <details>
+    <summary>Already answered</summary>
+    <ul class="month-asked">
+      {% for a in ask.answered %}
+      <li>
+        <form method="post" action="/outcomes/month/helped/again" class="actions">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="ref" value="{{ a.ref }}">
+          <span>{{ a.words }}: {{ "yes, they helped" if a.helped else "not this time" }}.</span>
+          <button type="submit" class="quiet" aria-label="Ask again: {{ a.words }}">Ask again</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if in_time %}
 <section class="card" aria-labelledby="in-time-h">
   <h2 id="in-time-h">Worked out from your records</h2>

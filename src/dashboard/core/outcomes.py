@@ -1,4 +1,4 @@
-"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226)."""
+"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226); and which entries to ask "Did your records help?" about (0229)."""
 from __future__ import annotations
 
 import json
@@ -6,7 +6,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from dashboard.core import calendars, daily, db
+from dashboard.core import calendars, daily, db, settings
 from dashboard.core.records import _now
 from dashboard.core.schema import target_table
 
@@ -315,6 +315,35 @@ def against(found: list[Month]) -> Against | None:
 def whole_counted(found: list[Month]) -> int:
     """How many months of the list are whole and counted: the baseline collected so far."""
     return sum(1 for m in found if m.counted and not m.so_far)
+
+
+ASKED = "outcomes.asked_win"  # {"<table>:<id>": {"answer": "yes" or "no", "on": "YYYY-MM-DD"}}, this computer only
+
+
+def ask_win_tables(registry: dict) -> list:
+    """Every switched-on list that declares `ask_win` (decision 0229), never a private one."""
+    return [info for info in registry.values() if info.table.ask_win and not info.table.private]
+
+
+def asked(conn: sqlite3.Connection) -> dict:
+    """The household's answers to "Did your records help?", by entry."""
+    return dict(settings.get(conn, ASKED, {}) or {})
+
+
+def to_ask(conn: sqlite3.Connection, registry: dict, start: date, end: date) -> list[dict]:
+    """This month's accepted, undeleted entries of every `ask_win` list not answered yet, by date then list and id;
+    each row gains `_table` and `_ref` ("<table>:<id>")."""
+    said, found = asked(conn), []
+    for info in ask_win_tables(registry):
+        when = info.table.ask_win["when"]
+        for row in conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
+                                f"AND substr({when}, 1, 10) BETWEEN ? AND ? ORDER BY substr({when}, 1, 10), id",
+                                (start.isoformat(), end.isoformat())):
+            ref = f"{info.name}:{row['id']}"
+            if ref not in said:
+                found.append(dict(row, _table=info.name, _ref=ref, _day=str(row[when])[:10]))
+    found.sort(key=lambda r: (r["_day"], r["_table"], r["id"]))
+    return found
 
 
 def in_time_rules(registry: dict) -> list[Measure]:
