@@ -282,6 +282,8 @@ supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 0,
   and how much of the supply's unit each holds, like `{ l = 1, ml = 0.001 }`:
   a row whose unit carries one size, like "bottles of 1.5 L" or "600 ml
   bottles", then counts its amount times that size.
+- `supply` may add `kept_at`, a link column naming where each row is kept: Home then says where the counted
+  supply is ("Kept at Laundry cupboard"), reading the batches where a row has them (decision 0213).
 - Watch results always leave out deleted rows.
 - `weight_watch` (decision 0183), on a table such as Pets, names the pet's own lower and upper weight columns, their
   kg or lb unit, the column that remembers a stopped crossing, and the weigh-in list (its link, date, weight and unit).
@@ -429,6 +431,9 @@ columns.name = { suggest_from = "catalogue.csv", fills = { category = "category"
   element, so it needs no script; it opens by itself when one of those fields
   has a problem or a saved value. The loader refuses it on an always-required
   field or one with `show_when`. Other forms and the list pages are unchanged.
+- A date field can show the date saved last time for the record chosen in a link on the same form
+  (`last_time = "item"` in labels.toml, decision 0213): "Last time: 20/05/27." under Use by on Stock in. It is a
+  hint only and never fills the box, because a use-by date comes from the pack.
 
 ### 5.6 Records inside records (nested places)
 
