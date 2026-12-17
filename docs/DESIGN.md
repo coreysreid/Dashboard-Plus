@@ -1897,6 +1897,7 @@ and the plausibility gate (10.2) are still to come.
 kept, a Yes is shown beside the note on When it changed, Not sure returns once after a month, and That doesn't make
 sense mutes that measure with that notes list for good. `explain` annotations that change charts or averages wait.
 While a shift waits to be asked about, Home shows a **Noticed in your records** card with up to 3 of them (decision 0225).
+A Yes is shown under the note on the record's charts, in the household's words, and can be taken back there (decision 0228).
 
 ### 10.4 Outcomes: showing the difference it made
 
