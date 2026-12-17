@@ -123,16 +123,30 @@ def events(conn, registry: dict, subject_table: str, subject_id: int, start: str
     found: list[Note] = []
     for info in sorted(registry.values(), key=lambda i: i.name):
         rule = info.table.chart_event
-        if not rule or target_table(info.module.name, info.table.columns[rule["per"]]) != subject_table:
+        if not rule:
             continue
+        first, _, through = rule["per"].partition(".")
+        link = info.table.columns[first]
+        if through:  # one step through a list of the same module, like a service to its vehicle (decision 0289)
+            via = target_table(info.module.name, link)
+            column = registry[via].table.columns[through]
+            join = (f" JOIN {via} AS v ON v.id = e.{first} AND v.deleted_at IS NULL "
+                    f"AND v.review_status = 'confirmed'")
+            if target_table(info.module.name, column) != subject_table:
+                continue
+            whose = f"v.{through}"
+        else:
+            if target_table(info.module.name, link) != subject_table:
+                continue
+            join, whose = "", f"e.{first}"
         clause, params = "", [subject_id]
         if start:
-            clause, params = clause + f" AND {rule['when']} >= ?", params + [start]
+            clause, params = clause + f" AND e.{rule['when']} >= ?", params + [start]
         if end:
-            clause, params = clause + f" AND {rule['when']} <= ?", params + [end]
-        rows = conn.execute(f"SELECT id, {rule['when']} AS day FROM {info.name} WHERE deleted_at IS NULL "
-                            f"AND review_status = 'confirmed' AND {rule['per']} = ?{clause} ORDER BY {rule['when']}, id",
-                            params)
+            clause, params = clause + f" AND e.{rule['when']} <= ?", params + [end]
+        rows = conn.execute(f"SELECT e.id, e.{rule['when']} AS day FROM {info.name} AS e{join} WHERE e.deleted_at IS "
+                            f"NULL AND e.review_status = 'confirmed' AND {whose} = ?{clause} "
+                            f"ORDER BY e.{rule['when']}, e.id", params)
         for row in rows:
             day = _day(row["day"])
             if day is not None:

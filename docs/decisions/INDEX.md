@@ -281,5 +281,6 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0286](0286-vet-visits-over-time.md) | A pet's vet visits counted per month or week as bars on its page; never why, the vet or what it cost | Accepted |
 | [0287](0287-alarm-tests-over-time.md) | Alarm and safety equipment tests counted per month or week as bars, every alarm together, from Last tested and its history | Accepted |
 | [0288](0288-vet-visits-on-charts.md) | A pet's vet visits marked on its charts as a numbered dotted line and listed under them; never why, the vet or the cost | Accepted |
+| [0289](0289-services-on-the-odometer-chart.md) | A vehicle's services and checks done marked on its odometer chart, through the service; never which one or its notes | Accepted |
 | [0302](0302-pairing-consent-record.md) | The pairing consent record (core migration 0021), not used until pairing is built: the rules agreed for one other computer as names and choice words only, refused while a health list is unanswered or `sync.check` finds a problem (`sync.before_pairing`); a fresh yes for more by the page's own test; a first copy that follows the agreement; lists shared again from history | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |

@@ -1152,10 +1152,11 @@ def _check_chart_note(file: str, table: Table, raw, problems: list[str]) -> dict
             "leave_out": raw.get("leave_out")}
 
 
-def _check_chart_event(file: str, table: Table, raw, problems: list[str]) -> dict:
+def _check_chart_event(file: str, table: Table, tables: dict, raw, problems: list[str]) -> dict:
     """Check `chart_event` (decision 0288): each entry of this table is marked on its record's charts on its day,
     such as a vet visit on a pet's weight chart, in the module's own short words. Nothing the entry says is shown,
-    so a health list may have one; a private list never does, since even its dates are private."""
+    so a health list may have one; a private list never does, since even its dates are private. `per` may go one
+    step through a list of the same module, like "service.vehicle" for a vehicle's services done (decision 0289)."""
     where = f"In {file}, table '{table.name}', chart_event"
     example = 'chart_event = { per = "pet", when = "day", words = "Vet visit" }'
     if not isinstance(raw, dict):
@@ -1163,9 +1164,14 @@ def _check_chart_event(file: str, table: Table, raw, problems: list[str]) -> dic
         return {}
     problems.extend(_unknown_keys(where, raw, CHART_EVENT_KEYS))
     before = len(problems)
-    per, when = (table.columns.get(raw.get(k)) if isinstance(raw.get(k), str) else None for k in ("per", "when"))
+    first, _, through = raw.get("per", "").partition(".") if isinstance(raw.get("per"), str) else ("", "", "")
+    per, when = table.columns.get(first), table.columns.get(raw.get("when")) if isinstance(raw.get("when"), str) else None
+    if through and per is not None and per.type == "link" and per.required:
+        via = tables.get(per.to) if "." not in per.to else None
+        per = via.columns.get(through) if via is not None and not via.private else None
     if per is None or per.type != "link" or not per.required:
-        problems.append(f"{where}: 'per' must name a required link column: the record whose charts show the entry.")
+        problems.append(f"{where}: 'per' must name a required link column, or one step through a required link to "
+                        f"a list of this module, like \"service.vehicle\": the record whose charts show the entry.")
     if when is None or when.type != "date" or not when.required or when.sensitive:
         problems.append(f"{where}: 'when' must name a required date column that is not private: the entry's day.")
     words = raw.get("words")
@@ -2593,7 +2599,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             if "chart_note" in raw:
                 tables[tname].chart_note = _check_chart_note(file, tables[tname], raw["chart_note"], problems)
             if "chart_event" in raw:
-                tables[tname].chart_event = _check_chart_event(file, tables[tname], raw["chart_event"], problems)
+                tables[tname].chart_event = _check_chart_event(file, tables[tname], tables, raw["chart_event"],
+                                                               problems)
             if "near_shift" in raw:
                 tables[tname].near_shift = _check_near_shift(file, tables[tname], raw["near_shift"], problems)
             if "daily" in raw:

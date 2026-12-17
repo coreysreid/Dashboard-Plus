@@ -1388,7 +1388,8 @@ number and the core can load both for a transition period.
   **Notes on charts (decision 0214, section 10.1):** a pet's or vehicle's own dated
   notes are drawn on its dots charts and listed under them, and a pet's vet
   visits are marked on its charts as a numbered dotted line in the module's own
-  words, never why or the cost (decision 0288). Saved chart settings
+  words, never why or the cost (decision 0288), and a vehicle's services and
+  checks done on its odometer chart, never which one (decision 0289). Saved chart settings
   are still to come; a charting library (0004) may return for those.
 - **Analysis** (module, section 10.3).
 - **API connector** (module, section 6.1).
@@ -2091,7 +2092,8 @@ Medical's Record a check keeps the kit's Check again by as Was due by, and Kit c
 (decision 0241).
 Things lent out declares `in_time` too: loans marked returned against their own Due back date (decision 0250).
 Vehicles' Record it done adds a Services done entry keeping the date the service had, and Services done declares
-`in_time` against it (decision 0251).
+`in_time` against it (decision 0251), and is marked on the vehicle's odometer chart by its day through the
+service (`chart_event` with `per = "service.vehicle"`, decision 0289).
 In the first two weeks of a month Home shows **Last month in your records**: up to 3 of last month's worked-out
 figures, only when there is one (decision 0242).
 
