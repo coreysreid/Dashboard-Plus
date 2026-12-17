@@ -8,3 +8,16 @@ title = "Services"
 table = "services"
 columns = ["name", "kind", "provider", "fault_contact", "fault_contact.phone", "meter"]
 order_by = "kind"
+
+# Decision 0252: each service's fault line joins People's emergency sheets under Who to call, so a power or
+# water fault has its number on the fridge copy too. Nothing private is printed, and with no service the
+# section is left off.
+[[adds_to_sheet]]
+sheets = ["people.emergency", "people.emergency_medical"]
+
+[[adds_to_sheet.section]]
+title = "Outages and faults"
+note = "Each phone is the one saved for that People contact. Check it with your provider before relying on it."
+table = "services"
+columns = ["kind", "name", "fault_contact", "fault_contact.phone", "fault_contact.other_phone"]
+order_by = "kind"

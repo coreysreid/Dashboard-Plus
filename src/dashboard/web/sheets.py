@@ -43,14 +43,18 @@ def show_sheet(module, name):
     conn = current_app.config["CONNECT"]()
     formatter = display.Formatter(records.Records(conn, registry))
     sections, private = [], False
-    for section in sheet["sections"]:
-        info = registry[table_name(module, section["table"])]
+    # Its own sections, then those other switched-on modules add to it, like each service's fault line (0252).
+    parts = [(module, section) for section in sheet["sections"]] + [
+        (other.name, section) for other in sorted(modules.values(), key=lambda m: m.name)
+        for part in other.sheet_additions if f"{module}.{name}" in part["sheets"] for section in part["sections"]]
+    for adder, section in parts:
+        info = registry[table_name(adder, section["table"])]
         columns = []  # (label, how to read the value, column used for formatting, table info for formatting)
         for spec in section["columns"]:
             if "." in spec:
                 link, _, field_name = spec.partition(".")
                 # The linked record may be in this module or one it requires, like People (decision 0072).
-                target = registry.get(target_table(module, info.table.columns[link]))
+                target = registry.get(target_table(adder, info.table.columns[link]))
                 if target is None:
                     continue
                 column = target.table.columns[field_name]
@@ -63,7 +67,7 @@ def show_sheet(module, name):
         for c in section["where"]:
             link, _, field_name = c.partition(".")
             if field_name:  # a column of the linked record, such as an item's category for its batches
-                target = registry[table_name(module, info.table.columns[link].to)]
+                target = registry[table_name(adder, info.table.columns[link].to)]
                 clause += f" AND {link} IN (SELECT id FROM {target.name} WHERE {field_name} = ?)"
             else:
                 clause += f" AND {c} = ?"
@@ -72,6 +76,8 @@ def show_sheet(module, name):
         clause += reminder_moves.silent_clause(info.name)  # one date per reminder: never its earlier record (0117)
         params = [_where_value(v) for v in section["where"].values()]
         total = conn.execute(f"SELECT COUNT(*) FROM {info.name} WHERE deleted_at IS NULL{clause}", params).fetchone()[0]
+        if adder != module and not total:
+            continue  # an added section with nothing in it is left off, so the sheet stays as it was (0252)
         # A complete section prints every row (decision 0175); any other stops at ROW_LIMIT and says so.
         limit = "" if section.get("complete") else f" LIMIT {ROW_LIMIT}"
         rows = conn.execute(
@@ -83,7 +89,7 @@ def show_sheet(module, name):
         def value(row, spec):
             label, name, field_name, column, owner = spec
             if field_name is None and column.type == "links":  # several records, kept in a join table
-                join = join_table_name(module, info.table.name, name)
+                join = join_table_name(adder, info.table.name, name)
                 ids = [r[0] for r in conn.execute(f"SELECT to_id FROM {join} WHERE from_id = ? ORDER BY to_id", (row["id"],))]
                 return formatter.text(owner, column, ids)
             if field_name is None:
@@ -101,7 +107,7 @@ def show_sheet(module, name):
 
         printed_rows = [dict(r) for r in rows]
         formatter.prime(info, printed_rows)  # each item and place once per section, not once per row (0202)
-        entry = {"title": section["title"], "headings": [c[0] for c in columns],
+        entry = {"title": section["title"], "headings": [c[0] for c in columns], "note": section.get("note"),
                  # never silently cut short: say how many are not printed (decision 0117)
                  "more": max(0, total - len(rows)), "total": total, "groups": None, "count": None}
         if section.get("count"):
