@@ -2014,6 +2014,8 @@ did gives the month's first and last count. A count, never a verdict.
 by date the job had, which Mark done now keeps in the Work done entry (`due_by`), and Routines marked done on or
 before the date each was planned for, skips never counted. `in_time` gains a required `words` setting (`against`,
 `date`, `short`) so each module names its own date on the page.
+Export my records writes the three kept figures as `core__cover_kept.csv`, `core__low_kept.csv` (today's names
+beside the ids) and `core__looked_at_kept.csv`, oldest day first (decision 0239).
 
 ### 10.5 Prompts: helping a household think
 
