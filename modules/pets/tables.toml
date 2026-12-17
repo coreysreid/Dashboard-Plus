@@ -95,6 +95,10 @@ health = true  # decision 0145: a pet's health, kept here until the household an
 columns.treatment = { type = "link", to = "treatments", required = true, on_delete = "cascade" }
 columns.given_on = { type = "date", required = true, default = "today" }
 columns.notes = { type = "text" }
+# Bring in earlier entries (decision 0245): times a treatment was given, from the household's own old tracker. Each row
+# is matched to a treatment already recorded, by its exact name or the person's choice; nothing new is made, and no
+# Give again by date changes. One Undo removes them all.
+bring_in = { when = "given_on", per = "treatment", entry = ["time given", "times given"] }
 
 [tables.weigh_ins]
 title = "Weigh-ins"
@@ -149,6 +153,9 @@ columns.notes = { type = "longtext" }
 # What your records did asks "Did your records help?" after each visit (decision 0229): only "a vet visit for Rex on
 # 12 November 2026", never why or what it cost; a Yes opens Add a win for the household to write in its own words.
 ask_win = { when = "day", per = "pet", entry = "a vet visit" }
+# Bring in earlier entries (decision 0245): visits from the household's own old tracker, each matched to a pet and,
+# if named, a vet already in People; nothing new is made. One Undo removes them all.
+bring_in = { when = "day", per = "pet", entry = ["vet visit", "vet visits"] }
 
 # One timeline on a pet's page (decision 0126): "What happened, newest first". Each weigh-in says the change since
 # the weigh-in before ("up 0.3 kg since 2 Oct"), only when both are in the same unit (decision 0165); a vet visit

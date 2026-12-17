@@ -1,4 +1,4 @@
-"""Tests for Bring in earlier entries (decision 0137): a person's own CSV of doses, weigh-ins or feedings, previewed, added at once and undone at once."""
+"""Tests for Bring in earlier entries (decisions 0137 and 0245): a person's own CSV of doses, weigh-ins, feedings, treatments given or vet visits, previewed, added at once and undone at once."""
 import html
 import io
 import re
@@ -382,3 +382,54 @@ class SafetyTests(BringInTestCase):
         summary = self.conn.execute("SELECT after FROM core__audit WHERE action = 'bring_in'").fetchone()[0]
         self.assertNotIn(SECRET, summary)
         self.assertNotIn(AMOUNT, summary)
+
+
+class PetHealthTests(BringInTestCase):
+    """Treatments given and vet visits (decision 0245)."""
+
+    GIVEN, VISITS = "pets__given", "pets__vet_visits"
+
+    def test_times_given_match_an_existing_treatment_told_apart_by_pet_and_change_no_due_date(self):
+        rex = self.store.create("pets__pets", {"name": "Rex", "species": "dog"})
+        mine = self.store.create("pets__treatments", {"pet": self.pet, "name": "Flea and tick", "kind": "flea",
+                                                      "next_due": "2026-12-30"})
+        self.store.create("pets__treatments", {"pet": rex, "name": "Flea and tick", "kind": "flea"})
+        worming = self.store.create("pets__treatments", {"pet": self.pet, "name": "Worming tablet", "kind": "worming"})
+        text = "Date,Treatment,Notes\n23/11/26,Worming tablet,\n01/10/26,Flea and tick,half\n"
+        _reply, page = self.check(self.GIVEN, text, {"dates_ok": "1"})
+        words = plain(page)
+        self.assertIn("Flea and tick (Biscuit)", words)  # two treatments with one name, told apart by their pet
+        self.assertIn("Flea and tick (Rex)", words)
+        self.assertIn("1 time given to bring in", words)
+        key = re.search(r'name="pick_(\w+)"', page).group(1)
+        _reply, page = self.again(self.GIVEN, page, {f"pick_{key}": str(mine), "dates_ok": "1"})
+        self.assertIn("2 times given to bring in", plain(page))
+        location = self.add(self.GIVEN, page).headers["Location"]
+        rows = self.conn.execute(f"SELECT treatment, given_on, notes FROM {self.GIVEN} ORDER BY given_on").fetchall()
+        self.assertEqual([tuple(r) for r in rows], [(mine, "2026-10-01", "half"), (worming, "2026-11-23", None)])
+        due = self.conn.execute("SELECT next_due FROM pets__treatments WHERE id = ?", (mine,)).fetchone()[0]
+        self.assertEqual(due, "2026-12-30", "bringing in earlier times never moves Give again by")
+        self.assertEqual(self.live("pets__treatments"), 3, "nothing new is made")
+        undone = self.post(f"/bring-in/{self.GIVEN}/undo", {"bring_in": int(location.rsplit("/", 1)[1])})
+        self.assertIn("Undone: 2 times given taken off again", plain(undone.get_data(as_text=True)))
+        self.assertEqual(self.live(self.GIVEN), 0)
+
+    def test_vet_visits_match_the_pet_and_a_vet_already_in_people_and_never_make_one(self):
+        vet = self.store.create("people__people", {"name": "Example Vet Clinic"})
+        people = self.live("people__people")
+        text = ("Date,Pet,Vet,Reason,Cost\n"
+                "23/11/26,Biscuit,Example Vet Clinic,Annual check,85.50\n"
+                "14/10/26,Biscuit,,Limping,120\n"
+                "15/10/26,Biscuit,Another Clinic,Follow-up,\n")
+        _reply, page = self.check(self.VISITS, text)
+        words = plain(page)
+        self.assertIn("2 vet visits to bring in", words)
+        self.assertIn("Names to match", words)  # an unknown vet is chosen or left out, never created
+        key = re.search(r'name="pick_(\w+)"', page).group(1)
+        _reply, page = self.again(self.VISITS, page, {f"pick_{key}": "skip"})
+        self.assertIn("1 row left out as you chose", plain(page))
+        self.add(self.VISITS, page)
+        rows = self.conn.execute(f"SELECT day, vet, reason, cost FROM {self.VISITS} ORDER BY day").fetchall()
+        self.assertEqual([tuple(r) for r in rows], [("2026-10-14", None, "Limping", 12000),
+                                                    ("2026-11-23", vet, "Annual check", 8550)])
+        self.assertEqual(self.live("people__people"), people)

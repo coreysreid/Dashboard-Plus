@@ -312,16 +312,39 @@ class Names:
             rows = [dict(r) for r in self.store.conn.execute(
                 f"SELECT * FROM {target.name} WHERE deleted_at IS NULL ORDER BY id")]
         found = [(r["id"], self.words(info, column, r)) for r in rows]
-        if column.link_rule.get("shows"):  # two details that start the same are told apart as "(1 of 2)"
-            counts: dict[str, int] = {}
-            for _id, words in found:
-                counts[words] = counts.get(words, 0) + 1
-            seen: dict[str, int] = {}
-            for i, (record_id, words) in enumerate(found):
-                if counts[words] > 1:
-                    seen[words] = seen.get(words, 0) + 1
-                    found[i] = (record_id, f"{words} ({seen[words]} of {counts[words]})")
+        if not column.link_rule.get("shows"):  # two with one name, like two pets' "Flea and tick" (0245)
+            found = self.told_apart(self.target(info, column), found, rows)
+        counts: dict[str, int] = {}  # any two still the same are told apart as "(1 of 2)"
+        for _id, words in found:
+            counts[words] = counts.get(words, 0) + 1
+        seen: dict[str, int] = {}
+        for i, (record_id, words) in enumerate(found):
+            if counts[words] > 1:
+                seen[words] = seen.get(words, 0) + 1
+                found[i] = (record_id, f"{words} ({seen[words]} of {counts[words]})")
         return found
+
+    def told_apart(self, target: TableInfo, found: list[tuple[int, str]], rows: list[dict]) -> list[tuple[int, str]]:
+        """Records with the same name get the name of what they belong to (their first required link, such as the
+        pet) after it: "Flea and tick (Biscuit)" and "Flea and tick (Rex)" (decision 0245)."""
+        counts: dict[str, int] = {}
+        for _id, words in found:
+            counts[words] = counts.get(words, 0) + 1
+        link = next((c for c in target.table.columns.values() if c.type == "link" and c.required
+                     and not c.sensitive), None)
+        if link is None or all(n == 1 for n in counts.values()):
+            return found
+        owner = self.store.registry[target_table(target.module.name, link)]
+        named = []
+        for (record_id, words), row in zip(found, rows):
+            parent = row.get(link.name)
+            if counts[words] > 1 and parent is not None:
+                linked = self.store.conn.execute(f"SELECT * FROM {owner.name} WHERE id = ?", (parent,)).fetchone()
+                if linked is not None:
+                    whose = naming.record_name(self.store.conn, self.store.registry, owner, dict(linked), self.style)
+                    words = f"{words} ({whose})"
+            named.append((record_id, words))
+        return named
 
     def find(self, info: TableInfo, column: Column, values: dict, text: str) -> list[int]:
         """The ids of the records with exactly this name (for a `shows` rule, these private words)."""
