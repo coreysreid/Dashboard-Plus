@@ -107,7 +107,9 @@ anything important somewhere else too. See
   kennel, and the page lists them. **When it changed** finds the one day a
   measure's level shifted most, only when it is clear, with the middle value
   before and after and your notes near that day; with no note near it, it asks
-  whether you know what happened and opens a note for that day. Each chart
+  whether you know what happened and opens a note for that day. **Going up
+  or down** says whether a measure tended to rise or fall, such as a pet's
+  weight over months, and about how fast, never why. Each chart
   ends with **Look closer in Analysis**, linking these pages for what it shows.
   **Noticed in your records**, linked from Home, checks everything at once and
   asks about up to 3 clear shifts from the last 3 months, never saying why.

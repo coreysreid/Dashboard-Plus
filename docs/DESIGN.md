@@ -1889,8 +1889,12 @@ and with at least 7 days on each side, with the middle value before and after,
 the months as bars and a table, and the household's notes within a week of the
 shift listed with no claim that they explain it. Forecast error waits.
 
+**Trends built (decision 0254):** *Going up or down*: whether one measure tended to rise or fall
+(Mann–Kendall), with its rate a week or a month along a Theil–Sen line using real dates, named only with at least
+20 days covering at least 28, the months as bars and a table, never a reason or a forecast.
+
 **From a chart (decision 0220):** every chart Analysis offers ends with **Look closer in
-Analysis**, linking its three pages for that measure and record. After a clear shift with
+Analysis**, linking its pages for that measure and record (four since decision 0254). After a clear shift with
 no note within a week, When it changed asks "Do you know what happened around" that day
 and opens the record's note form with the day filled in; nothing is stored for the
 question itself.
