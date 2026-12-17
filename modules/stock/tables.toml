@@ -58,8 +58,8 @@ kept_on = ["lots", "movements"]
 # Use-by warnings come from each batch, so 3 tins next month and 10 in six months are told apart.
 running_low = { quantity = "quantity", minimum = "minimum" }
 # Water: a commonly used starting figure is about 3 litres per person per day.
-# The page always says local advice comes first.
-supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 1, target_days = 3, unit = "litres", label = "drinking water", where = { category = "water" }, counts_only = { drinking = true }, unit_from = "unit", unit_words = ["l", "litre", "liter", "liters"] }
+# The page always says local advice comes first. Home says where the counted water is kept (kept_at, decision 0213).
+supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 1, target_days = 3, unit = "litres", label = "drinking water", where = { category = "water" }, counts_only = { drinking = true }, unit_from = "unit", unit_words = ["l", "litre", "liter", "liters"], kept_at = "place" }
 
 [tables.lots]
 title = "Batches"
@@ -88,6 +88,8 @@ expiring = { date = "expires", warn_days = 30, only_positive = "quantity" }
 [tables.movements]
 title = "Stock in and out"
 description = "Each time something is bought, used, expires or is thrown away, and each stocktake correction. The item's count updates by itself."
+# What a Stock in or out is called after it is saved ("Rice: Bought or added, 2 kg"), not its unit alone (decision 0213).
+record_name = "{item}: {reason}, {amount}[ {unit}]"
 columns.item = { type = "link", to = "items", required = true, on_delete = "cascade" }
 columns.reason = { type = "choice", required = true, default = "bought", choices = [
   { key = "bought", label = "Bought or added" },

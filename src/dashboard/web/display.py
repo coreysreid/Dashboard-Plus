@@ -312,6 +312,11 @@ class Field:
     blank_words: dict | None = None  # with `blank_follows`: the blank words for each of its choices
     only_when_blank: str | None = None  # shown only while this link field (Which batch) is left blank
     more: bool = False  # kept under "More details" on the form, closed until opened (labels.toml `more`, decision 0176)
+    # labels.toml `last_time` (decision 0213): the field this date is remembered by (Item), and the date saved on the
+    # newest record for each of its choices, shown as "Last time: 20/05/27" beside the box, never filled in.
+    last_for: str | None = None
+    last_times: dict | None = None
+    last_now: str | None = None  # the date for the record already chosen when the form opens (?item=3)
 
     kept_private: bool = False  # a saved private value, not sent until the person chooses Show
     # A link with `shows` in its link_rule (decision 0120): where to fetch the chosen record's private detail when
@@ -550,6 +555,11 @@ def build_fields(records: Records, info: TableInfo, values: dict, errors: dict, 
                       _labels(info).get("columns", {}).get(column.name, {}).get("answers"),
                       formatter.date_style if column.type == "date" else None, follows, owners)
         field.more = bool(_labels(info).get("columns", {}).get(column.name, {}).get("more"))
+        last_for = _labels(info).get("columns", {}).get(column.name, {}).get("last_time")
+        if last_for and not editing and last_for in {c.name for c in on_form}:
+            field.last_for, field.last_times = last_for, last_times(records, info, column.name, last_for,
+                                                                     formatter.date_style)
+            field.last_now = field.last_times.get(str(values.get(last_for) or ""))
         if gone:
             field.note = optional_words(info, column, "missing")
         if column.type in ("link", "links") and not options and not follows:
@@ -585,6 +595,24 @@ def build_fields(records: Records, info: TableInfo, values: dict, errors: dict, 
             field.kept_private, field.value = True, ""
         fields.append(field)
     return fields
+
+
+def last_times(records: Records, info: TableInfo, column: str, owner: str, style: str) -> dict[str, str]:
+    """For each record chosen in `owner` (an item), the date in `column` on its newest record that has one (0213).
+
+    A Stock in starts a batch, so where this table adds to batches by `owner` (`adjusts` with `belongs_to`) and the date
+    is copied to a new batch, the batches are read instead: a batch started on the item's own form counts too."""
+    table, owner_column, date_column = info.name, owner, column
+    rule = info.table.adjusts or {}
+    copied = [there for there, here in (rule.get("new_batch") or {}).items() if here == column]
+    if rule.get("belongs_to") == owner and copied:
+        batches = records.registry.get(target_table(info.module.name, info.table.columns[rule["link"]]))
+        if batches is not None:
+            table, date_column = batches.name, copied[0]
+    rows = records.conn.execute(
+        f"SELECT {owner_column} AS owner, {date_column} AS value FROM {table} WHERE id IN (SELECT MAX(id) FROM {table} "
+        f"WHERE deleted_at IS NULL AND {date_column} IS NOT NULL AND {date_column} != '' GROUP BY {owner_column})")
+    return {str(r["owner"]): dates.show(r["value"], style) for r in rows if r["owner"] is not None}
 
 
 def values_from_form(info: TableInfo, form, date_style: str = dates.DAY_FIRST, hide=(),

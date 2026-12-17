@@ -36,7 +36,7 @@ columns.amount = { label = "Amount to add or use", help = "In the item's own uni
 columns.unit = { label = "Unit", help = "The item's unit when this was saved. It stays the same if the item's unit changes later." }
 columns.happened_on = { label = "Date", help = "The day it was bought, used or counted, never its use-by date." }
 columns.lot = { label = "Which batch", help = "Only this item's batches are listed. Choose one to add to it or take from it.", blank = { takes = "Use the batch with the earliest use-by date" } }
-columns.expires = { label = "Use by", help = "For the new batch.", show_when = { reason = "bought" } }
+columns.expires = { label = "Use by", help = "For the new batch.", show_when = { reason = "bought" }, last_time = "item" }
 columns.place = { label = "Where you put it", help = "For the new batch.", show_when = { reason = "bought" } }
 columns.price = { label = "What you paid (optional)", help = "From the receipt or what you remember paying. Leave blank if you are unsure. It does not change the stock amount, and it stays on this computer.", show_when = { reason = "bought" } }
 columns.price_basis = { label = "That price is", help = "The total for this Stock in, or the price of each one (each tin, pack or kg). Only needed with a price.", show_when = { reason = "bought" } }

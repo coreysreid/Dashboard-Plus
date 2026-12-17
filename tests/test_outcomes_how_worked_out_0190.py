@@ -35,8 +35,9 @@ class HowWorkedOutTests(OutcomesTestCase):
         text = self.how()
         self.assertIn("Thrown away or expired: October 2026", text)
         self.assertIn("2 entries.", text)
-        self.assertIn("Tinned tomatoes: Thrown away · 3 October 2026", text)
-        self.assertIn("Tinned tomatoes: Expired · 20 October 2026", text)
+        # Stock in and out is named with its amount since decision 0213.
+        self.assertIn("Tinned tomatoes: Thrown away, 2 tins · 3 October 2026", text)
+        self.assertIn("Tinned tomatoes: Expired, 1 tin · 20 October 2026", text)
         self.assertNotIn("Used", text)
         self.assertNotIn("21 October 2026", text)
 
