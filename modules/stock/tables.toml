@@ -158,6 +158,17 @@ where = { reason = ["thrown_away", "expired"] }
 every = "everything thrown away or expired"
 entry = ["entry", "entries"]
 
+# What your records did (decision 0226): of a month's Stock out entries marked used, how many were on or before the
+# use-by date of the batch they came from. An entry whose batch had no use-by date is said apart and never counted
+# either way, and nothing is said about food that was never recorded.
+[[tables.movements.in_time]]
+key = "used_in_time"
+title = "Used by its use-by date"
+when = "happened_on"
+where = { reason = "used" }
+by = { link = "lot", date = "expires" }
+entry = ["entry", "entries"]
+
 [tables.movements.adjusts]
 # Each movement changes one batch, and so the item's amount: "bought" (and counting more) adds, the others take away.
 # With no batch chosen, stock in starts a new batch (with its use-by date and place), and using some

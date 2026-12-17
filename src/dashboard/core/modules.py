@@ -37,7 +37,7 @@ MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind"
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
-              "outcomes", "chart_note")
+              "outcomes", "chart_note", "in_time")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -100,6 +100,10 @@ BARS_MEASURES = ("count", "sum")
 # column) and narrowed by `where` (choice columns, one choice or a list, or yes/no columns). `every` finishes the
 # sentence "You said ... is in", like "everything thrown away or expired"; `entry` is singular then plural.
 OUTCOME_KEYS = ("key", "title", "when", "where", "every", "entry")
+# Used by its date (decision 0226): of this table's accepted entries in a month (`when`, narrowed by `where` as for
+# outcomes), how many were on or before a date `by` names: a date column of this table, or of the record a link
+# column points at, like by = { link = "lot", date = "expires" }.
+IN_TIME_KEYS = ("key", "title", "when", "where", "by", "entry")
 WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
 COMPARE_KEYS = ("key", "title", "by", "running", "bars", "with", "confirm", "ask", "explain", "caption", "closing",
                 "advice")
@@ -309,6 +313,7 @@ class Table:
     bars: list = field(default_factory=list)  # checked `bars`: how often or how much per day, week or month (0124)
     weight_watch: dict = field(default_factory=dict)  # checked `weight_watch`: the one pet-weight rule (0183)
     outcomes: list = field(default_factory=list)  # checked `outcomes`: monthly counts kept by complete-through (0185)
+    in_time: list = field(default_factory=list)  # checked `in_time`: entries on or before a date they had (0226)
     timeline: dict = field(default_factory=dict)  # checked `timeline`: its entries on a record's timeline (0126)
     price: dict = field(default_factory=dict)  # checked `price`: a confirmed purchase price on a Stock in (0128)
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
@@ -2031,6 +2036,52 @@ def _check_outcomes(file: str, table: Table, raw, problems: list[str]) -> list[d
     return found
 
 
+def _check_in_time(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> list[dict]:
+    """Check `in_time` (decision 0226): entries of this table in a month, by `when` and `where` as for `outcomes`,
+    told apart by whether they were on or before the date `by` names, here or on the record a link points at. A
+    private or health list never has one, and no column it reads may be private."""
+    where = f"In {file}, table '{table.name}', in_time"
+    example = ('[[tables.movements.in_time]] with key = "used_in_time", title = "Used by its use-by date", '
+               'when = "happened_on", where = { reason = "used" }, by = { link = "lot", date = "expires" }, '
+               'entry = ["entry", "entries"]')
+    if not isinstance(raw, list) or not raw:
+        problems.append(f"{where}: write each one as {example}.")
+        return []
+    if table.private or table.health:
+        problems.append(f"{where}: a private or health list can't be shown on What your records did.")
+        return []
+    found, keys = [], set()
+    for rule in raw:
+        if not isinstance(rule, dict):
+            problems.append(f"{where}: write each one as {example}.")
+            continue
+        problems.extend(_unknown_keys(where, rule, IN_TIME_KEYS))
+        before = len(problems)
+        checked = _check_outcomes(file, table, [{"every": "-", **{k: v for k, v in rule.items() if k != "by"}}],
+                                  problems)
+        key = rule.get("key")
+        if key in keys:
+            problems.append(f"{where}: each one needs its own 'key'.")
+        keys.add(key)
+        by = rule.get("by")
+        holder, link = table, None
+        if isinstance(by, dict) and "link" in by:
+            link = table.columns.get(by["link"]) if isinstance(by["link"], str) else None
+            holder = tables.get(link.to) if link is not None and link.type == "link" and "." not in link.to else None
+            if link is None or link.sensitive or holder is None:
+                problems.append(f"{where}: 'by' link must name a link column of this table to a list of this module.")
+                holder = None
+        date_column = holder.columns.get(by.get("date")) if holder is not None and isinstance(by, dict) and \
+            isinstance(by.get("date"), str) else None
+        if holder is not None and (date_column is None or date_column.type != "date" or date_column.sensitive
+                                   or holder.private or holder.health):
+            problems.append(f"{where}: 'by' must name a date column that is not private, like "
+                            f"by = {{ date = \"expires\" }} or by = {{ link = \"lot\", date = \"expires\" }}.")
+        if checked and len(problems) == before:
+            found.append(dict(rule))
+    return found
+
+
 def _check_timeline(file: str, module: str, table: Table, tables: dict[str, Table], raw,
                     problems: list[str]) -> dict:
     """Check `timeline`: this table's dated entries on the timeline of the record `per` points at, like a pet's
@@ -2395,6 +2446,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                                                                  raw["weight_watch"], problems)
             if "outcomes" in raw:
                 tables[tname].outcomes = _check_outcomes(file, tables[tname], raw["outcomes"], problems)
+            if "in_time" in raw:
+                tables[tname].in_time = _check_in_time(file, tables[tname], tables, raw["in_time"], problems)
             if "timeline" in raw:
                 tables[tname].timeline = _check_timeline(file, module, tables[tname], tables, raw["timeline"],
                                                          problems)
