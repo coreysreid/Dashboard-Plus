@@ -3,13 +3,13 @@
 |---|---|---|
 | repofiles.py | Shared helper that lists the files belonging to the repository. | a tool needs the file list |
 | check_all.py | Run every check a change must pass before it is pushed, with one command. | before every push |
-| run_tests.py | Run every test module across several worker processes, split by measured time (decision 0211). | running the tests, or changing how CI splits them |
+| run_tests.py | Run the test modules across several worker processes, split by measured time (decision 0211); a pull request that changes only modules runs only their tests (decision 0212). | running the tests, or changing how CI splits or chooses them |
 | check_privacy.py | Fail the build if anything private or machine-specific is committed. | tuning what counts as private |
 | check_indexes.py | Check that every folder has a short, complete and current INDEX.md. | changing the index rules |
 | check_sources.py | List every official page the app links to, which are due for a re-check, and (with --online) whether each still opens. Offline in check_all.py, where a link without https or a check date fails; --online is run by hand (decision 0200). | re-checking sources, or adding a file with links |
 | lock_requirements.py | Write requirements.lock: every pinned library with the checksums PyPI publishes. | updating a library |
 | build_portable.py | Build the portable Windows folder and zip: bundled Python, libraries and launchers. | changing what ships in the folder |
-| *.toml | Pinned downloads and checksums for the portable Windows build (portable.toml) and the Mac build (macos.toml), and test_weights.toml: seconds per test module, measured on Linux, used to split the tests (decision 0211) | updating a bundled Python, or re-weighing the tests |
+| *.toml | Pinned downloads and checksums for the portable Windows build (portable.toml) and the Mac build (macos.toml), test_weights.toml: seconds per test module, measured on Linux, used to split the tests (decision 0211), and test_modules.toml: the modules each test module loads, recorded by run_tests.py --record-modules (decision 0212) | updating a bundled Python, re-weighing the tests, or when a run says the record is out of date |
 | smoke_test_*.py | Two checks of the built program: "Start the built portable folder or Mac app, check it answers, and close it safely." (smoke_test_portable) and "Open the portable Windows build as a clean PC would meet it: from a virtual USB stick, as a user with no Python or admin rights; add 20 items, unplug, plug in again (decision 0253)." (smoke_test_usb) | the Windows or Mac build check fails, or the clean Windows and USB stick check fails |
 | build_macos.py | Build the unsigned Mac app and zip (Dashboard Plus.app) for this Mac's processor: bundled Python, libraries, launcher. | changing what ships in the Mac app |
 | make_migration.py | Write a module's next numbered migration from its tables.toml. | a module's tables changed |
