@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Usefulness report · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/settings">Settings</a></p>
+<h1>Usefulness report</h1>
+<p class="lead">How often the program's questions got an answer, as counts only. It helps whoever looks after Dashboard Plus learn whether the questions are worth asking.</p>
+
+<div class="card">
+  <h2 style="margin-top:0">Everything in the report</h2>
+  <pre class="usefulness-lines" style="white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0">{{ lines | join("\n") }}</pre>
+  <p class="muted">No names, records, notes, dates of entries or measures are in it. Nothing is sent for you: the file is saved on this computer, and you choose whether to share it.</p>
+</div>
+
+<form method="post" action="/settings/usefulness" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="actions"><button type="submit">Save the usefulness report</button> <a href="/settings">Cancel</a></div>
+</form>
+{% endblock %}

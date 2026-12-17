@@ -1950,6 +1950,11 @@ names, no content) that a household may choose to send to the maintainers. There
 is no automatic reporting of any kind (see the non-goals). Over time this is how
 we find out whether the product delivers the experience intended.
 
+**Usefulness report, built (decision 0231).** Settings has **Usefulness report**: the page shows every line of
+the report (Was this page useful?, Did your records help?, Could they be related? answers, measures muted, shifts set
+aside, questions waiting and the share answered), counts only, and **Save the usefulness report** saves the same lines
+as a text file. Nothing is sent; a household chooses whether to share it.
+
 **First stage, shipped (decision 0185).** Before any comparison, a month's count needs the household's word: a
 table declares `[[tables.<name>.outcomes]]` (a date column, optional choice or yes/no filters, and plain words), and
 **Month by month** shows each month's number only when the household has said every entry is in from a date through a
