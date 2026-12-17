@@ -5,6 +5,7 @@
 | form-helpers.js | The forms' typing help: name suggestions, linked lists, typed-date previews, fields that follow a choice, Money tags typed with commas | changing how a form helps while typing |
 | action-form.js | The reminder form: typing a date picks "Choose a date", and the repeat's offered date | changing the reminder form |
 | place-change.js | Set up my home with many places: a Change link opens that place's form in place (decision 0207) | changing how a large home's places are changed |
+| arrange-drag.js | Arrange Home and Arrange this page: drag a card into place, sending the same kind of form as the buttons (decision 0227) | changing how a dragged card lands |
 | more-rows.js | "Next 50 rows" and scroll-to-load on a list | changing how a long list loads |
 | review-keys.js | Review's keyboard keys and ticked count | changing Review's keys |
 | setup.js | Set-up questions: add a pet or person, country and state lists, time zone guess | changing the first-run or settings questions |

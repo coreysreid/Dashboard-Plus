@@ -5,7 +5,7 @@
 <p class="lead">Know what you have, where it is, and when it's running out.</p>
 {% if arranging %}{# Arrange Home (decision 0153): plain buttons that post with the session check, saved straight away #}
 <div class="notice arrange-bar" role="status" id="arrange-bar" tabindex="-1">
-  <p class="arrange-words"><strong>Arranging Home.</strong> Move, hide or widen the cards. Each press is saved straight away; nothing about your records changes.</p>
+  <p class="arrange-words"><strong>Arranging Home.</strong> Move, hide or widen the cards, or drag a card to where you want it. Each press is saved straight away; nothing about your records changes.</p>
   {% if request.args.get("reset") %}<p class="arrange-words">Put back as it was.</p>{% endif %}
   {% if layout.attention_hidden %}<p class="arrange-words" data-warn-attention><strong>Needs attention is hidden.</strong> It says what is running low, expiring or worth filling in. Show it again below if you want it on Home.</p>{% endif %}
   <div class="actions">
@@ -184,6 +184,7 @@
   {% else %}<p class="muted">Nothing is hidden. Hide a card above to take it off Home; it is listed here to show again.</p>{% endif %}
   <div class="actions"><a class="button" href="/">Done</a></div>
 </section>
+<script src="/static/arrange-drag.js" defer></script>
 {% endif %}
 {% endif %}
 {% if not groups %}

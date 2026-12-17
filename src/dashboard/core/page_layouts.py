@@ -99,9 +99,11 @@ def _write(conn, page: str, cards: list[dict], before: list[dict], action: str, 
 
 def change(conn: sqlite3.Connection, page: str, defaults: list[tuple[str, int]], key: str, *,
            move: str | None = None, hidden: bool | None = None, width: int | None = None,
-           actor: str = "person") -> bool:
-    """Move one card earlier or later among the cards shown, hide or show it, or set its width (1 to 3 columns).
+           before: str | None = None, actor: str = "person") -> bool:
+    """Move one card earlier or later among the cards shown, put it just before another shown card (`before`, its
+    key) or after the last one (`before=""`, decision 0227), hide or show it, or set its width (1 to 3 columns).
     Saves the whole page's layout and one history line; returns False when nothing changed."""
+    drop_at = before
     rows = saved(conn, page)
     before = arrange(defaults, rows)
     cards = _with_absent(before, rows)
@@ -124,6 +126,21 @@ def change(conn: sqlite3.Connection, page: str, defaults: list[tuple[str, int]],
                 place = cards.index(target)
                 cards.insert(place if move == "earlier" else place + 1, found)
                 what["moved"] = move
+    if drop_at is not None and not found["hidden"]:
+        shown = [c for c in cards if not c["hidden"] and not c["absent"]]
+        target = next((c for c in shown if c["key"] == drop_at), None) if drop_at else None
+        if drop_at and target is None:
+            raise LayoutError(f"There is no card '{drop_at}' shown on this page.")
+        order = [c["key"] for c in shown]
+        if target is not found:
+            cards.remove(found)
+            if target is None:  # after the last card shown, before any hidden or absent card that follows it
+                last = [c for c in cards if not c["hidden"] and not c["absent"]]
+                cards.insert(cards.index(last[-1]) + 1 if last else 0, found)
+            else:
+                cards.insert(cards.index(target), found)
+        if [c["key"] for c in cards if not c["hidden"] and not c["absent"]] != order:
+            what["moved"] = "placed"
     if hidden is not None and found["hidden"] != hidden:
         found["hidden"] = hidden
         what["hidden" if hidden else "shown"] = key

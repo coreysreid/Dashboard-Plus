@@ -60,7 +60,7 @@
 {% macro add_button(r) %}<a class="button quiet" href="{{ r.href }}">{{ r.words }}</a>{% endmacro %}
 {% if arranging %}{# Arrange this page (decision 0149): plain buttons that post with the session check, saved for every page of this list #}
 <div class="notice arrange-bar" role="status" id="arrange-bar" tabindex="-1">
-  <p class="arrange-words"><strong>Arranging the pages of {{ title | lower }}.</strong> Every record in this list shares this layout. Each press is saved straight away; nothing about the records changes.</p>
+  <p class="arrange-words"><strong>Arranging the pages of {{ title | lower }}.</strong> Every record in this list shares this layout. Use the buttons, or drag a card to where you want it. Each press is saved straight away; nothing about the records changes.</p>
   {% if request.args.get("reset") %}<p class="arrange-words">Put back as it was.</p>{% endif %}
   {% if layout.details_hidden %}<p class="arrange-words" data-warn-details><strong>Details is hidden.</strong> It lists what is not filled in yet. Edit still shows every detail; Show it again below if you want it on the page.</p>{% endif %}
   <div class="actions">
@@ -220,6 +220,7 @@
   {% else %}<p class="muted">Nothing is hidden. Hide a card above to take it off these pages; it is listed here to show again.</p>{% endif %}
   <div class="actions"><a class="button" href="{{ read_href }}">Done</a></div>
 </section>
+<script src="/static/arrange-drag.js" defer></script>
 {% endif %}
 {% else %}
 {% if record %}<p class="lead">Change what you need, then press Save changes. Nothing is saved until then.</p>{% endif %}
