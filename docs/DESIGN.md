@@ -2483,7 +2483,7 @@ Open a module's own INDEX.md before its files.
 | person_visits/ | Doctor and other visits: a private health list added from a person's page, closed until Show (files only; shipped, decision 0181) | changing visits |
 | site_capabilities/ | Site plans, stage (a): static records, People and Stock optional (files only; shipped, decision 0176) | changing site plan tables |
 | bills_insurance/ | Bills and insurance (files only; links People, and Vehicles and Household stock optionally; takes over Vehicle insurance reminders by choice; shipped, decision 0117) | changing bills or policies |
-| utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115) | changing utility records |
+| utilities/ | Utilities and accounts (files only; links People, and Home layout optionally; shipped, decisions 0099 and 0115), with meter readings (0244) | changing utility records |
 | graphing/ | Charts over any table | changing chart behaviour |
 | analysis/ | Statistics and the question loop | changing how findings are made |
 | api_connector/ | Pulls data from outside APIs | adding or fixing a source |

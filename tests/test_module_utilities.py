@@ -1,4 +1,4 @@
-"""Tests for the Utilities module: services linked to People and to an exact Home layout meter, a printed fault phone, a private account reference.
+"""Tests for the Utilities module: services linked to People and to an exact Home layout meter, a printed fault phone, a private account reference, and meter readings (0244).
 
 These follow the 12 checks in Lane B's draft (its ACCEPTANCE.md, now in git history) that a computer can run (decision 0099).
 Checks about reading a screen at 320 pixels wide and printing on A4 and Letter are done in the browser check and screenshots."""
@@ -21,6 +21,11 @@ ACCOUNT = "••••7731"
 PRIVATE_NOTE = "Invented private note 4412"
 NO_CONTACT = "Who would you contact about a fault with Home electricity? Add a People contact if you have one."
 NO_PHONE = "What is the fault-line number for Home electricity? Add it to the People contact."
+READINGS = "utilities__readings"
+LOWER = ("This is lower than the last reading. Check the service and unit before saving; a new or reset meter can "
+         "start lower.")
+MIXED = ("The reading before this one for this service is in kWh. Dashboard does not convert units. Check the unit on "
+         "the meter before saving.")
 
 
 class UtilitiesTestCase(TempDirTestCase):
@@ -217,10 +222,11 @@ class UtilitiesModuleTests(UtilitiesTestCase):
                 for t in ("utilities__services", "people__people", "home_layout__meters", "stock__places")}
 
     def test_11_no_provider_number_outage_instruction_payment_step_or_reading_is_preloaded_or_given_as_advice(self):
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM utilities__services").fetchone()[0], 0)
+        for table in ("utilities__services", "utilities__readings"):  # no reading is preloaded either (0244)
+            self.assertEqual(self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
         text = " ".join(p.read_text(encoding="utf-8").lower() for p in (ROOT / "modules" / "utilities").glob("*.toml"))
         self.assertNotRegex(text, r"\d{4} ?\d{3} ?\d{3}")
-        for advice in ("pay your bill", "report an outage", "meter reading", "call us", "should call", "emergency number"):
+        for advice in ("pay your bill", "report an outage", "call us", "should call", "emergency number", "you should"):
             self.assertNotIn(advice, text)
         self.assertIn("check it with your provider", text)
 
@@ -262,6 +268,54 @@ class UtilitiesModuleTests(UtilitiesTestCase):
                                                     "columns": {"name": {"type": "text", "with_place": "place"}}}}},
                               [], problems)
         self.assertTrue(any("with_place" in p for p in problems), problems)
+
+    def reading(self, service, day, value, unit="kwh"):
+        return self.records.create(READINGS, {"service": service, "read_on": day, "reading": value, "unit": unit})
+
+    def test_15_meter_readings_are_drawn_on_the_service_page_with_the_change_in_words_and_never_a_cost(self):
+        """Decision 0244: dots joined by a line on a fitted scale, the change since the reading before in words,
+        a table of the same values, and a caveat that these are not the provider's figures or a bill."""
+        power = self.service()
+        for day, value in (("2026-11-01", 12000.5), ("2026-11-15", 12150), ("2026-12-01", 12330.25)):
+            self.reading(power, day, value)
+        page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page(f"/t/utilities__services/{power}")))
+        self.assertIn("Last recorded: 12330.25 kWh on 01/12/26 · 3 meter readings recorded", page)
+        self.assertIn("Since the reading before, on 15/11/26: up 180.25 kWh, from 12150 kWh to 12330.25 kWh.", page)
+        self.assertIn("on a scale starting at 12000 kWh, not 0", page)
+        self.assertIn("15/11/26: 12150 kWh", page)
+        self.assertIn("not the provider&#39;s figures or a bill. Nothing here works out a cost.", page)
+        for word in ("$", "cost of", "you used", "too much", "saved"):
+            self.assertNotIn(word, page.replace("works out a cost", ""))
+        water = self.service("Home water", kind="water", meter=None)
+        self.reading(water, "2026-11-20", 310.4, "kl")
+        self.assertNotIn("310.4", self.page(f"/t/utilities__services/{power}"), "each service shows its own readings")
+
+    def test_16_a_lower_reading_or_another_unit_asks_first_and_save_as_entered_keeps_both(self):
+        power, client = self.service(), self.client()
+        self.reading(power, "2026-11-15", 12150)
+        form = {"service": power, "read_on": "2026-11-20", "reading": "11000", "unit": "kwh", "then": "done"}
+        held = client.post(f"/t/{READINGS}/new", data={"_csrf": client.csrf, **form}, base_url="http://127.0.0.1:5137")
+        text = held.get_data(as_text=True)
+        self.assertIn(LOWER, text)
+        self.assertIn("Save as entered", text)
+        token = re.search(r'name="_confirm" value="([^"]+)"', text).group(1)
+        saved = client.post(f"/t/{READINGS}/new", base_url="http://127.0.0.1:5137",
+                            data={"_csrf": client.csrf, **form, "_confirm": token, "then": "", "_then": "done"})
+        self.assertEqual(saved.status_code, 302)
+        mixed = client.post(f"/t/{READINGS}/new", base_url="http://127.0.0.1:5137",
+                            data={"_csrf": client.csrf, **dict(form, read_on="2026-11-25", reading="13000", unit="mj")})
+        self.assertIn(MIXED, mixed.get_data(as_text=True))
+        self.assertEqual(self.conn.execute(f"SELECT COUNT(*) FROM {READINGS}").fetchone()[0], 2)
+
+    def test_17_a_service_with_readings_cannot_be_deleted_and_the_readings_export_without_private_values(self):
+        power = self.service(notes=PRIVATE_NOTE)
+        self.reading(power, "2026-11-15", 12150)
+        with self.assertRaises(records.ValidationError):
+            self.records.delete("utilities__services", power)
+        files = self.export()
+        readings = next(text for name, text in files.items() if "readings" in name and name.startswith("utilities"))
+        self.assertIn("12150", readings)
+        self.assertNotIn(PRIVATE_NOTE, "".join(files.values()))
 
     def test_home_page_has_a_utilities_card_and_the_sheet_link(self):
         page = self.page("/")

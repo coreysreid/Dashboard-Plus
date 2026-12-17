@@ -293,6 +293,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0241](0241-kit-checks-by-date.md) | First aid kits checked by the date chosen: Record a check keeps the kit's Check again by as Was due by, set against it on What your records did | changing Medical's Record a check or its in_time |
 | [0242](0242-last-month-on-home.md) | Last month in your records on Home: in the first two weeks of a month, up to 3 of last month's worked-out figures (such as jobs done by the date chosen) linking to What your records did, only when there is a figure | changing Home's cards or what the card shows |
 | [0243](0243-linux-menu-entry.md) | A menu entry for the portable Linux folder: add-to-menu.sh writes one dashboard-plus.desktop file for the person who runs it (Save and exit on a right-click), remove-from-menu.sh takes it out; paths the entry cannot hold are refused | Accepted |
+| [0244](0244-meter-readings.md) | Meter readings in Utilities: a service, the day, the number on the meter and its unit, drawn as dots and a line on a fitted scale with the change since the reading before in words; lower or other-unit readings ask first; Bring in; no cost or usage per day | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -388,7 +389,7 @@ Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and
 | routines/ | Routines: your own repeating tasks with a repeat you choose (days to years), one next date at a time, and each time done or skipped; shown on Things to do | changing routines |
 | site_capabilities/ | Site plans, stage (a): things to keep working (a name is enough), situations, supporting supplies, dependencies, chosen use rates, ways to get more and follow-ups, each with an optional link to Stock or People; no calculation, no safe or ready answer; an Our site plan sheet | changing site plan records |
 | stock/ | Pantry, water, first aid, tools and hardware, with places (and which rooms connect), minimums and use-by dates | changing stock, running low or days of water |
-| utilities/ | Utilities and accounts: each service, its provider, fault contact (from People) and meter (from Home layout, if it is on), a private account reference; a Utility contacts sheet | changing utility records |
+| utilities/ | Utilities and accounts: each service, its provider, fault contact (from People) and meter (from Home layout, if it is on), a private account reference; meter readings drawn on the service's page (0244); a Utility contacts sheet | changing utility records |
 | vehicle*/ | Vehicles: each vehicle, who to call if it breaks down, registration, insurance and service dates, a Vehicles sheet; and its running log of dated odometer readings, fuel put in with Fuel and distance month by month, and dealer or independent service estimates, amounts private | changing vehicle records, readings or estimates |
 | [cw]*/ | collections/: what you collect and each item with condition, place and whether you still have it, money and notes private, a Collection list sheet; wine/: wines, bottle counts you type, a free-text place, tasting notes, a Wine collection sheet; wins/: What our records did (decision 0222): times keeping records helped, by kind, with an optional amount in a unit you type, counted month by month | changing collection, wine or win records |
 
@@ -761,8 +762,8 @@ Generate the next one with: python tools/make_migration.py stock --name <what_ch
 | Entry | What it is | Open it when |
 |---|---|---|
 | module.toml | Name, version, description; requires People (provider and fault contact); Home layout (meter) only optionally (decision 0115) | changing the module's details |
-| tables.toml | Services with a private account reference and notes, the meter shown with its place path (`with_place`), and two gap questions about the fault contact | adding a field or a gap question |
-| labels.toml | Friendly labels, help text (says what is private), form and list order, and the meter's words while Our home is off | changing wording or order |
+| tables.toml | Services with a private account reference and notes, the meter shown with its place path (`with_place`), two gap questions about the fault contact, and Meter readings with dots, gentle checks, a timeline and Bring in (0244) | adding a field or a gap question |
+| labels.toml | Friendly labels, help text (says what is private), form and list order, the meter's words while Our home is off, and Meter readings' words | changing wording or order |
 | sheets.toml | Utility contacts sheet: service, provider, fault contact, their phone and the meter, with nothing private | changing what prints |
 | migrations/ | Numbered database changes | after changing tables.toml |
 
@@ -773,6 +774,7 @@ Generate the next one with: python tools/make_migration.py utilities --name <wha
 |---|---|---|
 | 0001_initial.sql | The module's first table, generated from tables.toml | checking how services are stored |
 | 0002_last_four_digits.sql | Adds "Last 4 digits of the account"; the old full account number is kept, unseen, until tidied (decision 0141) | checking the upgrade |
+| 0003_meter_readings.sql | Adds Meter readings: a service, the day, the number shown and its unit (decision 0244) | checking the upgrade |
 
 ## modules/vehicle_running/  (summary: odometer readings, fuel put in and service estimates beside Vehicles, files only; built on Lane B's draft)
 | Entry | What it is | Open it when |
