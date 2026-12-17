@@ -23,6 +23,11 @@ possible.
   titled "Dashboard Plus <version> (beta)" with the notes file and the checksums.
 - Publishing the draft stays User 1's step (WORKSTREAMS "Still asks User 1 first": anything published outside
   the repository).
+- **Added 18 December 2026:** User 1 can also start a release from GitHub's website, a phone being enough:
+  publish a release with a new tag `v<version>-beta` on `main`, and the same workflow (on `release: published`)
+  builds and checks the three downloads, adds them with `SHA256SUMS.txt`, replaces the notes with the notes file
+  plus checksums, and marks it as a pre-release. Pushing a tag needs a computer with git, and the first tag was
+  waiting on one. A draft that a tag already filled is not built again when it is published.
 - The README status line reads **Status: beta.** and points to the Releases page; its Windows and Mac steps now
   start from a release, with the Actions page kept for newer test builds.
 - Release files are marked pre-release while the app is in beta. The version number itself stays plain
@@ -41,6 +46,8 @@ possible.
 
 ## What this costs us (the downsides)
 - Each release runs three builds (about 15 to 40 minutes) separate from CI.
+- A release published on the website is public for that half hour before its files arrive, and whatever notes
+  were typed there are replaced by the notes file.
 - Nothing is signed: Windows and macOS still warn, as before.
 - Every new release needs its own notes file and a version change in two places.
 
