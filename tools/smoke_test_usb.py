@@ -1,4 +1,4 @@
-"""Open the portable Windows build as a clean PC would meet it: from a virtual USB stick, as a user with no Python or admin rights; add 20 items, unplug, plug in again (decision 0237)."""
+"""Open the portable Windows build as a clean PC would meet it: from a virtual USB stick, as a user with no Python or admin rights; add 20 items, unplug, plug in again (decision 0246)."""
 from __future__ import annotations
 
 import argparse

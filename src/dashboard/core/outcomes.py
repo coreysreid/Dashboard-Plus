@@ -1,4 +1,4 @@
-"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226); which entries to ask "Did your records help?" about (0229); and each day's days of cover and Running low list, kept (0235, 0236)."""
+"""Month by month (decision 0185): a few monthly counts from shipped lists, a month counted only when the household said every entry is in through a date, never a zero from an empty month, a whole month against the one before (0216), and entries on or before a date they had, such as food used by its use-by date (0226); which entries to ask "Did your records help?" about (0229); and each day's days of cover, Running low list and questions looked at, kept (0235 to 0237)."""
 from __future__ import annotations
 
 import json
@@ -473,3 +473,35 @@ def low_kept(conn: sqlite3.Connection, start: date, end: date) -> list[KeptLow]:
             items = []
         kept.append(KeptLow(date.fromisoformat(r["day"]), r["low"], r["none_left"], items))
     return kept
+
+
+# ---- questions looked at, kept each day (decision 0237) ----------------------------------------------------------
+
+@dataclass
+class KeptLookedAt:
+    """One day's last count of the questions that fit and had a current answer, for one module."""
+    day: date
+    looked_at: int
+    fit: int
+
+
+def keep_looked_at(conn: sqlite3.Connection, covered: dict[str, dict], today: date) -> None:
+    """Keep today's questions looked at for each module (questions.coverage results by module), replacing an earlier
+    count from today. A failure is logged and never stops the page."""
+    try:
+        for module, cover in covered.items():
+            fit, looked_at = int(cover.get("fit") or 0), int(cover.get("looked_at") or 0)
+            conn.execute("INSERT INTO core__looked_at_kept (day, module, looked_at, fit, kept_at) VALUES (?, ?, ?, ?, ?) "
+                         "ON CONFLICT (module, day) DO UPDATE SET looked_at = excluded.looked_at, fit = excluded.fit, "
+                         "kept_at = excluded.kept_at",
+                         (today.isoformat(), module, min(looked_at, fit), fit, _now()))
+    except sqlite3.Error:
+        import logging
+        logging.getLogger("dashboard.outcomes").exception("Today's questions looked at could not be kept")
+
+
+def looked_at_kept(conn: sqlite3.Connection, module: str, start: date, end: date) -> list[KeptLookedAt]:
+    """The kept question counts for one module from `start` through `end`, oldest first."""
+    return [KeptLookedAt(date.fromisoformat(r["day"]), r["looked_at"], r["fit"])
+            for r in conn.execute("SELECT * FROM core__looked_at_kept WHERE module = ? AND day BETWEEN ? AND ? "
+                                  "ORDER BY day", (module, start.isoformat(), end.isoformat()))]

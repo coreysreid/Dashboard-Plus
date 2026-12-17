@@ -2006,6 +2006,11 @@ many things were below their minimum, how many had none left, and which (ids onl
 records did says on how many of the month's kept days something was low or had none left, and names up to three
 things listed most often; never good or bad.
 
+**Twelfth stage, shipped (decision 0237).** Questions looked at are kept the same way: each day Home or the questions
+list is opened, each module's count of questions that fit with a current answer, and how many fit
+(`core__looked_at_kept`). The questions list draws the last 90 days kept with an equal table, and What your records
+did gives the month's first and last count. A count, never a verdict.
+
 ### 10.5 Prompts: helping a household think
 
 > **Built (decision 0104).** The shipped format differs from the sketch below: a module's

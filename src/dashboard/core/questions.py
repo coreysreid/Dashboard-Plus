@@ -449,14 +449,23 @@ def not_now(conn: sqlite3.Connection, key: str, today: date | None = None) -> No
 def next_up(conn: sqlite3.Connection, registry: dict[str, TableInfo], limit: int = HOME_LIMIT,
             today: date | None = None) -> list[Question]:
     """A few questions worth a look now: ones to look at again first, then ones not answered yet."""
+    return look(conn, registry, limit, today)[0]
+
+
+def look(conn: sqlite3.Connection, registry: dict[str, TableInfo], limit: int = HOME_LIMIT,
+         today: date | None = None) -> tuple[list[Question], dict[str, dict]]:
+    """next_up's questions, and each module's coverage from the same reading, so Home can keep today's counts
+    (decision 0237) without working every question out twice."""
     today = today or date.today()
-    aside, review, fresh = _set_aside(conn, today), [], []
-    for prompt_set in prompt_sets(registry).values():
-        for q in evaluate(conn, registry, prompt_set, today):
+    aside, review, fresh, covered = _set_aside(conn, today), [], [], {}
+    for module, prompt_set in prompt_sets(registry).items():
+        found = evaluate(conn, registry, prompt_set, today)
+        covered[module] = coverage(found, prompt_set)
+        for q in found:
             if q.key in aside:
                 continue
             (review if q.state == "review" else fresh if q.state == "to_look_at" else []).append(q)
-    return (review + fresh)[:limit]
+    return (review + fresh)[:limit], covered
 
 
 def save(store: Records, prompt_set: PromptSet, prompt_id: str, answer: str, review_on: str | None = None,
