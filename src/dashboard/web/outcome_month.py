@@ -1,4 +1,4 @@
-"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), "Did your records help?" after an entry such as a vet visit (decision 0229), and Was this useful."""
+"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), "Did your records help?" after an entry such as a vet visit (decision 0229), today's days of cover against the aim (decision 0230), and Was this useful."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -6,9 +6,9 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, current_app, redirect, render_template, request
 
-from dashboard.core import calendars, dates, outcomes, settings
+from dashboard.core import calendars, dates, outcomes, settings, watch
 from dashboard.core.schema import target_table
-from dashboard.web import display
+from dashboard.web import charts, display
 from dashboard.web.outcome_pages import NOT_COUNTED
 from dashboard.web.outcome_pages import _what as what_entry
 
@@ -158,6 +158,25 @@ def _ask(conn, registry: dict, start: date, end: date) -> dict:
     return {"waiting": waiting, "answered": answered}
 
 
+def _cover(conn, registry) -> list[dict]:
+    """Today's days of cover for each supply (decision 0230): the figure beside the aim, never called enough or short,
+    with the working one link away. Only today's is known, because past totals are not kept."""
+    shown = []
+    for supply in watch.supplies(conn, registry):
+        label = supply.label[:1].upper() + supply.label[1:]
+        if supply.days is not None:
+            days = round(supply.days, 1)
+            who = f"{supply.household.people} {'person' if supply.household.people == 1 else 'people'}"
+            if supply.household.pets and "per pet" in supply.basis:
+                who += f" and {supply.household.pets} pet{'' if supply.household.pets == 1 else 's'}"
+            words = (f"about {charts.number_text(days)} day{'' if days == 1 else 's'} for {who}; "
+                     f"the aim is {charts.number_text(supply.target_days)} days")
+        else:
+            words = supply.working.rstrip(".")
+        shown.append({"label": label, "words": words, "href": f"/supplies/{supply.table}"})
+    return shown
+
+
 @outcome_month.get("/outcomes/month")
 def page():
     conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
@@ -173,6 +192,7 @@ def page():
                            ask=_ask(conn, registry, start, end) if wins is not None else None,
                            asked=request.args.get("done") == "asked",
                            counts=_counts(conn, registry, start, today), in_time=_in_time(conn, registry, start, end),
+                           cover=_cover(conn, registry),
                            earlier={"month": f"{earlier:%Y-%m}", "name": _month_name(earlier)},
                            later=later <= today and {"month": f"{later:%Y-%m}", "name": _month_name(later)},
                            useful=answers.get(f"{start:%Y-%m}"), thanks=request.args.get("done") == "useful")

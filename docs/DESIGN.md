@@ -1983,6 +1983,9 @@ did asks **Did your records help?** about each of the month's entries in it, by 
 only. Yes is kept and opens Add a win on that day, empty but for the date, so the household writes what helped in
 its own words; Not this time is kept and never asked again; Ask again takes either back. Pets declares it for vet
 visits. Nothing is proposed or written for the household.
+**Eighth stage, shipped (decision 0230).** What your records did shows **Days of cover today**: each supply's days
+of cover beside its aim, worked out as Home does, with a link to the working. It is today's figure on every month's
+page and says so, because past totals are not kept; it is never called enough or short.
 
 ### 10.5 Prompts: helping a household think
 
