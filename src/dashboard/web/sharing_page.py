@@ -1,4 +1,4 @@
-"""Settings, What your other computers get: each list and its details shared or kept here, a confirmation before sharing anything private, Undo (decision 0140), and "Share them or keep them here?" for health lists (decision 0145)."""
+"""Settings, What your other computers get: each list and its details shared or kept here, a confirmation before sharing anything private, Undo (decision 0140), and "Share them or keep them here?" for every list not answered yet, one by one or a part at a time (decisions 0145, 0306)."""
 from __future__ import annotations
 
 from flask import Blueprint, current_app, redirect, render_template, request
@@ -11,6 +11,8 @@ from dashboard.web.display import column_label, display_name, name_column, table
 sharing_pages = Blueprint("sharing_pages", __name__)
 PREFIX = "c:"
 OUT_OF_DATE = "These choices changed while the page was open, so nothing was changed. Check them and choose again."
+PART_OUT_OF_DATE = ("The lists in this part changed while the page was open, so nothing was shared. Check them and "
+                    "answer again.")
 
 
 def _conn():
@@ -69,8 +71,10 @@ def _groups(conn, registry) -> list[dict]:
     now = sharing.current(conn, registry)
     groups: dict[str, dict] = {}
     for name, info in registry.items():
-        group = groups.setdefault(info.module.name, {"title": info.module.title, "lists": []})
+        group = groups.setdefault(info.module.name, {"title": info.module.title, "part": info.module.name,
+                                                     "lists": []})
         usual = sharing.list_default(info)
+        together = share_all_choice(info)
         details = []
         for column in info.table.columns.values():
             key = f"{name}.{column.name}"
@@ -84,14 +88,42 @@ def _groups(conn, registry) -> list[dict]:
                 "options": [{"value": o, "words": _words(registry, key, o), "checked": now.get(key) == o}
                             for o in options]})
         group["lists"].append({
-            "key": name, "title": table_title(info), "question": now[name] == sharing.ASK, "health": info.table.health, "private": info.table.private or any(c.sensitive for c in
-                                                                                         info.table.columns.values()),
+            "key": name, "title": table_title(info), "question": now[name] == sharing.ASK, "health": info.table.health,
+            "asks": usual == sharing.ASK, "private": info.table.private or any(c.sensitive for c in
+                                                                               info.table.columns.values()),
+            "together": together, "together_words": _lower_first(_words(registry, name, together)),
+            "answers": [{"value": o, "words": _answer_words(info, o)} for o in ANSWERS if o in sharing.list_options(info)],
             "choice": now[name], "usual": _words(registry, name, usual), "changed": now[name] != usual,
             "options": [{"value": o, "words": _words(registry, name, o), "checked": now[name] == o}
                         for o in sharing.list_options(info)],
             "kept_back": [column_label(info, c) for c in sharing.private_columns(info)],
             "details": details})
     return list(groups.values())
+
+
+def share_all_choice(info) -> str:
+    """What "Share all of these" answers for one list (decision 0306): Shared, or, for a list with private details,
+    Shared but not the private details, so a yes for a whole part never starts sending a private detail."""
+    return "shared_not_private" if sharing.private_columns(info) else "shared"
+
+
+def offered(conn, registry, part: str) -> list[str]:
+    """The lists "Share all of these" names for one part (a module): not answered yet and not health lists, which
+    are always answered one at a time (decision 0306)."""
+    return [name for name in sharing.unanswered(conn, registry)
+            if registry[name].module.name == part and not registry[name].table.health]
+
+
+def _question_groups(groups: list[dict]) -> list[dict]:
+    """The lists not answered yet, part by part: those "Share all of these" offers, and the health lists."""
+    found = []
+    for group in groups:
+        waiting = [item for item in group["lists"] if item["question"]]
+        if waiting:
+            found.append({"title": group["title"], "part": group["part"],
+                          "together": [i for i in waiting if not i["health"]],
+                          "health": [i for i in waiting if i["health"]]})
+    return found
 
 
 def _history(conn, registry) -> list[dict]:
@@ -120,7 +152,7 @@ def _page(problem: str | None = None, status: int = 200, saved: list[int] = ()):
     questions = [item for group in groups for item in group["lists"] if item["question"]]
     from dashboard.web import held_detail_page  # decision 0303
     return render_template("sharing.html", groups=groups, changed=_changed(groups), history=history, problem=problem,
-                           questions=questions, held=held_detail_page.summary(records.Records(conn, registry)),
+                           questions=questions, question_groups=_question_groups(groups), held=held_detail_page.summary(records.Records(conn, registry)),
                            just_saved=just_saved, undone=request.args.get("undone") == "1"), status
 
 
@@ -307,16 +339,27 @@ def sharing_confirm():
     return redirect("/settings/sharing" + (f"?saved={done}" if done else ""), 303)
 
 
-ANSWERS = ("shared", "local")  # "Share them" and "Keep them here"
+ANSWERS = ("shared", "shared_not_private", "local")  # "Share them", "Share, but not …" and "Keep them here"
+ANSWER_WORDS = {"shared": "Share them", "local": "Keep them here"}
+
+
+def _answer_words(info, answer: str) -> str:
+    """A question's button: Share them, Keep them here, or for a list with private details "Share, but not the
+    private details" ("Share, but not the amount" where a private detail is an amount, as `list_words` says it)."""
+    if answer != "shared_not_private":
+        return ANSWER_WORDS[answer]
+    if any(c.type in sharing.MONEY_TYPES for c in sharing.private_columns(info)):
+        return "Share, but not the amount"
+    return "Share, but not the private details"
 
 
 @sharing_pages.post("/settings/sharing/answer")
 def sharing_answer():
-    """A health list's question answered (decision 0145): saved through the usual choice, so it is one line in
+    """One list's question answered (decisions 0145, 0306): saved through the usual choice, so it is one line in
     history; Share them on a list with private details still asks first."""
     conn, registry = _conn(), _registry()
     key, _, choice = request.form.get("answer", "").rpartition(":")
-    if key not in registry or "." in key or choice not in ANSWERS:
+    if key not in registry or "." in key or choice not in ANSWERS or choice not in sharing.list_options(registry[key]):
         return _page("That answer was not understood, so nothing was changed.", 400)
     now = sharing.current(conn, registry)
     if now[key] != sharing.ASK:
@@ -332,6 +375,32 @@ def sharing_answer():
         done = sharing.apply(conn, registry, wanted)
     except sharing.SharingError as error:
         return _page(str(error), 400)
+    return redirect("/settings/sharing" + (f"?saved={done}" if done else ""), 303)
+
+
+@sharing_pages.post("/settings/sharing/share-all")
+def sharing_share_all():
+    """"Share all of these" for one part (decision 0306): a yes only to the lists the page named, each still not
+    answered. Anything else (a list added, left out or answered meanwhile, a health list) changes nothing. Saved as
+    one line in history with Undo; a list with private details asks first, as any choice does."""
+    conn, registry = _conn(), _registry()
+    part, named = request.form.get("part", ""), request.form.getlist("list")
+    found = offered(conn, registry, part)
+    if not found or len(named) != len(set(named)) or set(named) != set(found):
+        return _page(PART_OUT_OF_DATE, 409)
+    wanted = {name: share_all_choice(registry[name]) for name in found}
+    try:
+        sharing.check(registry, wanted)
+    except sharing.SharingError as error:
+        return _page(str(error), 400)
+    starting = sharing.starts(conn, registry, wanted)
+    if sharing.needs_confirmation(starting):
+        now = sharing.current(conn, registry)
+        return render_template("sharing_confirm.html", starts=_starts_words(records.Records(conn, registry), starting),
+                               items=[{"key": k, "want": v, "was": now[k], "name": _name(registry, k),
+                                       "words": _words(registry, k, v)} for k, v in sorted(wanted.items())],
+                               kept_now=False)
+    done = sharing.apply(conn, registry, wanted)
     return redirect("/settings/sharing" + (f"?saved={done}" if done else ""), 303)
 
 

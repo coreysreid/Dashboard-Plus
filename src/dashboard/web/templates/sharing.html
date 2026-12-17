@@ -28,17 +28,36 @@
     <li>Keeping something on this computer happens at once, and anything already waiting to go is held back too.</li>
     <li>Starting to share something private asks you first, says what will start going, and can be undone.</li>
     <li>Choices count from now on. Anything another computer already has is not taken back from it. When your computers are paired, the first full copy they get follows the choices you have then.</li>
-    <li>Each list starts the way its part of the program set it up, marked "Usual" below. Codes and access details are never shared.</li>
+    <li>Nothing goes to your other computers until someone in your household says yes to it. Each list starts "Not answered yet, so only on this computer". A list its part of the program keeps here, such as money, starts "Only on this computer". Codes and access details are never shared.</li>
   </ul>
   <p>Helpers (assistants you gave a key) have their own permissions: <a href="/settings/helpers">Settings, Helpers</a>.</p>
 </div>
 
-{% if questions %}
+{% if questions %}{# decision 0306: every list not answered yet, part by part; nothing is ticked for you #}
 <div class="card" data-sharing-questions>
-  <h2>Share them or keep them here?</h2>
-  <p>{{ "This list holds" if questions | length == 1 else "These lists hold" }} health details: {% for item in questions %}<a href="#list-{{ item.key }}">{{ item.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
-    Nobody has answered yet, so {{ "it stays" if questions | length == 1 else "they stay" }} only on this computer and nothing is kept ready to go to your other computers.
-    Answer below, for each list.</p>
+  <h2>Not answered yet</h2>
+  <p>Nothing goes to your other computers until someone in your household says yes to it. {{ questions | length }} {{ "list has" if questions | length == 1 else "lists have" }} not been answered yet, so {{ "it stays" if questions | length == 1 else "they stay" }} only on this computer and nothing of {{ "it" if questions | length == 1 else "them" }} is kept ready to go.</p>
+  <p>Answer each list on its own further down, or share a whole part here. "Share all of these" is a yes only to the lists named above it. Private details stay on this computer, and a list of health details is always answered on its own.</p>
+  {% for part in question_groups %}
+  <section aria-labelledby="unanswered-{{ part.part }}">
+    <h3 id="unanswered-{{ part.part }}">{{ part.title }}</h3>
+    {% if part.together %}
+    <form method="post" action="/settings/sharing/share-all" data-share-all="{{ part.part }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="part" value="{{ part.part }}">
+      <ul>
+        {% for item in part.together %}
+        <li><a href="#list-{{ item.key }}">{{ item.title }}</a>{% if item.together != "shared" %}: {{ item.together_words }}{% endif %}<input type="hidden" name="list" value="{{ item.key }}"></li>
+        {% endfor %}
+      </ul>
+      <div class="actions"><button type="submit">Share all of these<span class="vh">: {{ part.title }}</span></button></div>
+    </form>
+    {% endif %}
+    {% if part.health %}
+    <p>Answer on {{ "its" if part.health | length == 1 else "their" }} own, because {{ "it holds" if part.health | length == 1 else "they hold" }} health details: {% for item in part.health %}<a href="#list-{{ item.key }}">{{ item.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
 </div>
 {% endif %}
 
@@ -60,8 +79,8 @@
 <nav aria-label="Parts of this page" data-sharing-jump>
   <p>Jump to: {% for group in groups %}<a href="#sharing-{{ loop.index }}">{{ group.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
 </nav>
-{% if changed %}<p data-sharing-changed>You have changed {{ changed | length }} thing{{ "" if changed | length == 1 else "s" }} from the usual: {{ changed | join("; ") }}.</p>
-{% elif questions %}<p class="muted" data-sharing-changed>No sharing choices changed yet. {{ "This health list still needs an answer and stays" if questions | length == 1 else "These health lists still need an answer and stay" }} only on this computer.</p>
+{% if changed %}<p data-sharing-changed>You have answered or changed {{ changed | length }} thing{{ "" if changed | length == 1 else "s" }}: {{ changed | join("; ") }}.</p>
+{% elif questions %}<p class="muted" data-sharing-changed>No sharing choices made yet. {{ "This list still needs an answer and stays" if questions | length == 1 else "These lists still need an answer and stay" }} only on this computer.</p>
 {% else %}<p class="muted" data-sharing-changed>Everything is as usual.</p>{% endif %}
 {% endif %}
 <form method="post" action="/settings/sharing" class="record">
@@ -75,10 +94,11 @@
       <div data-sharing-question="{{ list.key }}">
         <p><strong>{{ list.title }}</strong>{% if list.private %} <span class="muted">(has private details)</span>{% endif %}</p>
         <p><strong>Share them or keep them here?</strong></p>
-        <p class="help">This list holds health details. Until someone answers, it stays only on this computer.{% if list.private %} Sharing it asks you to confirm first.{% endif %}</p>
+        <p class="help">{% if list.health %}This list holds health details. {% endif %}Until someone answers, it stays only on this computer.{% if list.private %} Sharing it asks you to confirm first.{% endif %}</p>
         <div class="actions">
-          <button type="submit" formaction="/settings/sharing/answer" name="answer" value="{{ list.key }}:shared">Share them</button>
-          <button type="submit" formaction="/settings/sharing/answer" name="answer" value="{{ list.key }}:local" class="quiet">Keep them here</button>
+          {% for answer in list.answers %}
+          <button type="submit" formaction="/settings/sharing/answer" name="answer" value="{{ list.key }}:{{ answer.value }}"{% if not loop.first %} class="quiet"{% endif %}>{{ answer.words }}<span class="vh">: {{ list.title }}</span></button>
+          {% endfor %}
         </div>
       </div>
       {% else %}
@@ -89,7 +109,7 @@
           <label><input type="radio" name="c:{{ list.key }}" value="{{ option.value }}" {% if option.checked %}checked{% endif %}> {{ option.words }}</label>
           {% endfor %}
         </div>
-        <p class="help">{% if list.health %}You answered this. Until someone did, it stayed only on this computer.{% else %}Usual: {{ list.usual }}.{% if list.changed %} You changed this.{% endif %}{% endif %}
+        <p class="help">{% if list.asks %}You answered this. Until someone did, it stayed only on this computer.{% else %}Usual: {{ list.usual }}.{% if list.changed %} You changed this.{% endif %}{% endif %}
           {% if list.kept_back %}"{{ list.options[1].words }}" keeps {{ list.kept_back | join(", ") }} on this computer.{% endif %}</p>
       </fieldset>
       {% endif %}
