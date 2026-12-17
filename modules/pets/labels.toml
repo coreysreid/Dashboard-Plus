@@ -32,12 +32,13 @@ columns.day = { label = "Date" }
 columns.unit = { label = "Unit", help = "What the scale showed, kg or lb. It starts with your usual unit from Settings. Each weigh-in keeps its own unit; nothing is converted, and the chart draws one unit at a time." }
 
 [tables.chart_notes]
-form = ["pet", "from_day", "to_day", "note"]
+form = ["pet", "from_day", "to_day", "note", "leave_out"]
 list = ["from_day", "to_day", "pet", "note"]
 empty = "Write a short note about a day that may matter, such as a new food, and it appears on the pet's charts."
 columns.from_day = { label = "Date", help = "The day the note is about, or the first day of several." }
 columns.to_day = { label = "Until", help = "Optional. The last day, when the note is about several days in a row, like a stay at the kennel." }
 columns.note = { label = "Note", help = "A few words, such as \"Started the new food\". It is drawn on the charts; keep it short." }
+columns.leave_out = { label = "Leave these days out of Analysis", help = "Tick this when these days were unusual, like a stay at the kennel, and Compare two measures and Days of the week should not count them." }
 
 [tables.vet_visits]
 form = ["pet", "day", "vet", "reason", "cost", "notes"]

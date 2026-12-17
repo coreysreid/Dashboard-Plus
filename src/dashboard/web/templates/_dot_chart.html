@@ -33,7 +33,7 @@
 <h3 id="{{ view.chart_id }}-notes">Your notes on this chart</h3>
 <ol class="chart-notes">
   {% for n in view.notes %}
-  <li id="{{ n.anchor }}" value="{{ n.number }}"><span class="muted">{{ n.when }}:</span> {{ n.text }} · <a href="{{ n.href }}" aria-label="Open note {{ n.number }}, {{ n.when }}">Open</a></li>
+  <li id="{{ n.anchor }}" value="{{ n.number }}"><span class="muted">{{ n.when }}:</span> {{ n.text }}{% if n.leave_out %} <span class="muted">(left out of Compare two measures and Days of the week, as you asked)</span>{% endif %} · <a href="{{ n.href }}" aria-label="Open note {{ n.number }}, {{ n.when }}">Open</a></li>
   {% endfor %}
 </ol>
 <p class="muted">A note says what you wrote down, not why a reading changed.</p>

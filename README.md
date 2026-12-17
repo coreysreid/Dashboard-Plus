@@ -100,7 +100,9 @@ anything important somewhere else too. See
   caused the other, and counts an empty day as 0 only once you say every entry
   is in for those dates. **Days of the week** shows one of them by day of the
   week, and says whether some days tended to be higher or lower, only once
-  every day of the week has at least 3 days.
+  every day of the week has at least 3 days. A note on a pet's or vehicle's
+  chart can ask for its days to be left out of both, such as a week at the
+  kennel, and the page lists them.
 - **Pet feeding log:** each time you put food in a pet's bowl, refill it or
   give a treat, from the pet's page with **Add food** (a phone-sized form that
   fills in the time now and, for you to check, your last choices). An amount is

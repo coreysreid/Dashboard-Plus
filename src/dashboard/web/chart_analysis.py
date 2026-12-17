@@ -52,6 +52,13 @@ def _p_words(lag: analysis.Lag) -> str:
     return "Clear after allowing for every lag tested" if lag.clear else "Could be chance"
 
 
+def _note_words(record: str, note, style: str) -> str:
+    """One note whose days the household asked to leave out, as the page lists it (decision 0218)."""
+    when = (dates.show(note.start.isoformat(), style) if note.one_day else
+            f"{dates.show(note.start.isoformat(), style)} to {dates.show(note.end.isoformat(), style)}")
+    return f"{when}, as you asked in {record}'s note “{note.text}”"
+
+
 def headline(first: str, second: str, lag: analysis.Lag | None, most: int, same: str | None = None) -> str:
     """The one sentence a household reads first: not enough days yet, nothing that changes, no clear association,
     or the direction and strength in words, always "tended to" and never a cause."""
@@ -109,11 +116,11 @@ def view(conn, registry: dict, first_value: str, second_value: str, range_key: s
     days = RANGES[result["range"]][1]
     start = today - timedelta(days=days - 1) if days else date(1900, 1, 1)
     said = [outcomes.current(conn, analysis.complete_key(c["measure"], c["subject"])) for c in (first, second)]
-    one = analysis.series(conn, first["measure"], first["subject"], start, today, said[0])
-    two = analysis.series(conn, second["measure"], second["subject"], start, today, said[1])
+    skips = [analysis.skipped_notes(conn, registry, c["measure"], c["subject"], start, today) for c in (first, second)]
+    one = analysis.series(conn, first["measure"], first["subject"], start, today, said[0], skips[0][1])
+    two = analysis.series(conn, second["measure"], second["subject"], start, today, said[1], skips[1][1])
     found = analysis.lags(one, two)
     chosen = analysis.best(found)
-    style = dates.household_style(conn)
     same = next((c["name"] for c, part in ((first, one), (second, two))
                  if len(part.values) >= analysis.MINIMUM_DAYS and len(set(part.values.values())) == 1), None)
     first_name, second_name = _with_unit(first["name"], one.unit), _with_unit(second["name"], two.unit)
@@ -124,6 +131,13 @@ def view(conn, registry: dict, first_value: str, second_value: str, range_key: s
                  "r": None if lag.r is None else f"{lag.r:+.2f}", "p": _p_words(lag),
                  "shown": chosen is not None and lag.days == chosen.days} for lag in found]
     left_out = []
+    style = dates.household_style(conn)
+    done = set()
+    for choice, (notes, _) in ((first, skips[0]), (second, skips[1])):
+        for note in notes:
+            if (note.table, note.id) not in done:
+                done.add((note.table, note.id))
+                left_out.append(_note_words(choice["name"].split(": ")[0], note, style))
     for name, part in ((first["name"], one), (second["name"], two)):
         if part.other_units:
             left_out.append(f"{name}: {part.other_units} in another unit, not {part.unit}, and their days "
@@ -295,7 +309,8 @@ def week_view(conn, registry: dict, value: str, range_key: str, today: date, err
     days = RANGES[result["range"]][1]
     start = today - timedelta(days=days - 1) if days else date(1900, 1, 1)
     said = outcomes.current(conn, analysis.complete_key(choice["measure"], choice["subject"]))
-    part = analysis.series(conn, choice["measure"], choice["subject"], start, today, said)
+    notes, skip = analysis.skipped_notes(conn, registry, choice["measure"], choice["subject"], start, today)
+    part = analysis.series(conn, choice["measure"], choice["subject"], start, today, said, skip)
     found = analysis.by_weekday(part, checklist.week_start(conn))
     enough = not found.short and found.days >= analysis.MINIMUM_DAYS
     same = enough and len(set(part.values.values())) == 1
@@ -309,7 +324,7 @@ def week_view(conn, registry: dict, value: str, range_key: str, today: date, err
                      "median": charts.number_text(round(w.median, 2)) if enough else None,
                      "low": charts.number_text(min(w.values)) if enough else None,
                      "high": charts.number_text(max(w.values)) if enough else None})
-    left_out = []
+    left_out = [_note_words(choice["name"].split(": ")[0], note, style) for note in notes]
     if part.other_units:
         left_out.append(f"{part.other_units} in another unit, not {part.unit}, and their days (never converted)")
     if part.no_amount:
