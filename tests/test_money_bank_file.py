@@ -221,6 +221,7 @@ class ScreeningTests(BankCase):
         self.assertIn("EXAMPLE GROCER SAMPLETOWN CARD ••••1111", payees)
         everything = "\n".join(str(tuple(r)) for t in (MONEY, LAYOUTS, "core__audit")
                                for r in self.conn.execute(f"SELECT * FROM {t}"))
+        everything = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "<id>", everything)  # a random id can hold 4321
         for secret in (FULL_CARD, "1111 1111 1111", FULL_ACCOUNT, "4321"):
             self.assertNotIn(secret, everything)
 
