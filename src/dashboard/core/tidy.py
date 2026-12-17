@@ -190,7 +190,8 @@ def _write(store: Records, info: TableInfo, record_id: int, values: dict, before
                        [*values.values(), store.clock(), record_id])
     shared = {k: v for k, v in values.items() if k in info.table.columns}
     if shared:  # a retired column never travels; the rest follow on the household's other computers
-        sync.record(store.conn, info, record_id, "update", {k: None for k in shared}, shared)
+        sync.record(store.conn, info, record_id, "update", {k: None for k in shared}, shared,
+                    registry=store.registry)
 
 
 def recent(store: Records, limit: int = 20) -> list[dict]:
