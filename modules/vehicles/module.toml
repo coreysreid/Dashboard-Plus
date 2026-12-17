@@ -1,6 +1,6 @@
 name = "vehicles"
 title = "Vehicles"
-version = "1.0.0"
+version = "1.1.0"
 description = "Each vehicle, who to call if it breaks down, and the registration, insurance and service dates you choose to be reminded of."
 core_api = "1"
 kind = "declarative"

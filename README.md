@@ -48,7 +48,8 @@ anything important somewhere else too. See
   print cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
   internet. A second version also lists the medical details. It prints your
-  country's emergency number from its country pack, with where it came from.
+  country's emergency number from its country pack, with where it came from,
+  and, with Utilities on, each service's outage or fault line.
 - **Your country pack** (Australia, New Zealand, the United Kingdom and the
   United States so far): national emergency numbers, national bodies and the
   drinking water amount an official page gives, each linked to that page with
@@ -74,7 +75,8 @@ anything important somewhere else too. See
   jobs, alarm and kit checks, pet treatments, vehicle dates, document reviews,
   things lent out, and **Routines**, your own repeating tasks such as watering
   the pot plants or putting the bins out. Each task is finished the same way
-  as on its own page (Home care's Mark done, Garden's Mark done, or Open
+  as on its own page (Home care's Mark done, Garden's Mark done, a vehicle
+  service's Record it done, or Open
   to update). Something late shows once, as "Due since", never as a pile of
   missed days or a streak; a repeat only ever offers the next date, and Undo
   puts a tick (or a press of Mark done or Mark returned) back straight after.
@@ -145,7 +147,9 @@ anything important somewhere else too. See
   deleting, Restore and Undo move that Stock out with the feeding, once.
 - **Calendars and trends:** a pet's page shows a **Feeding calendar**: the
   month as a grid where each day with a feeding shows ● and how many, and
-  Previous month and Next month. **Things to do → Calendar** shows every dated list together: ✓ Done and – Skipped on the day it happened, and each routine's
+  Previous month and Next month. Each of a pet's treatments and medicines has
+  a **Times given calendar** of the days it was given, and **Times given per
+  month** as bars; its Give again by date stays on the treatment's page. **Things to do → Calendar** shows every dated list together: ✓ Done and – Skipped on the day it happened, and each routine's
   next date once, ○ Due or ◇ Planned. Every mark has its own symbol as well
   as a colour, there is a legend, and the same days are listed in words. A
   blank day only means nothing was recorded; nothing is ever called missed.
@@ -183,6 +187,9 @@ anything important somewhere else too. See
   jobs keep no date, never a guessed one), and the Garden calendar and list
   link to **Jobs done per month**: every job together, one count for each day
   a job was done.
+  A garden job can also say **Who usually does it**, one of your People, shown on
+  the list and the Garden plan sheet (with People switched off, the job saves
+  without one and says how to add it).
 - **Food and weight:** a pet's page puts the food put out each week beside its
   recorded weights: two charts on the same weeks, each in its own unit, and the
   same weeks in a table. It says plainly that food put out is not food eaten,
@@ -265,8 +272,9 @@ anything important somewhere else too. See
   recommendation, and the service date you typed stays the only reminder.
 - **Meter readings:** what an electricity, gas or water meter showed and when,
   on the service's page in Utilities as dots joined by a line, with "up 180 kWh
-  since the reading before" and about how much a day that was, in words. A lower reading, or another unit, asks
-  first; nothing works out a cost or a bill.
+  since the reading before" and about how much a day that was, in words. Under it, **Average a day between
+  readings** draws one bar for each pair of readings, so a winter or a new appliance shows up. A lower reading, or
+  another unit, asks first; nothing works out a cost or a bill.
 - **Bills and insurance:** each bill or policy with who provides it (from
   People), how often it comes and the next date you want to check it, and
   optionally a vehicle or a place. Thirty days before, Needs attention and

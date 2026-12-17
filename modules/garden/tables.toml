@@ -42,6 +42,9 @@ columns.notes = { type = "longtext" }
 title = "Garden jobs"
 columns.title = { type = "text", required = true }
 columns.bed = { type = "link", to = "beds" }
+# Whoever usually does it, one of the household's People, as on Home care jobs (decision 0247). People is optional:
+# with it off the picker is hidden and a saved choice is kept as it was (decision 0115). Deleting the person clears it.
+columns.who_does_it = { type = "link", to = "people.people", on_delete = "clear" }
 columns.due_on = { type = "date" }
 columns.done = { type = "boolean", default = false }
 columns.done_on = { type = "date", required_when = { done = true } }

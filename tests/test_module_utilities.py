@@ -328,6 +328,49 @@ class UtilitiesModuleTests(UtilitiesTestCase):
                              dict(self.registry[READINGS].table.chart, running="yes"), problems)
         self.assertTrue(any("'running' must be true or false" in p for p in problems), problems)
 
+    def test_19_the_average_a_day_between_readings_is_drawn_with_an_equal_table_and_no_bar_for_a_lower_one(self):
+        """Decision 0248: one bar per pair of readings next to each other, the rise over the days between them; a
+        lower reading or no change is said in words with no bar, and a pair on one day has no row."""
+        power = self.service()
+        for day, value in (("2026-11-01", 12000.5), ("2026-11-15", 12150), ("2026-12-01", 12330.25),
+                           ("2026-12-01", 12331), ("2026-12-05", 40), ("2026-12-09", 40)):
+            self.reading(power, day, value)
+        page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page(f"/t/utilities__services/{power}")))
+        self.assertIn("Average a day between readings", page)
+        self.assertIn("an average, not the amount on any one day, and not a bill or a cost.", page)
+        self.assertIn("01/11/26 15/11/26 14 10.68 kWh a day", page)
+        self.assertIn("15/11/26 01/12/26 16 11.27 kWh a day", page)
+        self.assertIn("01/12/26 05/12/26 4 lower than the reading before: not averaged", page)
+        self.assertIn("05/12/26 09/12/26 4 no change", page)
+        self.assertNotIn("01/12/26 01/12/26", page)
+        self.assertIn("1 Nov 26", page)  # the bar's name keeps the year: readings can span years
+        for word in ("$", "cost of", "you used", "too much", "new meter"):
+            self.assertNotIn(word, page.replace("not a bill or a cost", "").replace("works out a cost", ""))
+
+    def test_19_one_reading_or_only_lower_ones_draw_no_average(self):
+        power = self.service()
+        self.reading(power, "2026-11-01", 500)
+        self.assertNotIn("Average a day between readings", self.page(f"/t/utilities__services/{power}"))
+        self.reading(power, "2026-11-20", 400)
+        self.assertNotIn("Average a day between readings", self.page(f"/t/utilities__services/{power}"))
+
+    def test_20_each_fault_line_joins_the_emergency_sheets_with_nothing_private(self):
+        client = self.client()
+        self.assertNotIn("Outages and faults", self.page("/sheet/people/emergency", client))  # no service, no section
+        self.service(account_last4=ACCOUNT)
+        sheet = self.page("/sheet/people/emergency", client)
+        part = sheet[sheet.index("Outages and faults"):]
+        for shown in ("Check it with your provider before relying on it.", "Outage or fault line", "Home electricity",
+                      "Example Energy Faults", "0491 570 162"):
+            self.assertIn(shown, part)
+        self.assertLess(sheet.index("Who to call"), sheet.index("Outages and faults"))
+        self.assertNotIn(ACCOUNT[-4:], sheet)
+        self.assertNotIn("includes private details", sheet)  # the fridge copy stays an ordinary sheet (0252)
+        medical = client.post("/sheet/people/emergency_medical", data={"_csrf": client.csrf}, base_url=BASE)
+        self.assertIn("0491 570 162", medical.get_data(as_text=True))
+        settings.set_module_enabled(self.conn, "utilities", False)
+        self.assertNotIn("Outages and faults", self.page("/sheet/people/emergency", client))
+
     def test_home_page_has_a_utilities_card_and_the_sheet_link(self):
         page = self.page("/")
         self.assertIn("/t/utilities__services", page)

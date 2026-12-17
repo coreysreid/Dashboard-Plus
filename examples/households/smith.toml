@@ -988,6 +988,13 @@ name = "Routine service"
 last_done = "today-170"
 next_due = "today+12"
 
+# Saved with Record it done (decision 0251): the day it was done and the date the service had then.
+[[vehicles.services_done]]
+service = "Routine service"
+done_on = "today-170"
+due_by = "today-175"
+notes = "Oil and filter changed at the usual garage."
+
 # ---- Vehicle running log ----------------------------------------------------------
 # Odometer readings the family wrote down, and two invented quotes for the Routine service above. A quote is
 # an estimate, not a bill; the amount and scope are private and stay on this computer (decision 0111).
@@ -1227,6 +1234,7 @@ unit = "kg"
 [[garden.jobs]]
 title = "Check bed ties"
 bed = "Back yard raised bed"
+who_does_it = "Emily Smith"
 due_on = "today+7"
 done = false
 

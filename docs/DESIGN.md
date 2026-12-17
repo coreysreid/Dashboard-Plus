@@ -328,6 +328,8 @@ A section prints at most 200 rows and says how many are left out, unless it says
 
 A sheet may say `country_pack = true` (decision 0193): it then prints, under its intro, the emergency numbers from the household's country pack (`src/dashboard/packs/`), each with its source site and check date, or the readiness module's own checked number while the pack has none, or "No country pack yet" for a country without one. The People module's two emergency sheets use it.
 
+A module may also add sections to a sheet of a module it requires (decision 0252): `[[adds_to_sheet]]` with `sheets = ["people.emergency"]` and `[[adds_to_sheet.section]]` parts written like a sheet's own. They print after the sheet's own sections, never anything private, and are left off when they have no rows. Any section may carry `note`, one sentence printed under its title. Utilities adds each service's fault line and its phones to both emergency sheets.
+
 ### 5.3 Records that change a count (stock in and out)
 
 A table may declare that each of its records adds to or takes from a number on a
@@ -766,7 +768,8 @@ due = true                  # optional: the linked record's one open date, from 
 
 # A dots chart (decision 0109) may add:
 chart = { ..., ranges = ["3m", "1y", "all"], change = true, line = { gap_days = 365 }, scale = "zero",
-          running = true }  # running (decision 0244): a number that only adds up, never offered to Analysis
+          running = true }  # running (decision 0244): a number that only adds up, never offered to Analysis;
+                            # its page also draws the average a day between readings next to each other (0248)
 ```
 
 - Looks are fixed (✓ done, ● recorded, – skipped, ○ due, ◇ planned), each with a symbol, a colour and, where
@@ -1208,10 +1211,12 @@ number and the core can load both for a transition period.
 - **Vegetable garden** (declarative; requires Household stock; shipped,
   decision 0076). Tables: beds (a link to `stock.places`), crops, plantings
   (a name, bed, crop, planted on, quantity), harvests (a planting, a date, an
-  amount) and jobs (a due date and "Done?"). Behaviour: a job is "due" from two
+  amount) and jobs (a due date, "Done?" and, optionally, who usually does it from
+  People, an `optional_requires` link, decision 0247). Behaviour: a job is "due" from two
   weeks before its date, only while not done (`where` on `expiring`, decision
   0072); one gap asks where a bed is; a **Garden plan** sheet prints beds,
-  plantings and jobs not done, without notes. No growing advice is stored.
+  plantings and jobs not done with who usually does each, without notes. No
+  growing advice is stored.
 - **Things lent out** (declarative; requires People and Household stock;
   shipped, decision 0073). Table: loans (what was lent; an optional
   `stock.items` link that changes no count; the borrower, a link to
@@ -2028,6 +2033,9 @@ beside the ids) and `core__looked_at_kept.csv`, oldest day first (decision 0239)
 Garden declares `in_time` too: garden jobs marked done against their own Due on date (decision 0240).
 Medical's Record a check keeps the kit's Check again by as Was due by, and Kit checks declare `in_time` against it
 (decision 0241).
+Things lent out declares `in_time` too: loans marked returned against their own Due back date (decision 0250).
+Vehicles' Record it done adds a Services done entry keeping the date the service had, and Services done declares
+`in_time` against it (decision 0251).
 In the first two weeks of a month Home shows **Last month in your records**: up to 3 of last month's worked-out
 figures, only when there is one (decision 0242).
 

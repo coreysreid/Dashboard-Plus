@@ -17,7 +17,7 @@ class GardenModuleTests(TempDirTestCase):
     MODULES = ("stock", "garden")
 
     def setUp(self):
-        super().setUp()
+        TempDirTestCase.setUp(self)  # also borrowed by GardenWhoDoesItTests
         for name in self.MODULES:
             shutil.copytree(ROOT / "modules" / name, self.tmp / "modules" / name)
         self.data = self.tmp / "data"
@@ -55,6 +55,7 @@ class GardenModuleTests(TempDirTestCase):
         self.assertEqual(self.report.module_problems, {})
         module = modules.load_module(ROOT / "modules" / "garden")
         self.assertEqual(module.requires, ["stock"])
+        self.assertEqual(module.optional_requires, ["people"])  # who usually does a job (decision 0247)
         self.assertEqual(module.tables["beds"].columns["place"].to, "stock.places")
 
     def test_a_job_reminds_only_while_it_is_not_done(self):
@@ -162,6 +163,14 @@ class GardenModuleTests(TempDirTestCase):
         self.assertNotIn("Use the blue cord", sheet)
         self.assertNotIn("Soil came from a neighbour", sheet)
 
+    def test_without_people_a_job_form_says_why_there_is_no_picker_and_the_job_saves(self):
+        """Decision 0247: People is optional, so with it not installed the picker is hidden with plain words."""
+        form = self.page("/t/garden__jobs/new")
+        self.assertIn("You can choose who usually does a job if you switch on People.", form)
+        self.assertNotIn('name="who_does_it"', form)
+        job = self.job(due_on=self.day(3))
+        self.assertIsNone(self.conn.execute("SELECT who_does_it FROM garden__jobs WHERE id = ?", (job,)).fetchone()[0])
+
     def test_home_page_has_a_jobs_card(self):
         page = self.page("/")
         self.assertIn("/t/garden__jobs", page)
@@ -202,3 +211,33 @@ class GardenModuleTests(TempDirTestCase):
         self.assertTrue(created)
         self.assertTrue(all(name.startswith("garden__") for name in created), created)
         self.assertNotRegex(sql, r"(?m)^\s*(ALTER|DROP|UPDATE|INSERT|DELETE)\b")
+
+
+class GardenWhoDoesItTests(TempDirTestCase):
+    """Decision 0247: with People on, a garden job can name who usually does it, as Home care jobs do."""
+    MODULES = ("stock", "people", "garden")
+    setUp = GardenModuleTests.setUp
+    day, job, page = GardenModuleTests.day, GardenModuleTests.job, GardenModuleTests.page
+
+    def test_who_usually_does_it_is_on_the_form_the_list_and_the_plan_sheet(self):
+        self.assertEqual(self.report.module_problems, {})
+        ava = self.records.create("people__people", {"name": "Ava Example"})
+        self.job("Stake the beans", due_on=self.day(4), who_does_it=ava)
+        self.job("Turn the compost", due_on=self.day(6))
+        form = self.page("/t/garden__jobs/new")
+        self.assertIn("Who usually does it", form)
+        self.assertIn('name="who_does_it"', form)
+        self.assertNotIn("switch on People", form)
+        listed = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page("/t/garden__jobs")))
+        self.assertIn("Ava Example", listed)
+        sheet = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page("/sheet/garden/plan")))
+        self.assertIn("Stake the beans", sheet)
+        self.assertIn("Ava Example", sheet)
+        self.assertIn("Turn the compost", sheet)
+
+    def test_deleting_the_person_keeps_the_job_and_clears_who(self):
+        sam = self.records.create("people__people", {"name": "Sam Example"})
+        job = self.job("Net the strawberries", due_on=self.day(5), who_does_it=sam)
+        self.records.delete("people__people", sam)
+        row = self.conn.execute("SELECT title, who_does_it FROM garden__jobs WHERE id = ?", (job,)).fetchone()
+        self.assertEqual(tuple(row), ("Net the strawberries", None))
