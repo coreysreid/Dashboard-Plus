@@ -1891,7 +1891,9 @@ shift listed with no claim that they explain it. Forecast error waits.
 
 **Trends built (decision 0254):** *Going up or down*: whether one measure tended to rise or fall
 (Mann–Kendall), with its rate a week or a month along a Theil–Sen line using real dates, named only with at least
-20 days covering at least 28, the months as bars and a table, never a reason or a forecast.
+20 days covering at least 28, the months as bars and a table, never a reason or a forecast. A dots chart Analysis
+offers, such as a pet's weight, says the same under its change words when it is clear over the dates shown, with a
+link to the page; never on a record's own page (decision 0255).
 
 **From a chart (decision 0220):** every chart Analysis offers ends with **Look closer in
 Analysis**, linking its pages for that measure and record (four since decision 0254). After a clear shift with

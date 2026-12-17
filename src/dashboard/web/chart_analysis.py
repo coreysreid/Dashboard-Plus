@@ -591,12 +591,37 @@ def trend_headline(name: str, found: analysis.Trend | None, days: int, unit: str
     if not found.clear:
         return (f"No clear direction in {name} over {found.days} days: it went up and down without tending one "
                 f"way.")
+    return f"{name} tended to go {trend_words(found, unit)}"
+
+
+def trend_words(found: analysis.Trend, unit: str, over: bool = True) -> str:
+    """"down over 64 days: about 0.12 kg a month, from about 4.6 kg to about 4.35 kg along the trend line." A rate a
+    month once the days cover 60 or more, otherwise a week."""
     unit_words = f" {unit}" if unit else ""
     month = found.span >= 60
     rate = abs(found.per_day) * (30 if month else 7)
-    return (f"{name} tended to go {'up' if found.up else 'down'} over {found.days} days: about {about(rate)}"
+    return (f"{'up' if found.up else 'down'}{f' over {found.days} days' if over else ''}: about {about(rate)}"
             f"{unit_words} a {'month' if month else 'week'}, from about {about(found.start)}{unit_words} to about "
             f"{about(found.end)}{unit_words} along the trend line.")
+
+
+def chart_trend(conn, registry: dict, key: str, subject_id, first: date, last: date, range_key: str) -> dict | None:
+    """The direction under a chart (decision 0255): the same test as Going up or down over the days the chart
+    shows, said only when it is clear, with a link to that page. None when Analysis does not offer the measure,
+    there are too few days, or no clear direction."""
+    measure = analysis.find(registry, key)
+    if measure is None or last < first:
+        return None
+    _, skip = analysis.skipped_notes(conn, registry, measure, subject_id, first, last)
+    part = analysis.series(conn, measure, subject_id, first, last, None, skip)
+    found = analysis.trend(part)
+    if found is None or not found.clear:
+        return None
+    value = f"{key}:{'' if subject_id is None else int(subject_id)}"
+    words = trend_words(found, part.unit, over=False)
+    return {"words": f"Across the {found.days} days with a reading here, it tended to go {words}",
+            "href": "/analysis/up-or-down?" + urlencode({"first": value,
+                                                          "range": range_key if range_key in RANGES else "all"})}
 
 
 def trend_view(conn, registry: dict, value: str, range_key: str, today: date, error: str | None = None,

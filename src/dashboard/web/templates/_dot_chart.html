@@ -10,6 +10,7 @@
 {% else %}
 <p class="chart-headline" id="{{ view.chart_id }}-heading"><strong>{{ view.summary }}</strong></p>
 {% if view.changes %}<ul class="chart-changes">{% for c in view.changes %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+{% if view.trend %}<p class="chart-trend">{{ view.trend.words }} <a href="{{ view.trend.href }}">See Going up or down</a></p>{% endif %}
 {% if view.note %}<p class="muted">{{ view.note }}</p>{% endif %}
 <p class="muted">{{ view.caveat }}</p>
 <figure class="chart">

@@ -11,7 +11,7 @@ from dashboard.core import analysis, chart_notes, dates, records, watch
 from dashboard.core.schema import target_table
 from dashboard.core.units import unit_for
 from dashboard.web import charts, display
-from dashboard.web.chart_analysis import look_links
+from dashboard.web.chart_analysis import chart_trend, look_links
 
 chart_pages = Blueprint("chart_pages", __name__)
 
@@ -504,6 +504,11 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
         if len(shown) < len(found):
             changes.append("Readings in another unit are left out of these changes; nothing is converted.")
     between = between_view(shown, unit, style, chart_id, name) if rule.get("running") else None
+    trend = None  # which way the readings tended to go over these dates, only when clear (decision 0255)
+    if shown and not latest_only and not rule.get("running"):
+        trend = chart_trend(store.conn, store.registry, f"dots.{info.name}", subject_id,
+                            date.fromisoformat(start or shown[0]["day"]),
+                            date.fromisoformat(end or shown[-1]["day"]), preset or "all")
     presets = [{"key": key, "words": RANGE_WORDS[key], "current": key == (preset or ("all" if not chosen_period
                                                                                      and not latest_only else None)),
                 "href": f"/charts/{info.name}?" + urlencode({"subject": subject_id, "range": key})}
@@ -515,7 +520,7 @@ def dots_view(store: records.Records, info: records.TableInfo, subject_id: int, 
             "heading": f"{name}'s recorded {what_many} · {period}", "x_label": display.column_label(info, x),
             "y_label": display.column_label(info, y) + (f" ({fixed})" if fixed else ""),
             "entry_one": entry_one, "add": f"/t/{info.name}/new?{per.name}={subject_id}",
-            "changes": changes, "presets": presets, "between": between, "caption": joined + " Choose a dot to go to its row.",
+            "changes": changes, "trend": trend, "presets": presets, "between": between, "caption": joined + " Choose a dot to go to its row.",
             "notes": notes, "add_note": chart_notes.add_link(store.registry, subject_info.name, subject_id),
             "note_tables": [t.name for t in chart_notes.tables_for(store.registry, subject_info.name)],
             "analysis": look_links(store.registry, f"dots.{info.name}", subject_id)}

@@ -159,6 +159,8 @@ anything important somewhere else too. See
   A pet's weights can be shown for the last 3 months, the last year or all
   dates, with "Since the reading before: up 0.3 kg, from 4.4 kg to 4.7 kg" in
   words and a line between readings, on a scale that still starts at zero.
+  When the weights clearly tended to go up or down over those dates, the
+  chart says so and about how fast, never why.
   It shows Home care's work
   done and Do again by dates, Garden jobs marked done and their due dates,
   each vehicle's registration, insurance and service dates, and each bill or
