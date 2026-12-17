@@ -364,7 +364,10 @@ class HelperImportAndSyncTests(OptionalLinkCase):
         self.assertEqual(reason, "Meter in Our home links to a part of your records that is switched off.")
         self.assertNotIn("meter", [c.name for c in csv_import.fields(store, info)[0]])
 
-    def test_10_the_change_log_and_snapshot_keep_the_meters_permanent_id_while_our_home_is_off(self):
+    def test_10_while_our_home_is_off_the_copy_marks_the_meter_kept_here_and_the_link_comes_back(self):
+        """Decision 0304 changed the wire form here: while Our home is off on this computer its records are not in the
+        copy, so the link says only that the meter is kept here, never its ID. The saved link itself never changes
+        (0115), and switching Our home on again gives the exact ID back to reconnect."""
         service, meter = self.linked_service()
         meter_id = self.conn.execute("SELECT global_id FROM home_layout__meters WHERE id = ?", (meter,)).fetchone()[0]
         created = [c for c in sync.changes(self.conn) if c["table_name"] == SERVICES]
@@ -376,8 +379,15 @@ class HelperImportAndSyncTests(OptionalLinkCase):
         self.assertEqual([c["columns"] for c in later], [["name"]])  # the link is not touched, so not rewritten
         snap = sync.snapshot(self.conn, self.store().registry)
         row = next(r for r in snap["records"] if r["table"] == SERVICES)
-        self.assertEqual(row["values"]["meter"], meter_id)
+        self.assertEqual(row["values"]["meter"], sync.KEPT_LINK)
+        self.assertNotIn(meter_id, json.dumps(snap))
         self.assertEqual([p for p in sync.check(self.conn, self.store().registry) if SERVICES in p], [])
+        self.assertEqual(self.store().get(SERVICES, service)["meter"], meter)  # the saved link is untouched
+        self.switch(home_layout=True)
+        again = sync.relink(self.conn, self.store().registry, ["home_layout__meters"])
+        self.assertIn({"table": SERVICES, "id": row["id"], "values": {"meter": meter_id}}, again["records"])
+        row = next(r for r in sync.snapshot(self.conn, self.store().registry)["records"] if r["table"] == SERVICES)
+        self.assertEqual(row["values"]["meter"], meter_id)
 
 
 class LoaderTests(TempDirTestCase):

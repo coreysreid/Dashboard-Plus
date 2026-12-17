@@ -10,6 +10,9 @@ only its field name is listed as withheld. The household's sharing choices (deci
 `sync_sharing.py`) start from exactly these rules and can keep more here, or share more once confirmed.
 `core__audit` stays the local history and is never this format.
 
+A link from a shared record to a record whose list stays on this computer is written as the kept-here marker
+(`KEPT_LINK`, decision 0304), never as that record's ID; many-to-many pairs into such a list are not written at all.
+
 The ID and revision columns are added to module tables by `prepare`, which the core runs after each
 module's own migrations, under that module's own confinement rule (decision 0055), so it can only touch
 that module's tables. No module migration adds or fills them, and none can touch the core's tables.
@@ -34,6 +37,12 @@ EXCHANGE_SCHEMA = 1  # the version of the change log and snapshot format below
 ID, REVISION = "global_id", "row_revision"
 RECORD_ACTIONS = ("create", "update", "delete", "restore")
 LOG = "core__sync_changes"
+KEPT_LINK = sharing.KEPT_LINK  # decision 0304: {"kept_here": true}, a link to a record kept on this computer
+
+
+def is_kept_link(value) -> bool:
+    """True for the kept-here marker a link carries when its record stays on this computer (decision 0304)."""
+    return value == KEPT_LINK
 
 
 class SyncError(PlainError):
@@ -255,17 +264,35 @@ def _id_of(conn, name: str, local_id, give: bool = True) -> str | None:
     return found
 
 
+def kept_targets(conn, registry, info, saved: dict | None = None) -> set[str]:
+    """The lists this list's links point at that stay on this computer (decision 0304): kept here, a health list
+    not answered yet, or not in `registry` (its module is off here). A link to this same list is never one: a
+    list kept here writes nothing at all."""
+    found = set()
+    for column in info.table.columns.values():
+        if column.type in ("link", "links"):
+            target = target_table(info.module.name, column)
+            if target != info.name and sharing.target_kept(conn, registry, target, saved):
+                found.add(target)
+    return found
+
+
 def _project(conn, info, row: dict, names, held: set, give: bool = True,
-             rules: "sharing.Rules | None" = None) -> tuple[dict, list[str]]:
+             rules: "sharing.Rules | None" = None, kept: set | None = None) -> tuple[dict, list[str]]:
     """The values of `names` that may travel ({field: value}, links as permanent IDs) and the names of
-    those that stay on this computer. Many-to-many links are logged as pairs instead."""
+    those that stay on this computer. Many-to-many links are logged as pairs instead. A link into a list in
+    `kept` travels as the kept-here marker, never as the linked record's ID (decision 0304)."""
     patch, withheld = {}, []
     for name in names:
         column = info.table.columns[name]
         if not travels(column, row, name in held, rules):
             withheld.append(name)
         elif column.type == "link":
-            patch[name] = _id_of(conn, target_table(info.module.name, column), row.get(name), give)
+            target = target_table(info.module.name, column)
+            if row.get(name) is not None and target in (kept or ()):
+                patch[name] = dict(KEPT_LINK)
+            else:
+                patch[name] = _id_of(conn, target, row.get(name), give)
         elif column.type != "links":
             patch[name] = row.get(name)
     return patch, sorted(withheld)
@@ -299,13 +326,15 @@ def _note_kind_changes(conn, info, global_id: str, row: dict, before: dict, chan
 # ----- writing the change log ----------------------------------------------------------------------------
 
 def record(conn, info, record_id: int, action: str, before, after, effect: bool = False,
-           at: str | None = None) -> None:
+           at: str | None = None, registry=None) -> None:
     """Write (or extend) this operation's change-log line for one record, inside the caller's transaction.
 
     Called by Records for every create, change, delete and restore, right after the row is written. A record
     touched twice by one operation (an item and its first batch) keeps one line and one revision step.
     `effect` marks changes worked out from another record (an item's amount from its batches): a later
-    exchange recomputes these rather than applying them as separate edits."""
+    exchange recomputes these rather than applying them as separate edits. `registry` says which lists are in
+    use, so a link into a list kept here is written as the kept-here marker; without it every link into another
+    list is (decision 0304, fails closed)."""
     if action not in RECORD_ACTIONS or not has_identity(conn, info.name):
         return
     state = read_state(conn)
@@ -348,7 +377,8 @@ def record(conn, info, record_id: int, action: str, before, after, effect: bool 
         names = sorted(changed)
     else:
         names = []
-    patch, withheld = _project(conn, info, row, names, held, rules=shared)
+    kept = kept_targets(conn, registry, info)
+    patch, withheld = _project(conn, info, row, names, held, rules=shared, kept=kept)
     when = at or _now()
     values = (action, json.dumps(sorted(changed)), json.dumps(patch, sort_keys=True), json.dumps(withheld),
               int(effect))
@@ -362,16 +392,18 @@ def record(conn, info, record_id: int, action: str, before, after, effect: bool 
                      (state["epoch"], operation, info.name, global_id, base, revision) + values +
                      (EXCHANGE_SCHEMA, when))
     _record_pairs(conn, info, row, global_id, operation, state, base, revision, before, after, now_changed, when,
-                  shared)
+                  shared, kept)
 
 
 def _record_pairs(conn, info, row, global_id, operation, state, base, revision, before, after, changed, when,
-                  rules=None):
+                  rules=None, kept=()):
     """A many-to-many link (such as a document's copy places) is logged pair by pair, as the two records'
-    permanent IDs; adding a pair that is already there adds nothing."""
+    permanent IDs; adding a pair that is already there adds nothing. A pair into a list kept here is not
+    written at all (decision 0304): its full copy brings it when that list is shared."""
     for name in sorted(changed):
         column = info.table.columns[name]
-        if column.type != "links" or not travels(column, row, rules=rules):
+        if column.type != "links" or not travels(column, row, rules=rules) or \
+                target_table(info.module.name, column) in kept:
             continue
         old, new = set((before or {}).get(name) or []), set((after or {}).get(name) or [])
         join, target = join_table_name(info.module.name, info.table.name, name), target_table(info.module.name, column)
@@ -406,18 +438,25 @@ def changes(conn, after_seq: int = 0, limit: int = 500) -> list[dict]:
 def snapshot(conn, registry, agreed: dict | None = None) -> dict:
     """Every record (deleted ones as tombstones) and many-to-many pair, filtered by the travel rule exactly
     as the change log is: the full copy a later stage would send first. Built offline; nothing is sent.
+    A link into a list kept here is the kept-here marker, a pair into one is left out, and a reminder move is
+    in only when both its lists are shared (decision 0304).
 
     With `agreed` (a pairing's consent rules, decision 0302) the copy follows those rules instead of today's
-    choices, so it is exactly what was agreed; anything the household has kept here since stays out too."""
+    choices, so it is exactly what was agreed; anything the household has kept here since stays out too. A
+    list kept here by either counts as kept for the links into it as well."""
     state = read_state(conn) or {}
     records, pairs = [], []
     frozen = {}
+    if agreed is not None:
+        frozen = {name: sharing.stricter(sharing.rules(conn, info), sharing.agreed_rules(info, agreed))
+                  for name, info in registry.items()}
+    kept_by_agreement = {name for name, rules in frozen.items() if sharing.kept_here(rules.list)}
     for name, info in registry.items():
-        shared = sharing.rules(conn, info)  # decision 0140: a list kept on this computer is not in the copy
-        if agreed is not None:
-            shared = frozen[name] = sharing.stricter(shared, sharing.agreed_rules(info, agreed))
+        # decision 0140: a list kept on this computer is not in the copy
+        shared = frozen[name] if agreed is not None else sharing.rules(conn, info)
         if not has_identity(conn, name) or sharing.kept_here(shared.list):
             continue
+        kept = kept_targets(conn, registry, info) | (kept_by_agreement - {name})
         held: dict[str, set] = {}
         for r in conn.execute("SELECT global_id, column_name FROM core__sync_held WHERE table_name = ?", (name,)):
             held.setdefault(r[0], set()).add(r[1])
@@ -427,19 +466,19 @@ def snapshot(conn, registry, agreed: dict | None = None) -> dict:
             row = dict(found)
             ids[row["id"]] = row[ID]
             values, withheld = _project(conn, info, row, names, held.get(row[ID], set()), give=False,
-                                        rules=shared)
+                                        rules=shared, kept=kept)
             records.append({"table": name, "id": row[ID], "revision": row[REVISION],
                             "deleted": bool(row["deleted_at"]), "values": values, "withheld": withheld})
         for column in info.table.columns.values():
-            if column.type != "links" or not travels(column, {}, rules=shared):
+            target = target_table(info.module.name, column) if column.type == "links" else None
+            if column.type != "links" or not travels(column, {}, rules=shared) or target in kept:
                 continue
             join = join_table_name(info.module.name, info.table.name, column.name)
-            target = target_table(info.module.name, column)
             for pair in conn.execute(f"SELECT from_id, to_id FROM {join} ORDER BY from_id, to_id").fetchall():
                 pairs.append({"table": join, "from": ids.get(pair[0]), "to": _id_of(conn, target, pair[1], False)})
-    moves = _reminder_moves(conn)
-    if agreed is not None:  # decision 0302: no move that names a record of a list kept here
-        moves = [m for m in moves if all(t in frozen and not sharing.kept_here(frozen[t].list)
+    moves = _reminder_moves(conn, registry)
+    if agreed is not None:  # decision 0302: no move that names a record of a list kept here by the agreement
+        moves = [m for m in moves if all(t in frozen and t not in kept_by_agreement
                                          for t in (m["from_table"], m["to_table"]))]
     found = {"exchange_schema": EXCHANGE_SCHEMA, "household_id": state.get("household_id"),
              "epoch": state.get("epoch"), "records": records, "pairs": pairs,
@@ -450,9 +489,47 @@ def snapshot(conn, registry, agreed: dict | None = None) -> dict:
     return found
 
 
-def _reminder_moves(conn) -> list[dict]:
+def _reminder_moves(conn, registry) -> list[dict]:
+    """The reminder moves whose two lists are both in use and shared (decision 0304): a move that names a list
+    kept here, a health list not answered yet or a module that is off here is left out, IDs and list name alike."""
     from dashboard.core import reminder_moves  # imported here: it builds on the record service
-    return reminder_moves.snapshot(conn)
+    return [m for m in reminder_moves.snapshot(conn)
+            if not sharing.target_kept(conn, registry, m["from_table"])
+            and not sharing.target_kept(conn, registry, m["to_table"])]
+
+
+def relink(conn, registry, tables) -> dict:
+    """Decision 0304: when lists that were kept here are shared again, the links into them that travelled as the
+    kept-here marker, now as permanent IDs: {"records": [{"table", "id", "values": {link: ID}}], "pairs": [...]}.
+    A later stage sends this with those lists' full copy, so each link is reconnected. Empty for a list still
+    kept here. Built offline; nothing is sent."""
+    wanted = {t for t in tables if not sharing.target_kept(conn, registry, t)}
+    found, pairs = [], []
+    for name, info in registry.items():
+        shared = sharing.rules(conn, info)
+        if not wanted or not has_identity(conn, name) or sharing.kept_here(shared.list):
+            continue
+        links = [c for c in info.table.columns.values() if c.type in ("link", "links")
+                 and target_table(info.module.name, c) in wanted and target_table(info.module.name, c) != name]
+        held: dict[str, set] = {}
+        for r in conn.execute("SELECT global_id, column_name FROM core__sync_held WHERE table_name = ?", (name,)):
+            held.setdefault(r[0], set()).add(r[1])
+        singles = [c.name for c in links if c.type == "link"]
+        for found_row in conn.execute(f"SELECT * FROM {name} ORDER BY id").fetchall() if singles else []:
+            row = dict(found_row)
+            values, _ = _project(conn, info, row, singles, held.get(row[ID], set()), give=False, rules=shared)
+            values = {k: v for k, v in values.items() if v is not None}
+            if values:
+                found.append({"table": name, "id": row[ID], "values": values})
+        for column in links:
+            if column.type != "links" or not travels(column, {}, rules=shared):
+                continue
+            join = join_table_name(info.module.name, info.table.name, column.name)
+            target = target_table(info.module.name, column)
+            for pair in conn.execute(f"SELECT from_id, to_id FROM {join} ORDER BY from_id, to_id").fetchall():
+                pairs.append({"table": join, "from": _id_of(conn, name, pair[0], False),
+                              "to": _id_of(conn, target, pair[1], False)})
+    return {"records": found, "pairs": pairs}
 
 
 def check(conn, registry) -> list[str]:
