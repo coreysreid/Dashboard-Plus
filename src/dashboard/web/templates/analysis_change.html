@@ -37,9 +37,9 @@
     {% for words in page.left_out %}<li>Left out: {{ words }}.</li>{% endfor %}
   </ul>
   {% if page.near %}
-  <h2>Your notes within a week of that day</h2>
+  <h2>Your notes{{ " and first entries" if page.near_entries }} within a week of that day</h2>
   <ul>{% for words in page.near %}<li>{{ words }}</li>{% endfor %}</ul>
-  <p class="muted">A note says what you wrote down, not why the level shifted.</p>
+  <p class="muted">{{ "A note or entry says what was written down" if page.near_entries else "A note says what you wrote down" }}, not why the level shifted.</p>
   {% if page.since %}<p>You said they may be related, so the days since then can be looked at on their own: <a href="{{ page.since }}">Days of the week since this change</a>. The range choices on each Analysis page offer the same.</p>{% endif %}
   {% endif %}
   {% if page.ask %}{# decision 0220: a question, never a reason #}

@@ -1,10 +1,10 @@
-"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it; a note can ask for its days to be left out of Analysis (decision 0218)."""
+"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it; a note can ask for its days to be left out of Analysis (decision 0218); a record's first entries, like a new food, asked about beside a shift (decision 0253)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
 
-from dashboard.core import db
+from dashboard.core import daily, db
 from dashboard.core.schema import target_table
 
 
@@ -17,6 +17,7 @@ class Note:
     end: date
     text: str
     leave_out: bool = False  # the household asked for these days to be left out of Analysis (decision 0218)
+    entry: bool = False  # not a note: the first entry of its kind for the record, in the program's words (0253)
 
     @property
     def one_day(self) -> bool:
@@ -82,3 +83,32 @@ def add_link(registry: dict, subject_table: str, subject_id: int) -> str | None:
         return None
     info = holders[0]
     return f"/t/{info.name}/new?{info.table.chart_note['per']}={int(subject_id)}"
+
+
+def entries(conn, registry: dict, subject_table: str, subject_id: int, start: str, end: str) -> list[Note]:
+    """The first entry of each value for one record (decision 0253), such as a pet's first feeding of each food, on
+    the household's days from `start` to `end` (YYYY-MM-DD), oldest first. Values are compared ignoring case and
+    spaces, and every accepted entry before `start` counts, so a food fed last year is never new again. Each is a
+    one-day Note whose words are the program's, never the household's own note."""
+    found: list[Note] = []
+    zone = daily.household_zone(conn)
+    for info in sorted(registry.values(), key=lambda i: i.name):
+        rule = info.table.near_shift
+        if not rule or target_table(info.module.name, info.table.columns[rule["per"]]) != subject_table:
+            continue
+        seen: set[str] = set()
+        rows = conn.execute(f"SELECT id, {rule['when']} AS happened, {rule['first']} AS what FROM {info.name} "
+                            f"WHERE deleted_at IS NULL AND review_status = 'confirmed' AND {rule['per']} = ? "
+                            f"AND {rule['when']} IS NOT NULL ORDER BY {rule['when']}, id", (subject_id,))
+        for row in rows:
+            words = " ".join(str(row["what"] or "").split())
+            if not words or words.casefold() in seen:
+                continue
+            seen.add(words.casefold())
+            try:
+                day = date.fromisoformat(daily.local_day(row["happened"], zone))
+            except ValueError:
+                continue
+            if start <= day.isoformat() <= end:
+                found.append(Note(info.name, row["id"], day, day, f"{rule['entry']} “{words}”", entry=True))
+    return sorted(found, key=lambda n: (n.start, n.table, n.id))

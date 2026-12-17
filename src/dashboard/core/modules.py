@@ -37,7 +37,7 @@ MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind"
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
-              "outcomes", "chart_note", "in_time", "ask_win")
+              "outcomes", "chart_note", "in_time", "ask_win", "near_shift")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -106,6 +106,7 @@ OUTCOME_KEYS = ("key", "title", "when", "where", "every", "entry")
 IN_TIME_KEYS = ("key", "title", "when", "where", "by", "entry", "words")
 IN_TIME_WORDS = ("against", "date", "short")  # how the page names the date (decision 0238)
 ASK_WIN_KEYS = ("when", "per", "entry")
+NEAR_SHIFT_KEYS = ("per", "when", "first", "entry")
 WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
 COMPARE_KEYS = ("key", "title", "by", "running", "bars", "with", "confirm", "ask", "explain", "caption", "closing",
                 "advice")
@@ -317,6 +318,7 @@ class Table:
     outcomes: list = field(default_factory=list)  # checked `outcomes`: monthly counts kept by complete-through (0185)
     in_time: list = field(default_factory=list)  # checked `in_time`: entries on or before a date they had (0226)
     ask_win: dict = field(default_factory=dict)  # checked `ask_win`: "Did your records help?" after an entry (0229)
+    near_shift: dict = field(default_factory=dict)  # checked `near_shift`: a first entry asked about by a shift (0253)
     timeline: dict = field(default_factory=dict)  # checked `timeline`: its entries on a record's timeline (0126)
     price: dict = field(default_factory=dict)  # checked `price`: a confirmed purchase price on a Stock in (0128)
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
@@ -1138,6 +1140,38 @@ def _check_chart_note(file: str, table: Table, raw, problems: list[str]) -> dict
         return {}
     return {"per": raw["per"], "from": raw["from"], "to": raw.get("to"), "note": raw["note"],
             "leave_out": raw.get("leave_out")}
+
+
+def _check_near_shift(file: str, table: Table, raw, problems: list[str]) -> dict:
+    """Check `near_shift` (decision 0253): the first entry of each value of `first` for one record (a pet's first
+    feeding of a new food) is asked about, like a note, when a clear shift in that record's measures is within a
+    week of it. Its words are shown on Noticed in your records and When it changed, so nothing it reads is private,
+    and a private, health or money list never has one."""
+    where = f"In {file}, table '{table.name}', near_shift"
+    example = 'near_shift = { per = "pet", when = "given_at", first = "food", entry = "first feeding of" }'
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it like {example}.")
+        return {}
+    if table.private or table.health or table.ledger:
+        problems.append(f"{where}: a private, health or money list can't be asked about beside a shift.")
+        return {}
+    before = len(problems)
+    problems.extend(_unknown_keys(where, raw, NEAR_SHIFT_KEYS))
+    per, when, first = (table.columns.get(raw.get(k)) if isinstance(raw.get(k), str) else None
+                        for k in ("per", "when", "first"))
+    if per is None or per.type != "link" or not per.required:
+        problems.append(f"{where}: 'per' must name a required link column: the record the entries are about.")
+    if when is None or when.type not in ("date", "datetime") or not when.required or when.sensitive:
+        problems.append(f"{where}: 'when' must name a required date or date and time column that is not private.")
+    if first is None or first.type != "text" or not first.required or first.sensitive:
+        problems.append(f"{where}: 'first' must name a required text column that is not private: an entry is asked "
+                        f"about when its value is new for that record.")
+    entry = raw.get("entry")
+    if not isinstance(entry, str) or not entry.strip() or len(entry) > 40:
+        problems.append(f"{where}: 'entry' must be a few words before the value, like \"first feeding of\".")
+    if len(problems) > before:
+        return {}
+    return {"per": raw["per"], "when": raw["when"], "first": raw["first"], "entry": " ".join(entry.split())}
 
 
 def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[dict]:
@@ -2474,6 +2508,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                 tables[tname].chart = _check_chart(file, tables[tname], raw["chart"], problems)
             if "chart_note" in raw:
                 tables[tname].chart_note = _check_chart_note(file, tables[tname], raw["chart_note"], problems)
+            if "near_shift" in raw:
+                tables[tname].near_shift = _check_near_shift(file, tables[tname], raw["near_shift"], problems)
             if "daily" in raw:
                 tables[tname].daily = _check_daily(file, tables[tname], raw["daily"], problems)
             if "calendar" in raw:

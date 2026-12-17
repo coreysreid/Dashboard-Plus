@@ -42,8 +42,8 @@ def period(conn, chosen: list[dict], range_key: str, today: date) -> tuple[str, 
     words = {}
     if linked:
         when = dates.long(linked[0].isoformat(), dates.household_style(conn))
-        ranges["since"] = (f"Since the change you linked to a note ({when})", None)
-        words["since"] = f"Since {when}, when the change you linked to a note began"
+        ranges["since"] = (f"Since the change you linked to a note or entry ({when})", None)
+        words["since"] = f"Since {when}, when the change you linked to a note or entry began"
     key = range_key if range_key in ranges else "1y"
     if key == "since":
         return key, ranges, linked[0], words["since"]
@@ -106,6 +106,22 @@ def near_notes(conn, registry: dict, choice: dict, day: date) -> list:
     week = timedelta(days=7)
     return chart_notes.notes(conn, registry, choice["measure"].subject_table, choice["subject"],
                              (day - week).isoformat(), (day + week).isoformat())
+
+
+def near_entries(conn, registry: dict, choice: dict, day: date) -> list:
+    """The record's first entries, like a pet's first feeding of a new food, within a week of a day (decision 0253)."""
+    if not choice["measure"].subject_table or choice["subject"] is None:
+        return []
+    week = timedelta(days=7)
+    return chart_notes.entries(conn, registry, choice["measure"].subject_table, choice["subject"],
+                               (day - week).isoformat(), (day + week).isoformat())
+
+
+def near_words(record: str, note, style: str) -> str:
+    """A note or first entry near a shift, as When it changed lists it: the day and the note's own words, or the
+    program's words for the entry (decision 0253)."""
+    when = _note_words(record, note, style).split(", as you asked")[0]
+    return f"{when}: {record}'s {note.text}" if note.entry else f"{when}: “{note.text}”"
 
 
 def _with_unit(name: str, unit: str) -> str:
@@ -493,13 +509,13 @@ def change_view(conn, registry: dict, value: str, range_key: str, today: date, e
         rows.append({"id": anchor, "month": f"{month:%B %Y}", "days": len(values),
                      "mean": charts.number_text(round(average, 2)), "shift": month == shift})
         bars.append(charts.PeriodBar(f"{month:%b %Y}", f"{month:%B %Y}", average, text, f"#{anchor}"))
-    near = []
+    near, entries = [], False
     if found is not None and found.clear:
         from dashboard.web.chart_noticed import related_yes  # the household's own answers (decision 0224)
         said = related_yes(conn, f"{choice['value']}@{found.day.isoformat()}")
-        for note in near_notes(conn, registry, choice, found.day):
-            near.append(_note_words(choice["name"].split(": ")[0], note, style).split(", as you asked")[0]
-                        + f": “{note.text}”"
+        for note in near_notes(conn, registry, choice, found.day) + near_entries(conn, registry, choice, found.day):
+            entries = entries or note.entry
+            near.append(near_words(choice["name"].split(": ")[0], note, style)
                         + (" (you said they may be related)" if f"{note.table}:{note.id}" in said else ""))
     linked = linked_change(conn, [choice], today) if near else None
     since = (f"/analysis/days-of-the-week?{urlencode({'first': choice['value'], 'range': 'since'})}"
@@ -508,7 +524,8 @@ def change_view(conn, registry: dict, value: str, range_key: str, today: date, e
     ask = note_ask(registry, choice, found.day, style) if found is not None and found.clear and not near else None
     result.update({"chosen": True, "name": name, "unit": unit, "rows": rows, "days": len(part.values),
                    "headline": change_headline(f"“{choice['name']}”", found, len(part.values), unit, style),
-                   "clear": bool(found and found.clear), "near": near, "ask": ask, "since": since, "left_out": left_out,
+                   "clear": bool(found and found.clear), "near": near, "near_entries": entries, "ask": ask,
+                   "since": since, "left_out": left_out,
                    "caveat": CHANGE_CAVEAT, "period": period_words, "minimum": analysis.MINIMUM_DAYS,
                    "side": analysis.CHANGE_SIDE_MINIMUM,
                    "sides": [side for side in (_side(conn, "first", choice, part, style, today, error, typed),) if side]})

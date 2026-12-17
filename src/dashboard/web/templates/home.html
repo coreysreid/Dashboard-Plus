@@ -113,7 +113,7 @@
 {% elif card.kind == "noticed" %}{% set n = item %}{# decision 0225: shifts to ask about, never a reason #}
   <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Noticed in your records<span class="vh">: </span></span><a href="/analysis/noticed">{{ n.count }} shift{{ "" if n.count == 1 else "s" }} to look at</a></h2>
   <ul class="noticed-lines">
-    {% for s in n.shifts %}<li><a href="/analysis/noticed#noticed-{{ loop.index }}">{{ s.name }}</a> <span class="muted">· shifted around {{ s.when }}{% if s.related %} · asks about your note{% endif %}</span></li>{% endfor %}
+    {% for s in n.shifts %}<li><a href="/analysis/noticed#noticed-{{ loop.index }}">{{ s.name }}</a> <span class="muted">· shifted around {{ s.when }}{% if s.related %} · asks about your {{ 'records' if s.related.entry else 'note' }}{% endif %}</span></li>{% endfor %}
   </ul>
   <p class="muted" style="margin:.2rem 0">It asks what happened; it never says why.</p>
 {% elif card.kind == "last_month" %}{% set m = item %}{# decision 0242: worked out from records, never good or bad #}

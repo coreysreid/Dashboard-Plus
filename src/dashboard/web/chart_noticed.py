@@ -1,4 +1,4 @@
-"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained; a note near a shift is asked "Could they be related?" and the answer kept (decision 0224); Home shows a card while one waits (decision 0225); a Yes shows under the note on its record's charts and can be taken back there (decision 0228)."""
+"""Noticed in your records (decision 0221): every measure Analysis offers is checked for one clear shift in the last 3 months, allowing for checking them all, and each is asked about, never explained; a note near a shift is asked "Could they be related?" and the answer kept (decision 0224); Home shows a card while one waits (decision 0225); a Yes shows under the note on its record's charts and can be taken back there (decision 0228); a record's first entry, like a new food, is asked about the same way (decision 0253)."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 from flask import Blueprint, current_app, redirect, render_template, request
 
 from dashboard.core import analysis, dates, outcomes, settings
-from dashboard.web.chart_analysis import _choices, change_headline, near_notes, note_ask
+from dashboard.web.chart_analysis import _choices, change_headline, near_entries, near_notes, note_ask
 
 noticed_pages = Blueprint("noticed_pages", __name__)
 LOOK_BACK = 365  # the days each measure is checked over: the same "last year" as When it changed
@@ -94,7 +94,7 @@ def found(conn, registry: dict, today: date) -> dict:
         if not 0 <= (today - change.day).days < RECENT:
             continue
         key = _key(choice, change.day)
-        near = near_notes(conn, registry, choice, change.day)
+        near = near_notes(conn, registry, choice, change.day) + near_entries(conn, registry, choice, change.day)
         if related_yes(conn, key):
             continue  # the household already said a note may be related: nothing more to ask
         candidates = [n for n in near if _askable(conn, key, n, choice["measure"].key, today)]
@@ -120,7 +120,7 @@ def _related(registry: dict, choice: dict, candidates: list, day: date, style: s
             f"{dates.show(note.start.isoformat(), style)} to {dates.show(note.end.isoformat(), style)}")
     notes_list = registry[note.table].table.title if note.table in registry else "notes"
     return {"note": _ref(note), "text": note.text, "when": when, "record": choice["name"].split(": ")[0],
-            "list": notes_list, "measure": choice["name"].split(": ")[-1]}
+            "list": notes_list, "measure": choice["name"].split(": ")[-1], "entry": note.entry}
 
 
 @noticed_pages.get("/analysis/noticed")
@@ -144,10 +144,12 @@ def _notice(shown: dict) -> dict | None:
         return {"words": "Asking again about that shift."}
     if done == "related":
         answer = request.args.get("answer", "")
+        info = current_app.config["REGISTRY_FOR_REQUEST"]().get(request.args.get("note", "").partition(":")[0])
+        one, many = ("entry", "first entries") if info and info.table.near_shift else ("note", "notes")  # 0253
         words = {"yes": "Saved: you said they may be related. When it changed shows it beside the shift.",
-                 "no": "Saved: not related. That note won't be asked about with this shift again.",
+                 "no": f"Saved: not related. That {one} won't be asked about with this shift again.",
                  "not_sure": "Saved: not sure. It may be asked once more in a month.",
-                 "nonsense": "Saved: notes from that list won't be asked about with that measure again."}.get(answer)
+                 "nonsense": f"Saved: {many} from that list won't be asked about with that measure again."}.get(answer)
         return words and {"words": words, "shift": key, "note": request.args.get("note", ""), "undo": True}
     if done == "undone":
         return {"words": "Your answer was taken back."}
