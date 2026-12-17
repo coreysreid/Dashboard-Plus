@@ -354,6 +354,24 @@ class UtilitiesExampleAndBackupTests(TempDirTestCase):
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM home_layout__meters WHERE name = ?", (meter,)).fetchone()[0], 1)
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM home_layout__meters").fetchone()[0], 1)
 
+    def test_4b_each_example_has_meter_readings_that_only_go_up_in_one_unit(self):
+        for household, service, unit, count in (("smith", "Home electricity", "kwh", 6),
+                                                ("garcia", "Apartment electricity", "kwh", 5),
+                                                ("taylor", "Flat water", "m3", 4)):
+            with self.subTest(household=household):
+                data = self.tmp / household
+                load_example.load(household, data, today=date(2026, 6, 1))
+                conn = db.connect(data / "dashboard.db")
+                self.addCleanup(conn.close)
+                rows = conn.execute(
+                    "SELECT s.name, r.read_on, r.reading, r.unit FROM utilities__readings r "
+                    "JOIN utilities__services s ON s.id = r.service ORDER BY r.read_on").fetchall()
+                self.assertEqual(len(rows), count)
+                self.assertEqual({(r["name"], r["unit"]) for r in rows}, {(service, unit)})
+                values = [float(r["reading"]) for r in rows]
+                self.assertEqual(values, sorted(values))
+                self.assertLess(rows[-1]["read_on"], "2026-06-01")
+
     def test_12b_restore_then_undo_keeps_the_exact_meter_link_and_the_private_value(self):
         data = self.tmp / "smith"
         load_example.load("smith", data, today=date(2026, 6, 1))

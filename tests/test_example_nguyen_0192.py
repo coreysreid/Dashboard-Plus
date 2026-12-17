@@ -119,6 +119,18 @@ class LoadedTests(unittest.TestCase):
         first = date(2000 + int(year), int(month), int(day))
         self.assertLessEqual(first, TODAY - timedelta(days=3 * 365))
 
+    def test_the_meter_readings_span_years_and_only_go_up(self):
+        """Decision 0246: about four years of monthly electricity readings, drawn on the service's page."""
+        rows = self.conn.execute("SELECT reading, unit FROM utilities__readings ORDER BY read_on").fetchall()
+        self.assertGreaterEqual(len(rows), 45)
+        self.assertEqual({r["unit"] for r in rows}, {"kwh"})
+        values = [r["reading"] for r in rows]
+        self.assertEqual(values, sorted(values))
+        power = self.one("SELECT id FROM utilities__services WHERE name = 'Home electricity'")
+        page = plain(self.client().get(f"/t/utilities__services/{power}", base_url=BASE).get_data(as_text=True))
+        self.assertIn(f"{len(rows)} meter readings recorded", page)
+        self.assertIn("kWh a day on average over those 30 days, not the amount on any one day.", page)
+
     def test_the_timeline_pages_back_years_through_weigh_ins_and_visits(self):
         biscuit = self.one("SELECT id FROM pets__pets WHERE name = 'Biscuit'")
         client = self.client()
