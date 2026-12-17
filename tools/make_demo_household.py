@@ -63,7 +63,7 @@ home_type = "house"
 storeys = 1
 mobility_needs = true
 hazards = ["bushfire", "heat", "storm"]
-modules = ["home_care", "medicine_doses", "medicine_plan", "people", "person_visits", "pet_feeding", "pets", "routines", "stock", "vehicle_running", "vehicles"]
+modules = ["home_care", "medicine_doses", "medicine_plan", "people", "person_visits", "pet_feeding", "pets", "routines", "stock", "utilities", "vehicle_running", "vehicles"]
 '''
 
 
@@ -207,6 +207,15 @@ def build() -> str:
                            price=each, price_basis="each" if amount > 1 else "total"))
             out.append(row("stock.movements", item=name, reason="used", amount=amount,
                            happened_on=ago(max(day - every + 2, 1))))
+
+    # Drawn last, so every random number above stays the same as before this was added (decision 0246).
+    out.append("# ---- Utilities: four years of electricity meter readings ----\n")
+    out.append(row("utilities.services", name="Home electricity", kind="electricity"))
+    meter = 52000.0
+    for day in range(DAYS, -1, -30):
+        meter += rnd.randint(330, 520) + rnd.randint(0, 9) / 10  # about 11 to 17 kWh a day, written down monthly
+        out.append(row("utilities.readings", service="Home electricity", read_on=ago(day), reading=round(meter, 1),
+                       unit="kwh"))
     return "\n".join(out)
 
 

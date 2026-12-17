@@ -880,6 +880,36 @@ fault_contact = "Example Power Faults US"
 account_last4 = "0102"
 meter = "Apartment electricity meter"
 
+[[utilities.readings]]
+service = "Apartment electricity"
+read_on = "today-120"
+reading = 18044.0
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Apartment electricity"
+read_on = "today-90"
+reading = 18310.7
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Apartment electricity"
+read_on = "today-60"
+reading = 18562.9
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Apartment electricity"
+read_on = "today-30"
+reading = 18821.3
+unit = "kwh"
+
+[[utilities.readings]]
+service = "Apartment electricity"
+read_on = "today-5"
+reading = 19034.8
+unit = "kwh"
+
 # ---- Bills and insurance ------------------------------------------------------
 # A household-wide policy with no vehicle or place (decision 0117). The auto insurance is still in Vehicles, so
 # Bills asks where its reminder should be.
