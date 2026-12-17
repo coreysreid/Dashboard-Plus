@@ -100,7 +100,7 @@ TOPICS = (
            "Add a win", "Was this page useful?", "Worked out from your records", "Show the entries",
            "Did your records help?", "Yes, write it down", "Not this time", "Ask again",
            "Days of cover today", "Running low on the days kept",
-           "Questions looked at on the days kept")),
+           "Questions looked at on the days kept", "Last month in your records")),
     Topic("prices", "What you paid, and money back",
           "Typing what you paid for a Stock in, Spent per month, and recording money back.",
           ("Bought or added", "What you paid (optional)", "Total for these goods", "Price for each one",

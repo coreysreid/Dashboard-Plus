@@ -116,6 +116,13 @@
     {% for s in n.shifts %}<li><a href="/analysis/noticed#noticed-{{ loop.index }}">{{ s.name }}</a> <span class="muted">· shifted around {{ s.when }}{% if s.related %} · asks about your note{% endif %}</span></li>{% endfor %}
   </ul>
   <p class="muted" style="margin:.2rem 0">It asks what happened; it never says why.</p>
+{% elif card.kind == "last_month" %}{% set m = item %}{# decision 0242: worked out from records, never good or bad #}
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Last month in your records<span class="vh">: </span></span><a href="{{ m.href }}">What your records did in {{ m.name }}</a></h2>
+  <ul class="noticed-lines">
+    {% for line in m.lines %}<li>{{ line.title }}: {{ line.words }}</li>{% endfor %}
+  </ul>
+  {% if m.more %}<p class="muted" style="margin:.2rem 0"><a href="{{ m.href }}">and {{ m.more }} more</a></p>{% endif %}
+  <p class="muted" style="margin:.2rem 0">Worked out from what you recorded; it never calls a month good or bad.</p>
 {% elif card.kind == "area" %}{% set g = item %}
     <h2 id="{{ name_id }}" class="area-name">{{ module_icon(g.name) }}<span>{{ g.title }}</span></h2>
     {% if g.main %}
