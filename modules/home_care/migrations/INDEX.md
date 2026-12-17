@@ -5,3 +5,4 @@ Generate the next one with: python tools/make_migration.py home_care --name <wha
 |---|---|---|
 | 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
 | 0002_repeat_choice.sql | Adds the optional household repeat (every N weeks, months or years) to jobs, unset for every job | checking how the repeat is stored |
+| 0003_keep_due_by.sql | Adds Work done's Do again by at the time (decision 0238), blank for earlier work | checking how the date a job had is kept |

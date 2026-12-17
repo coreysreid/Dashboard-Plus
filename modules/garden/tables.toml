@@ -96,3 +96,14 @@ when = "done_on"
 where = { done = true }
 every = "every garden job done"
 entry = ["job done", "jobs done"]
+
+# What your records did (decision 0240): of a month's garden jobs marked done, how many were done on or before the
+# Due on date the household chose. A job with no Due on is said apart and never counted either way.
+[[tables.jobs.in_time]]
+key = "done_by_due"
+title = "Garden jobs done by their Due on date"
+when = "done_on"
+where = { done = true }
+by = { date = "due_on" }
+entry = ["job done", "jobs done"]
+words = { against = "the Due on date you chose", date = "Due on date", short = "due on" }

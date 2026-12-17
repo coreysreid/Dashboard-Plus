@@ -2010,6 +2010,13 @@ things listed most often; never good or bad.
 list is opened, each module's count of questions that fit with a current answer, and how many fit
 (`core__looked_at_kept`). The questions list draws the last 90 days kept with an equal table, and What your records
 did gives the month's first and last count. A count, never a verdict.
+**Thirteenth stage, shipped (decision 0238).** Two more `in_time` wins: Home care work done on or before the Do again
+by date the job had, which Mark done now keeps in the Work done entry (`due_by`), and Routines marked done on or
+before the date each was planned for, skips never counted. `in_time` gains a required `words` setting (`against`,
+`date`, `short`) so each module names its own date on the page.
+Export my records writes the three kept figures as `core__cover_kept.csv`, `core__low_kept.csv` (today's names
+beside the ids) and `core__looked_at_kept.csv`, oldest day first (decision 0239).
+Garden declares `in_time` too: garden jobs marked done against their own Due on date (decision 0240).
 
 ### 10.5 Prompts: helping a household think
 

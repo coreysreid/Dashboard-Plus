@@ -267,6 +267,85 @@ def _statements_file(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -
         "rows": len(rows), "columns": [{"heading": c.heading, "key": c.key} for c in cols], "left_out_as_private": []}
 
 
+KEPT_FILES = {  # figures kept each day Home was opened (decisions 0235 to 0237), one file each (decision 0239)
+    "core__cover_kept.csv": "Days of cover, kept each day",
+    "core__low_kept.csv": "Running low, kept each day",
+    "core__looked_at_kept.csv": "Questions looked at, kept each day",
+}
+
+
+def _rows_file(cols: list, rows: list[dict]) -> tuple[bytes, dict]:
+    """Plain rows as one spreadsheet file with its manifest facts, like every other file here."""
+    out = io.StringIO(newline="")
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow([c.heading for c in cols])
+    for row in rows:
+        writer.writerow([c.cell(row) for c in cols])
+    return out.getvalue().encode("utf-8-sig"), {
+        "rows": len(rows), "columns": [{"heading": c.heading, "key": c.key} for c in cols], "left_out_as_private": []}
+
+
+def _low_names(conn: sqlite3.Connection, registry: dict[str, TableInfo], items: str) -> tuple[str, str]:
+    """A kept Running low list as today's names and as ids (decision 0239). A record deleted since, or a list switched
+    off, keeps its id and says so; a private list gives no name."""
+    from dashboard.core import watch
+    try:
+        listed = json.loads(items)
+    except (TypeError, ValueError):
+        listed = []
+    names, ids = [], []
+    for item in listed if isinstance(listed, list) else []:
+        table, record_id = str(item.get("table", "")), item.get("id")
+        if not isinstance(record_id, int):
+            continue
+        ids.append(f"{table} {record_id}")
+        info = registry.get(table)
+        if info is None or info.table.private or info.table.health:
+            names.append(f"a record not shown here (id {record_id})")
+            continue
+        row = conn.execute(f"SELECT * FROM {info.name} WHERE id = ? AND deleted_at IS NULL", (record_id,)).fetchone()
+        names.append(watch._name(info, row) if row is not None else f"no longer there (id {record_id})")
+    return LIST_SEPARATOR.join(names), LIST_SEPARATOR.join(ids)
+
+
+def _kept_files(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> dict[str, tuple[bytes, dict]]:
+    """The figures kept each day (decisions 0235 to 0237) as three spreadsheet files, oldest day first. They hold
+    counts, dates and names already in the other files, never an answer or a question's words."""
+    tables = {info.name: display.table_title(info) for info in registry.values()}
+    modules = {info.module.name: info.module.title for info in registry.values()}
+    cover = [Col("ID", "id", lambda r: r["id"]), Col("Day", "day", lambda r: r["day"]),
+             Col("Supply", "supply_title", lambda r: _guard(tables.get(r["supply"], r["supply"]))),
+             Col("Supply key", "supply", lambda r: _guard(r["supply"])),
+             Col("Days of cover", "days", lambda r: _figure(r["days"])),
+             Col("Aim in days", "target_days", lambda r: _figure(r["target_days"])),
+             Col("People", "people", lambda r: "" if r["people"] is None else r["people"]),
+             Col("Pets", "pets", lambda r: "" if r["pets"] is None else r["pets"]),
+             Col("Kept at", "kept_at", lambda r: r["kept_at"])]
+    low = [Col("ID", "id", lambda r: r["id"]), Col("Day", "day", lambda r: r["day"]),
+           Col("Below minimum", "low", lambda r: r["low"]), Col("None left", "none_left", lambda r: r["none_left"]),
+           Col("Things listed", "items_names", lambda r: _guard(_low_names(conn, registry, r["items"])[0])),
+           Col("Things listed (id)", "items", lambda r: _low_names(conn, registry, r["items"])[1]),
+           Col("Kept at", "kept_at", lambda r: r["kept_at"])]
+    looked = [Col("ID", "id", lambda r: r["id"]), Col("Day", "day", lambda r: r["day"]),
+              Col("Questions", "module_title", lambda r: _guard(modules.get(r["module"], r["module"]))),
+              Col("Module key", "module", lambda r: _guard(r["module"])),
+              Col("Looked at", "looked_at", lambda r: r["looked_at"]), Col("That fit", "fit", lambda r: r["fit"]),
+              Col("Kept at", "kept_at", lambda r: r["kept_at"])]
+    found = {}
+    for name, cols, sql in (("core__cover_kept.csv", cover, "SELECT * FROM core__cover_kept ORDER BY day, supply"),
+                            ("core__low_kept.csv", low, "SELECT * FROM core__low_kept ORDER BY day"),
+                            ("core__looked_at_kept.csv", looked,
+                             "SELECT * FROM core__looked_at_kept ORDER BY day, module")):
+        found[name] = _rows_file(cols, [dict(r) for r in conn.execute(sql)])
+    return found
+
+
+def _figure(value) -> str:
+    """A kept figure to one decimal place, with no trailing .0, as the pages say it."""
+    text = f"{float(value):.1f}"
+    return text[:-2] if text.endswith(".0") else text
+
+
 def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version: str,
           include_deleted: bool = False, now: datetime | None = None) -> bytes:
     """The export as the bytes of one zip file, read from one consistent moment in the database."""
@@ -289,6 +368,10 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
         files[STATEMENTS_FILE] = data
         tables.append({"file": STATEMENTS_FILE, "module": "core", "table": "complete_through",
                        "title": STATEMENTS_TITLE, **facts})
+        for name, (data, facts) in _kept_files(conn, registry).items():
+            files[name] = data
+            tables.append({"file": name, "module": "core", "table": name[len("core__"):-len(".csv")],
+                           "title": KEPT_FILES[name], **facts})
     finally:
         conn.execute("ROLLBACK")
     manifest = {

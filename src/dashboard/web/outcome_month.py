@@ -111,7 +111,7 @@ def _in_time(conn, registry: dict, start: date, end: date) -> list[dict]:
         rows = sorted([(r, "in_time") for r in parts["in_time"]] + [(r, "after") for r in parts["after"]]
                       + [(r, "no_date") for r in parts["no_date"]], key=lambda p: (str(p[0][when])[:10], p[0]["id"]))
         found.append({
-            "title": measure.title,
+            "title": measure.title, "words": measure.rule["words"],
             "in_time": len(parts["in_time"]), "dated": dated and measure.words(dated),
             "after": parts["after"] and measure.words(len(parts["after"])),
             "no_date": parts["no_date"] and measure.words(len(parts["no_date"])),
