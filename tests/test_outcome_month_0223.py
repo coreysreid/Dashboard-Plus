@@ -1,4 +1,4 @@
-"""Tests for What your records did (decision 0223): last month by default, wins with totals only within a unit, counts against the month before only when both are whole, no judgement words, and Was this useful kept as one answer a month."""
+"""Tests for What your records did (decision 0223): last month by default, wins with totals only within a unit, counts against the month before only when both are whole, "collecting a baseline" when only this month is (decision 0232), no judgement words, and Was this useful kept as one answer a month."""
 import re
 import shutil
 from datetime import date
@@ -96,6 +96,15 @@ class MonthScreenTests(TempDirTestCase):
         self.assertIn("1 entry, 1 fewer than October 2026 (2 entries)", text)
         december = self.text(path="/outcomes/month?month=2026-12")
         self.assertNotIn("than November", december)
+
+    def test_a_counted_month_without_the_month_before_is_collecting_a_baseline(self):
+        self.thrown("2026-11-05")
+        outcomes.say(self.conn, THROWN, "2026-11-01", "2026-11-30", TODAY)
+        text = self.text()
+        self.assertIn("Thrown away or expired: 1 entry, collecting a baseline: October 2026 is not counted, so there "
+                      "is nothing to set it beside.", text)
+        self.assertNotIn("collecting a baseline", self.text(path="/outcomes/month?month=2026-12"))
+        self.assertNotIn("collecting a baseline", self.text(path="/outcomes/month?month=2026-10"))
 
     def test_was_this_useful_keeps_one_answer_a_month(self):
         client = self.client()

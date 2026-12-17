@@ -1,4 +1,4 @@
-"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), "Did your records help?" after an entry such as a vet visit (decision 0229), today's days of cover against the aim (decision 0230), and Was this useful."""
+"""What your records did (DESIGN 10.4, decision 0223): one month on one page, the wins the household wrote down, each count against the month before, what was used by its use-by date (decision 0226), "Did your records help?" after an entry such as a vet visit (decision 0229), today's days of cover against the aim (decision 0230), a count still collecting a baseline said so (decision 0232), and Was this useful."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -77,7 +77,8 @@ def _wins(conn, registry: dict, start: date, end: date) -> dict | None:
 
 
 def _counts(conn, registry: dict, start: date, today: date) -> list[dict]:
-    """Each count but wins for this month, with the month before beside it only when both are whole and counted."""
+    """Each count but wins for this month, with the month before beside it only when both are whole and counted, and
+    "collecting a baseline" when this month is counted but the month before is not (DESIGN 10.4, decision 0232)."""
     found = []
     for measure in outcomes.measures(registry):
         if measure.info.name == WINS:
@@ -93,6 +94,8 @@ def _counts(conn, registry: dict, start: date, today: date) -> list[dict]:
             against = (f"the same as {name}" if difference == 0 else
                        f"{abs(difference)} {'more' if difference > 0 else 'fewer'} than {name} "
                        f"({measure.words(before.count)})")
+        elif month.counted and not month.so_far:
+            against = f"collecting a baseline: {_month_name(before.start)} is not counted, so there is nothing to set it beside"
         found.append({"title": measure.title, "words": words, "against": against,
                       "href": f"/outcomes?to={start:%Y-%m}#m-" + measure.key.replace(".", "-").replace("_", "-")})
     return found
