@@ -68,9 +68,13 @@ class EveryWritableTableTests(GuideCase):
                 self.assertIn(f"({name}): look only.", text, name)
             else:  # a private list is not named or titled at all
                 self.assertNotIn(name, text)
-                self.assertNotIn(self.registry[name].table.title, text)
-        for name in ("stock__refunds", "readiness__answers", "readiness__drill_runs", "people__important_info"):
+                if self.registry[name].table.private:
+                    self.assertNotIn(self.registry[name].table.title, text)
+                else:  # a health list (decision 0301): no heading, though a field's help may point to Important details
+                    self.assertNotIn(f"{self.registry[name].table.title} (", text)
+        for name in ("stock__refunds", "readiness__answers", "readiness__drill_runs"):
             self.assertIn(f"({name}): look only.", text)
+        self.assertNotIn("people__important_info", text)  # a health list: never a helper's (decision 0301)
 
     def test_a_private_field_is_never_listed_as_something_to_send(self):
         text = self.guide()
