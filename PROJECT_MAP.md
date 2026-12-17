@@ -321,6 +321,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0268](0268-first-entries-near-a-shift.md) | A table may declare `near_shift`: the first entry of each value for a record (a pet's first feeding of a new food) is asked about beside a clear shift like a note, its answer kept the same way; Pet feeding declares it | Accepted |
 | [0269](0269-going-up-or-down.md) | Going up or down: one measure's steady rise or fall (Mann–Kendall), its rate along a Theil–Sen line, at least 20 days over at least 28, never a reason or a forecast; a fourth link under each chart | Accepted |
 | [0280](0280-wins-over-time.md) | What our records did draws wins written down per month or week as bars, counted only, never adding amounts typed in different units | Accepted |
+| [0281](0281-visits-over-time.md) | Doctor and other visits count each person's visits per month or week as bars, never saying which kind or why, naming no one, like doses | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -661,7 +662,7 @@ Generate the next one with: python tools/make_migration.py people --name <what_c
 | Entry | What it is | Open it when |
 |---|---|---|
 | module.toml | Name, version, description; requires People | changing the module's details |
-| tables.toml | Visits: a private health table (kept here until the household answers the sharing question; no helpers, Home, sheets or ordinary export); who went, day, kind, who they saw, why, a Go back by date that reminds no one, notes; a timeline line per day | adding a field or changing the timeline |
+| tables.toml | Visits: a private health table (kept here until the household answers the sharing question; no helpers, Home, sheets or ordinary export); who went, day, kind, who they saw, why, a Go back by date that reminds no one, notes; a timeline line per day; bars counting each person's visits per month or week (decision 0281) | adding a field or changing the timeline |
 | labels.toml | Friendly labels, the Add a visit button and help that warns against results and ID numbers | changing wording or order |
 | migrations/ | Numbered database changes | after changing tables.toml |
 
