@@ -674,6 +674,7 @@ with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
 and makes a **draft** beta release with them and their checksums. Publishing the draft is
 User 1's step.
 
-GitHub runs the same checks on Windows, Linux and macOS for every change. Start at
+GitHub runs the same checks on Windows, Linux and macOS for every change. A pull request that changes only
+modules runs the tests that use those modules; everything runs again on `main` after the merge (decision 0212). Start at
 [`INDEX.md`](INDEX.md) and follow the index in each folder. See
 [`AGENTS.md`](AGENTS.md) for the working rules.

@@ -18,6 +18,11 @@ modules built from files alone) and gives real value on day one. The question
 loop and outcomes need weeks of history before they can say anything, so they
 come after people have been recording for a while.
 
+**Order of work from 17 December 2026** (User 1, docs/BACKLOG.md): first graphing, "because
+it's important to be able to see the data"; then the consent and access work, which "is
+fundamental to the whole project"; then household sync and the phone apps, because "phones
+rely on that being done right". Scheduled work sessions take items in this order.
+
 ## M1: the first usable release
 
 **The promise:** someone unzips the folder on a Windows computer, answers a few
