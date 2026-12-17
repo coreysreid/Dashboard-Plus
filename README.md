@@ -675,7 +675,9 @@ with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
 `pyproject.toml`, write `docs/releases/v<version>-beta.md`, merge, then push the tag
 `v<version>-beta` on `main`. GitHub builds the Windows, Mac and Linux downloads, checks each starts,
 and makes a **draft** beta release with them and their checksums. Publishing the draft is
-User 1's step.
+User 1's step. Without a computer at hand, User 1 can instead publish a release on GitHub's website
+with a new tag `v<version>-beta` on `main`: GitHub then builds the same downloads, checks them and adds
+them, with the notes and checksums, to that release (about half an hour).
 
 GitHub runs the same checks on Windows, Linux and macOS for every change. A pull request that changes only
 modules runs the tests that use those modules; everything runs again on `main` after the merge (decision 0212). Start at
