@@ -197,6 +197,42 @@ def _cover(conn, registry, start: date | None = None, end: date | None = None) -
     return shown
 
 
+def _low(conn, registry, start: date, end: date) -> dict | None:
+    """One month's kept Running low days in words (decision 0236): on how many kept days something was below its
+    minimum, on how many something had none left, and the records listed most often, by today's name. None when no
+    list watches for running low. Never called good or bad."""
+    if not any(info.table.watch.get("running_low") for info in registry.values()):
+        return None
+    kept = outcomes.low_kept(conn, start, end)
+    name = _month_name(start)
+    if not kept:
+        return {"words": f"No days were kept in {name}", "often": []}
+    total = len(kept)
+    kept_words = f"{total} day{'' if total == 1 else 's'} kept"
+    low_days = sum(1 for k in kept if k.low)
+    if not low_days:
+        return {"words": f"In {name}, nothing was below its minimum on any of the {kept_words}", "often": []}
+    out_days = sum(1 for k in kept if k.none_left)
+    words = f"In {name}, something was below its minimum on {low_days} of the {kept_words}"
+    words += (f", and something had none left on {out_days} of them" if out_days
+              else ", and nothing had none left")
+    days_each: dict[tuple, int] = {}
+    for k in kept:
+        for item in k.items:
+            key = (str(item.get("table")), item.get("id"))
+            days_each[key] = days_each.get(key, 0) + 1
+    often = []  # most days first, then by name; a record deleted since is left out of the names
+    for (table, record_id), days in days_each.items():
+        info = registry.get(table)
+        if info is None or not isinstance(record_id, int):
+            continue
+        row = conn.execute(f"SELECT * FROM {info.name} WHERE id = ? AND deleted_at IS NULL", (record_id,)).fetchone()
+        if row is not None:
+            often.append((-days, watch._name(info, row), f"/t/{info.name}/{record_id}"))
+    return {"words": words, "often": [{"name": name, "href": href, "days": f"{-d} day{'' if d == -1 else 's'}"}
+                                      for d, name, href in sorted(often)[:3]]}
+
+
 @outcome_month.get("/outcomes/month")
 def page():
     conn, registry = _conn(), current_app.config["REGISTRY_FOR_REQUEST"]()
@@ -213,6 +249,7 @@ def page():
                            asked=request.args.get("done") == "asked",
                            counts=_counts(conn, registry, start, today), in_time=_in_time(conn, registry, start, end),
                            cover=_cover(conn, registry, start, min(end, today)),
+                           low=_low(conn, registry, start, min(end, today)),
                            earlier={"month": f"{earlier:%Y-%m}", "name": _month_name(earlier)},
                            later=later <= today and {"month": f"{later:%Y-%m}", "name": _month_name(later)},
                            useful=answers.get(f"{start:%Y-%m}"), thanks=request.args.get("done") == "useful")
