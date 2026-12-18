@@ -103,7 +103,8 @@ vet); this list says who uses the program. Linking does not change the People re
   "That person is not in the list any more. Nothing was changed.", "That People record could not be found. Nothing
   was changed." and "That People record is already linked to <name>. Nothing was changed." A refused name is never
   put back in the box, except one that was only too long.
-- Buttons name their person for screen readers ("Rename Rosa Garcia", "Turn off Leo Garcia").
+- Buttons name their person for screen readers, starting with their visible words ("Rename Rosa Garcia", "Save
+  link for Rosa Garcia", "Turn off Leo Garcia", "Turn back on Leo Garcia").
 
 ### 5. Restore keeps the stricter answer (`core/restore.py`)
 Like decision 0307: before staging, the records in use are read for who is turned off (`users.states`). In the

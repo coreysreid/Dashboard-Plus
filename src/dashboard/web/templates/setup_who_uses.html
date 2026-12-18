@@ -36,7 +36,7 @@
         {% if others %}<optgroup label="Other people">{% for p in others %}<option value="{{ p.global_id }}" {% if p.global_id == u.link %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}
       </select>
       <p class="help">Which People record is this person, if any. It changes nothing in People.</p></div>
-    <div class="actions"><button type="submit" aria-label="Save the People link for {{ u.name }}">Save link</button></div>
+    <div class="actions"><button type="submit" aria-label="Save link for {{ u.name }}">Save link</button></div>
   </form>
   {% endif %}
   {% if u.last_owner %}
@@ -69,7 +69,7 @@
   <p style="margin:.1rem 0">{{ u.role }} · Turned off {{ u.off_since }}</p>
   <form method="post" action="/settings/who-uses/{{ u.uid }}/on" style="display:inline">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <button type="submit" class="quiet" aria-label="Turn {{ u.name }} back on">Turn back on</button>
+    <button type="submit" class="quiet" aria-label="Turn back on {{ u.name }}">Turn back on</button>
   </form>
 </div>
 {% endfor %}

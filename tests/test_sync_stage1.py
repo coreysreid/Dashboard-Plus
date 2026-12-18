@@ -55,6 +55,7 @@ def make_old(path):
                 conn.execute(f"DROP INDEX IF EXISTS {name}__{sync.ID}__idx")
                 conn.execute(f"ALTER TABLE {name} DROP COLUMN {sync.ID}")
                 conn.execute(f"ALTER TABLE {name} DROP COLUMN {sync.REVISION}")
+        conn.execute("DELETE FROM core__audit WHERE table_name = 'core__users'")  # no such list then (0309)
         conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 7")
         conn.execute("PRAGMA user_version = 6")
         conn.commit()
@@ -177,7 +178,10 @@ class UpgradeTests(TempDirTestCase):
                 self.addCleanup(conn.close)
                 registry = records.build_registry(report.loaded)
                 self.assertEqual(contents(conn, registry), before)
-                self.assertEqual(conn.execute("SELECT COUNT(*) FROM core__audit").fetchone()[0], audit_before)
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM core__audit WHERE table_name != 'core__users'"
+                                              ).fetchone()[0], audit_before)
+                self.assertEqual([r[0] for r in conn.execute("SELECT action FROM core__audit WHERE table_name = "
+                                                             "'core__users'")], ["user_first_owner"])  # 0309
                 total, ids = 0, {}
                 for table in registry:
                     rows = conn.execute(f"SELECT id, global_id, row_revision, deleted_at FROM {table}").fetchall()
