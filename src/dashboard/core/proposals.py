@@ -13,7 +13,7 @@ import sqlite3
 from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 
-from dashboard.core import confirm, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts
+from dashboard.core import confirm, db, fraud_guard, helpers, move_in, ownership, proposals_change, proposals_undo, receipts
 from dashboard.core.records import Records, ValidationError
 from dashboard.core.schema import target_table
 from dashboard.errors import PlainError
@@ -847,7 +847,10 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
         "ORDER BY b.id DESC").fetchall()
     found = []
     for b in batches:
-        every = conn.execute("SELECT * FROM core__proposals WHERE batch_id = ? ORDER BY position", (b["id"],)).fetchall()
+        seen = ownership.visible_expr(conn)  # decision 0311: a change to, or an added record of, someone else's list
+        every = conn.execute("SELECT * FROM core__proposals WHERE batch_id = ?"
+                             + (f" AND (record_id IS NULL OR {seen})" if seen else "") + " ORDER BY position",
+                             (b["id"],)).fetchall()
         rows = [_row_dict(r) for r in every if r["status"] == "pending" and r["entry_kind"] == "record"]
         imported = b["kind"] == "import"
         found.append({"id": b["id"], "kind": b["kind"], "source_name": b["source_name"],
@@ -1086,7 +1089,7 @@ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
                     values = dict(values, **typed)
                 record_id = store.create_in(needed["table_name"], values, actor=actor,
                                             review_status="confirmed", batch_id=needed["batch_id"])
-                conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
+                conn.execute(f"UPDATE main.{info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
                 conn.execute("UPDATE core__proposals SET record_id = ?, reason = NULL WHERE id = ?",
                              (record_id, needed["id"]))
                 _audit(conn, "accept", needed["id"], {"table": info.name, "record_id": record_id}, needed["batch_id"])
@@ -1250,7 +1253,7 @@ def accept_group(conn: sqlite3.Connection, registry: dict, positions: set[int], 
                 values = dict(values, **{field: made[ref] for field, ref in refs_in(values).items()})
                 record_id = store.create_in(row["table_name"], values, actor=actor,
                                             review_status="confirmed", batch_id=row["batch_id"])
-                conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
+                conn.execute(f"UPDATE main.{info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
                 conn.execute("UPDATE core__proposals SET record_id = ?, reason = NULL WHERE id = ?",
                              (record_id, row["id"]))
                 _audit(conn, "accept", row["id"], {"table": info.name, "record_id": record_id}, row["batch_id"])

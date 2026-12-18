@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Callable
 
-from dashboard.core import db, fraud_guard, optional_links, outcomes, reminder_moves
+from dashboard.core import db, fraud_guard, optional_links, outcomes, ownership, reminder_moves
 from dashboard.core.records import Records, TableInfo
 from dashboard.core.schema import join_table_name, target_table
 from dashboard.web import display
@@ -311,6 +311,9 @@ def _low_names(conn: sqlite3.Connection, registry: dict[str, TableInfo], items: 
             names.append(f"a record not shown here (id {record_id})")
             continue
         row = conn.execute(f"SELECT * FROM {info.name} WHERE id = ? AND deleted_at IS NULL", (record_id,)).fetchone()
+        if row is None and ownership.hides(conn, info.name):  # decision 0311: never named, not even its ID
+            names.append(ownership.CANNOT_SEE)
+            continue
         names.append(watch._name(info, row) if row is not None else f"no longer there (id {record_id})")
     return LIST_SEPARATOR.join(names), LIST_SEPARATOR.join(ids)
 

@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard.core import backups, db, helpers, migrations, questions, records, startup, sync, sync_consent, users
+from dashboard.core import ownership, users_sign_in
 from dashboard.core import sync_sharing as sharing
 from dashboard.errors import PlainError
 
@@ -326,8 +327,10 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
         with db.gate(current).alone(WAIT_SECONDS):
             if _read_answers(current, registry, mark if kind == "before-undo" else None) != today:
                 raise RestoreError(ANSWERS_CHANGED)  # a yes taken back while the copy was prepared must hold (0307)
+            sign_in_off = _keep_sign_in(current, staged, data_dir)  # today's PINs and sign-in (decision 0310)
             before = _backup_current(current, data_dir / "backups", kind)
             _swap(staged, current)
+            users_sign_in.after_restore(data_dir, sign_in_off)
     except PlainError as error:
         _remove(staged)
         log.warning("A restore was refused: %s", error)
@@ -393,6 +396,8 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
         startup.record_modules(conn, loaded)
         sync.after_restore(conn, loaded, previous, undo)
         users.ensure_owner(conn)  # a copy from before decision 0309 gets its first owner, as at start-up
+        owned_registry = registry if registry is not None else records.build_registry(loaded)
+        ownership.settle(conn, owned_registry)  # a copy from before decision 0311: its records go to its first owner
         questions.upgrade_loaded(conn, loaded)  # a copy from before decision 0113 follows the same rule
         _turn_off_lost_helpers(conn, data_dir)
         helpers.clear_yeses(conn)  # a copy cannot give back a helper's yes that was taken back since (decision 0305)
@@ -400,6 +405,7 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
         if today is not None:
             kept = _keep_answers(conn, registry if registry is not None else records.build_registry(loaded), today)
             people_off = _keep_people_off(conn, today)
+            ownership.keep_today(conn, owned_registry, today.get("owners", {}), today.get("carers", []))  # 0311
         mark = conn.execute("SELECT COALESCE(MAX(id), 0) FROM core__audit").fetchone()[0]
         if not db.integrity_ok(conn):
             raise RestoreError("The prepared copy failed its check.")
@@ -409,6 +415,27 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
     if _journal_of(staged).exists():
         raise RestoreError("The prepared copy was not finished cleanly.")
     return kept, mark, people_off
+
+
+# ----- sign-in stays as it is today (decision 0310) --------------------------------------------------------
+
+def _keep_sign_in(current: Path, staged: Path, data_dir: Path) -> bool:
+    """Copy today's sign-in rows (every PIN and recovery code hash and its history) over the prepared copy's, with no
+    page using the data file, so a restore never brings back an old PIN. Whether sign-in is on is a file in the data
+    folder, so it stays as today. Restore and its Undo both keep today's. Returns True when sign-in must turn off once
+    the copy is in place, because nobody could sign in as an owner (nobody is locked out)."""
+    reader = open_read_only(current)
+    try:
+        today = users_sign_in.rows(reader)
+    finally:
+        reader.close()
+    conn = db.connect(staged)
+    try:
+        off = users_sign_in.put_rows(conn, today, users_sign_in.is_on(data_dir))
+    finally:
+        conn.close()
+    _flush(staged)
+    return off
 
 
 # ----- a yes taken back stays taken back (decision 0307) ---------------------------------------------------
@@ -426,7 +453,9 @@ def _answers(conn, registry) -> dict:
         found[row["key_id"]] = {k: row[k] for k in row.keys() if k in HELPER_FIELDS or k.endswith(YES_SUFFIX)}
     return {"choices": sharing.current(conn, registry),
             "pairings": sorted(_pairing_key(c) for c in sync_consent.consents(conn)), "helpers": found,
-            "users": users.states(conn)}  # decision 0309: who is turned off
+            "users": users.states(conn),  # decision 0309: who is turned off
+            "owners": ownership.by_permanent_id(conn, registry),  # decision 0311: whose records are whose
+            "carers": ownership.carer_rows(conn)}
 
 
 def _changed_since(conn, mark: int) -> dict:

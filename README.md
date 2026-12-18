@@ -466,13 +466,28 @@ for Windows, Mac (preview) and Linux (preview) are on the
 - **Who uses Dashboard Plus:** in Settings, the people who use the program on
   this computer, each an owner or a member (decision 0309). Rename a person,
   link them to their own People record with **This is me in People**, add a
-  person or turn one off; at least one owner always stays on. It is the first
-  step towards each person having their own sign-in. Nothing is enforced yet:
-  nobody signs in, and anyone at this computer still sees everything, as the
-  page says. The list stays on this computer: never exported, shared or given
-  to a helper. Changes made before sign-in show in history as "You"
-  while one person is listed, and as "Someone using this computer (before
-  sign-in)" once there are two or more.
+  person or turn one off; at least one owner always stays on. The list stays
+  on this computer: never exported, shared or given to a helper.
+- **Sign in with a name and a PIN** (decision 0310): once two or more people
+  use Dashboard Plus, Settings, **Sign-in** lets an owner choose a PIN, give
+  everyone else a first PIN they change when they first sign in, and turn
+  sign-in on once everyone has one. Then each page asks who you are, history
+  names who made each change, and you are signed out after 30 minutes with
+  nothing done. Wrong PINs are slowed down; a forgotten PIN is reset by an
+  owner or with a recovery code, and a file in the data folder is the last way
+  back in. PINs are kept only as a scrambled check (a hash), never exported,
+  shared or given to a helper. With one person, nobody signs in. Changes
+  made before sign-in show in history as "You" while one person is listed, and
+  as "Someone using this computer (before sign-in)" once there are two or more.
+- **Whose records are whose** (decision 0311): health lists, private lists and
+  Money belong to one person each. While sign-in is on, each person sees only
+  their own records there (and those of a child they care for) on every page,
+  in search, on Home, calendars, charts, history, counts and their own export;
+  a link to a record they cannot see says so, never its name. An owner of the
+  household cannot see anyone else's either. A record belongs to whoever adds
+  it while signed in; records kept before belong to the household's first
+  owner. Everything else stays shared by the household, and nothing changes
+  while sign-in is off. Handing a record over comes later, with a yes.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.

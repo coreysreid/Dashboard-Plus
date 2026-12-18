@@ -11,7 +11,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Callable
 
-from dashboard.core import dates, db, fraud_guard, sync
+from dashboard.core import dates, db, fraud_guard, ownership, sync
 from dashboard.core.modules import Column, Module, Table
 from dashboard.core.schema import join_table_name, table_name, target_table
 from dashboard.errors import PlainError
@@ -365,8 +365,8 @@ class Records:
         for column in info.table.columns.values():
             if column.type == "links" and column.name in values:
                 join = join_table_name(info.module.name, info.table.name, column.name)
-                self.conn.execute(f"DELETE FROM {join} WHERE from_id = ?", (record_id,))
-                self.conn.executemany(f"INSERT INTO {join} (from_id, to_id) VALUES (?, ?)",
+                self.conn.execute(f"DELETE FROM main.{join} WHERE from_id = ?", (record_id,))
+                self.conn.executemany(f"INSERT INTO main.{join} (from_id, to_id) VALUES (?, ?)",
                                       [(record_id, to) for to in values[column.name]])
 
     def _effect(self, info: TableInfo, row: dict) -> tuple[int, Decimal] | None:
@@ -413,7 +413,7 @@ class Records:
         assignments = {rule["quantity"]: after, "updated_at": self.clock()}
         if actor == "person" or actor.startswith("user:"):  # a person, signed in or not (0309)
             assignments["edited_by_person"] = 1
-        self.conn.execute(f"UPDATE {target.name} SET {', '.join(f'{k} = ?' for k in assignments)} WHERE id = ?",
+        self.conn.execute(f"UPDATE main.{target.name} SET {', '.join(f'{k} = ?' for k in assignments)} WHERE id = ?",
                           list(assignments.values()) + [target_id])
         self._audit(actor, "update", target, target_id, {rule["quantity"]: before}, {rule["quantity"]: after},
                     effect=True)
@@ -775,11 +775,13 @@ class Records:
         problems: dict[int, dict[str, str]] = {}
         made: dict[int, int] = {}
         self.conn.execute("BEGIN IMMEDIATE")
+        self._dry = True  # nothing is kept, so no owner is written unless this page hides records (0311)
         try:
             with db.operation(self.conn):  # a dry run is one operation too; all of it is rolled back below
                 for position, (name, values) in enumerate(entries):
                     self._check_one(position, name, values, actor, starting_amounts, resolve, made, problems)
         finally:
+            self._dry = False
             self.conn.execute("ROLLBACK")
         return problems
 
@@ -847,8 +849,10 @@ class Records:
             fields.append(sync.ID)
             params.append(sync.new_id())
         cursor = self.conn.execute(
-            f"INSERT INTO {info.name} ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})", params)
+            f"INSERT INTO main.{info.name} ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})", params)
         record_id = cursor.lastrowid
+        ownership.keep_new(self.conn, self.registry, info, record_id, cleaned,  # whose it is, beside it (0311)
+                           dry=getattr(self, "_dry", False))
         self._write_links(info, record_id, cleaned)
         self._audit(actor, "create", info, record_id, None, cleaned, batch_id)
         self._adjust(info, self._row(info, record_id), +1, actor)
@@ -960,7 +964,7 @@ class Records:
         changed = {k: v for k, v in new.items() if current[k] != v}
         if not changed:
             return
-        self.conn.execute(f"UPDATE {target.name} SET {', '.join(f'{k} = ?' for k in changed)}, updated_at = ? "
+        self.conn.execute(f"UPDATE main.{target.name} SET {', '.join(f'{k} = ?' for k in changed)}, updated_at = ? "
                           f"WHERE id = ?", list(changed.values()) + [self.clock(), owner_id])
         self._audit(actor, "update", target, owner_id, {k: current[k] for k in changed}, changed, effect=True)
 
@@ -1297,7 +1301,7 @@ class Records:
         if actor == "person" or actor.startswith("user:"):  # a person, signed in or not (0309)
             assignments["edited_by_person"] = 1
         self.conn.execute(
-            f"UPDATE {info.name} SET {', '.join(f'{k} = ?' for k in assignments)} WHERE id = ?",
+            f"UPDATE main.{info.name} SET {', '.join(f'{k} = ?' for k in assignments)} WHERE id = ?",
             list(assignments.values()) + [record_id])
         self._write_links(info, record_id, changed)
         self._audit(actor, "update", info, record_id, {k: current.get(k) for k in changed}, changed)
@@ -1391,7 +1395,7 @@ class Records:
                     self._delete(other, child, actor, seen, root)
             else:  # clear
                 for child in ids:
-                    self.conn.execute(f"UPDATE {other.name} SET {column.name} = NULL, updated_at = ? WHERE id = ?",
+                    self.conn.execute(f"UPDATE main.{other.name} SET {column.name} = NULL, updated_at = ? WHERE id = ?",
                                       (self.clock(), child))
                     self._audit(actor, "update", other, child, {column.name: record_id},
                                 {column.name: None, "_cleared_with": root})
@@ -1405,7 +1409,7 @@ class Records:
         in_order = self._outs_with_stock(info, row, record_id) if root == f"{info.name}:{record_id}" else None
         self._adjust(info, row, -1, actor, skip=seen)
         now = self.clock()
-        self.conn.execute(f"UPDATE {info.name} SET deleted_at = ?, updated_at = ? WHERE id = ?", (now, now, record_id))
+        self.conn.execute(f"UPDATE main.{info.name} SET deleted_at = ?, updated_at = ? WHERE id = ?", (now, now, record_id))
         self._check_outs_keep_stock(info, in_order, "delete")
         # kept_effect: a stock movement deleted with its item still counts in the item's amount.
         self._audit(actor, "delete", info, record_id, None, {"with": root, "kept_effect": kept})
@@ -1460,7 +1464,7 @@ class Records:
                 if other is None:
                     continue
                 for column, value in json.loads(entry["before"]).items():
-                    self.conn.execute(f"UPDATE {other.name} SET {column} = ?, updated_at = ? "
+                    self.conn.execute(f"UPDATE main.{other.name} SET {column} = ?, updated_at = ? "
                                       f"WHERE id = ? AND {column} IS NULL", (value, self.clock(), entry["record_id"]))
                     self._audit(actor, "update", other, entry["record_id"], {column: None}, {column: value})
 
@@ -1478,7 +1482,7 @@ class Records:
         last = self.conn.execute("SELECT after FROM core__audit WHERE action = 'delete' AND table_name = ? "
                                  "AND record_id = ? ORDER BY id DESC LIMIT 1", (info.name, record_id)).fetchone()
         kept = bool(last and last["after"] and json.loads(last["after"]).get("kept_effect"))
-        self.conn.execute(f"UPDATE {info.name} SET deleted_at = NULL, updated_at = ? WHERE id = ?",
+        self.conn.execute(f"UPDATE main.{info.name} SET deleted_at = NULL, updated_at = ? WHERE id = ?",
                           (self.clock(), record_id))
         self._audit(actor, "restore", info, record_id, None, None)
         if not kept:

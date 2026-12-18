@@ -150,6 +150,10 @@ class HelpLinksTest(TempDirTestCase):
             "export_pages.export_page": ("/settings/export", ok),
             "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
             "who_uses_pages.who_uses": ("/settings/who-uses", ok),  # decision 0309
+            # decision 0310: sign-in is off here, so Sign out and a first PIN's page go straight on (302)
+            "sign_in_pages.sign_in_form": ("/sign-in", ok), "sign_in_pages.forgot_form": ("/sign-in/forgot", ok),
+            "sign_in_pages.settings_page": ("/settings/sign-in", ok),
+            "sign_in_pages.sign_out": ("/sign-out", 302), "sign_in_pages.new_pin_form": ("/sign-in/new-pin", 302),
             "helper_settings.helpers_page": ("/settings/helpers", ok),
             "imports.choose": ("/settings/import", ok), "sharing_pages.sharing_page": ("/settings/sharing", ok),
             "sheets.show_sheet": ("/sheet/people/emergency", ok),

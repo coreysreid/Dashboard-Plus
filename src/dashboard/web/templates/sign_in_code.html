@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Your recovery code · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0310: shown once, straight after a PIN or code is saved; only its hash is kept. #}
+<h1>Your recovery code</h1>
+<p class="notice" role="status">Saved.</p>
+<p class="lead">Write this down or print this page, and keep it somewhere safe away from this computer. With it you can choose a new PIN if you forget yours.</p>
+<p style="font-size:1.6rem;font-family:ui-monospace,monospace;letter-spacing:.1em" data-recovery-code>{{ code }}</p>
+<p><strong>It is shown only now.</strong> Dashboard Plus keeps only a scrambled check of it, so it cannot show it again. If you lose it, make a new one in Settings, Sign-in.</p>
+<div class="actions"><a class="button" href="{{ after }}">I have written it down</a></div>
+{% endblock %}

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from dashboard.core import bars, daily, db
+from dashboard.core import bars, daily, db, ownership
 from dashboard.core.schema import table_name, target_table
 
 # Lane B's display gate (workbench/drafts/correlations/PLAN.md): at least 12 checked complete weeks and six distinct
@@ -149,8 +149,8 @@ def changes_since(conn: sqlite3.Connection, info, bars_rule: dict, subject_id: i
     per, when = bars_rule["per"], bars_rule["when"]
     timed = info.table.columns[when].type == "datetime"
     found, rows = [], {}
-    lines = conn.execute("SELECT id, record_id, before, after FROM core__audit WHERE table_name = ? AND id > ? "
-                         "ORDER BY id", (info.name, after)).fetchall()
+    lines = conn.execute("SELECT id, record_id, before, after FROM core__audit WHERE table_name = ? AND id > ?"
+                         f"{ownership.history_filter(conn)} ORDER BY id", (info.name, after)).fetchall()  # 0311
     ids = sorted({line["record_id"] for line in lines if line["record_id"] is not None})
     for start in range(0, len(ids), 500):  # each entry as it is now, 500 at a time, not once each (decision 0207)
         chunk = ids[start:start + 500]

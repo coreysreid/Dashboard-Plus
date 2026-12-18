@@ -6,14 +6,20 @@
 <h1>Who uses Dashboard Plus</h1>
 <p class="lead">The people who use Dashboard Plus on this computer. This is not the same as People: People holds everyone your household keeps details about, such as a child or the vet. Here you list who uses the program.</p>
 <div class="notice" role="note" data-sign-in-later>
-  <p style="margin-top:0"><strong>Sign-in comes in a later step.</strong> Until then nobody signs in, and anyone at this computer sees everything, as now. This list does not change what anyone can see or do.</p>
+  {% if sign_in_on %}
+  <p style="margin-top:0"><strong>Sign-in is on.</strong> Everyone signs in with their name and PIN, and only an owner can change this list. Each person sees only their own records in health lists, private lists and Money; everything else is shared by the household. See <a href="/settings/sign-in">Sign-in</a>.</p>
+  {% elif several_on %}
+  <p style="margin-top:0"><strong>Sign-in is off.</strong> Anyone at this computer sees everything, as now. With two or more people here, an owner can set up <a href="/settings/sign-in">Sign-in</a>: a name and a PIN for each person.</p>
+  {% else %}
+  <p style="margin-top:0"><strong>Sign-in comes in a later step.</strong> It is offered once two or more people here use Dashboard Plus. Until then nobody signs in, and anyone at this computer sees everything, as now. This list does not change what anyone can see or do.</p>
+  {% endif %}
   <p style="margin-bottom:0">This list stays on this computer and in your backups. It is not in Export my records, not kept ready for your other computers and never given to a helper.</p>
 </div>
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
 
 <h2>People who use it</h2>
-<p class="help" style="margin-top:0">An owner looks after this list, and at least one owner always stays on. A member uses Dashboard Plus. For now both can do everything, as now.</p>
+<p class="help" style="margin-top:0">An owner looks after this list, and at least one owner always stays on. A member uses Dashboard Plus. For now both can do everything, as now{% if sign_in_on %}, except that only an owner changes this list and PINs while sign-in is on{% endif %}.</p>
 {% for u in on %}
 <div class="card who-uses-row">
   <h3 style="margin:0 0 .25rem">{{ u.name }}</h3>
@@ -71,6 +77,36 @@
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <button type="submit" class="quiet" aria-label="Turn back on {{ u.name }}">Turn back on</button>
   </form>
+</div>
+{% endfor %}
+{% endif %}
+
+{# Decision 0311: whose records are whose. Every word here is recorded there. #}
+<h2 id="whose-records">Whose records are whose</h2>
+<p style="margin-top:0">Health lists, private lists and Money belong to one person each. While sign-in is on, each person sees only their own records in those lists, and the records of a child they care for. Everything else, such as Stock, People and Pets, is shared by the household. An owner of the household cannot see anyone else's records in those lists either.</p>
+<p>A record belongs to whoever adds it while signed in.{% if first_owner %} Records kept before this step belong to {{ first_owner }}, the household's first owner, so nobody lost or gained anything.{% endif %} While sign-in is off, anyone at this computer still sees everything.</p>
+<p class="help">Handing a record to another person comes in a later step, and will need their yes. A helper still reads the lists you ticked for it, as before.</p>
+{% if children %}
+<h3>Children's records</h3>
+<p class="help" style="margin-top:0">A child here is a People record marked as a child, or with a birthday under 18 years ago. Name one person who uses Dashboard Plus as their carer: records about the child added from then on by the carer, or while nobody is signed in, are the child's, and only the carer sees them. Records added before stay with whoever has them, and a record someone else adds stays theirs. Changing the carer comes in a later step.</p>
+{% for c in children %}
+<div class="card who-uses-row">
+  <h3 style="margin:0 0 .25rem">{{ c.name }}</h3>
+  {% if c.carer_uid %}
+  <p style="margin:.1rem 0">Cared for by {{ c.carer_name or "someone no longer in this list" }}{% if c.since %} since {{ c.since }}{% endif %}</p>
+  {% else %}
+  <form method="post" action="/settings/who-uses/carer" class="record">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="child" value="{{ c.global_id }}">
+    <div><label for="carer-{{ c.global_id }}">Carer</label>
+      <select id="carer-{{ c.global_id }}" name="carer" required>
+        <option value="" selected>Choose…</option>
+        {% for u in on %}<option value="{{ u.uid }}">{{ u.name }}</option>{% endfor %}
+      </select>
+      <p class="help">No carer yet: records about {{ c.name }} belong to whoever adds them.</p></div>
+    <div class="actions"><button type="submit" aria-label="Name the carer for {{ c.name }}">Name carer</button></div>
+  </form>
+  {% endif %}
 </div>
 {% endfor %}
 {% endif %}
