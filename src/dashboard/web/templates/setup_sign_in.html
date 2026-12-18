@@ -10,7 +10,7 @@
 <p><strong>{% if on %}Sign-in is on{% if since %} since {{ since }}{% endif %}.{% else %}Sign-in is off.{% endif %}</strong>
 {% if on %}Every page except Sign in and Help needs a person signed in.{% elif offered %}Nobody has to sign in until an owner turns it on.{% endif %}</p>
 <div class="notice" role="note" data-what-sign-in-does>
-  <p style="margin-top:0"><strong>Signing in does not hide anything yet.</strong> Everyone who signs in sees every record, private lists too. Whose records are whose comes in a later step.</p>
+  <p style="margin-top:0">{# Decision 0311 #}<strong>Signing in hides only what is one person's.</strong> While sign-in is on, each person sees only their own records in health lists, private lists and Money, and a child's they care for; an owner of the household cannot see anyone else's there either. Everything else is shared by the household. See <a href="/settings/who-uses#whose-records">Whose records are whose</a>.</p>
   <p>Each PIN and recovery code is kept only as a scrambled check (a hash), never as itself. They are not in Export my records, not kept ready for your other computers and never given to a helper. Your backups hold the scrambled checks, and restoring a backup keeps today's PINs and sign-in, never the backup's.</p>
   <p style="margin-bottom:0">After {{ tries }} wrong tries in a row for one person, the next try waits {{ first_wait }} seconds; each wrong try after that doubles the wait, up to one hour. A right PIN clears the count. A signed-in person is signed out after {{ idle }} minutes without use.</p>
 </div>

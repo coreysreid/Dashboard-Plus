@@ -151,7 +151,7 @@ class OfferedTests(SignInCase):
         page = self.get(client, "/settings/sign-in").get_data(as_text=True)
         self.assertIn("1. An owner chooses a PIN", page)
         self.assertIn("Owner: <strong>Rosa Garcia</strong>", page)
-        self.assertIn("Signing in does not hide anything yet.", page)
+        self.assertIn("Signing in hides only what is one person's.", page)  # decision 0311 changed these words
         self.assertIn("Sign-in is off.", self.get(client, "/settings/who-uses").get_data(as_text=True))
         with self.assertRaises(sign_in.SignInError):  # a first PIN for Leo before the owner has one
             sign_in.give_first_pin(self.connect(), self.rosa, leo, LEO_FIRST, LEO_FIRST)

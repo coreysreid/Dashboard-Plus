@@ -21,5 +21,5 @@
 {% else %}
 <p>Nobody has a PIN yet. An owner sets one up in <a href="/settings/sign-in">Settings, Sign-in</a>.</p>
 {% endif %}
-<p class="muted">Signing in does not hide anything yet: everyone who signs in sees every record, private lists too. Whose records are whose comes in a later step.</p>
+<p class="muted">{# Decision 0311 #}Signing in hides only what is one person's: in health lists, private lists and Money each person sees only their own records (and a child's they care for). Everything else is shared by the household.</p>
 {% endblock %}
