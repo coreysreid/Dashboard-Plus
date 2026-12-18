@@ -16,7 +16,10 @@ from dashboard.core.modules import Column, Module, Table
 from dashboard.core.schema import join_table_name, table_name, target_table
 from dashboard.errors import PlainError
 
-ACTOR = re.compile(r"^(person|system|agent:[a-z0-9_-]+|module:[a-z0-9_]+|import:[a-z0-9_.-]+)$")
+# Who made a change. `user:<uid>` names one person in Who uses Dashboard Plus (decision 0309); until sign-in is
+# built nothing writes it, and a "person" line stays as it was: a change made before anyone could sign in.
+ACTOR = re.compile(r"^(person|system|agent:[a-z0-9_-]+|module:[a-z0-9_]+|import:[a-z0-9_.-]+"
+                   r"|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$")
 TRUE_WORDS = {"true", "yes", "y", "1", "on"}
 FALSE_WORDS = {"false", "no", "n", "0", "off"}
 MAX_PAGE = 500
@@ -408,7 +411,7 @@ class Records:
                                    f"“{label}” on the {target.table.title.lower()} record first."})
         after = int(after) if target.table.columns[rule["quantity"]].type == "integer" else float(round(after, 6))
         assignments = {rule["quantity"]: after, "updated_at": self.clock()}
-        if actor == "person":
+        if actor == "person" or actor.startswith("user:"):  # a person, signed in or not (0309)
             assignments["edited_by_person"] = 1
         self.conn.execute(f"UPDATE {target.name} SET {', '.join(f'{k} = ?' for k in assignments)} WHERE id = ?",
                           list(assignments.values()) + [target_id])
@@ -1291,7 +1294,7 @@ class Records:
                                    adjusts.get("dated_by"))) else None
         stored = {k: v for k, v in changed.items() if info.table.columns[k].type != "links"}
         assignments = dict(stored, updated_at=self.clock())
-        if actor == "person":
+        if actor == "person" or actor.startswith("user:"):  # a person, signed in or not (0309)
             assignments["edited_by_person"] = 1
         self.conn.execute(
             f"UPDATE {info.name} SET {', '.join(f'{k} = ?' for k in assignments)} WHERE id = ?",

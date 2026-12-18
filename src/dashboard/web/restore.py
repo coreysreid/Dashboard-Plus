@@ -55,10 +55,11 @@ def _undo_offer() -> dict | None:
     if not found:
         return None
     source = found.get("from", {}) if isinstance(found.get("from"), dict) else {}
-    kept = found.get("kept_as_today")
+    kept, off = found.get("kept_as_today"), found.get("people_kept_off")
     return {"at": when(found.get("restored_at")), "made": when(source.get("made")),
             "where": restore.PLACES.get(source.get("place"), ""),
-            "kept": kept if isinstance(kept, int) and not isinstance(kept, bool) else 0}  # decision 0307
+            "kept": kept if isinstance(kept, int) and not isinstance(kept, bool) else 0,  # decision 0307
+            "people_off": off if isinstance(off, int) and not isinstance(off, bool) else 0}  # decision 0309
 
 
 def _copy_or_404(place: str, name: str):
@@ -128,7 +129,7 @@ def undo():
     except restore.RestoreError as error:
         return render_template("restore_done.html", undone=False, undo=_undo_offer(), problem=str(error)), 409
     return render_template("restore_done.html", undone=True, undo=None, problem=None,
-                           kept=entry.get("kept_as_today") or 0)
+                           kept=entry.get("kept_as_today") or 0, people_off=entry.get("people_kept_off") or 0)
 
 
 @restore_pages.post("/settings/backups/keep")

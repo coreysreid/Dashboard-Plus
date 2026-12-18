@@ -157,12 +157,14 @@ TOPICS = (
            "Starting message for your assistant", "Make a new key", "Turn off access", "Accept", "Reject",
            "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again")),
     Topic("sharing", "What your other computers get",
-          "Choosing, list by list, what is kept ready for your other computers and what stays on this one.",
+          "Choosing, list by list, what is kept ready for your other computers and what stays on this one, and who "
+          "uses Dashboard Plus.",
           ("What your other computers get", "Shared with your other computers", "Only on this computer",
            "Shared, but not the private details", "Shared, but not the amount", "Not answered yet",
            "Share them or keep them here?", "Share them", "Keep them here", "Share, but not the private details",
            "Share all of these", "Start sharing these private things?",
-           "Undo", "Earlier sharing choices", "Held on this computer", "Replace this detail", "Keep it held")),
+           "Undo", "Earlier sharing choices", "Held on this computer", "Replace this detail", "Keep it held",
+           "Who uses Dashboard Plus", "This is me in People", "Add this person", "Turn off")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
 # The Help index's plain headings (decision 0195), in a household's order; every topic is in exactly one, and TOPICS
@@ -270,6 +272,7 @@ PAGE_HELP: dict[str, str | None] = {
     "review.earlier": "helpers-and-review#checking-what-a-helper-sent",
     "helper_settings.helpers_page": "helpers-and-review#add-a-helper-and-its-key",
     "sharing_pages.sharing_page": "sharing",
+    "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",
     "export_pages.export_page": "backups#where-the-copies-are",

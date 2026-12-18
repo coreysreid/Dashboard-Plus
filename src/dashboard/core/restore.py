@@ -3,7 +3,8 @@
 A restore puts records back, never a yes that was taken back since (decision 0307): for each list and detail it keeps
 the stricter of the backup's sharing answer and the one in use just before, and it does not bring back a pairing yes or
 a helper's access that the records in use no longer hold. Undo of a restore does the same for what was changed after
-the restore, so a yes taken back then stays taken back."""
+the restore, so a yes taken back then stays taken back. A person turned off in Who uses Dashboard Plus stays turned off
+(decision 0309), and a copy from before that list gets its first owner as an upgrade would."""
 from __future__ import annotations
 
 import json
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard.core import backups, db, helpers, migrations, questions, records, startup, sync, sync_consent
+from dashboard.core import backups, db, helpers, migrations, questions, records, startup, sync, sync_consent, users
 from dashboard.core import sync_sharing as sharing
 from dashboard.errors import PlainError
 
@@ -320,8 +321,8 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
         previous = _check_current(current, tracks)
         registry = records.build_registry(loaded)
         today = _read_answers(current, registry, mark if kind == "before-undo" else None)
-        kept, answers_mark = _stage(fresh.path, staged, data_dir, loaded, tracks, previous,
-                                    undo=kind == "before-undo", today=today, registry=registry)
+        kept, answers_mark, people_off = _stage(fresh.path, staged, data_dir, loaded, tracks, previous,
+                                                undo=kind == "before-undo", today=today, registry=registry)
         with db.gate(current).alone(WAIT_SECONDS):
             if _read_answers(current, registry, mark if kind == "before-undo" else None) != today:
                 raise RestoreError(ANSWERS_CHANGED)  # a yes taken back while the copy was prepared must hold (0307)
@@ -344,7 +345,7 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
     return {"restored_at": datetime.now().isoformat(timespec="seconds"),
             "from": {"place": fresh.place, "file": fresh.name, "made": fresh.made.isoformat(timespec="seconds")},
             "brought_up_to_date": fresh.pending, "before_restore" if kind == "before-restore" else "before_undo": before.name,
-            "kept_as_today": kept, "answers_mark": answers_mark}
+            "kept_as_today": kept, "people_kept_off": people_off, "answers_mark": answers_mark}
 
 
 def _check_current(current: Path, tracks: dict) -> dict | None:
@@ -363,13 +364,15 @@ def _check_current(current: Path, tracks: dict) -> dict | None:
 
 
 def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, previous: dict | None = None,
-           undo: bool = False, today: dict | None = None, registry: dict | None = None) -> tuple[int, int]:
+           undo: bool = False, today: dict | None = None, registry: dict | None = None) -> tuple[int, int, int]:
     """Copy the backup into a new file and make that copy ready to use. The backup itself is only read.
     Its records keep their permanent IDs (a copy from before them gets new ones) and it starts a new epoch
     above the records in use (`previous`), so revisions from before the restore are never taken as now.
     With `today` (the answers in use, `_read_answers`), no yes taken back since comes back (decision 0307).
-    Returns how many answers were kept as today's, and the last history line of the prepared copy."""
-    kept = 0
+    A copy from before Who uses Dashboard Plus gets its first owner, and a person turned off today stays turned off
+    (decision 0309). Returns how many answers were kept as today's, the last history line of the prepared copy and
+    how many people were kept turned off."""
+    kept = people_off = 0
     reader = open_read_only(source)
     try:
         writer = sqlite3.connect(staged)
@@ -389,12 +392,14 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
             raise RestoreError("This copy could not be brought up to date.")
         startup.record_modules(conn, loaded)
         sync.after_restore(conn, loaded, previous, undo)
+        users.ensure_owner(conn)  # a copy from before decision 0309 gets its first owner, as at start-up
         questions.upgrade_loaded(conn, loaded)  # a copy from before decision 0113 follows the same rule
         _turn_off_lost_helpers(conn, data_dir)
         helpers.clear_yeses(conn)  # a copy cannot give back a helper's yes that was taken back since (decision 0305)
         helpers.settle_lists(conn, registry if registry is not None else records.build_registry(loaded))  # 0308
         if today is not None:
             kept = _keep_answers(conn, registry if registry is not None else records.build_registry(loaded), today)
+            people_off = _keep_people_off(conn, today)
         mark = conn.execute("SELECT COALESCE(MAX(id), 0) FROM core__audit").fetchone()[0]
         if not db.integrity_ok(conn):
             raise RestoreError("The prepared copy failed its check.")
@@ -403,7 +408,7 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
     _flush(staged)
     if _journal_of(staged).exists():
         raise RestoreError("The prepared copy was not finished cleanly.")
-    return kept, mark
+    return kept, mark, people_off
 
 
 # ----- a yes taken back stays taken back (decision 0307) ---------------------------------------------------
@@ -420,13 +425,14 @@ def _answers(conn, registry) -> dict:
     for row in conn.execute("SELECT * FROM core__helpers").fetchall():
         found[row["key_id"]] = {k: row[k] for k in row.keys() if k in HELPER_FIELDS or k.endswith(YES_SUFFIX)}
     return {"choices": sharing.current(conn, registry),
-            "pairings": sorted(_pairing_key(c) for c in sync_consent.consents(conn)), "helpers": found}
+            "pairings": sorted(_pairing_key(c) for c in sync_consent.consents(conn)), "helpers": found,
+            "users": users.states(conn)}  # decision 0309: who is turned off
 
 
 def _changed_since(conn, mark: int) -> dict:
     """What history says changed after a restore's last line (`mark`): the sharing choices named, the helpers (by
     their number here) and whether any pairing yes changed. Undo of the restore holds these to today's answer."""
-    keys, helper_ids, pairings = set(), set(), False
+    keys, helper_ids, user_ids, pairings = set(), set(), set(), False
     for r in conn.execute("SELECT action, table_name, record_id, before, after FROM core__audit WHERE id > ?",
                           (mark,)).fetchall():
         if r["table_name"] == sharing.HISTORY:
@@ -439,7 +445,9 @@ def _changed_since(conn, mark: int) -> dict:
             helper_ids.add(r["record_id"])
         elif r["table_name"] == sync_consent.TABLE:
             pairings = True
-    return {"keys": sorted(keys), "helpers": sorted(helper_ids), "pairings": pairings}
+        elif r["table_name"] == users.TABLE:
+            user_ids.add(r["record_id"])
+    return {"keys": sorted(keys), "helpers": sorted(helper_ids), "pairings": pairings, "users": sorted(user_ids)}
 
 
 def _read_answers(path: Path, registry, mark: int | None = None) -> dict:
@@ -473,6 +481,15 @@ def _keep_answers(conn, registry, today: dict) -> int:
         kept += _drop_pairings(conn, set(today["pairings"]))
     watched = None if changed is None else {k for k, h in today["helpers"].items() if h["id"] in changed["helpers"]}
     return kept + _narrow_helpers(conn, today["helpers"], watched)
+
+
+def _keep_people_off(conn, today: dict) -> int:
+    """In the prepared copy, a person turned off in today's Who uses Dashboard Plus stays turned off (decision 0309):
+    the stricter of the copy and today. On Undo, only people whose line changed after the restore are held."""
+    changed = today.get("changed")
+    found = today.get("users", {})
+    watched = None if changed is None else {uid for uid, s in found.items() if s["id"] in changed.get("users", [])}
+    return users.keep_turned_off(conn, found, watched, KEPT_ACTOR)
 
 
 def _drop_pairings(conn, kept: set) -> int:

@@ -282,6 +282,10 @@ def _save(form, mode: str):
         settings.set_module_enabled(conn, module.name, module.name in chosen_modules)
     if mode == "setup":
         settings.put(conn, "setup.done", True)
+        # Decision 0309: the household's first owner in Who uses Dashboard Plus, by the same rule as an upgrade
+        # (the only person who lives here, otherwise "Me"); renamed or linked in Settings. The wizard asks nothing new.
+        from dashboard.core import users
+        users.ensure_owner(conn, actor="person")
     return {}
 
 
