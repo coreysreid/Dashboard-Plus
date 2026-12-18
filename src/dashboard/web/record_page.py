@@ -85,7 +85,7 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
 
 
 def cards(batches: list, count_href, charts: list, feeding: list, calendars: list, bars: list, what_happened,
-          under: list, history: list, comparisons: list = ()) -> list[dict]:
+          under: list, history: list, comparisons: list = (), level: dict | None = None) -> list[dict]:
     """The read view's cards in the program's own order (decision 0148), each with a stable key that a saved
     arrangement refers to (decision 0149), its id on the page, its title and its own width in grid columns."""
     found = [{"key": "summary", "kind": "summary", "id": "sec-summary", "title": "Summary", "width": 2}]
@@ -107,6 +107,9 @@ def cards(batches: list, count_href, charts: list, feeding: list, calendars: lis
     found += [{"key": f"compare:{c['table']}:{c['key']}", "kind": c.get("kind", "compare"),
                "id": f"sec-compare-{i}",
                "title": c["title"], "width": 2 if c["met"] else 1, "item": c} for i, c in enumerate(comparisons, start=1)]
+    if level:  # the amount on hand by day, beside the other pictures (decision 0320)
+        found.append({"key": "level", "kind": "level", "id": "sec-on-hand", "title": level["title"], "width": 2,
+                      "item": level})
     if what_happened:
         found.append({"key": "timeline", "kind": "timeline", "id": "sec-what-happened",
                       "title": what_happened["title"], "width": 1, "item": what_happened})
@@ -116,3 +119,69 @@ def cards(batches: list, count_href, charts: list, feeding: list, calendars: lis
     if history:
         found.append({"key": "history", "kind": "history", "id": "sec-history", "title": "History", "width": 1})
     return found
+
+
+def level_panel(store: Records, info: TableInfo, record: dict, changes: list[dict], today: date) -> dict | None:
+    """Amount on hand by day (decision 0320): the amount at the end of each day the record's history changed it, for
+    the year up to today, as dots in today's unit with an equal table, and a dashed line at today's Keep at least.
+    No dot on a day means the records did not change; nothing here guesses ahead or says why. None with no
+    declaration or no amount ever saved."""
+    from dashboard.core import daily, dates, levels, units
+    from dashboard.web import charts
+    rule = levels.rule_of(info)
+    if not rule:
+        return None
+    found = levels.by_day(changes, rule, daily.household_zone(store.conn), today)
+    if not found:
+        return None
+    style = dates.household_style(store.conn)
+    columns = info.table.columns
+    what = display.column_label(info, columns[rule["amount"]])
+    keep_label = display.column_label(info, columns[rule["keep_at_least"]]) if rule.get("keep_at_least") else None
+    unit = (record.get(rule["unit"]) or None) if rule.get("unit") else None
+    minimum = record.get(rule["keep_at_least"]) if keep_label else None
+    drawn = levels.drawn(found, unit)
+    name = display.display_name(info, record, store)
+
+    def amount_words(amount, in_unit) -> str:
+        return f"{charts.number_text(float(amount))} {units.unit_for(amount, in_unit or '')}".strip()
+    anchor = lambda d: f"on-hand-{record['id']}-{d.day.isoformat()}"  # noqa: E731
+    rows, dots = [], []
+    for d in found:
+        below = minimum is not None and d in drawn and float(d.amount) < float(minimum)
+        if d not in drawn:
+            compared = f"Counted in {d.unit or 'no unit'} then, so not compared"
+        elif minimum is None:
+            compared = f"No {keep_label or 'Keep at least'} set"
+        else:
+            compared = f"Below {keep_label}" if below else "Not below"
+        day = dates.show(d.day, style)
+        rows.append({"id": anchor(d), "day": day, "amount": amount_words(d.amount, d.unit), "compared": compared})
+        if d in drawn:
+            dots.append(charts.Dot(d.day, float(d.amount), f"{day}: {amount_words(d.amount, d.unit)}"
+                                   + (f", below {keep_label}" if below else ""), f"#{anchor(d)}"))
+    keep_words = amount_words(minimum, unit) if minimum is not None else None
+    svg = None
+    if len(dots) >= 2:
+        description = (f"{what} at the end of each day your records changed, from {dates.show(drawn[0].day, style)} "
+                       f"to {dates.show(drawn[-1].day, style)}{', in ' + unit if unit else ''}, as your records "
+                       f"showed it at the end of each day. Days without a dot had no change in your records, so the "
+                       f"amount stayed as the dot before. "
+                       + (f"The dashed line is {keep_label} {keep_words}, today's {keep_label}. " if keep_words else "")
+                       + "The same amounts are in the table below.")
+        svg = charts.dot_chart(f"on-hand-{record['id']}", f"{what} by day, {name}", description, dots, "Day",
+                               unit or "", lambda d: dates.show(d, style), fitted=True,
+                               reference=(float(minimum), f"{keep_label} {keep_words} (today's)") if keep_words
+                               else None)
+    earlier = len(drawn) < len(found)
+    return {
+        "title": f"{what} by day", "svg": svg, "rows": rows, "what": what, "keep_label": keep_label,
+        "intro": (f"{what} of {name} as your records showed it at the end of each day they changed, for the last "
+                  f"year. No dot on a day means your records did not change that day."),
+        "empty": None if svg else (f"Nothing is drawn until your records of {name} have changed on at least two days"
+                                   + (f" since it was counted in {unit}." if earlier else ".")),
+        "keep": (f"The dashed line uses today's {keep_label}, {keep_words}; it may have been different before."
+                 if keep_words else f"No {keep_label} is set, so no line is drawn." if keep_label else None),
+        "units": (f"Only the days counted in {unit or 'no unit'} are drawn. Earlier days are in the table in the unit "
+                  f"they were counted in then, never converted." if earlier else None),
+        "late": "A change typed in later shows on the day it was typed, not the day it happened."}
