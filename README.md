@@ -487,7 +487,17 @@ for Windows, Mac (preview) and Linux (preview) are on the
   household cannot see anyone else's either. A record belongs to whoever adds
   it while signed in; records kept before belong to the household's first
   owner. Everything else stays shared by the household, and nothing changes
-  while sign-in is off. Handing a record over comes later, with a yes.
+  while sign-in is off. Handing a record over is in Sharing between people.
+- **Sharing between people** (decision 0312): while sign-in is on, Settings,
+  **Sharing between people** lets you offer someone else who uses Dashboard
+  Plus a look at one of your records, everything about a person, pet or
+  account, or a whole list, or hand records (or a child's care) over to them.
+  Nothing changes until they say yes at their next sign-in ("Waiting for your
+  yes"), and a record about a child someone else cares for needs that carer's
+  yes too. What is shared is to see only. Anyone of you can press **Stop** (or
+  **Stop seeing**) at any time, with nobody else's yes. A restore never brings
+  back a share you stopped, and your export holds what others share with you
+  only when you tick it.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.

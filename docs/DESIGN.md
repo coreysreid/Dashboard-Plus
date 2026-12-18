@@ -2367,8 +2367,29 @@ only to choose which pack applies; nothing is looked up online.
   reads "a record you cannot see". An owner sees no one else's records.
   Sign-in off changes nothing. Helpers, sync, backups and nobody-signed-in
   exports still read every record by the household's ticks (stage 5); a
-  restore keeps today's owners and carers. Handing a record over waits for
-  stage 4 (a yes between people).
+  restore keeps today's owners and carers. Handing a record over is stage 4
+  (0312, below).
+- **Sharing between people** (decision 0312, stage 4). While sign-in is on, a
+  signed-in person offers others who use the program on this computer (never
+  over a network) a share of their own owned records: one record, everything
+  about one subject (a person, a pet, an account and what follows them) or a
+  whole list, fixed when offered (`core__share_items`, by permanent ID too).
+  `core__shares` keeps each offer (`see`, `hand` or `carer`) and its state;
+  `core__share_owners` every owner whose yes it needs: the giver, plus the
+  carer of a child a record is about when someone else owns it. Every other
+  owner says yes first, then the receiver; until then the receiver sees
+  nothing and is not told. A `see` share is to see only: changes, deletes,
+  restores, Tidy and new records linked to it are refused; Review offers no
+  suggestion for it. A hand-over (`how` = `handed`) and a carer change move
+  the records or the child to the receiver on their yes; other shares and
+  waiting offers of those records stop. Any one owner, or the receiver, stops
+  a share at once. `ownership.hide` reads what is shared with the person, and
+  how many offers wait for their yes, in its one question; each view adds the
+  shared records, so no page asks per record. Settings, Sharing between
+  people lists everything with Stop buttons; history names `user:<uid>`.
+  Export my records holds shared records only when ticked. A restore keeps
+  the stricter of copy and today: active only if active in both, waiting
+  offers dropped. Sign-in off, helpers, sync and the API are unchanged.
 - **Secrets** (API keys, token hashes) live in `data/secrets/`, never in the
   repository, never in exports, and never in backups of the config unless the
   person chooses.
