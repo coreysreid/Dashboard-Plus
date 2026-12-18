@@ -155,7 +155,8 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
 
 def _nothing_to_use(full_registry: dict, helper: helpers.Helper) -> str:
     """Why a helper has no list to use (decision 0167): never given a part, or given parts that are switched off now,
-    or given parts that have no list a helper may use. It names no part, so it tells nothing about what is kept."""
+    or given parts that have no list a helper may use (or whose lists were all unticked, decision 0308). It names no
+    part, so it tells nothing about what is kept."""
     if not helper.modules:
         return ("This helper has not been given any part of the records yet. Ask the person to tick the parts it may "
                 "use in Settings, Helpers.")
@@ -165,7 +166,7 @@ def _nothing_to_use(full_registry: dict, helper: helpers.Helper) -> str:
                 "use. Ask the person: they can switch a part back on in Settings, or tick other parts in Settings, "
                 "Helpers.")
     return ("The parts of the records this helper was given have no lists a helper may use. Ask the person if they "
-            "want to tick other parts in Settings, Helpers.")
+            "want to tick other parts or lists in Settings, Helpers.")
 
 
 def _date_order_line(conn) -> str:
