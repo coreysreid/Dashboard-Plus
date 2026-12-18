@@ -2214,7 +2214,10 @@ only to choose which pack applies; nothing is looked up online.
 
 - **Audit.** `core__audit(id, at, actor, action, table, record_id, before,
   after, batch_id)`. The actor is `person`, `agent:<name>`, `import:<file>`,
-  `module:<name>` or `system`. Every write goes through core services, so every write is audited.
+  `module:<name>`, `system` or `user:<uid>` (one person in Who uses Dashboard
+  Plus, decision 0309; nothing writes it until sign-in exists). A `person` line
+  was made before anyone could sign in and is never relabelled: history shows it
+  as "You" while one person is listed and as "Someone using this computer (before sign-in)" once there are more. Every write goes through core services, so every write is audited.
   A history panel on each record shows what changed.
 - **Change log** (decision 0100, sync stage 1). Beside each history entry for a
   record change, in the same transaction, `core__sync_changes` gets one line
@@ -2256,7 +2259,9 @@ only to choose which pack applies; nothing is looked up online.
   and the one in use just before, and it leaves out any pairing yes or helper
   access (parts, Look only, a helper's own yeses) the records in use lack; Undo
   holds to today's answer only what history says changed after the restore.
-  If an answer changes while the copy is prepared, the restore stops. Later: restoring into a new folder and switching folders,
+  If an answer changes while the copy is prepared, the restore stops. A
+  person turned off in Who uses Dashboard Plus today stays turned off, and a
+  copy from before that list gets its first owner as an upgrade would (0309). Later: restoring into a new folder and switching folders,
   removable drives, attachments, and a catalogue of copies across computers.
 - **Export everything.** One click writes a folder: one CSV per table (with
   dropdown labels and keys, link columns resolved to readable names), the
@@ -2312,6 +2317,18 @@ only to choose which pack applies; nothing is looked up online.
   Anything saved before is hidden until tidied on Tidy sensitive details, with
   a backup first and Undo; Forget the old values also clears them from the
   records' history.
+- **Who uses Dashboard Plus** (decision 0309, stage 1 of per-person logins).
+  `core__users` lists the people who use the program (random permanent ID,
+  name, owner or member, an optional "This is me" link to a People record's
+  permanent ID, turned off), apart from People. An upgrade makes one owner
+  once at start-up and Finish setup does the same: the only person who lives
+  here, otherwise "Me". Settings, Who uses Dashboard Plus renames, links, adds
+  a member and turns a person off or on; one owner always stays on. Nothing is
+  enforced yet: nobody signs in and anyone at this computer sees everything,
+  which the page says. No PIN, password or hash is kept. The list is never
+  exported, never in the change log and never given to a helper; backups hold
+  it. Sign-in (0310), whose records (0311), a yes between people (0312) and
+  helpers, pairing, export and phones (0313) wait for User 1's choices.
 - **Secrets** (API keys, token hashes) live in `data/secrets/`, never in the
   repository, never in exports, and never in backups of the config unless the
   person chooses.

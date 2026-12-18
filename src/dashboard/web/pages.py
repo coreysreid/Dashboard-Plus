@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, current_app, jsonify, make_response, redirect, render_template, request, url_for
 
 from dashboard.core import actions, confirm, dates, calendars_corrections, evidence, fraud_guard, records, schema, \
-    settings, suggest, takes_from
+    settings, suggest, takes_from, users
 from dashboard.core.units import unit_for
 from dashboard.web import display, record_page
 
@@ -372,6 +372,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
         columns = info.table.columns
         style = dates.household_style(store.conn)
         taken_off = set(calendars_corrections.removed(store.conn, info.name).values())  # still off the calendar (0132)
+        several = None
         for entry in reversed(store.history(info.name, record["id"])):
             changes = []
             for name, after in (entry["after"] or {}).items():
@@ -385,7 +386,9 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
             action = (display.operation_text(store, info, entry) or calendars_corrections.history_words(store.conn, entry)
                       or display.ACTION_TEXT.get(entry["action"], entry["action"]))
             added = bool(changes) and all(not c["sensitive"] and c["before"] == "" for c in changes)
-            history.append({"at": _history_time(entry["at"], style), "who": display.actor_text(entry["actor"]),
+            if several is None and entry["actor"] == "person":  # asked once per page (decision 0309)
+                several = users.more_than_one(store.conn)
+            history.append({"at": _history_time(entry["at"], style), "who": display.actor_text(entry["actor"], store.conn, several),
                             "action": "added" if added and action == display.ACTION_TEXT.get("update") else action,
                             "changes": changes, "added": added,
                             "put_back": {"href": f"/calendar/{info.name}/put-back", "op": op}

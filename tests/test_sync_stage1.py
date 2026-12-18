@@ -29,7 +29,8 @@ LATER_CORE_TABLES = ("core__helper_allowances",  # core 0008 (decision 0101), re
                      "core__cover_kept",  # core 0018 (decision 0235)
                      "core__low_kept",  # core 0019 (decision 0236)
                      "core__looked_at_kept",  # core 0020 (decision 0237)
-                     "core__sync_consents")  # core 0021 (decision 0302)
+                     "core__sync_consents",  # core 0021 (decision 0302)
+                     "core__users")  # core 0024 (decision 0309)
 LATER_CORE_COLUMNS = {"core__proposals": ("entry_kind",  # core 0009 (decision 0105), released after stage 1
                                           "target_revision", "before_json"),  # core 0014 (decision 0173)
                       "core__helper_batches": ("receipt_json", "finished_at", "repeat_ok_json"),
@@ -54,6 +55,7 @@ def make_old(path):
                 conn.execute(f"DROP INDEX IF EXISTS {name}__{sync.ID}__idx")
                 conn.execute(f"ALTER TABLE {name} DROP COLUMN {sync.ID}")
                 conn.execute(f"ALTER TABLE {name} DROP COLUMN {sync.REVISION}")
+        conn.execute("DELETE FROM core__audit WHERE table_name = 'core__users'")  # no such list then (0309)
         conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 7")
         conn.execute("PRAGMA user_version = 6")
         conn.commit()
@@ -176,7 +178,10 @@ class UpgradeTests(TempDirTestCase):
                 self.addCleanup(conn.close)
                 registry = records.build_registry(report.loaded)
                 self.assertEqual(contents(conn, registry), before)
-                self.assertEqual(conn.execute("SELECT COUNT(*) FROM core__audit").fetchone()[0], audit_before)
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM core__audit WHERE table_name != 'core__users'"
+                                              ).fetchone()[0], audit_before)
+                self.assertEqual([r[0] for r in conn.execute("SELECT action FROM core__audit WHERE table_name = "
+                                                             "'core__users'")], ["user_first_owner"])  # 0309
                 total, ids = 0, {}
                 for table in registry:
                     rows = conn.execute(f"SELECT id, global_id, row_revision, deleted_at FROM {table}").fetchall()

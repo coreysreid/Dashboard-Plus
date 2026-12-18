@@ -332,6 +332,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(export_pages)
     app.register_blueprint(sharing_pages)
     app.register_blueprint(usefulness_pages)
+    from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)
+    app.register_blueprint(who_uses_pages)
     app.register_blueprint(imports)
     app.register_blueprint(review_pages)
     app.register_blueprint(line_pages)

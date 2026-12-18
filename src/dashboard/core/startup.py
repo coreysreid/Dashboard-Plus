@@ -103,7 +103,11 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         # Decision 0100: after every module's own migrations, the core gives each record a permanent ID and
         # revision (backing up first if records already exist and none was made above).
         sync.prepare(conn, [m for m in found if m.name not in failures], back_up, failures)
-        found = modules.dependency_order([m for m in found if m.name not in failures], failures)
+        # Decision 0309: a household that finished setup before Who uses Dashboard Plus gets its one first owner
+        # here, once, before anything else reads that list (the update backup above was made first).
+        from dashboard.core import users
+        users.ensure_owner(conn)
+        found =modules.dependency_order([m for m in found if m.name not in failures], failures)
         record_modules(conn, found)
         from dashboard.core import questions  # decision 0113: older answers' checks become field stamps
         questions.upgrade_loaded(conn, found)
