@@ -100,7 +100,8 @@ def _account(module: str, account_id: int, show: bool):
     names, groups = ledger.category_names(store.conn, led), ledger.group_names(store.conn, led)
     account_names = {r["id"]: r["name"] for r in store.conn.execute(f"SELECT id, name FROM {led.table('accounts')}")}
     rows = []
-    for entry in ledger.entries(store.conn, led, account):
+    found = ledger.entries(store.conn, led, account)
+    for entry in found:
         if entry["kind"] == "transfer":
             other = account_names.get(entry["other"], "another account")
             what = f"Move to {other}" if entry["direction"] == "out" else f"Move from {other}"
@@ -110,6 +111,7 @@ def _account(module: str, account_id: int, show: bool):
             href = f"/t/{led.table('transactions')}/{entry['id']}"
         amount = ledger.money_words(entry["amount"], account["currency"])
         rows.append({"day": dates.show(entry["day"], style), "what": what, "href": href, "tags": entry["tags"],
+                     "row_id": f"entry-{entry['kind']}-{entry['id']}",
                      "move": entry["kind"] == "transfer", "counted": entry["counted"],
                      "payee": entry["row"].get("payee") if entry["kind"] == "transaction" else None,
                      "money_in": amount if entry["direction"] == "in" else "",
@@ -122,10 +124,48 @@ def _account(module: str, account_id: int, show: bool):
                                  account["kind"])
     return _private(render_template(
         "ledger_account.html", title=account["name"], led=led, account=account, rows=rows, show=show,
+        picture=_balance_picture(led, account, found, style) if show else None,
         starting=dates.show(account["starting_on"], style) if account["starting_on"] else None, hidden=HIDDEN,
         add=f"/t/{led.table('transactions')}/new?account={account_id}",
         move=f"/t/{led.table('transfers')}/new?from_account={account_id}",
         change=f"/t/{led.table('accounts')}/{account_id}"), show)
+
+
+BALANCE_DAYS = 366  # the balance picture covers the year up to the newest entry
+
+
+def _balance_picture(led, account: dict, found: list[dict], style: str):
+    """The balance at the end of each day with a counted entry, as dots, after Show (decision 0260): the year up to
+    the newest entry, each dot linked to that day's last row in the table. A card or loan shows what is owed, so a
+    rising dot means more owed. Fewer than two days draws nothing."""
+    owed = account["kind"] in led.rule["owed"]
+    ends: dict[str, dict] = {}
+    for entry in found:  # newest first, so the first entry met on a day is the last one that day
+        if entry["counted"] and entry["day"] not in ends:
+            ends[entry["day"]] = entry
+    if not ends:
+        return None
+    newest = date.fromisoformat(max(ends))
+    days = sorted(d for d in ends if (newest - date.fromisoformat(d)).days < BALANCE_DAYS)
+    if len(days) < 2:
+        return None
+    currency = account["currency"]
+    dots = []
+    for day in days:
+        entry = ends[day]
+        words = ledger.balance_words(entry["after"], currency, account["kind"], led.rule["owed"])
+        dots.append(charts.Dot(date.fromisoformat(day), (-entry["after"] if owed else entry["after"]) / 100,
+                               f"{dates.show(day, style)}: {words}", f"#entry-{entry['kind']}-{entry['id']}"))
+    what = "Owed" if owed else "Balance"
+    below = any(d.value < 0 for d in dots)
+    description = (f"{what} at the end of each day with an entry, from {dates.show(days[0], style)} to "
+                   f"{dates.show(days[-1], style)}, in {currency}. Days without a dot had no entry, so the "
+                   f"{what.lower()} stayed as the dot before. "
+                   + ("A dot below 0 is money in credit. " if owed and below else
+                      "A dot below 0 means the account was below zero. " if below else "")
+                   + "The same amounts are in the Balance after column below.")
+    return charts.dot_chart(f"balance-{account['id']}", f"{what} after each day, {account['name']}", description,
+                            dots, "Day", currency, lambda d: dates.show(d, style), fitted=below)
 
 
 # ----- a month -------------------------------------------------------------------------------------------------

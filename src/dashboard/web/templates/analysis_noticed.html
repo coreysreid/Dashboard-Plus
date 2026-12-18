@@ -12,16 +12,17 @@
     <button type="submit" class="quiet" data-noticed-undo>Undo</button></form>{% endif %}
 </div>
 {% endif %}
-<p class="lead">Each thing you record day by day is checked for one clear shift in its level that began in the last 3 months. Nothing here says why: it asks. To look at one thing yourself, use <a href="/analysis/when-it-changed">When it changed</a>.</p>
+<p class="lead">Each thing you record day by day is checked for one clear shift in its level that began in the last 3 months, and each reading, such as a weight, for a steady rise or fall over those months. Nothing here says why: it asks. To look at one thing yourself, use <a href="/analysis/when-it-changed">When it changed</a>.</p>
 <section class="card analysis-result" aria-labelledby="noticed-headline">
   {% if page.shifts %}
-  <p class="chart-headline" id="noticed-headline"><strong>{{ page.count }} shift{{ "" if page.count == 1 else "s" }} to look at, from {{ page.checked }} thing{{ "" if page.checked == 1 else "s" }} checked over the last year.</strong></p>
+  <p class="chart-headline" id="noticed-headline"><strong>{{ page.count }} {{ page.noun }}{{ "" if page.count == 1 else "s" }} to look at, from {{ page.checked }} thing{{ "" if page.checked == 1 else "s" }} checked over the last year.</strong></p>
   {% else %}
   <p class="chart-headline" id="noticed-headline"><strong>Nothing to ask about: no clear shift began in the last 3 months in the {{ page.checked }} thing{{ "" if page.checked == 1 else "s" }} with enough days to check.</strong></p>
   {% endif %}
   <ul class="analysis-facts">
     <li>Each is checked over the last year once it has at least 20 days. A shift counts only when it is still clear after allowing for checking all {{ page.checked }}, with at least a week of days on each side.</li>
-    <li>When you wrote a note within a week of a shift, it asks whether they could be related. Once you answer, it doesn't ask about that note again.</li>
+    <li>Readings such as a weight are also checked for a steady rise or fall over the last 3 months, with at least 20 days covering four weeks, allowing for checking all of them. If the same readings show a clear shift too, the rise or fall is said under that shift instead.</li>
+    <li>When you wrote a note within a week of a shift, it asks whether they could be related. It asks the same about a first entry of its kind, such as a pet's first feeding of a new food. Once you answer, it doesn't ask about that note or entry again.</li>
   </ul>
   <p class="muted">A shift in your records can come from a real change, from writing things down differently, or from chance. It can't say which.</p>
 </section>
@@ -29,24 +30,31 @@
 <section class="card noticed-item" id="noticed-{{ loop.index }}" aria-labelledby="noticed-{{ loop.index }}-heading">
   <h2 id="noticed-{{ loop.index }}-heading">{{ item.name }}</h2>
   <p>{{ item.headline }}</p>
+  {% if item.also %}<p>{{ item.also }}</p>{% endif %}
   {% if item.related %}{# decision 0224: a question about one note, never a reason #}
+  {% if item.related.entry %}{# decision 0268: the program's words for a first entry, never the household's note #}
+  <p><strong>Your records show {{ item.related.record }}'s {{ item.related.text }} on {{ item.related.when }}. Could they be related?</strong> Only you can tell; this page can't.</p>
+  {% else %}
   <p><strong>Your note on {{ item.related.when }} says “{{ item.related.text }}”. Could they be related?</strong> Only you can tell; this page can't.</p>
-  <form method="post" action="/analysis/noticed/related" class="actions" aria-label="Could {{ item.name }} and your note on {{ item.related.when }} be related?">
+  {% endif %}
+  <form method="post" action="/analysis/noticed/related" class="actions" aria-label="Could {{ item.name }} and your {{ "entry" if item.related.entry else "note" }} on {{ item.related.when }} be related?">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="shift" value="{{ item.key }}"><input type="hidden" name="note" value="{{ item.related.note }}">
     <button type="submit" name="answer" value="yes">Yes, they may be related</button>
     <button type="submit" name="answer" value="no" class="quiet">No</button>
     <button type="submit" name="answer" value="not_sure" class="quiet">Not sure</button>
     <button type="submit" name="answer" value="nonsense" class="quiet" aria-describedby="noticed-{{ loop.index }}-nonsense">That doesn't make sense</button>
   </form>
-  <p class="muted" id="noticed-{{ loop.index }}-nonsense">That doesn't make sense stops asking whether notes in {{ item.related.list }} relate to {{ item.related.measure }}, for good.</p>
+  <p class="muted" id="noticed-{{ loop.index }}-nonsense">That doesn't make sense stops asking whether {{ "first entries" if item.related.entry else "notes" }} in {{ item.related.list }} relate to {{ item.related.measure }}, for good.</p>
   {% endif %}
-  {% if item.ask %}
+  {% if item.ask and item.drift %}{# decision 0256: a slow drift has no one day, so it asks why, never says it #}
+  <p><strong>Do you know why?</strong> If something changed for {{ item.ask.record }} over these months, <a href="{{ item.ask.href }}">Add a note</a>. It's fine not to know.</p>
+  {% elif item.ask %}
   <p><strong>Do you know what happened around {{ item.when }}?</strong> If something changed for {{ item.ask.record }} then, <a href="{{ item.ask.href }}">Add a note about {{ item.when }}</a>. It's fine not to know.</p>
   {% endif %}
   <form method="post" action="/analysis/noticed/not-now" class="actions">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ item.key }}">
-    <a href="{{ item.see }}">See it on When it changed</a>
-    <button type="submit" class="quiet" aria-label="Not now: {{ item.name }} around {{ item.when }}">Not now</button>
+    <a href="{{ item.see }}">See it on {{ "Going up or down" if item.drift else "When it changed" }}</a>
+    <button type="submit" class="quiet" aria-label="Not now: {{ item.name }} {{ item.around }}">Not now</button>
   </form>
 </section>
 {% endfor %}
@@ -56,10 +64,10 @@
   <h2 id="noticed-aside">You set these aside</h2>
   <ul>
   {% for item in page.aside %}
-  <li>{{ item.name }} around {{ item.when }}
+  <li>{{ item.name }} {{ item.around }}
     <form method="post" action="/analysis/noticed/ask-again" style="display:inline">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ item.key }}">
-      <button type="submit" class="quiet" aria-label="Ask again: {{ item.name }} around {{ item.when }}">Ask again</button>
+      <button type="submit" class="quiet" aria-label="Ask again: {{ item.name }} {{ item.around }}">Ask again</button>
     </form></li>
   {% endfor %}
   </ul>

@@ -88,6 +88,15 @@ class StockCatalogueTests(TempDirTestCase):
         water = self.get("/t/stock__items/suggest?column=name&q=bottled water").get_json()[0]["fills"]
         self.assertEqual(water, {"category": "water", "unit": "bottles of 2 L", "drinking": True})
 
+    def test_brand_names_and_picked_goods_find_the_plain_good(self):
+        # Brands people type find the plain good, and the goods User 1 picked are on the list (decision 0273).
+        for typed, name in (("Weet-Bix", "Wheat biscuits"), ("milo", "Hot chocolate mix"), ("glad wrap", "Cling film"),
+                            ("blu tack", "Adhesive putty"), ("wd-40", "Lubricant spray"), ("fly spray", "Fly spray"),
+                            ("dummy", "Dummies"), ("jumper leads", "Jumper leads"), ("vitamins", "Multivitamins"),
+                            ("golden syrup", "Golden syrup")):
+            found = self.get(f"/t/stock__items/suggest?column=name&q={typed}").get_json()
+            self.assertEqual(found[0]["name"], name, typed)
+
     def test_an_item_already_recorded_is_offered_first(self):
         item = self.records.create("stock__items", {"name": "Kidney beans", "quantity": 3})
         found = self.get("/t/stock__items/suggest?column=name&q=kidn").get_json()

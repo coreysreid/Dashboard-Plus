@@ -200,11 +200,29 @@ def _parts() -> list[dict]:
     """The modules a helper could be allowed to use: the ones switched on."""
     conn = current_app.config["CONNECT"]()
     on = settings.enabled_modules(conn)
-    # A module whose every list is private (decision 0120) or a health list (decision 0301), such as Medicine doses,
-    # has nothing a helper may use.
+    # A module whose every list is private (decision 0120), such as Medicine doses, has nothing a helper may use. A
+    # health list (decision 0301) is a helper's only with its yes (decision 0305), so a part of health lists is offered.
     # A part with a money ledger (decision 0147) is read without amounts and never added to (decision 0158).
-    return [{"name": m.name, "title": m.title, "money": any(t.ledger for t in m.tables.values())}
-            for m in current_app.config["LOADED"] if m.name in on and not all(t.private or t.health for t in m.tables.values())]
+    # `hints`: the part has access hints, which a helper reads only with its own yes (decision 0305).
+    return [{"name": m.name, "title": m.title, "money": any(t.ledger for t in m.tables.values()),
+             "hints": any(helpers.access_hints(t) for t in m.tables.values())}
+            for m in current_app.config["LOADED"] if m.name in on and not all(t.private for t in m.tables.values())]
+
+
+def _hint_parts() -> set[str]:
+    """Every module loaded that has access hints (decision 0305), switched on or not."""
+    return {m.name for m in current_app.config["LOADED"]
+            if any(helpers.access_hints(t) for t in m.tables.values())}
+
+
+def _consent_words(helper: helpers.Helper, hints_shown: bool) -> str:
+    """What a helper's card says it may read beyond its parts (decision 0305), in the words the page uses."""
+    health = f"given {_when(helper.health_yes_at)}" if helper.reads_health else "not given"
+    words = f"Health lists: {health}"
+    if hints_shown:
+        hints = f"given {_when(helper.access_hints_yes_at)}" if helper.reads_access_hints else "not given"
+        words += f" · Access hints: {hints}"
+    return words
 
 
 def _recent(text: str | None) -> bool:
@@ -228,7 +246,11 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
     conn = current_app.config["CONNECT"]()
     parts = _parts()
     titles = {m.name: m.title for m in current_app.config["LOADED"]}
+    hint_parts = _hint_parts()
     rows = [{"id": h.id, "name": h.name, "access": ACCESS_WORDS[h.access], "active": h.active,
+             "health": h.reads_health, "hints": h.reads_access_hints,
+             "hints_shown": bool(set(h.modules) & hint_parts),
+             "consent": _consent_words(h, bool(set(h.modules) & hint_parts)),
              "parts": ", ".join(titles.get(n, n) for n in h.modules), "made": _when(h.created_at),
              "last_used": _when(h.last_used_at) or "not yet", "off_at": _when(h.revoked_at),
              "key_changed": _when(h.rotated_at), "unfinished": h.key_unfinished,
@@ -243,7 +265,10 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
         changed = None
     allowed = helpers.get(conn, request.args.get("allowed", 0, type=int)) if request.args.get("allowed") else None
     allow_error = ALLOW_MESSAGES.get(request.args.get("allow", ""))
+    saved = helpers.get(conn, request.args.get("saved", 0, type=int)) if request.args.get("saved") else None
     return render_template("helpers.html", rows=rows, parts=parts, values=values or {}, error=error,
+                           any_hints=any(p["hints"] for p in parts), saved=saved,
+                           saved_words=_consent_words(saved, bool(set(saved.modules) & hint_parts)) if saved else None,
                            allowed=allowed, allowed_limit=proposals.limit_today(conn, allowed) if allowed else None,
                            allow_error=allow_error, allow_more=proposals.ALLOW_MORE,
                            key_error=key_error, turned_off=turned_off, form_token=_new_form_token(),
@@ -260,7 +285,8 @@ def helpers_page():
 def make_key():
     conn = current_app.config["CONNECT"]()
     chosen = [m for m in request.form.getlist("modules") if m in {p["name"] for p in _parts()}]
-    values = {"name": request.form.get("name", ""), "access": request.form.get("access", ""), "modules": chosen}
+    values = {"name": request.form.get("name", ""), "access": request.form.get("access", ""), "modules": chosen,
+              "health": request.form.get("health") == "yes", "access_hints": request.form.get("access_hints") == "yes"}
     token = request.form.get("form_token", "")
     refusal = _spend_form_token(token)
     if refusal:
@@ -270,6 +296,11 @@ def make_key():
     except PlainError as error:
         _give_back_form_token(token)
         return _render(values, str(error), 422)
+    # Each yes is off unless ticked on this form (decision 0305); access hints only for a part that has them.
+    if values["health"]:
+        helper = helpers.set_yes(conn, helper.id, "health", True)
+    if values["access_hints"] and set(chosen) & _hint_parts():
+        helper = helpers.set_yes(conn, helper.id, "access_hints", True)
     titles = {m.name: m.title for m in current_app.config["LOADED"]}
     # The key is shown in this one response, never in a redirect or an address, and never stored.
     return render_template("helper_key.html", helper=helper, key=key, can_suggest=helper.may_suggest,
@@ -307,6 +338,22 @@ def turn_off(helper_id):
     except PlainError:
         return redirect(url_for("helper_settings.helpers_page"))
     return redirect(url_for("helper_settings.helpers_page", off=helper_id))
+
+
+@helper_settings.post("/settings/helpers/<int:helper_id>/consent")
+def consent(helper_id):
+    """Give or take back a helper's yes for health lists and access hints (decision 0305). An unticked box takes the
+    yes back. It holds from the helper's next request; a turned-off helper can only have a yes taken back."""
+    conn = current_app.config["CONNECT"]()
+    helper = helpers.get(conn, helper_id)
+    if helper is None:
+        return redirect(url_for("helper_settings.helpers_page"))
+    try:
+        for what in ("health", "access_hints"):
+            helpers.set_yes(conn, helper_id, what, request.form.get(what) == "yes")
+    except helpers.HelperOff as error:
+        return _render(key_error=str(error), status=409)
+    return redirect(url_for("helper_settings.helpers_page", saved=helper_id))
 
 
 ALLOW_MESSAGES = {"used": ALLOW_USED, "stale": ALLOW_OUT_OF_DATE}  # fixed codes, never text from the address

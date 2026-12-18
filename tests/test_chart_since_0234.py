@@ -7,7 +7,7 @@ from dashboard.web import chart_analysis
 
 WEEK = "/analysis/days-of-the-week?first={}&range={}"
 CHANGE = "/analysis/when-it-changed?first={}&range=1y"
-OPTION = "Since the change you linked to a note"
+OPTION = "Since the change you linked to a note or entry"
 
 
 class SinceTests(related.RelatedTests):
@@ -33,7 +33,7 @@ class SinceTests(related.RelatedTests):
         words = self.text(page)
         self.assertIn(f"{OPTION} (21 October 2026)", words)
         self.assertRegex(page, r'value="since" checked')
-        self.assertIn("Since 21 October 2026, when the change you linked to a note began:", words)
+        self.assertIn("Since 21 October 2026, when the change you linked to a note or entry began:", words)
         since = self.days(page)
         self.assertEqual(since, 31)  # 21 October to 20 November, the last feeding
         self.assertLess(since, year)
@@ -46,7 +46,7 @@ class SinceTests(related.RelatedTests):
         other = next(c["value"] for c in chart_analysis._choices(self.conn, self.registry) if c["value"] != first)
         page = self.get(f"/analysis?first={other}&second={first}&range=since".replace(":", "%3A"))
         self.assertIn(OPTION, page)
-        self.assertIn("Since 21 October 2026, when the change you linked to a note began:", self.text(page))
+        self.assertIn("Since 21 October 2026, when the change you linked to a note or entry began:", self.text(page))
 
     def test_a_yes_taken_back_offers_nothing(self):
         self.answer("yes")

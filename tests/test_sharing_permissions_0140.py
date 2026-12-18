@@ -3,7 +3,7 @@ import re
 import shutil
 from pathlib import Path
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306, CHOSEN_0306
 from dashboard.core import db, modules, records, settings, startup, sync
 from dashboard.core import sync_sharing as sharing
 from dashboard.web.app import create_app
@@ -28,6 +28,7 @@ class SharingTestCase(TempDirTestCase):
         self.addCleanup(self.conn.close)
         self.registry = records.build_registry(self.report.loaded)
         self.store = records.Records(self.conn, self.registry)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         settings.put(self.conn, "household.country", "Australia")
 
     def fill(self):
@@ -116,7 +117,7 @@ class DefaultTests(SharingTestCase):
 
     def test_nothing_is_stored_until_the_household_chooses(self):
         self.fill()
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__sharing_choices").fetchone()[0], 0)
+        self.assertEqual(self.conn.execute(CHOSEN_0306).fetchone()[0], 0)
         self.assertEqual(sharing.history(self.conn), [])
 
 
@@ -170,7 +171,7 @@ class FixedTests(SharingTestCase):
         self.assertNotIn("Codes or access details", page)  # a retired column is not offered at all (0141)
         ignored = self.post(client, "/settings/sharing", **{f"c:{EXITS}.access_details": "shared"})
         self.assertEqual(ignored.status_code, 303)  # a retired column is no choice at all: nothing is kept (0141)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__sharing_choices").fetchone()[0], 0)
+        self.assertEqual(self.conn.execute(CHOSEN_0306).fetchone()[0], 0)
         self.fill()
         self.assertNotIn("Invented code 4321", str(self.lines()))  # the whole value: record ids are random and can hold "4321"
 
@@ -274,7 +275,7 @@ class WebTests(SharingTestCase):
         self.assertEqual(back.status_code, 303)
         self.assertEqual(sharing.current(self.conn, self.registry)[f"{ITEMS}.name"], "shared")
         self.assertTrue(sharing.undoable(self.conn, self.registry, sharing.history(self.conn)[0]))
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__sharing_choices").fetchone()[0], 0)
+        self.assertEqual(self.conn.execute(CHOSEN_0306).fetchone()[0], 0)
 
     def test_a_private_price_needs_confirmation_on_the_page(self):
         client = self.client()

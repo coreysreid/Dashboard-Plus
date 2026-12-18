@@ -2,9 +2,9 @@
 | Entry | What it is | Open it when |
 |---|---|---|
 | module.toml | Name, version, description | changing the module's details |
-| tables.toml | Places (with a floor for the way-out sketch), connections between them (Set up my home), stock items (running low, use-by, days of water) and stock in and out (with an optional confirmed price and Spent per month) and money back on a priced Stock in | adding a field, category or rule |
+| tables.toml | Places (with a floor for the way-out sketch), connections between them (Set up my home), stock items (running low, use-by, days of water) and stock in and out (with an optional confirmed price and Spent per month, and Used, Thrown away or expired and Bought or added per week or month for each item, decisions 0258, 0262 and 0264) and money back on a priced Stock in | adding a field, category or rule |
 | labels.toml | Friendly labels, help text, form and list order | changing wording or order |
 | sheets.toml | Emergency supplies checklist | changing what prints |
-| catalogue.csv | Nearly 900 common goods, with other names people type, to pick from while typing (Lane B's catalogue, decision 0272) | adding or correcting a good |
+| catalogue.csv | Over 900 common goods, with other names and brands people type, to pick from while typing (Lane B's catalogue, decisions 0272, 0273) | adding or correcting a good |
 | places.csv | 120 rooms, cupboards and shelves to pick from while typing a place (from Lane B's list) | adding a place name |
 | migrations/ | Numbered database changes | after changing tables.toml |

@@ -198,7 +198,8 @@ class TimelineTests(SpeedCase):
 class QueryLimitTests(SpeedCase):
     """A loose ceiling on SQL statements per page, so a page that starts asking once for every record is noticed."""
     # Tightened by decision 0199 (reads kept for one page), each with modest headroom over what it measured then.
-    LIMITS = {"Home": 140, "Needs attention": 55, "Feeding calendar, this month": 20,
+    # Home 140 to 150 with decision 0264: each Stock bars chart adds a fixed question to Noticed in your records.
+    LIMITS = {"Home": 150, "Needs attention": 55, "Feeding calendar, this month": 20,
               "Vehicle services calendar": 35, "Things to do: Calendar, all lists": 70,
               "Feeding bars by month": 20, "Spent per month: after Show": 45, "Pet timeline, first page": 20,
               "Pet timeline, Earlier": 25, "Pet page with panels": 45, "Vehicle page with panels": 45,

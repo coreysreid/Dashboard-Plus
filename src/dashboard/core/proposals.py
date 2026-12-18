@@ -403,8 +403,8 @@ def _check_tables(helper: helpers.Helper, registry: dict, entries: list[tuple[st
     if hidden:
         raise ProposalError(403, "not_allowed", f"This helper may not set {', '.join(hidden)}: it links to a part of "
                                                 f"the records this helper was not given. Leave it out.")
-    private = sorted({field for name, values in entries for field in values
-                      if field in registry[name].table.columns and registry[name].table.columns[field].sensitive})
+    private = sorted({field for name, values in entries for field in values  # access hints too, without a yes (0305)
+                      if field in helpers.private_columns(registry[name], helper)})
     if private:
         raise ProposalError(403, "private_detail",
                             f"Private details are never shared with helpers. Leave out: {', '.join(private)}.")

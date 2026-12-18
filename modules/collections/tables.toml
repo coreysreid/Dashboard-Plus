@@ -22,6 +22,12 @@ columns.sold_for = { type = "money", min = 0, sensitive = true, travels = "never
 columns.sold_on = { type = "date", required_when = { status = "sold" } }
 columns.notes = { type = "longtext", sensitive = true, travels = "never" }
 
+[tables.items.estimate_total]  # decision 0267: added up only after a pressed Show, never on Home or in an export
+amount = "value_now"
+where = { status = "owned" }
+title = "Total of your estimates"
+entry = ["item", "items"]
+
 [tables.items.watch]
 [[tables.items.watch.gaps]]
 missing = "place"

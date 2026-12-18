@@ -51,6 +51,8 @@ def stock_before_unit_history(folder: Path) -> None:
     text = (folder / "tables.toml").read_text(encoding="utf-8")
     start, end = text.index("# Change unit (decision 0163)"), text.index("[tables.items.watch]")
     text = text[:start] + text[end:]
+    start, end = text.index("# Used per week or month (decision 0258)"), text.index("# Month by month (decision 0185)")
+    text = text[:start] + text[end:]  # Used per week reads the saved unit, so it came after it
     for comment in ("# The item's unit when this batch was saved, filled in by the program (decision 0163).\n",
                     "# The item's unit when this was saved, filled in by the program and never changed "
                     "(decision 0163).\n"):
@@ -121,3 +123,21 @@ class TempDirTestCase(unittest.TestCase):
         if labels is not None:
             self.write(f"{root}/{name}/labels.toml", labels)
         return folder
+
+
+AS_BEFORE_0306 = "2026-12-01T00:00:00+00:00"  # the time on the choices share_as_before_0306 writes
+# How many sharing choices a test itself saved, leaving out those share_as_before_0306 wrote.
+CHOSEN_0306 = f"SELECT COUNT(*) FROM core__sharing_choices WHERE updated_at != '{AS_BEFORE_0306}'"
+
+
+def share_as_before_0306(conn, loaded) -> None:
+    """Answer Shared, with no history line, every list that started Shared before decision 0306 (each list its
+    module lets travel, except health lists, which still ask). For tests about what a shared list writes for another
+    computer; a choice already saved is kept."""
+    from dashboard.core import records, sync_sharing
+    registry = records.build_registry(loaded)
+    conn.executemany(f"INSERT OR IGNORE INTO {sync_sharing.TABLE} (table_name, column_name, choice, updated_at) "
+                     f"VALUES (?, '', 'shared', '{AS_BEFORE_0306}')",
+                     [(name,) for name, info in registry.items()
+                      if sync_sharing.list_default(info) == sync_sharing.ASK and not info.table.health])
+    conn.commit()

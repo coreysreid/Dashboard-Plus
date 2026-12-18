@@ -10,6 +10,7 @@
 {% else %}
 <p class="chart-headline" id="{{ view.chart_id }}-heading"><strong>{{ view.summary }}</strong></p>
 {% if view.changes %}<ul class="chart-changes">{% for c in view.changes %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+{% if view.trend %}<p class="chart-trend">{{ view.trend.words }} <a href="{{ view.trend.href }}">See Going up or down</a></p>{% endif %}
 {% if view.note %}<p class="muted">{{ view.note }}</p>{% endif %}
 <p class="muted">{{ view.caveat }}</p>
 <figure class="chart">
@@ -61,6 +62,15 @@
   {% endfor %}
 </ol>
 <p class="muted">A note says what you wrote down, not why a reading changed.</p>
+{% endif %}
+{% if view.events %}{# entries such as vet visits, in the module's own words, never what they say (decision 0288) #}
+<h3 id="{{ view.chart_id }}-events">Also on these dates</h3>
+<ol class="chart-notes">
+  {% for n in view.events %}
+  <li id="{{ n.anchor }}" value="{{ n.number }}"><span class="muted">{{ n.when }}:</span> {{ n.text }} · <a href="{{ n.href }}" aria-label="Open {{ n.text | lower }} {{ n.number }}, {{ n.when }}">Open</a></li>
+  {% endfor %}
+</ol>
+<p class="muted">Marked with a dotted line. These are only the days they happened, not why a reading changed.</p>
 {% endif %}
 {% endif %}
 {% if view.add_note and not view.empty %}<p><a href="{{ view.add_note }}">Add a note to this chart</a> <span class="muted">(for example “Started the new food”, on a day or across several days)</span></p>{% endif %}

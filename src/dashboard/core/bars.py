@@ -78,14 +78,33 @@ def group_sql(info, rule: dict) -> str:
     return f"{info.name}.{rule['group']}"
 
 
+def where_sql(rule: dict, prefix: str = "") -> tuple[str, list]:
+    """The SQL that keeps a rule's `where` choices: one choice, or any of a list of choices (decision 0262)."""
+    clause, params = "", []
+    for column, value in (rule.get("where") or {}).items():
+        values = list(value) if isinstance(value, (list, tuple)) else [value]
+        clause += f" AND {prefix}{column} IN ({', '.join('?' * len(values))})"
+        params += values
+    return clause, params
+
+
+def where_matches(rule: dict, values: dict) -> bool:
+    """Whether a waiting suggestion's values keep the rule's `where` choices (one, or any of a list)."""
+    for column, value in (rule.get("where") or {}).items():
+        allowed = [str(v) for v in value] if isinstance(value, (list, tuple)) else [str(value)]
+        if str(values.get(column)) not in allowed:
+            return False
+    return True
+
+
 def subject_clause(rule: dict, subject_id: int | None, group_id=None, info=None) -> tuple[str, list]:
     """The SQL that keeps one subject's entries (every entry, for a chart of the whole list) matching the rule's
     `where` choices, and one group's when given."""
     clause, params = "", []
     if rule.get("per"):
         clause, params = f" AND {rule['per']} = ?", [subject_id]
-    for column, value in (rule.get("where") or {}).items():
-        clause, params = clause + f" AND {column} = ?", params + [value]
+    kept, more = where_sql(rule)
+    clause, params = clause + kept, params + more
     if group_id is not None:
         clause, params = clause + f" AND {group_sql(info, rule)} = ?", params + [group_id]
     return clause, params
@@ -171,7 +190,7 @@ def _count_waiting(conn: sqlite3.Connection, info, rule: dict, subject_id: int |
             values = json.loads(values_json)
             if rule.get("per") and int(values.get(rule["per"])) != subject_id:
                 continue
-            if any(str(values.get(c)) != str(v) for c, v in (rule.get("where") or {}).items()):
+            if not where_matches(rule, values):
                 continue
             raw = values.get(rule["when"])
             day = (daily.local(raw, zone).date() if when.type == "datetime" else date.fromisoformat(str(raw)[:10]))
@@ -189,9 +208,7 @@ def most_recent_subject(conn: sqlite3.Connection, registry: dict, info, rule: di
     best, best_day = None, ""
     newest = None
     if not rule.get("history") and rule.get("per"):  # every subject's latest entry in one read (decision 0199)
-        where, params = "", []
-        for column, value in (rule.get("where") or {}).items():
-            where, params = where + f" AND {column} = ?", params + [value]
+        where, params = where_sql(rule)
         newest = {row[0]: row[1] for row in conn.execute(
             f"SELECT {rule['per']}, MAX({rule['when']}) FROM {info.name} WHERE deleted_at IS NULL "
             f"AND review_status = 'confirmed'{where} GROUP BY {rule['per']}", params)}
@@ -264,9 +281,7 @@ def money_back(conn: sqlite3.Connection, registry: dict, info, rule: dict, found
     if other is None or not other.table.refund or not found:
         return {}
     refund = other.table.refund
-    clause, params = "", []
-    for column, value in (rule.get("where") or {}).items():
-        clause, params = clause + f" AND {info.name}.{column} = ?", params + [value]
+    clause, params = where_sql(rule, f"{info.name}.")
     if group_id is not None:
         clause, params = clause + f" AND {group_sql(info, rule)} = ?", params + [group_id]
     rows = conn.execute(

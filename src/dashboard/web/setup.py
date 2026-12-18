@@ -153,7 +153,7 @@ def backup_report(data_dir) -> dict:
 
 
 def _sharing_questions(conn) -> list[str]:
-    """The health lists still waiting for "Share them or keep them here?" (decision 0145), by their titles."""
+    """The lists still waiting for "Share them or keep them here?" (decisions 0145, 0306), by their titles."""
     from dashboard.core import sync_sharing
     from dashboard.web.display import table_title
     registry = current_app.config["REGISTRY_FOR_REQUEST"]()

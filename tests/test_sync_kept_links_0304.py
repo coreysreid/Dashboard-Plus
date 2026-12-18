@@ -3,7 +3,7 @@ import json
 import shutil
 import uuid
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from dashboard.core import db, modules, records, startup, sync
 from dashboard.core import sync_sharing as sharing
 
@@ -28,9 +28,15 @@ class KeptLinkCase(TempDirTestCase):
         self.addCleanup(self.conn.close)
         self.registry = records.build_registry(self.report.loaded)
         self.store = records.Records(self.conn, self.registry)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
 
     def gid(self, table, local_id):
         return self.conn.execute(f"SELECT global_id FROM {table} WHERE id = ?", (local_id,)).fetchone()[0]
+
+    def reset_choices(self):
+        """Back to every list shared as before decision 0306, health lists not answered."""
+        self.conn.execute(f"DELETE FROM {sharing.TABLE}")
+        share_as_before_0306(self.conn, self.report.loaded)
 
     def choose(self, **choices):
         sharing.apply(self.conn, self.registry, {k.replace("_dot_", "."): v for k, v in choices.items()})
@@ -88,7 +94,7 @@ class WireFormTests(KeptLinkCase):
     def test_a_shared_dose_never_names_a_medical_detail_that_is_not_answered_or_kept_here(self):
         for answer in (None, "local"):
             with self.subTest(medical_details=answer or "not answered"):
-                self.conn.execute(f"DELETE FROM {sharing.TABLE}")
+                self.reset_choices()
                 self.conn.execute(f"DELETE FROM {sync.LOG}")
                 self.choose(medicine_doses__doses="shared", **({"people__important_info": answer} if answer else {}))
                 person, med, dose = self.health_records()
@@ -205,13 +211,13 @@ class ReminderMoveTests(KeptLinkCase):
         self.move("kept")
         for kept, local_id in ((INSURANCE, policy), (BILLS, bill)):
             with self.subTest(kept=kept):
-                self.conn.execute(f"DELETE FROM {sharing.TABLE}")
+                self.reset_choices()
                 self.choose(**{kept: "local"})
                 self.assertEqual(self.moves(), [])
                 text = json.dumps(sync.snapshot(self.conn, self.registry))
                 self.assertNotIn(self.gid(kept, local_id), text)  # nothing of the list kept here: not even its ID
                 self.assertNotIn(kept, text)
-        self.conn.execute(f"DELETE FROM {sharing.TABLE}")
+        self.reset_choices()
         without = {k: v for k, v in self.registry.items() if not k.startswith("vehicles__")}
         self.assertEqual(self.moves(without), [])
         self.assertEqual(len(self.moves()), 2)
@@ -336,8 +342,10 @@ columns.note = {{ type = "text" }}
         return failures
 
     def test_takes_from_out_of_a_health_list_into_stock_is_refused(self):
+        # A health list can't have near_shift (decision 0268), so it goes too, leaving takes_from as the one problem.
+        near_shift = '[tables.servings.near_shift]\nper = "pet"\nwhen = "given_at"\nfirst = "food"\nentry = "first feeding of"\n'
         said = self.failures("people", "pets", "stock", "pet_feeding", changed="pet_feeding",
-                             change=[("[tables.servings]\n", "[tables.servings]\nhealth = true\n")])
+                             change=[("[tables.servings]\n", "[tables.servings]\nhealth = true\n"), (near_shift, "")])
         self.assertIn("takes_from: the Stock out it writes starts from 'servings', a health list",
                       " ".join(failures_of(said, "pet_feeding")))
 

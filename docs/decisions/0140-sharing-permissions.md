@@ -1,6 +1,6 @@
 # 0140. What your other computers get: a household sharing choice for every list and detail
 
-- **Status:** Accepted
+- **Status:** Accepted; lists now start "not answered yet" instead of at the module's rule, which stays the most a list may share (decision 0306)
 - **Date:** 2026-11-27
 - **Decided by:** User 1 (the rule: consent based, safe defaults); Claude (the technical shape, delegated)
 - **Builds on:** 0089 (household sync direction), 0100 (sync stage 1: the change log and `travels`), 0111 (quotes), 0120, 0121 and 0123 (private lists), 0128 and 0133 (prices and money back), 0082 (helpers' own permissions)

@@ -1,6 +1,7 @@
-"""Tests for the Medical module: kits and where they are, checks shown as due, training renewals, and the sheet.
+"""Tests for the Medical module: kits and where they are, checks shown as due, training renewals, the sheet, and checks counted per month (decision 0284).
 
 These follow Lane B's promotion checks (the Medical draft's ACCEPTANCE.md, now in git history)."""
+import re
 import shutil
 from datetime import date, timedelta
 
@@ -75,6 +76,24 @@ class MedicalModuleTests(TempDirTestCase):
         client.get("/?key=k", base_url=BASE)
         page = client.get("/sheet/medical/first_aid", base_url=BASE).get_data(as_text=True)
         self.assertIn("Car › Car boot", page)
+        self.assertNotIn("Plasters running out", page)
+
+    def test_kit_checks_are_counted_per_month_on_the_kits_page(self):
+        kit = self.records.create("medical__kits", {"name": "Hall first aid kit", "kept": "home"})
+        for day in ("2026-10-03", "2026-11-02", "2026-11-28"):
+            self.records.create("medical__kit_checks", {"kit": kit, "checked_on": day, "notes": "Plasters running out"})
+        settings.put(self.conn, "setup.done", True)
+        app = create_app("t", lambda: None, self.report, data_dir=self.data, session_key="k")
+        app.config["PORT"] = PORT
+        client = app.test_client()
+        client.get("/?key=k", base_url=BASE)
+        kit_page = client.get(f"/t/medical__kits/{kit}", base_url=BASE).get_data(as_text=True)
+        self.assertIn(f"/bars/medical__kit_checks/checked?subject={kit}", kit_page)
+        page = client.get(f"/bars/medical__kit_checks/checked?subject={kit}&end=2026-11-30",
+                          base_url=BASE).get_data(as_text=True)
+        words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<style>.*?</style>", " ", page, flags=re.S)))
+        self.assertIn("3 kit checks recorded", words)
+        self.assertIn("November 2026: 2", words)
         self.assertNotIn("Plasters running out", page)
 
     def test_a_place_holding_a_kit_cannot_be_deleted(self):

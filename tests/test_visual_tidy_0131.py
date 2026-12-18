@@ -38,7 +38,7 @@ class FoldedBarsTests(BarsTestCase):
 
     def test_the_calendar_and_the_timeline_stay_open(self):
         page = self.page(f"/t/pets__pets/{self.rex}")
-        self.assertEqual(page.count('class="panel-fold"'), 1)
+        self.assertEqual(page.count('class="panel-fold"'), 2)  # food put out and vet visits (decision 0286), each folded
         self.assertIn(">Feeding calendar</h2>", page)
         self.assertNotIn("<details open", page)
 

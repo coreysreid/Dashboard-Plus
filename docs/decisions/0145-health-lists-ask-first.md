@@ -1,6 +1,6 @@
 # 0145. Health lists ask first: "Share them or keep them here?"
 
-- **Status:** Accepted
+- **Status:** Accepted; its "not answered yet" start now applies to every list a module lets travel, not only health lists (decision 0306)
 - **Date:** 2026-11-28
 - **Decided by:** User 1 (the rule: "When two computers pair for the first time, ask first", 2026-11-28); Claude (which lists count and the technical shape, delegated)
 - **Builds on:** 0140 (sharing choices), 0089 (household sync direction), 0100 (sync stage 1: the change log), 0120 (medicine doses)

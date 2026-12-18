@@ -10,7 +10,7 @@ import time
 from datetime import date, datetime, timezone
 from urllib.parse import parse_qs, urlparse
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from dashboard.core import daily, db, helpers, modules, proposals, records, settings, startup, sync, watch
 from dashboard.core.schema import next_migration_sql
 from dashboard.web.app import create_app
@@ -35,6 +35,7 @@ class FeedingTestCase(TempDirTestCase):
         self.assertEqual(self.report.module_problems, {})
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         self.registry = records.build_registry(self.report.loaded)
         self.records = records.Records(self.conn, self.registry)
         self.info = self.registry[TABLE]

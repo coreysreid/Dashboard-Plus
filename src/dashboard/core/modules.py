@@ -37,7 +37,7 @@ MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind"
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
-              "outcomes", "chart_note", "in_time", "ask_win")
+              "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total", "chart_event")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -106,6 +106,8 @@ OUTCOME_KEYS = ("key", "title", "when", "where", "every", "entry")
 IN_TIME_KEYS = ("key", "title", "when", "where", "by", "entry", "words")
 IN_TIME_WORDS = ("against", "date", "short")  # how the page names the date (decision 0238)
 ASK_WIN_KEYS = ("when", "per", "entry")
+NEAR_SHIFT_KEYS = ("per", "when", "first", "entry")
+CHART_EVENT_KEYS = ("per", "when", "words")
 WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
 COMPARE_KEYS = ("key", "title", "by", "running", "bars", "with", "confirm", "ask", "explain", "caption", "closing",
                 "advice")
@@ -308,6 +310,7 @@ class Table:
     pair: dict = field(default_factory=dict)  # checked `pair`: joins two different records, each pair once (5.6)
     chart: dict = field(default_factory=dict)  # checked `chart`: one subject's dated readings drawn as dots (0109)
     chart_note: dict = field(default_factory=dict)  # checked `chart_note`: dated notes drawn on charts (0214)
+    chart_event: dict = field(default_factory=dict)  # checked `chart_event`: entries marked on a record's charts (0288)
     daily: dict = field(default_factory=dict)  # checked `daily`: totals by the household's own day (0110)
     confirm: list = field(default_factory=list)  # checked gentle checks before a form saves (decision 0111)
     takes_over: dict = field(default_factory=dict)  # checked `takes_over`: one reminder per policy (0117)
@@ -317,6 +320,8 @@ class Table:
     outcomes: list = field(default_factory=list)  # checked `outcomes`: monthly counts kept by complete-through (0185)
     in_time: list = field(default_factory=list)  # checked `in_time`: entries on or before a date they had (0226)
     ask_win: dict = field(default_factory=dict)  # checked `ask_win`: "Did your records help?" after an entry (0229)
+    near_shift: dict = field(default_factory=dict)  # checked `near_shift`: a first entry asked about by a shift (0268)
+    estimate_total: dict = field(default_factory=dict)  # checked `estimate_total`: a private sum after Show (0267)
     timeline: dict = field(default_factory=dict)  # checked `timeline`: its entries on a record's timeline (0126)
     price: dict = field(default_factory=dict)  # checked `price`: a confirmed purchase price on a Stock in (0128)
     refund: dict = field(default_factory=dict)  # checked `refund`: money back on a priced Stock in (0133)
@@ -330,7 +335,8 @@ class Table:
     # or the spreadsheet export; made only on this program's own screens (suggestions = false is required).
     private: bool = False
     # Decision 0140: "never" starts the whole list as Only on this computer (money back): no change-log line at
-    # all until the household chooses to share it. "always" (the default) starts it shared.
+    # all until the household chooses to share it. "always" (the default) lets it be shared, but it starts "not
+    # answered yet" and stays here until someone in the household says yes (decision 0306).
     travels: str = "always"
     # Decision 0145: a list of health records (medicine doses, medical details, a pet's treatments and vet visits).
     # Its sharing starts "not answered yet": kept on this computer until someone answers "Share them or keep them
@@ -1154,6 +1160,71 @@ def _check_chart_note(file: str, table: Table, raw, problems: list[str]) -> dict
             "leave_out": raw.get("leave_out")}
 
 
+def _check_chart_event(file: str, table: Table, tables: dict, raw, problems: list[str]) -> dict:
+    """Check `chart_event` (decision 0288): each entry of this table is marked on its record's charts on its day,
+    such as a vet visit on a pet's weight chart, in the module's own short words. Nothing the entry says is shown,
+    so a health list may have one; a private list never does, since even its dates are private. `per` may go one
+    step through a list of the same module, like "service.vehicle" for a vehicle's services done (decision 0289)."""
+    where = f"In {file}, table '{table.name}', chart_event"
+    example = 'chart_event = { per = "pet", when = "day", words = "Vet visit" }'
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, CHART_EVENT_KEYS))
+    before = len(problems)
+    first, _, through = raw.get("per", "").partition(".") if isinstance(raw.get("per"), str) else ("", "", "")
+    per, when = table.columns.get(first), table.columns.get(raw.get("when")) if isinstance(raw.get("when"), str) else None
+    if through and per is not None and per.type == "link" and per.required:
+        via = tables.get(per.to) if "." not in per.to else None
+        per = via.columns.get(through) if via is not None and not via.private else None
+    if per is None or per.type != "link" or not per.required:
+        problems.append(f"{where}: 'per' must name a required link column, or one step through a required link to "
+                        f"a list of this module, like \"service.vehicle\": the record whose charts show the entry.")
+    if when is None or when.type != "date" or not when.required or when.sensitive:
+        problems.append(f"{where}: 'when' must name a required date column that is not private: the entry's day.")
+    words = raw.get("words")
+    if not isinstance(words, str) or not words.strip() or len(words) > 30:
+        problems.append(f"{where}: 'words' must be a few words of 30 letters or fewer, like \"Vet visit\": the "
+                        f"same for every entry, so nothing the entry says is shown.")
+    if table.private:
+        problems.append(f"{where}: a private table can't be marked on charts.")
+    if len(problems) > before:
+        return {}
+    return {"per": raw["per"], "when": raw["when"], "words": " ".join(words.split())}
+
+
+def _check_near_shift(file: str, table: Table, raw, problems: list[str]) -> dict:
+    """Check `near_shift` (decision 0268): the first entry of each value of `first` for one record (a pet's first
+    feeding of a new food) is asked about, like a note, when a clear shift in that record's measures is within a
+    week of it. Its words are shown on Noticed in your records and When it changed, so nothing it reads is private,
+    and a private, health or money list never has one."""
+    where = f"In {file}, table '{table.name}', near_shift"
+    example = 'near_shift = { per = "pet", when = "given_at", first = "food", entry = "first feeding of" }'
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it like {example}.")
+        return {}
+    if table.private or table.health or table.ledger:
+        problems.append(f"{where}: a private, health or money list can't be asked about beside a shift.")
+        return {}
+    before = len(problems)
+    problems.extend(_unknown_keys(where, raw, NEAR_SHIFT_KEYS))
+    per, when, first = (table.columns.get(raw.get(k)) if isinstance(raw.get(k), str) else None
+                        for k in ("per", "when", "first"))
+    if per is None or per.type != "link" or not per.required:
+        problems.append(f"{where}: 'per' must name a required link column: the record the entries are about.")
+    if when is None or when.type not in ("date", "datetime") or not when.required or when.sensitive:
+        problems.append(f"{where}: 'when' must name a required date or date and time column that is not private.")
+    if first is None or first.type != "text" or not first.required or first.sensitive:
+        problems.append(f"{where}: 'first' must name a required text column that is not private: an entry is asked "
+                        f"about when its value is new for that record.")
+    entry = raw.get("entry")
+    if not isinstance(entry, str) or not entry.strip() or len(entry) > 40:
+        problems.append(f"{where}: 'entry' must be a few words before the value, like \"first feeding of\".")
+    if len(problems) > before:
+        return {}
+    return {"per": raw["per"], "when": raw["when"], "first": raw["first"], "entry": " ".join(entry.split())}
+
+
 def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[dict]:
     """Check `confirm`: gentle checks before a form saves, like an odometer reading lower than the last one for
     the same vehicle (decision 0111). Each compares one column with the nearest record before it in `order`."""
@@ -1616,6 +1687,52 @@ def _cross_module_takes_from_problems(module: Module, by_name: dict[str, Module]
     return problems
 
 
+def _bars_where_value(value, keys: list[str]) -> bool:
+    """One choice of the column, or a list of two or more different choices (decision 0262)."""
+    if isinstance(value, list):
+        return len(value) >= 2 and len(set(value)) == len(value) and all(isinstance(v, str) and v in keys
+                                                                         for v in value)
+    return value in keys
+
+
+ESTIMATE_TOTAL_KEYS = ("amount", "where", "title", "entry")
+
+
+def _check_estimate_total(file: str, table: Table, raw, problems: list[str]) -> dict:
+    """Check `estimate_total` (decision 0267): the household's own private money estimates added up on their own
+    page only after a pressed Show, such as Your value now of owned collection items. `amount` must be a private
+    money column that never travels; `where` keeps one choice of a choice column, like status = "owned"."""
+    where = f"In {file}, table '{table.name}', estimate_total"
+    example = ('[tables.items.estimate_total] with amount = "value_now", where = { status = "owned" }, '
+               'title = "Total of your estimates", entry = ["item", "items"]')
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: write it as {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, ESTIMATE_TOTAL_KEYS))
+    before = len(problems)
+    amount = table.columns.get(raw.get("amount")) if isinstance(raw.get("amount"), str) else None
+    if amount is None or amount.type != "money" or not amount.sensitive or amount.travels != "never":
+        problems.append(f"{where}: 'amount' must name a money column that is sensitive and never travels, so the "
+                        f"total stays as private as the estimates. Write it as {example}.")
+    keep = raw.get("where", {})
+    if not isinstance(keep, dict) or len(keep) > 1:
+        problems.append(f"{where}: 'where' keeps one choice of one choice column, like where = {{ status = \"owned\" }}.")
+        keep = {}
+    for key, value in keep.items():
+        column = table.columns.get(key)
+        if column is None or column.type != "choice" or value not in [c.key for c in column.choices]:
+            problems.append(f"{where}: 'where' must name a choice column and one of its choices, like "
+                            f"where = {{ status = \"owned\" }}.")
+    if not isinstance(raw.get("title"), str) or not raw.get("title", "").strip():
+        problems.append(f"{where}: 'title' names the page in plain words, like \"Total of your estimates\".")
+    entry = raw.get("entry")
+    if not (isinstance(entry, list) and len(entry) == 2 and all(isinstance(e, str) and e.strip() for e in entry)):
+        problems.append(f"{where}: 'entry' gives one and more than one, like entry = [\"item\", \"items\"].")
+    if len(problems) > before:
+        return {}
+    return {"amount": raw["amount"], "where": dict(keep), "title": raw["title"].strip(), "entry": list(entry)}
+
+
 def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> list[dict]:
     """Check `bars`: bars over time of one subject's records, or of the whole list when there is no `per`, counted
     (how often) or one number column added up in one unit at a time (how much), per day, week or month by the
@@ -1692,10 +1809,11 @@ def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems
         choices = rule.get("where", {})
         if not isinstance(choices, dict) or any(
                 not isinstance(c, str) or c not in table.columns or table.columns[c].type != "choice"
-                or table.columns[c].sensitive or v not in [x.key for x in table.columns[c].choices]
+                or table.columns[c].sensitive or not _bars_where_value(v, [x.key for x in table.columns[c].choices])
                 for c, v in choices.items()):
             problems.append(f"{where}: 'where' names choice columns of this table that are not private and one "
-                            f"choice each, like where = {{ outcome = \"done\" }}.")
+                            f"choice each, or a list of different choices, like where = {{ outcome = \"done\" }} "
+                            f"or where = {{ reason = [\"thrown_away\", \"expired\"] }}.")
             choices = {}
         elif choices and table.private:
             problems.append(f"{where}: a private table's bars can't use 'where': they count every entry, so no "
@@ -2488,6 +2606,11 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                 tables[tname].chart = _check_chart(file, tables[tname], raw["chart"], problems)
             if "chart_note" in raw:
                 tables[tname].chart_note = _check_chart_note(file, tables[tname], raw["chart_note"], problems)
+            if "chart_event" in raw:
+                tables[tname].chart_event = _check_chart_event(file, tables[tname], tables, raw["chart_event"],
+                                                               problems)
+            if "near_shift" in raw:
+                tables[tname].near_shift = _check_near_shift(file, tables[tname], raw["near_shift"], problems)
             if "daily" in raw:
                 tables[tname].daily = _check_daily(file, tables[tname], raw["daily"], problems)
             if "calendar" in raw:
@@ -2505,6 +2628,9 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             if "weight_watch" in raw:
                 tables[tname].weight_watch = _check_weight_watch(file, module, tables[tname], tables,
                                                                  raw["weight_watch"], problems)
+            if "estimate_total" in raw:
+                tables[tname].estimate_total = _check_estimate_total(file, tables[tname], raw["estimate_total"],
+                                                                     problems)
             if "outcomes" in raw:
                 tables[tname].outcomes = _check_outcomes(file, tables[tname], raw["outcomes"], problems)
             if "in_time" in raw:

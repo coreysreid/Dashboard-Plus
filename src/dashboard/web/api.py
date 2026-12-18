@@ -142,6 +142,11 @@ def _hidden(info) -> set[str]:
     return {c.name for c in helpers.hidden_links(info, g.helper, _full())}
 
 
+def _private(info) -> set[str]:
+    """Columns left out as private for this helper: private fields, and access hints without its yes (0305)."""
+    return helpers.private_columns(info, g.helper)
+
+
 def _grant_refusal(name: str) -> Response | None:
     """The refusal for a table this helper may not use, or None if it may.
 
@@ -163,27 +168,33 @@ def _out(column, value):
     return fraud_guard.mask_cards(value)  # a card number saved before decision 0141 is sent only as ••••1234
 
 
-def record_out(info: records.TableInfo, row: dict, hidden: set[str], revision: int | None = None) -> dict:
-    """One record for a helper: its ordinary fields, never private ones, links it may not follow, or the
+def record_out(info: records.TableInfo, row: dict, hidden: set[str], revision: int | None = None,
+               private: set[str] | None = None) -> dict:
+    """One record for a helper: its ordinary fields, never private ones (`private`: by default the `sensitive` ones and
+    access hints; a helper with that yes is sent its access hints, decision 0305), links it may not follow, or the
     program's own bookkeeping. `revision` is what a suggested change sends back to say which version it read
     (decision 0173): how many history lines the record has, so it says nothing a helper could not count itself."""
+    private = helpers.private_columns(info, None) if private is None else private
     found = {"id": row["id"], "created_at": row["created_at"], "updated_at": row["updated_at"], "source": row["source"],
              "values": {c.name: _out(c, row.get(c.name)) for c in info.table.columns.values()
-                        if not c.sensitive and c.name not in hidden}}
+                        if c.name not in private and c.name not in hidden}}
     if revision is not None:
         found["revision"] = revision
     return found
 
 
-def table_spec(info: records.TableInfo, store: records.Records, may_suggest: bool, hidden: set[str]) -> dict:
-    """What a helper needs to know to read or suggest into one table. Private columns are left out, and so
-    are links into parts it was not given (`hidden`), without saying where they lead."""
+def table_spec(info: records.TableInfo, store: records.Records, may_suggest: bool, hidden: set[str],
+               private: set[str] | None = None) -> dict:
+    """What a helper needs to know to read or suggest into one table. Private columns are left out and only
+    counted (`private`: by default the `sensitive` ones and access hints; a helper with that yes sees its access
+    hints, decision 0305), and so are links into parts it was not given (`hidden`), without saying where they lead."""
     worked_out = sorted(store._derived(info))
     starts = starting_fields(store, info)
-    columns, private = [], 0
+    private = helpers.private_columns(info, None) if private is None else private
+    columns, left_out = [], 0
     for column in info.table.columns.values():
-        if column.sensitive:
-            private += 1
+        if column.name in private:
+            left_out += 1
             continue
         if column.name in hidden:
             continue
@@ -205,8 +216,8 @@ def table_spec(info: records.TableInfo, store: records.Records, may_suggest: boo
         columns.append(item)
     spec = {"table": info.name, "module": info.module.name, "title": display.table_title(info),
             "can_suggest": may_suggest, "columns": columns, "worked_out": worked_out,
-            "private_columns_left_out": private}
-    needs_private = any(c.sensitive and c.required for c in info.table.columns.values())
+            "private_columns_left_out": left_out}
+    needs_private = any(c.name in private and c.required for c in info.table.columns.values())
     needs_file = any(c.type == "file" and c.required for c in info.table.columns.values())
     needs_hidden = any(c.required for c in info.table.columns.values() if c.name in hidden)
     if may_suggest and not info.table.suggestions:  # the same words as a refused send (decision 0158)
@@ -268,7 +279,7 @@ def guide():
 @helper_api.get("/tables")
 def tables():
     store = _store()
-    return reply({"tables": [table_spec(info, store, g.helper.may_suggest, _hidden(info))
+    return reply({"tables": [table_spec(info, store, g.helper.may_suggest, _hidden(info), _private(info))
                              for info in _allowed().values()]})
 
 
@@ -290,7 +301,8 @@ def table_records(table):
     info = _full()[table]
     hidden = _hidden(info)
     revisions = proposals_change.revisions(store.conn, table, [r["id"] for r in rows])
-    return reply({"table": table, "records": [record_out(info, r, hidden, revisions[r["id"]]) for r in rows],
+    return reply({"table": table, "records": [record_out(info, r, hidden, revisions[r["id"]], _private(info))
+                                              for r in rows],
                   "next_after": rows[-1]["id"] if len(rows) == limit else None})
 
 
@@ -306,7 +318,8 @@ def one_record(table, record_id):
         return api_error(404, "not_found", NOT_FOUND)
     info = _full()[table]
     return reply({"table": table, "record": record_out(info, row, _hidden(info),
-                                                       proposals_change.revision(store.conn, table, record_id))})
+                                                       proposals_change.revision(store.conn, table, record_id),
+                                                       _private(info))})
 
 
 def _plain(items) -> list[dict]:

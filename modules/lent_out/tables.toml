@@ -59,3 +59,14 @@ where = { status = "returned" }
 by = { date = "due_back" }
 entry = ["thing returned", "things returned"]
 words = { against = "the Due back date on the loan", date = "Due back date", short = "due back" }
+
+# Bars over time (decision 0285): how many things were lent out in each month or week, by the day lent, counted only.
+# The whole list on one chart, never per borrower, so no bar is about one person. A month with no bar only has
+# nothing lent written down.
+[[tables.loans.bars]]
+key = "lent"
+title = "Things lent"
+when = "lent_on"
+measure = "count"
+by = ["month", "week"]
+entry = ["thing lent", "things lent"]

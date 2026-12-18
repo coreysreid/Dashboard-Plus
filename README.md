@@ -71,7 +71,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   least, and when it expires. Record what comes in and goes out (bought, used,
   expired, thrown away, given away) and the count updates itself.
 - **Needs attention:** what is running low, what expires soon, about how many
-  days of water you have for the people (and pets) in the house, and details
+  days of water you have for the people (and pets) in the house, drawn as a
+  bar against the aim on Home (decision 0266), and details
   worth filling in, such as an emergency contact with no phone number.
 - **Things to do:** Today, This week, This month and This year (and No date
   yet) in one place, from the dates you already recorded: Home care and Garden
@@ -110,18 +111,24 @@ for Windows, Mac (preview) and Linux (preview) are on the
   kennel, and the page lists them. **When it changed** finds the one day a
   measure's level shifted most, only when it is clear, with the middle value
   before and after and your notes near that day; with no note near it, it asks
-  whether you know what happened and opens a note for that day. Each chart
+  whether you know what happened and opens a note for that day. **Going up
+  or down** says whether a measure tended to rise or fall, such as a pet's
+  weight over months, and about how fast, never why. Each chart
   ends with **Look closer in Analysis**, linking these pages for what it shows.
   **Noticed in your records**, linked from Home, checks everything at once and
   asks about up to 3 clear shifts from the last 3 months, never saying why.
   When you wrote a note near one, it asks whether they could be related and
-  remembers your answer; a Yes shows under that note on the record's chart,
+  remembers your answer, and asks the same about a pet's first feeding of a
+  new food. A pet's weight that tended to go up or down over the last 3
+  months is noticed too, and asked about, never explained. A Yes shows under
+  that note on the record's chart,
   where you can take it back. While one waits, Home shows a card for it.
 - **What our records did:** when your records help, such as noticing a pet
   eating less before a vet visit or using food before its use-by date, **Add
   a win** in a few words, with an amount only if you know it. Only you write
   these, never a helper or the program, and Month by month counts them once
-  you say every win is in. **What your records did** shows one month on one
+  you say every win is in. The list draws them per month or week as bars.
+  **What your records did** shows one month on one
   page: its wins, amounts added up only when the unit is the same, and each
   Month by month count beside the month before. With Stock on, it also says
   how many things used that month were used by their batch's use-by date,
@@ -159,6 +166,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   A pet's weights can be shown for the last 3 months, the last year or all
   dates, with "Since the reading before: up 0.3 kg, from 4.4 kg to 4.7 kg" in
   words and a line between readings, on a scale that still starts at zero.
+  When the weights clearly tended to go up or down over those dates, the
+  chart says so and about how fast, never why.
   It shows Home care's work
   done and Do again by dates, Garden jobs marked done and their due dates,
   each vehicle's registration, insurance and service dates, and each bill or
@@ -189,7 +198,9 @@ for Windows, Mac (preview) and Linux (preview) are on the
   Garden jobs now keep a **Done on** date (Mark done fills in today; older
   jobs keep no date, never a guessed one), and the Garden calendar and list
   link to **Jobs done per month**: every job together, one count for each day
-  a job was done.
+  a job was done. Each planting's page also draws what was **Harvested** per
+  week or month, in kilograms, items or bunches one at a time, never added
+  together (decision 0257).
   A garden job can also say **Who usually does it**, one of your People, shown on
   the list and the Garden plan sheet (with People switched off, the job saves
   without one and says how to add it).
@@ -214,7 +225,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   a simple table of one list (up to six of its columns, one filter such as
   "Pet is Rex", and an order). A panel can also show a car's **running costs**
   (the Money out you linked to it, by category, amounts after Show) or one table
-  of everything **due this month** or next month across every list. A view can have a card on Home, only shows
+  of everything **due this month** or next month across every list. A view can have a card on Home, which draws
+  its first chart or bars small when nothing in the view is private (decision 0265). A view only shows
   records, and every change can be undone. Private details stay behind **Show**
   and are never printed from a view.
 - **What you paid and Spent per month:** when you save a bought Stock in, or
@@ -227,6 +239,14 @@ for Windows, Mac (preview) and Linux (preview) are on the
   page says it covers only prices that were typed in. Prices are never on
   lists, sheets, the export or a helper's screen. They stay on this computer
   unless you choose to share them with your other computers.
+- **Used per week:** each Stock item's page draws how much was marked **used**
+  each week or month, in the unit saved on each Stock out, so you can see how
+  fast you go through rice or water. Thrown away, given away and stocktake
+  corrections are not counted as use (decision 0258).
+- **Thrown away or expired:** the same page draws how much of the item went off
+  or past its date each week or month, so you can see when you buy more than you
+  get through (decision 0262), and how much was **bought or added**, so what
+  came in sits beside what went out (decision 0264).
 - **Money back and a price on Review:** on a Stock in with a price, **Record
   money back** saves a refund tied to it, in the same currency and never more
   than was paid unless you tick that it is. **Spent per month** says it in
@@ -296,7 +316,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   transactions keep theirs), and as many tags as you like, typed freely.
   **Move money between my accounts** saves one move that changes both
   balances and is never spending or income. **Accounts and balances**, each
-  account's entries newest first with the balance after each, and **Money in
+  account's entries newest first with the balance after each and the balance
+  at the end of each day as dots for the last year (decision 0260), and **Money in
   and out this month** by group and category (a chart and the same amounts in
   a table) show amounts only after **Show**. It never connects to a bank, and
   every Money list stays on this computer until you choose to share it.
@@ -313,7 +334,9 @@ for Windows, Mac (preview) and Linux (preview) are on the
   carries into the next month only if you choose. **A cost that comes once a
   year** works out a monthly share of something like vehicle registration.
   A plan never moves or keeps money aside, and its amounts show only after
-  **Show**. **Link this money back to a purchase**, on a Money in's own page,
+  **Show**. After Show, **One plan over 12 months** draws one plan's Money out
+  recorded each month for the year, with what was available or that it had no
+  plan that month (decision 0263). **Link this money back to a purchase**, on a Money in's own page,
   lets you say which earlier Money out a refund was for (and, if you like, the
   same money back recorded in Household stock). You choose it, review it and
   save it; nothing is ever linked for you. The month page then names linked
@@ -322,8 +345,9 @@ for Windows, Mac (preview) and Linux (preview) are on the
   **Undo link** removes only the link. **A year in Money** adds up a calendar
   year, a 12-month year from a month you choose, or your own dates, one
   currency at a time: only a count until **Show**, then Money out and Money in
-  by category and by month, with moves left out and money back kept in Money
-  in. You can tick categories to look through for tax time and take single
+  by category and by month, with bars per month (decision 0259) and any one
+  category per month (decision 0261), moves left
+  out and money back kept in Money in. You can tick categories to look through for tax time and take single
   entries off that list; it is never saved, never calls anything deductible,
   and there is no download yet. A helper you tick Money for sees names, dates and categories only,
   never an amount, a balance, who was paid, a note or a bank file layout, and
@@ -357,9 +381,13 @@ for Windows, Mac (preview) and Linux (preview) are on the
   accept it on the Review page, where a change shows each field as it was and as
   suggested, and can be accepted only while the record is still as the helper
   read it. A helper can never delete a record. Private
-  details (the fields marked private) are never shared with helpers, and nor
-  are health lists (medical details, pet treatments, vet and doctor visits),
-  whichever parts you tick (decision 0301). Do not type
+  details (the fields marked private) are never shared with helpers. Health
+  lists (pet treatments, vet visits, food and weight notes, important details)
+  and Home layout's access hints are kept from a helper too, whichever parts you
+  tick, unless you tick **Let it use health lists** or **Let it read access
+  hints** for that helper; both start unticked, and unticking takes the yes back
+  at once (decisions 0301 and 0305). Medicine doses, medicine plans and doctor
+  visits stay private and are never given. Do not type
   codes or medicines into ordinary notes. A helper reading a receipt can show
   the line and price each row came from (for checking only, never saved), and
   can send a new Stock item with its first Stock in as one group: accepting
@@ -396,7 +424,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   helper may use, their fields, what is private, how stock amounts work and
   today's limits. It gives one invented example for each list with its own ways
   of working (pet weigh-ins, feedings, odometer readings, a routine's times, Garden
-  jobs) and says what is never for a helper (medicines, health, prices, money back, codes:
+  jobs) and says what is never for a helper (medicines, health unless you said yes, prices, money back, codes:
   you type those in yourself), and that units and times follow your own day. It
   holds no records, private details or key. The assistant
   can read the same guide itself (the `dashboard_how_to_help` tool). While
@@ -425,8 +453,10 @@ for Windows, Mac (preview) and Linux (preview) are on the
 - **What your other computers get:** in Settings, every list and each of its
   details says whether it will be **Shared with your other computers** or kept
   **Only on this computer** (and, for a list with private details, **Shared,
-  but not the amount**). Everything starts as it always was; Money back starts
-  on this computer only, and codes and access details are never shared.
+  but not the amount**). Nothing is shared until someone in the household says
+  yes: each list starts **Not answered yet**, so it stays on this computer, and
+  you answer list by list or with **Share all of these** for a whole part. Money
+  lists start on this computer only, and codes and access details are never shared.
   Keeping something here happens at once; starting to share something private
   asks first, says what will start going, and has **Undo**. Nothing is sent
   yet: this decides what your computers get once they can be paired.

@@ -13,6 +13,17 @@ columns.amount = { type = "decimal", min = 0.01 }
 columns.unit = { type = "text" }
 columns.notes = { type = "longtext" }
 
+# Bars over time (decision 0280): how many wins were written down for each month or week, by the day of the win. A
+# month with no bar has no win written down, which never means nothing went well. Amounts are not added up.
+[[tables.wins.bars]]
+key = "written"
+title = "Wins written down"
+when = "day"
+measure = "count"
+by = ["month", "week"]
+entry = ["win", "wins"]
+caveat = "Only the wins you wrote down are counted, and how much each one saved is not added up."
+
 # Month by month (decision 0185): wins by their day, counted only once the household says every win is in.
 [[tables.wins.outcomes]]
 key = "wins"

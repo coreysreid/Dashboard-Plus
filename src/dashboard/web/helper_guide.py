@@ -42,7 +42,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
     ]
     if not allowed:
         lines.append(_nothing_to_use(full_registry, helper))
-        lines += _never_lines()
+        lines += _never_lines(helper)
         return "\n".join(lines)
     takes = any(api.table_spec(info, store, True, set())["can_suggest"] for info in allowed.values())
     lines.append("WHAT THIS HELPER MAY DO")
@@ -57,7 +57,8 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
     links_to: dict[str, str] = {}
     for info in allowed.values():
         hidden = {c.name for c in helpers.hidden_links(info, helper, full_registry)}
-        spec = api.table_spec(info, store, helper.may_suggest, hidden)
+        private_names = helpers.private_columns(info, helper)  # access hints too, without this helper's yes (0305)
+        spec = api.table_spec(info, store, helper.may_suggest, hidden, private_names)
         lines.append("")
         if spec["can_suggest"]:
             lines.append(f"{spec['title']} ({info.name}): you may suggest new records here.")
@@ -72,7 +73,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
             lines.append("- " + _field_line(column, spec["worked_out"]))
             if column["type"] in ("link", "links") and column.get("to") in allowed:
                 links_to[column["to"]] = display.table_title(allowed[column["to"]])
-        private = [display.column_label(info, c) for c in info.table.columns.values() if c.sensitive]
+        private = [display.column_label(info, c) for c in info.table.columns.values() if c.name in private_names]
         if private and spec["can_suggest"]:
             lines.append(f"- Private, never for helpers: {', '.join(private)}. Leave it out; the person types it in "
                          f"after accepting. Tell them which records still need it.")
@@ -93,7 +94,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
     lines += _batch_lines(store, allowed, helper)
     lines += _fill_lines(store, allowed, helper)
     lines += _money_lines(full_registry, allowed)
-    lines += _never_lines()
+    lines += _never_lines(helper)
     if helper.may_suggest:
         lines += ["", "HOW TO SEND",
                   f"- At most {limits['entries_per_call']} entries in one send. Send small batches (10 to 20), read "
@@ -222,16 +223,28 @@ def _change_lines(store: records.Records, allowed: dict, helper: helpers.Helper)
             "person."]
 
 
-def _never_lines() -> list[str]:
+# What a helper reads about health lists (decisions 0301 and 0305): without the household's yes, the 0301 words; with it,
+# that it may use the health lists in its parts. Neither names a list, so neither tells what a household keeps, and
+# neither says "visits" (decision 0181's test keeps that word out of the guide).
+HEALTH_NOT_GIVEN = ("- Anything about health: medical details, treatments, appointments with a vet or doctor, and notes "
+                    "on why a weight changed. Health lists are never given to helpers, whichever parts the household "
+                    "ticks, so leave health out of every name, note and why, and tell the person to type it in "
+                    "themselves.")
+HEALTH_GIVEN = ("- Health: the household has said yes to this helper reading the health lists in the parts it was given, "
+                "so those lists are shown above and you may read them and suggest records there. Use them only for "
+                "what the person asks, and never copy a health detail into another list's name, note or why. "
+                "Medicines taken or given, and anything marked Private, are still never for helpers.")
+
+
+def _never_lines(helper: helpers.Helper | None = None) -> list[str]:
     """What a helper never fills in, whatever it was given, and what the household does instead (decision 0138).
 
-    Plain words only: it names no list that is private, so it tells a helper nothing about what a household keeps."""
+    Plain words only: it names no list that is private, so it tells a helper nothing about what a household keeps.
+    The health line follows this helper's yes (decision 0305)."""
     return ["", "NEVER FOR HELPERS (the household types these in Dashboard Plus on its own computer)",
             "- Anything about medicines taken or given, and private medical details. A list like that is not shown "
             "to you at all, so do not look for it or put it in a note.",
-            "- Anything about health: medical details, treatments, appointments with a vet or doctor, and notes on "
-            "why a weight changed. Health lists are never given to helpers, whichever parts the household ticks, so leave health "
-            "out of every name, note and why, and tell the person to type it in themselves.",
+            HEALTH_GIVEN if helper is not None and helper.reads_health else HEALTH_NOT_GIVEN,
             "- Prices, what was paid, quotes and bill amounts, and money back (refunds). A send that names one is "
             "refused with private_detail and nothing in it is kept. A price read from a receipt goes only in "
             "\"source\", for checking on Review; the person types the price themselves when they accept.",

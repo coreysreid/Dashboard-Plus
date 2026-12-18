@@ -1,4 +1,4 @@
-"""Tests for the Wine collection module: manual counts, free-text place, ordinary price and notes, the sheet, linked history.
+"""Tests for the Wine collection module: manual counts, free-text place, ordinary price and notes, the sheet, linked history, and tasting notes counted per month (decision 0283).
 
 These follow the 15 checks in Lane B's draft (its ACCEPTANCE.md, now in git history) that a computer can run (decision 0095).
 Checks about reading a screen at 320 pixels wide and printing on A4 and Letter are done in the browser check and screenshots."""
@@ -292,6 +292,17 @@ class WineModuleTests(WineTestCase):
         page = self.page("/")
         self.assertIn("/t/wine__wines", page)
         self.assertIn("/sheet/wine/collection", page)
+
+    def test_tasting_notes_are_counted_per_month_on_the_wines_page(self):
+        for day in ("2026-10-03", "2026-11-20", "2026-11-28"):
+            self.records.create("wine__tastings", {"wine": self.wine, "tasted_on": day, "notes": "Soft fruit."})
+        client = self.client()
+        self.assertIn(f"/bars/wine__tastings/tasted?subject={self.wine}", self.page(f"/t/wine__wines/{self.wine}", client))
+        page = self.page(f"/bars/wine__tastings/tasted?subject={self.wine}&end=2026-11-30", client)
+        words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page))
+        self.assertIn("3 tasting notes recorded", words)
+        self.assertIn("November 2026: 2", words)
+        self.assertNotIn("bottle", words.split("Tasting notes per month")[1].lower().split("help")[0])
 
     def test_no_drinking_buying_or_value_advice_in_the_module_files(self):
         text = " ".join(p.read_text(encoding="utf-8").lower() for p in (ROOT / "modules" / "wine").glob("*.toml"))

@@ -1,7 +1,7 @@
 """Tests for health lists that ask first: kept on this computer until the household answers "Share them or keep them here?" (decision 0145)."""
 import shutil
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306, CHOSEN_0306
 from dashboard.core import db, modules, records, settings, startup, sync
 from dashboard.core import sync_sharing as sharing
 from dashboard.web.app import create_app
@@ -34,6 +34,7 @@ class HealthTestCase(TempDirTestCase):
         self.addCleanup(self.conn.close)
         self.registry = records.build_registry(self.report.loaded)
         self.store = records.Records(self.conn, self.registry)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: the other lists answered Shared
 
     def fill(self):
         """Invented health records of every list that asks first."""
@@ -103,7 +104,7 @@ class NotAnsweredTests(HealthTestCase):
             self.assertEqual(now[name], sharing.ASK, name)
         self.assertEqual(now[WEIGHTS], "shared")
         self.assertEqual(set(sharing.unanswered(self.conn, self.registry)), HEALTH)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__sharing_choices").fetchone()[0], 0)
+        self.assertEqual(self.conn.execute(CHOSEN_0306).fetchone()[0], 0)
         self.assertNotIn(sharing.ASK, sharing.list_options(self.registry[DOSES]))  # an answer, never a choice
 
     def test_nothing_is_kept_ready_to_go_while_unanswered(self):
@@ -161,7 +162,7 @@ class ShareTests(HealthTestCase):
         self.assertEqual(undone.status_code, 303)
         self.assertEqual(sharing.current(self.conn, self.registry)[DOSES], sharing.ASK)
         self.assertEqual(self.lines(DOSES), [])  # the waiting line is held back again
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__sharing_choices").fetchone()[0], 0)
+        self.assertEqual(self.conn.execute(CHOSEN_0306).fetchone()[0], 0)
         self.assertIn(f'data-sharing-question="{DOSES}"', self.page(client))
 
     def test_share_them_on_an_ordinary_health_list_needs_no_confirmation(self):
@@ -195,7 +196,7 @@ class ShareTests(HealthTestCase):
         again = self.post(client, "/settings/sharing/answer", answer=f"{VISITS}:shared")
         self.assertEqual(again.status_code, 409)
         self.assertEqual(sharing.current(self.conn, self.registry)[VISITS], "local")
-        for bad in (f"{VISITS}:ask", f"{WEIGHTS}.weight:local", "nothing__here:shared", f"{DOSES}:shared_not_private"):
+        for bad in (f"{VISITS}:ask", f"{WEIGHTS}.weight:local", "nothing__here:shared", f"{TREATMENTS}:shared_not_private"):
             self.assertEqual(self.post(client, "/settings/sharing/answer", answer=bad).status_code, 400, bad)
         refused = client.post("/settings/sharing/answer", base_url=BASE, data={"answer": f"{DOSES}:local"})
         self.assertEqual(refused.status_code, 400)  # the page token is needed
@@ -208,18 +209,18 @@ class PageTests(HealthTestCase):
         page = self.page(client)
         self.assertIn(QUESTION, page)
         self.assertIn("health details", page)
-        self.assertIn("Nobody has answered yet", page)
+        self.assertIn("Until someone answers, it stays only on this computer.", page)
         for name in HEALTH:
             self.assertIn(f'data-sharing-question="{name}"', page)
-            self.assertIn(f'value="{name}:shared">Share them</button>', page)
-            self.assertIn(f'value="{name}:local" class="quiet">Keep them here</button>', page)
+            self.assertIn(f'value="{name}:shared">Share them<span class="vh">', page)
+            self.assertIn(f'value="{name}:local" class="quiet">Keep them here<span class="vh">', page)
             self.assertNotIn(f'name="c:{name}"', page)  # no radio buttons until it is answered
         self.assertIn('formaction="/settings/sharing/answer"', page)
         self.assertNotIn(f'data-sharing-question="{WEIGHTS}"', page)
         self.assertIn("Sharing it asks you to confirm first.", page)  # on Medicine doses and Important details
         # A fresh page does not say "Everything is as usual" while answers are missing (batch 25 item 142, decision 0152)
         self.assertNotIn("Everything is as usual.", page)
-        self.assertIn("No sharing choices changed yet. These health lists still need an answer and stay only on this computer.", page)
+        self.assertIn("Not answered yet", page)  # decision 0306: the card that lists every list still waiting
 
     def test_settings_points_to_the_question_until_every_list_is_answered(self):
         client = self.client()

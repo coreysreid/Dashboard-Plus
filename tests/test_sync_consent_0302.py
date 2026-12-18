@@ -2,9 +2,10 @@
 import json
 import re
 import shutil
+import tomllib
 from unittest import mock
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from dashboard.core import db, records, settings, startup, sync, sync_consent
 from dashboard.core import sync_sharing as sharing
 
@@ -28,6 +29,7 @@ class ConsentTestCase(TempDirTestCase):
         self.addCleanup(self.conn.close)
         self.registry = records.build_registry(self.report.loaded)
         self.store = records.Records(self.conn, self.registry)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         settings.put(self.conn, "household.country", "Australia")
 
     def fill(self):
@@ -103,7 +105,9 @@ class RecordTests(ConsentTestCase):
             if column:
                 self.assertIn(column, self.registry[table].table.columns)
             self.assertIn(choice, words)
-        self.assertEqual(consent["modules"], {"medicine_doses": "1.0.0", "people": "1.0.0", "stock": "1.0.0"})
+        versions = {name: tomllib.loads((ROOT / "modules" / name / "module.toml").read_text(encoding="utf-8"))["version"]
+                    for name in ("medicine_doses", "people", "stock")}  # each module's own version, whatever it is now
+        self.assertEqual(consent["modules"], versions)
         state = sync.read_state(self.conn)
         self.assertEqual((consent["epoch"], consent["household_id"]), (state["epoch"], state["household_id"]))
         self.assertEqual(consent["exchange_schema"], sync.EXCHANGE_SCHEMA)

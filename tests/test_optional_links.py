@@ -8,7 +8,7 @@ import shutil
 import zipfile
 from datetime import date, datetime, timezone
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from dashboard import __version__
 from dashboard.core import (backups, csv_import, db, export, helpers, modules, proposals, records, restore, schema,
                             settings, startup, sync)
@@ -39,6 +39,7 @@ class OptionalLinkCase(TempDirTestCase):
         self.assertEqual(self.report.module_problems, {})
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         settings.put(self.conn, "setup.done", True)
         self.app = create_app("t", lambda: None, self.report, data_dir=self.data, session_key="k")
         self.app.config["PORT"] = PORT

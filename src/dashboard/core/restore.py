@@ -391,6 +391,7 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
         sync.after_restore(conn, loaded, previous, undo)
         questions.upgrade_loaded(conn, loaded)  # a copy from before decision 0113 follows the same rule
         _turn_off_lost_helpers(conn, data_dir)
+        helpers.clear_yeses(conn)  # a copy cannot give back a helper's yes that was taken back since (decision 0305)
         if today is not None:
             kept = _keep_answers(conn, registry if registry is not None else records.build_registry(loaded), today)
         mark = conn.execute("SELECT COALESCE(MAX(id), 0) FROM core__audit").fetchone()[0]
