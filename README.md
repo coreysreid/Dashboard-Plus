@@ -376,7 +376,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   by country, otherwise your local number) and lists its sources with the date
   each was checked; it never says your home is safe.
 - **Helpers (early):** give an assistant, such as an AI program, a key in
-  Settings so it can look at the parts of your records you choose and suggest
+  Settings so it can look at the parts of your records you choose, and only the
+  lists you leave ticked inside each part (decision 0308), and suggest
   new ones, or changes to ones you have. Nothing is added or changed until you
   accept it on the Review page, where a change shows each field as it was and as
   suggested, and can be accepted only while the record is still as the helper
@@ -387,7 +388,9 @@ for Windows, Mac (preview) and Linux (preview) are on the
   tick, unless you tick **Let it use health lists** or **Let it read access
   hints** for that helper; both start unticked, and unticking takes the yes back
   at once (decisions 0301 and 0305). Medicine doses, medicine plans and doctor
-  visits stay private and are never given. Do not type
+  visits stay private and are never given. What a helper reads can leave this
+  computer: an AI assistant sends what it reads to the company that runs it,
+  unless it runs entirely on this computer. Do not type
   codes or medicines into ordinary notes. A helper reading a receipt can show
   the line and price each row came from (for checking only, never saved), and
   can send a new Stock item with its first Stock in as one group: accepting

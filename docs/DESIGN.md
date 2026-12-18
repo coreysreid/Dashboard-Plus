@@ -1632,11 +1632,19 @@ a Stock in leaves its new item waiting. Imports never carry either.
   **Let it use health lists** yes; both start off, are given per helper on
   Settings, Helpers, take effect at once when unticked, and are taken back by a
   restore (decision 0305).
-- A link into a part the helper was not given is invisible: left out of
+- Inside a part, a helper is given only the lists the household left ticked for
+  it (`core__helpers.lists`, decision 0308): a part's lists start ticked when the
+  part is ticked, and unticking one on Settings, Helpers takes it from every route
+  at the helper's next request, through `allowed_registry`. A helper made before
+  0308 keeps every list of its parts, written in by name at the next start, so a
+  list a later update adds is not given without a tick. A restore keeps only the
+  lists given both in the copy and today.
+- A link into a part (or a list) the helper was not given is invisible: left out of
   `/tables`, of records and of `/attention`, and refused (403 `not_allowed`, the
   same reply whatever value is sent) in a suggestion. A table that requires such
-  a link cannot be suggested into. A table in a part not given answers exactly
-  like a table that does not exist (404 `not_found`); `/me` says what it may use.
+  a link cannot be suggested into. A table in a part not given, or a list taken
+  back, answers exactly like a table that does not exist (404 `not_found`); `/me`
+  says what it may use.
 - Text in a suggestion that looks like a helper key (`dph_...`) is refused
   without being repeated; so are invisible control characters and marks that
   turn text around (400). Review shows the reason and values as the named
