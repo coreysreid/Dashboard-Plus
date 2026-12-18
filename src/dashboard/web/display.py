@@ -645,10 +645,14 @@ def values_from_form(info: TableInfo, form, date_style: str = dates.DAY_FIRST, h
     return values, problems
 
 
-def actor_text(actor: str) -> str:
-    """Who made a change, in plain words."""
+def actor_text(actor: str, conn=None) -> str:
+    """Who made a change, in plain words. A "person" line was made before anyone could sign in, so it never names
+    one person (decision 0309); a `user:<uid>` line names that person from Who uses Dashboard Plus (`conn`)."""
+    from dashboard.core import users
     if actor == "person":
-        return "You"
+        return users.BEFORE_SIGN_IN
+    if actor.startswith(users.ACTOR_PREFIX):
+        return users.actor_name(conn, actor) or users.UNKNOWN_USER
     kind, _, name = actor.partition(":")
     return {"agent": f"Helper '{name}'", "module": f"The {name} module", "import": f"Import '{name}'"}.get(
         kind, "The program")

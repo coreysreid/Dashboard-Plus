@@ -385,7 +385,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
             action = (display.operation_text(store, info, entry) or calendars_corrections.history_words(store.conn, entry)
                       or display.ACTION_TEXT.get(entry["action"], entry["action"]))
             added = bool(changes) and all(not c["sensitive"] and c["before"] == "" for c in changes)
-            history.append({"at": _history_time(entry["at"], style), "who": display.actor_text(entry["actor"]),
+            history.append({"at": _history_time(entry["at"], style), "who": display.actor_text(entry["actor"], store.conn),
                             "action": "added" if added and action == display.ACTION_TEXT.get("update") else action,
                             "changes": changes, "added": added,
                             "put_back": {"href": f"/calendar/{info.name}/put-back", "op": op}

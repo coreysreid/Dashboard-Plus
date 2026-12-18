@@ -9,12 +9,12 @@
 {% elif undone %}
 <h1>Restore undone</h1>
 <p class="notice" role="status">Your records are back as they were just before the restore. The restored records were kept as a backup called "Before an undo".</p>
-{% with n = kept %}{% include "restore_kept.html" %}{% endwith %}
+{% with n = kept, m = people_off %}{% include "restore_kept.html" %}{% endwith %}
 {% else %}
 <h1>Backup restored</h1>
 <p class="notice" role="status">Done. You are now using the records from the backup made {{ undo.made }}. Your records from before were kept as a backup called "Before a restore".</p>
 <p class="muted">Helper keys are not part of a backup, so they were not changed.</p>
-{% with n = undo.kept %}{% include "restore_kept.html" %}{% endwith %}
+{% with n = undo.kept, m = undo.people_off %}{% include "restore_kept.html" %}{% endwith %}
 {% include "restore_undo.html" %}
 {% endif %}
 <p><a href="/">Go to the home page</a></p>

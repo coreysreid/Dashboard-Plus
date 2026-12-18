@@ -101,7 +101,7 @@ def _history(store: records.Records, prompt_set, answer: dict | None, style: str
             continue
         before = entry["before"] or {}
         merged = {**before, **after}
-        out.append({"at": dates.show(str(merged.get("answered_on") or entry["at"])[:10], style), "who": display.actor_text(entry["actor"]),
+        out.append({"at": dates.show(str(merged.get("answered_on") or entry["at"])[:10], style), "who": display.actor_text(entry["actor"], store.conn),
                     "answer": ANSWER_WORDS.get(merged.get("answer"), ""),
                     "record": bool(merged.get("record"))})
     return out

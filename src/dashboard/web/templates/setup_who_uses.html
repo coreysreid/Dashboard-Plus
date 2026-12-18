@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Who uses Dashboard Plus · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0309: every word on this page is recorded there. Nothing here is enforced yet. #}
+<p class="muted"><a href="/settings">Settings</a></p>
+<h1>Who uses Dashboard Plus</h1>
+<p class="lead">The people who use Dashboard Plus on this computer. This is not the same as People: People holds everyone your household keeps details about, such as a child or the vet. Here you list who uses the program.</p>
+<div class="notice" role="note" data-sign-in-later>
+  <p style="margin-top:0"><strong>Sign-in comes in a later step.</strong> Until then nobody signs in, and anyone at this computer sees everything, as now. This list does not change what anyone can see or do.</p>
+  <p style="margin-bottom:0">This list stays on this computer and in your backups. It is not in Export my records, not kept ready for your other computers and never given to a helper.</p>
+</div>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+
+<h2>People who use it</h2>
+<p class="help" style="margin-top:0">An owner looks after this list, and at least one owner always stays on. A member uses Dashboard Plus. For now both can do everything, as now.</p>
+{% for u in on %}
+<div class="card who-uses-row">
+  <h3 style="margin:0 0 .25rem">{{ u.name }}</h3>
+  <p style="margin:.1rem 0">{{ u.role }} · {% if u.link_name %}This is me: {{ u.link_name }} in People{% elif u.link_gone %}Linked to a People record that is no longer there{% else %}Not linked to a People record{% endif %}</p>
+  <form method="post" action="/settings/who-uses/{{ u.uid }}/rename" class="record">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div><label for="name-{{ u.uid }}">Name</label>
+      <input type="text" id="name-{{ u.uid }}" name="name" value="{{ u.name }}" maxlength="{{ name_max }}" required></div>
+    <div class="actions"><button type="submit" aria-label="Rename {{ u.name }}">Rename</button></div>
+  </form>
+  {% if people is not none %}
+  <form method="post" action="/settings/who-uses/{{ u.uid }}/me" class="record">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div><label for="me-{{ u.uid }}">This is me in People</label>
+      <select id="me-{{ u.uid }}" name="person">
+        <option value="" {% if not u.link %}selected{% endif %}>Not linked</option>
+        {% set here = people | selectattr("lives_here") | list %}
+        {% set others = people | rejectattr("lives_here") | list %}
+        {% if here %}<optgroup label="Lives here">{% for p in here %}<option value="{{ p.global_id }}" {% if p.global_id == u.link %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}
+        {% if others %}<optgroup label="Other people">{% for p in others %}<option value="{{ p.global_id }}" {% if p.global_id == u.link %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</optgroup>{% endif %}
+      </select>
+      <p class="help">Which People record is this person, if any. It changes nothing in People.</p></div>
+    <div class="actions"><button type="submit" aria-label="Save the People link for {{ u.name }}">Save link</button></div>
+  </form>
+  {% endif %}
+  {% if u.last_owner %}
+  <p class="muted" style="margin:.25rem 0">The only owner stays on.</p>
+  {% else %}
+  <form method="post" action="/settings/who-uses/{{ u.uid }}/off" style="display:inline">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="quiet" aria-label="Turn off {{ u.name }}">Turn off</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+{% if people is none %}<p class="muted">People is switched off, so nobody can be linked to a People record.</p>{% endif %}
+
+<h2>Add a person</h2>
+<form method="post" action="/settings/who-uses/add" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="new-name">Name</label>
+    <input type="text" id="new-name" name="name" value="{{ typed }}" maxlength="{{ name_max }}" required>
+    <p class="help">They are added as a member. Up to {{ name_max }} characters.</p></div>
+  <div class="actions"><button type="submit">Add this person</button></div>
+</form>
+
+{% if off %}
+<h2>Turned off</h2>
+<p class="help" style="margin-top:0">Kept in the list with their history. Nothing they added is changed.</p>
+{% for u in off %}
+<div class="card who-uses-row">
+  <h3 style="margin:0 0 .25rem">{{ u.name }}</h3>
+  <p style="margin:.1rem 0">{{ u.role }} · Turned off {{ u.off_since }}</p>
+  <form method="post" action="/settings/who-uses/{{ u.uid }}/on" style="display:inline">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="quiet" aria-label="Turn {{ u.name }} back on">Turn back on</button>
+  </form>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if history %}
+<h2>Changes to this list</h2>
+<ul>{% for h in history %}<li><span class="muted">{{ h.at }}</span> · {{ h.who }} {{ h.what }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

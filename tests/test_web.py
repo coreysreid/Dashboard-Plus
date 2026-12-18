@@ -129,7 +129,7 @@ class WebTests(TempDirTestCase):
         page = self.get("/t/demo__items/1").get_data(as_text=True)
         self.assertIn("<h1>Torch", page)
         self.assertIn('How many from "1 each" to "2 each"', page)
-        self.assertIn("You added this", page)
+        self.assertIn("Someone using this computer (before sign-in) added this", page)  # decision 0309
         self.post("/t/demo__items/1/delete", {})
         self.assertIn("(deleted)", self.get("/t/demo__items/1").get_data(as_text=True))
         self.assertIn("0 records", self.get("/t/demo__items").get_data(as_text=True))
