@@ -1,6 +1,6 @@
 name = "lent_out"
 title = "Things lent out"
-version = "1.0.0"
+version = "1.1.0"
 description = "Remember what you lent, who borrowed it and when it is due back."
 core_api = "1"
 kind = "declarative"

@@ -1,4 +1,4 @@
-"""Tests for the Collections module: private money and notes, a sold item needs a date, a sale can be corrected, no total.
+"""Tests for the Collections module: private money and notes, a sold item needs a date, a sale can be corrected, a total only after Show (0267).
 
 These follow the 10 checks in the draft's ACCEPTANCE.md (now in git history) that a computer can run (decision 0174).
 Reading a screen at 320 pixels wide is done in the browser check; printing on A4 and Letter in the screenshots."""
@@ -85,7 +85,7 @@ class ModuleTests(CollectionsTestCase):
         self.assertEqual(self.report.module_problems, {})
         self.assertIn("collections", self.report.modules)
         module = modules.load_module(ROOT / "modules" / "collections")
-        self.assertEqual((module.version, module.requires), ("1.0.0", ["stock"]))
+        self.assertEqual((module.version, module.requires), ("1.1.0", ["stock"]))
         self.assertEqual([m.name for m in module.migrations], ["first_tables"])
         self.assertIsNone(next_migration_sql(module))  # nothing left to generate: the file matches tables.toml
         self.assertEqual(module.tables["items"].columns["place"].to, "stock.places")
@@ -344,3 +344,59 @@ class SaleCorrectionTests(CollectionsTestCase):
         self.assertEqual(actions, ["create", "update", "delete", "restore"])
         self.assertEqual(self.conn.execute(f"SELECT COUNT(*) FROM {ITEMS} WHERE name = 'Kept set'").fetchone()[0], 1)
         self.assertNotIn("12.00", self.page(f"/t/{ITEMS}/{mine}"))  # history says "(private)", never the amount
+
+
+class EstimateTotalTests(CollectionsTestCase):
+    """Decision 0267, User 1's answer to 0174 and 0210: a total of Your value now for owned items, only after Show."""
+
+    def test_nothing_is_added_up_before_show(self):
+        self.item("Kept set", value_now=WORTH)
+        client = self.client()
+        page = self.page(f"/t/{ITEMS}/total", client)
+        self.assertNotIn("8,765.25", page)
+        self.assertIn("data-show-total", page)
+        self.assertIn(f'href="/t/{ITEMS}/total"', self.page(f"/t/{ITEMS}", client))
+        self.assertNotIn("8,765.25", self.page("/", client))
+
+    def test_show_adds_owned_estimates_and_counts_the_blanks_apart(self):
+        settings.put(self.conn, "household.currency", "AUD")
+        self.item("Kept set", value_now=WORTH)
+        self.item("Second set", value_now="100")
+        self.item("Blank set")
+        self.sold("Gone set", value_now="5000")
+        self.item("Given set", status="given_away", value_now="7000")
+        gone = self.item("Deleted set", value_now="9000")
+        self.records.delete(ITEMS, gone)
+        client = self.client()
+        page = self.post(client, f"/t/{ITEMS}/total").get_data(as_text=True)
+        self.assertIn("8,865.25 AUD", page)
+        self.assertIn("2 items", page)
+        no_estimate = page[page.index("data-no-estimate"):]
+        self.assertIn("1 item", no_estimate[:no_estimate.index("</dd>")])
+        self.assertIn("not a valuation", page)
+        self.assertNotIn("8,865.25", self.page(f"/t/{ITEMS}/total", client))  # this time only
+
+    def test_a_typed_zero_counts_as_an_estimate(self):
+        self.item("Zero set", value_now="0")
+        page = self.post(self.client(), f"/t/{ITEMS}/total").get_data(as_text=True)
+        self.assertIn("0.00", page)
+        no_estimate = page[page.index("data-no-estimate"):]
+        self.assertIn("0 items", no_estimate[:no_estimate.index("</dd>")])
+
+    def test_show_needs_the_session_check_and_other_lists_have_no_total(self):
+        client = self.client()
+        self.assertEqual(client.post(f"/t/{ITEMS}/total", base_url=BASE, data={}).status_code, 400)  # refused without the session check
+        self.assertEqual(client.get(f"/t/{GROUPS}/total", base_url=BASE).status_code, 404)
+
+    def test_the_declaration_must_name_a_private_money_column(self):
+        problems = []
+        table = self.registry[ITEMS].table
+        good = {"amount": "value_now", "where": {"status": "owned"}, "title": "T", "entry": ["item", "items"]}
+        self.assertTrue(modules._check_estimate_total("tables.toml", table, good, problems))
+        self.assertEqual(problems, [])
+        for bad in ({**good, "amount": "name"}, {**good, "amount": "nope"}, {**good, "where": {"status": "lost"}},
+                    {**good, "where": {"name": "x"}}, {**good, "title": ""}, {**good, "entry": ["item"]},
+                    {**good, "extra": 1}):
+            problems = []
+            modules._check_estimate_total("tables.toml", table, bad, problems)
+            self.assertTrue(problems, bad)

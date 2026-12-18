@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -44,6 +45,7 @@ class NoteMark:
     end: date
     text: str
     href: str
+    event: bool = False  # an entry such as a vet visit (decision 0288): a dotted line, not the note's dashes
 
 
 def number_text(value: float) -> str:
@@ -78,6 +80,14 @@ def _svg(chart_id: str, height: float, title: str, description: str, body: list[
         f'<desc id="{chart_id}-desc">{escape(description)}</desc>' + "".join(body) + "</svg>")
 
 
+def picture_only(svg: Markup) -> Markup:
+    """A chart drawn as a picture with no marks to press, for a small copy away from its table such as a view's card
+    on Home (decision 0265): each mark's link points into the table beside the chart, which is not on that page, so
+    the marks keep their hover words and lose the link, and Tab passes the picture by."""
+    plain = re.sub(r'<a href="[^"]*" class="([^"]*)" aria-label="[^"]*">', r'<g class="\1">', str(svg))
+    return Markup(plain.replace("</a>", "</g>"))
+
+
 def bar_chart(chart_id: str, title: str, description: str, bars: list[Bar], axis_label: str, unit: str) -> Markup:
     """Horizontal bars from zero, each named above and with its value printed beside it; the axis says its unit."""
     top, _ = axis_steps(max((b.value for b in bars), default=0), most=2)
@@ -103,6 +113,30 @@ def bar_chart(chart_id: str, title: str, description: str, bars: list[Bar], axis
     body.append(f'<text x="{left + span / 2:.1f}" y="{axis + 2 * SMALL + 14}" font-size="{SMALL}" '
                 f'text-anchor="middle" class="chart-axis-title">{escape(axis_label)}</text>')
     return _svg(chart_id, axis + 2 * SMALL + 22, title, description, body)
+
+
+def meter(chart_id: str, title: str, description: str, value: float, aim: float, unit: str) -> Markup:
+    """One bar from zero against an aim (decision 0266): the bar is how much there is, a dashed line with its words
+    is the aim, and both numbers are printed, so nothing depends on colour or on reading the scale."""
+    top, _ = axis_steps(max(value, aim, 0.0), most=4)
+    left, span = 4, WIDTH - 4 - 72  # room on the right for the value, like "12.5 days", as bar_chart leaves
+    x_of = lambda v: left + span * max(0.0, min(v, top)) / top  # noqa: E731
+    bar_y, aim_x = SMALL + 10, x_of(aim)
+    length = x_of(value) - left
+    anchor = "end" if aim_x > WIDTH * 0.7 else ("start" if aim_x < WIDTH * 0.3 else "middle")
+    body = [
+        f'<text x="{aim_x:.1f}" y="{SMALL}" font-size="{SMALL}" text-anchor="{anchor}" class="chart-label">'
+        f'Aim {escape(number_text(aim))} {escape(unit)}</text>',
+        f'<rect class="chart-bar" x="{left}" y="{bar_y}" width="{length:.1f}" height="18" rx="2"/>',
+        f'<text x="{left + length + 6:.1f}" y="{bar_y + 14}" class="chart-value">'
+        f'{escape(f"{number_text(value)} {unit}".strip())}</text>',
+        f'<line class="chart-aim" x1="{aim_x:.1f}" x2="{aim_x:.1f}" y1="{SMALL + 3}" y2="{bar_y + 24}" '
+        f'stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>',
+        f'<line class="chart-axis" x1="{left}" x2="{left + span}" y1="{bar_y + 26}" y2="{bar_y + 26}"/>',
+        f'<text x="{left}" y="{bar_y + 28 + SMALL}" font-size="{SMALL}">0</text>',
+        f'<text x="{left + span}" y="{bar_y + 28 + SMALL}" font-size="{SMALL}" text-anchor="end">'
+        f'{number_text(top)} {escape(unit)}</text>']
+    return _svg(chart_id, bar_y + 32 + SMALL, title, description, body)
 
 
 def fitted_steps(low: float, high: float, most: int = 5) -> tuple[float, float, float]:
@@ -134,7 +168,7 @@ def _note_marks(notes: list[NoteMark], x_of, top: float, base: float, low: float
             x1, x2 = x2, x1
         if note.start == note.end or x2 - x1 < 2:
             shape = (f'<line class="chart-note" x1="{x1:.1f}" x2="{x1:.1f}" y1="{top:.1f}" y2="{base:.1f}" '
-                     f'stroke-dasharray="4 3"/>')
+                     f'stroke-dasharray="{"1 3" if note.event else "4 3"}"/>')
         else:
             shape = (f'<rect class="chart-note-band" x="{x1:.1f}" y="{top:.1f}" width="{x2 - x1:.1f}" '
                      f'height="{base - top:.1f}"/>')

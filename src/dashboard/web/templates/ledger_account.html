@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{# One account (decision 0147): its entries newest first; amounts, who or what, and the balance after each only after a pressed Show. #}
+{# One account (decision 0147): its entries newest first; amounts, who or what, the balance after each and a picture of the balance by day (decision 0260) only after a pressed Show. #}
 {% block title %}{{ title }} · {{ led.title }} · Dashboard Plus{% endblock %}
 {% block body %}
 <p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a></p>
@@ -31,6 +31,7 @@
   <button type="submit" class="quiet" data-show-amounts>Show amounts</button> <span class="muted">Shows the balance, each amount and who or what it was, on this page only.</span>
 </form>
 {% endif %}
+{% if picture %}<figure class="chart" data-balance-dots>{{ picture }}</figure>{% endif %}
 <h2>Newest first</h2>
 {% if not rows %}
 <p>No transactions recorded in this account yet.</p>
@@ -40,7 +41,7 @@
   <thead><tr><th scope="col">Day</th><th scope="col">What</th><th scope="col">Money in</th><th scope="col">Money out</th><th scope="col">Balance after</th></tr></thead>
   <tbody>
   {% for r in rows %}
-  <tr>
+  <tr id="{{ r.row_id }}">
     <td>{{ r.day }}</td>
     <td><a href="{{ r.href }}">{{ r.what }}</a>{% if show and r.payee %}<br>{{ r.payee }}{% endif %}{% if r.tags %}<br><span class="muted">Tags: {{ r.tags | join(", ") }}</span>{% endif %}{% if r.move %}<br><span class="muted">A move between your accounts, not spending</span>{% endif %}{% if not r.counted %}<br><span class="muted">Before the starting date, not counted</span>{% endif %}</td>
     {% if show %}

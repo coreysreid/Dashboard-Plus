@@ -51,6 +51,8 @@ def stock_before_unit_history(folder: Path) -> None:
     text = (folder / "tables.toml").read_text(encoding="utf-8")
     start, end = text.index("# Change unit (decision 0163)"), text.index("[tables.items.watch]")
     text = text[:start] + text[end:]
+    start, end = text.index("# Used per week or month (decision 0258)"), text.index("# Month by month (decision 0185)")
+    text = text[:start] + text[end:]  # Used per week reads the saved unit, so it came after it
     for comment in ("# The item's unit when this batch was saved, filled in by the program (decision 0163).\n",
                     "# The item's unit when this was saved, filled in by the program and never changed "
                     "(decision 0163).\n"):

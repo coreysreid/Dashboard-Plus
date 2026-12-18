@@ -100,6 +100,18 @@ entry = ["kit check", "kit checks"]
 look = "done"
 due = true
 
+# Bars over time (decision 0284): how many checks each first aid kit has per month or week, counted only. A month
+# with no bar only has no check written down; it is never called missed. Notes and who checked never show.
+[[tables.kit_checks.bars]]
+key = "checked"
+title = "Kit checks"
+when = "checked_on"
+per = "kit"
+measure = "count"
+by = ["month", "week"]
+entry = ["kit check", "kit checks"]
+subject = "kit"
+
 # What your records did (decision 0241): of a month's kit checks, how many were on or before the Check again by date
 # the kit had. A check with no such date is said apart and never counted either way.
 [[tables.kit_checks.in_time]]

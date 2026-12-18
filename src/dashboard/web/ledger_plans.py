@@ -91,14 +91,46 @@ def _month(module: str, show: bool):
             "money-plan", f"Money out recorded against each plan, {title}",
             f"Money out recorded in {title} for each plan, in {currency}, with the amount available beside it. The "
             f"same amounts are in the table.", bars, f"Money out recorded ({currency})", currency)
+    over = _over(store, led, rows, request.values.get("over"), first, currency) if show and rows else None
     months = {"earlier": plans.shift(first, -1).strftime("%Y-%m"), "later": plans.shift(first, 1).strftime("%Y-%m"),
               "now": today.strftime("%Y-%m")}
     return _private(render_template(
         "ledger_plan.html", title=f"Money plan · {title}", heading=title, led=led, view=view, rows=rows, show=show,
-        currency=currency, currencies=known, months=months, month=first.strftime("%Y-%m"), picture=picture,
+        currency=currency, currencies=known, months=months, month=first.strftime("%Y-%m"), picture=picture, over=over,
         days=plans.days_words(first, today), money=ledger.money_words, hidden=HIDDEN, lead=LEAD, coverage=COVERAGE,
         money_back=MONEY_BACK, linking=bool(led.rule.get("money_back")), is_now=first == today.replace(day=1), past=first < today.replace(day=1),
         add=f"/t/{led.table('budgets')}/new", every=f"/t/{led.table('budgets')}"), show)
+
+
+OVER_MONTHS = 12  # decision 0263: one plan's group or category over the year up to the month shown
+
+
+def _over(store, led, rows: list[dict], wanted, first: date, currency: str) -> dict | None:
+    """One plan of this month drawn over the 12 months up to it, as bars of Money out recorded with what was available
+    beside each, and the same facts in a table. Only a plan shown on this page can be chosen; a month that had no plan
+    says so, never "0.00 planned"."""
+    chosen = next((r for r in rows if r["scope"] == wanted), None)
+    if chosen is None:
+        return {"value": None}
+    found = plans.over_months(store.conn, led, chosen["scope"], currency, first, OVER_MONTHS)
+    shown, bars = [], []
+    for m in found:
+        key, name = m["first"].strftime("%Y-%m"), plans.month_name(m["first"])
+        out = ledger.money_words(m["out"], currency)
+        planned = m["available"] is not None
+        shown.append(dict(m, key=key, month=name, out_words=out,
+                          available_words=plans.available_words(m, currency, m["first"]) if planned else "No plan",
+                          left_words=plans.left_words(m, currency) if planned else "No plan this month"))
+        text = (f"{out} recorded, {ledger.money_words(m['available'], currency)} available" if planned
+                else f"{out} recorded, no plan this month")
+        bars.append(charts.Bar(name, m["out"] / 100, text, f"#over-{key}"))
+    first_name, last_name = plans.month_name(found[0]["first"]), plans.month_name(found[-1]["first"])
+    svg = charts.bar_chart(
+        "plan-over", f"{chosen['name']}, Money out recorded each month, {first_name} to {last_name}",
+        f"Money out recorded each month in {chosen['name']}, in {currency}, with what its plan made available that "
+        f"month, or that it had no plan. Moves between your accounts and money back are not in it. The same amounts "
+        f"are in the table.", bars, f"Money out recorded ({currency})", currency)
+    return {"value": chosen["scope"], "name": chosen["name"], "svg": svg, "rows": shown}
 
 
 # ----- a cost that comes once a year -----------------------------------------------------------------------------

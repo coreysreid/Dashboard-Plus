@@ -904,6 +904,20 @@ refunds = "refunds"         # said beside the bar after Show: "less 3.00 refunde
 - A priced Stock in's page ends with a read-only Line total behind a pressed Show (the generic reveal, with the
   currency added), and its money back under it with amounts behind Show.
 
+### 5.13c A private total of the household's own estimates (decision 0267)
+
+```toml
+[tables.items.estimate_total]
+amount = "value_now"            # a money column that is sensitive and never travels
+where = { status = "owned" }    # optional: one choice of one choice column
+title = "Total of your estimates"
+entry = ["item", "items"]
+```
+
+The list links to `/t/<table>/total`, which says nothing about money until a pressed Show (a POST with the session
+check). Then it adds up the amount of the kept, undeleted records in the household's currency and counts those with
+no amount apart, never as zero. Nothing keeps the sum; it is not on Home, a sheet, a helper's screen or the export.
+
 ### 5.14 One timeline on a record's page (decision 0126)
 
 ```toml
@@ -1137,7 +1151,10 @@ number and the core can load both for a transition period.
   due), treatments and medicine (with how often and next due), treatments
   given, weigh-ins and vet visits (with cost). Gaps ask for a missing vet or vet
   phone number; due dates appear under *Needs attention*; a pet details sheet
-  prints for a sitter, kennel or evacuation. Setup asks each pet's name and
+  prints for a sitter, kennel or evacuation; a pet's page links to its **Vet
+  visits** per month or week as bars of the count, never why or the cost
+  (decision 0286), and each visit is marked on the pet's charts by its day
+  (decision 0288). Setup asks each pet's name and
   kind. Later: meals and daily food totals, litter or walk logs, entering data
   off paper (below).
 - **People** (declarative; on by default; a pillar of resilience). Tables:
@@ -1172,7 +1189,9 @@ number and the core can load both for a transition period.
   - Behaviour: *kit check due*, *training due*, and prompts such as "Is there a
     first aid kit?" and "Does anyone here know how to use it?". The module does
     not give medical instruction or diagnose; it records what the household has
-    and links to guidance from recognised first aid and health bodies.
+    and links to guidance from recognised first aid and health bodies. A
+    kit's page links to its **Kit checks** per month or week as bars of the
+    count, never notes or who checked (decision 0284).
 - **Home layout** (declarative; requires Household stock; shipped, decision
   0054). Tables: ways out (floor, place, how to get there), shut-offs and power
   board, alarms and safety equipment (last tested, battery changed, test or
@@ -1183,7 +1202,9 @@ number and the core can load both for a transition period.
   chose, never one worked out for it; an **Our home** sheet prints everything
   with full place paths and no notes. Each of the four lists also has an
   optional private `access_details` box for alarm codes and key-safe numbers
-  (`sensitive`, shown only on Show, never in the sheet; decision 0077).
+  (`sensitive`, shown only on Show, never in the sheet; decision 0077). The
+  alarms list links to **Tests done** per month or week, every alarm together,
+  read from Last tested and its history like Vehicle services (decision 0287).
 - **Vehicles** (declarative; requires People and Household stock; shipped,
   decision 0058). Tables: vehicles (registration or plate number, marked
   `sensitive`; registration or vehicle tax due; who to call if it breaks
@@ -1235,7 +1256,9 @@ number and the core can load both for a transition period.
   decision 0072); a returned loan stays as history; one gap asks how to reach
   a borrower with no phone, once per borrower, only while something is out; a
   **Things still lent out** sheet prints open loans with the borrower's phone
-  from People, without notes. Nothing is ever sent to the borrower.
+  from People, without notes; the list links to **Things lent** per month or
+  week as bars of the count, the whole list only, never per borrower (decision
+  0285). Nothing is ever sent to the borrower.
 - **Routines** (declarative; requires People and Household stock; shipped,
   decision 0107). Tables: routines (a task, an optional place and person, an
   optional repeat every 1 to 99 days, weeks, months or years, first date, next
@@ -1288,14 +1311,15 @@ number and the core can load both for a transition period.
   on, an ordinary Price paid) and tasting notes (a date and text). Behaviour:
   counts never change by themselves, and a tasting note does not take a bottle
   away; one gap asks where the bottles of a wine are kept; a wine with bottles
-  or notes cannot be deleted; a **Wine collection** sheet prints wine, count,
+  or notes cannot be deleted; a wine's page links to its **Tasting notes** per
+  month or week as bars of the count (decision 0283); a **Wine collection** sheet prints wine, count,
   place and bought on, without price or notes. Price paid and tasting notes are
   ordinary fields: a helper granted Wine reads them and the spreadsheet export
   includes them, and the forms say so. No drinking, storage, buying, health or
   value advice is stored or worked out.
 - **Home inventory** (declarative; requires Household stock; shipped, decision 0175). One table, Belongings: name, a Stock place, how many, make or model, bought on, and private serial, paid, receipt place, photo place and notes (Only on this computer, never in the sheet, list, a helper's view or the ordinary export). The **Home inventory** sheet prints every belonging (no row cap), grouped by full place path with the heading repeated on each printed page, with a count and the printed date. A private printed version is a question for User 1.
 - **Grab list** (declarative; requires People and Household stock, Documents optionally; shipped, decision 0178). One table, Things to take: what, when (first, next, only if there is time), an order, a printed Place, a private place (a few words) and private notes (Only on this computer, never printed, shared or in the ordinary export), who carries it (People) and optional links to a Stock item and a Document. A deleted or switched-off record never breaks a row: the row keeps its own words. The **Grab list** sheet has three complete sections (no row cap) with counts. It claims nothing about being prepared and gives no instruction to leave or stay.
-- **Doctor and other visits** (declarative; requires People; shipped, decision 0181). One private health list, Visits: who went, the day, the kind, who they saw, why (private), an optional Go back by date and private notes. **Add a visit** is on a person's page with that person chosen; the timeline says how many a day until Show. Closed to helpers, Home, sheets and the ordinary export, and kept on this computer until the household answers the sharing question. Go back by is a saved date only: it reminds no one.
+- **Doctor and other visits** (declarative; requires People; shipped, decision 0181). One private health list, Visits: who went, the day, the kind, who they saw, why (private), an optional Go back by date and private notes. **Add a visit** is on a person's page with that person chosen; the timeline says how many a day until Show. **Visits recorded** bars count each person's visits per month or week, never the kind or why (decision 0281). Closed to helpers, Home, sheets and the ordinary export, and kept on this computer until the household answers the sharing question. Go back by is a saved date only: it reminds no one.
 - **Site plans** (declarative; People and Stock optional; shipped as stage (a),
   decision 0176). Eight lists of the household's own records, all Only on this
   computer to start: things to keep working (a name is enough), situations,
@@ -1342,7 +1366,19 @@ number and the core can load both for a transition period.
   the pet and dates. **Bars over time (decision 0124, section 5.13):** a
   declared `bars` list counts entries or adds one number column in one unit
   per day, week or month; Pet feeding (food put out), Routines (times done)
-  and Medicine doses (counted, each medicine only after Show) use it.
+  and Medicine doses (counted, each medicine only after Show) use it, and
+  Vegetable garden's harvests per planting (decision 0257) and Household
+  stock's amount used per item (decision 0258) and thrown away or expired
+  per item, a bars `where` listing two choices (decision 0262), and bought or
+  added per item (decision 0264). A year in Money draws its
+  By month table as Money out and Money in bars per month after Show
+  (decision 0259) and one chosen category per month with an equal table
+  (decision 0261), the Money plan page one plan's Money out over 12 months
+  with what each month had available (decision 0263), and an account's page its balance at the end of each day
+  as dots for the last year, a card or loan as what is owed (decision 0260).
+  **Days meter (decision 0266):** Home's Days of card draws the days as one
+  bar from zero with the aim as a dashed line and both numbers written
+  (`charts.meter`), from the figure Home already has, never coloured by verdict.
   **Spent per month (decision 0128, section 5.13a):** Household stock adds
   up the prices people typed on a bought Stock in, in one currency at a time,
   overall and for each category, after a pressed Show. **Money back (decision
@@ -1359,7 +1395,10 @@ number and the core can load both for a transition period.
   visits (decision 0245) and Meter readings (decision 0244) take a person's own
   old spreadsheet, every row previewed, added at once with one Undo.
   **Notes on charts (decision 0214, section 10.1):** a pet's or vehicle's own dated
-  notes are drawn on its dots charts and listed under them. Saved chart settings
+  notes are drawn on its dots charts and listed under them, and a pet's vet
+  visits are marked on its charts as a numbered dotted line in the module's own
+  words, never why or the cost (decision 0288), and a vehicle's services and
+  checks done on its odometer chart, never which one (decision 0289). Saved chart settings
   are still to come; a charting library (0004) may return for those.
 - **Analysis** (module, section 10.3).
 - **API connector** (module, section 6.1).
@@ -1895,7 +1934,13 @@ findings as questions are still to come (`exclude` notes: decision 0218).
 Compare two measures: one measure's average on each day of the week, in the
 household's week order, as bars and a table, once every day of the week has at
 least 3 days; one Kruskal–Wallis test says whether the days differ, naming the
-highest and lowest only when they do. Month-of-the-year averages wait.
+highest and lowest only when they do.
+
+**Month-of-the-year averages built (decision 0282):** *Months of the year*, linked from Compare two measures and
+Days of the week: one measure's average in each month of the year, every year together, as bars and a table, over
+all dates unless fewer are chosen, once every month has at least 3 days from at least 2 different years; one
+Kruskal–Wallis test says whether the months differ, naming the highest and lowest only when they do. Never a
+reason: the weather, a change over the years or who writes things down look alike.
 
 **Change points built (decision 0219):** *When it changed*: one measure's most
 likely single shift in level (Pettitt's test on ranks), named only when clear
@@ -1903,8 +1948,14 @@ and with at least 7 days on each side, with the middle value before and after,
 the months as bars and a table, and the household's notes within a week of the
 shift listed with no claim that they explain it. Forecast error waits.
 
+**Trends built (decision 0269):** *Going up or down*: whether one measure tended to rise or fall
+(Mann–Kendall), with its rate a week or a month along a Theil–Sen line using real dates, named only with at least
+20 days covering at least 28, the months as bars and a table, never a reason or a forecast. A dots chart Analysis
+offers, such as a pet's weight, says the same under its change words when it is clear over the dates shown, with a
+link to the page; never on a record's own page (decision 0255).
+
 **From a chart (decision 0220):** every chart Analysis offers ends with **Look closer in
-Analysis**, linking its three pages for that measure and record. After a clear shift with
+Analysis**, linking its pages for that measure and record (four since decision 0269). After a clear shift with
 no note within a week, When it changed asks "Do you know what happened around" that day
 and opens the record's note form with the day filled in; nothing is stored for the
 question itself.
@@ -1922,7 +1973,12 @@ sense mutes that measure with that notes list for good. `explain` annotations th
 While a shift waits to be asked about, Home shows a **Noticed in your records** card with up to 3 of them (decision 0225).
 A Yes is shown under the note on the record's charts, in the household's words, and can be taken back there (decision 0228).
 After a Yes, Compare two measures, Days of the week and When it changed offer the days since that shift as one more
-range (**Since the change you linked to a note**), the new period looked at on its own; nothing else changes (decision 0234).
+range (**Since the change you linked to a note or entry**), the new period looked at on its own; nothing else changes (decision 0234).
+Candidates go beyond notes: a table that declares `near_shift` offers the first entry of each value for a record,
+such as a pet's first feeding of a new food, asked and remembered the same way (decision 0268).
+Each reading, such as a weight, is also checked for a steady rise or fall over the last 3 months (0269's test, Holm
+over the readings checked); a clear one is listed with "Do you know why?", or said under a shift in the same readings
+(decision 0256).
 
 ### 10.4 Outcomes: showing the difference it made
 
@@ -1997,7 +2053,8 @@ Metrics with a direction, wins and the monthly screen are still to come.
 **Fourth stage, shipped (decision 0222).** Wins *recorded by the person* live in a small module, **What our
 records did**: Add a win (day, kind, what happened, which records helped, and an amount in the household's own unit
 only if it knows one), never suggested by a helper and never worked out by the program, and counted on Month by
-month as "Wins written down". Computed and proposed wins, and the monthly screen, are still to come.
+month as "Wins written down". The list also draws **Wins written down per month** or per week as bars of the
+count, never of the amounts (decision 0280). Computed and proposed wins, and the monthly screen, are still to come.
 **Fifth stage, shipped (decision 0223).** **What your records did** puts one month on one page, last month by
 default: the wins written down, amounts added only within the same unit, each count beside the month before once
 both are whole and counted, a link to Noticed in your records, and Was this page useful, one answer a month kept
@@ -2044,7 +2101,8 @@ Medical's Record a check keeps the kit's Check again by as Was due by, and Kit c
 (decision 0241).
 Things lent out declares `in_time` too: loans marked returned against their own Due back date (decision 0250).
 Vehicles' Record it done adds a Services done entry keeping the date the service had, and Services done declares
-`in_time` against it (decision 0251).
+`in_time` against it (decision 0251), and is marked on the vehicle's odometer chart by its day through the
+service (`chart_event` with `per = "service.vehicle"`, decision 0289).
 In the first two weeks of a month Home shows **Last month in your records**: up to 3 of last month's worked-out
 figures, only when there is one (decision 0242).
 
@@ -2507,7 +2565,7 @@ Open a module's own INDEX.md before its files.
 | garden/ | Vegetable garden; the worked example module (files only) | learning to build a module |
 | stock/ | Pantry, emergency water, tools and hardware, receipts (files only) | changing stock, reorder or supply-cover behaviour |
 | wine/ | Wine collection (files only; compact module; shipped, decision 0095) | changing wine tables |
-| collections/ | Collections: groups and items with private money and notes, a sold item needs a date, a sale put back to Owned asks to clear or keep (files only; shipped, decision 0174) | changing collection tables |
+| collections/ | Collections: groups and items with private money and notes, a sold item needs a date, a sale put back to Owned asks to clear or keep, a total of owned estimates after Show (files only; shipped, decisions 0174 and 0267) | changing collection tables |
 | home_inventory/ | Home inventory (files only; links Household stock places; shipped, decision 0175) | changing belongings |
 | grab_list/ | Grab list (files only; links People and Household stock, Documents optionally; shipped, decision 0178) | changing the grab list |
 | person_visits/ | Doctor and other visits: a private health list added from a person's page, closed until Show (files only; shipped, decision 0181) | changing visits |

@@ -342,8 +342,10 @@ columns.note = {{ type = "text" }}
         return failures
 
     def test_takes_from_out_of_a_health_list_into_stock_is_refused(self):
+        # A health list can't have near_shift (decision 0268), so it goes too, leaving takes_from as the one problem.
+        near_shift = '[tables.servings.near_shift]\nper = "pet"\nwhen = "given_at"\nfirst = "food"\nentry = "first feeding of"\n'
         said = self.failures("people", "pets", "stock", "pet_feeding", changed="pet_feeding",
-                             change=[("[tables.servings]\n", "[tables.servings]\nhealth = true\n")])
+                             change=[("[tables.servings]\n", "[tables.servings]\nhealth = true\n"), (near_shift, "")])
         self.assertIn("takes_from: the Stock out it writes starts from 'servings', a health list",
                       " ".join(failures_of(said, "pet_feeding")))
 

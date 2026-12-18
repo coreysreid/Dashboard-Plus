@@ -70,9 +70,13 @@
   <p class="muted" style="margin:.2rem 0">Rooms and areas, the storage spots inside them, and which rooms connect.
   {% if my_home.rooms %}So far: {{ my_home.rooms }} room{{ "" if my_home.rooms == 1 else "s" }} or area{{ "" if my_home.rooms == 1 else "s" }}, {{ my_home.spots }} storage spot{{ "" if my_home.spots == 1 else "s" }}, {{ my_home.connections }} connection{{ "" if my_home.connections == 1 else "s" }}.{% else %}Nothing added yet.{% endif %}</p>
   {% if my_home.rooms %}<p style="margin:.2rem 0"><a href="/exit-sketch">Our way-out sketch</a></p>{% endif %}
-{% elif card.kind == "my_view" %}{% set v = item %}{# a view pinned on Home (decision 0155): titles only, a private panel as "Private view" #}
+{% elif card.kind == "my_view" %}{% set v = item %}{# a view pinned on Home (decision 0155): titles, a private panel as "Private view", and the first chart or bars of a view with nothing private drawn small (decision 0265) #}
   <div class="muted">My view</div>
   <h2 style="margin-top:.2rem;overflow-wrap:anywhere" id="{{ name_id }}"><a href="{{ v.href }}">{{ v.name }}</a></h2>
+  {% if v.picture %}<figure class="chart home-view-picture" data-home-view-picture>
+    {{ v.picture.svg }}
+    <figcaption><strong>{{ v.picture.title }}:</strong> {{ v.picture.summary }} <a href="{{ v.picture.href }}">The table and dates are on the view</a></figcaption>
+  </figure>{% endif %}
   {% if v.panels %}<ul style="margin:.2rem 0;padding-left:1.2rem">{% for t in v.panels %}<li style="overflow-wrap:anywhere">{{ t }}</li>{% endfor %}</ul>{% else %}<p class="muted" style="margin:.2rem 0">No panels yet.</p>{% endif %}
   <p style="margin:.4rem 0 0" data-home-view><a href="{{ v.href }}" aria-label="Open view: {{ v.name }}">Open view</a> · <a href="{{ v.href }}/edit" aria-label="Change {{ v.name }}">Change</a></p>
 {% elif card.kind == "supplies" %}{% set s = item %}
@@ -81,6 +85,7 @@
     <p class="muted">Add it under {{ s.title }} to see how many days it would last.</p>
     {% elif s.days is not none %}
     <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Days of {{ s.label }}<span class="vh">: </span></span>About {{ "%.1f" | format(s.days) | replace(".0", "") }} day{{ "" if s.days|round(1) == 1 else "s" }} of {{ s.label }}{% if s.who %} for {{ s.who }}{% endif %}</h2>
+    {% if card.meter %}<figure class="chart home-meter" data-days-meter>{{ card.meter }}</figure>{# decision 0266 #}{% endif %}
     <p class="muted">Aim: {{ s.target_days | int if s.target_days == s.target_days|int else s.target_days }} days.{% if s.shortfall > 0 %} About {{ "%.0f" | format(s.shortfall) }} {{ s.unit }} short.{% endif %}</p>
     {% if s.kept_at %}<p class="muted" data-kept-at>Kept at {% for place in s.kept_at[:3] %}{{ place }}{% if not loop.last %}{{ " and " if loop.revindex == 2 else ", " }}{% endif %}{% endfor %}{% if s.kept_at | length > 3 %} and {{ s.kept_at | length - 3 }} more place{{ "" if s.kept_at | length == 4 else "s" }}{% endif %}.{% if s.kept_unknown %} Some has no place recorded.{% endif %}</p>
     {% elif s.kept_unknown %}<p class="muted" data-kept-at>Where it is kept is not recorded yet.</p>{% endif %}
@@ -116,9 +121,9 @@
       {% if day.lines %}{% for line in day.lines %}{{ line.words }}: {{ line.when | lower }}{{ "; " if not loop.last else "." }}{% endfor %}{% else %}nothing due.{% endif %}</li>{% endfor %}</ul>
   </details>
 {% elif card.kind == "noticed" %}{% set n = item %}{# decision 0225: shifts to ask about, never a reason #}
-  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Noticed in your records<span class="vh">: </span></span><a href="/analysis/noticed">{{ n.count }} shift{{ "" if n.count == 1 else "s" }} to look at</a></h2>
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Noticed in your records<span class="vh">: </span></span><a href="/analysis/noticed">{{ n.count }} {{ n.noun }}{{ "" if n.count == 1 else "s" }} to look at</a></h2>
   <ul class="noticed-lines">
-    {% for s in n.shifts %}<li><a href="/analysis/noticed#noticed-{{ loop.index }}">{{ s.name }}</a> <span class="muted">· shifted around {{ s.when }}{% if s.related %} · asks about your note{% endif %}</span></li>{% endfor %}
+    {% for s in n.shifts %}<li><a href="/analysis/noticed#noticed-{{ loop.index }}">{{ s.name }}</a> <span class="muted">· {{ s.line }}{% if s.related %} · asks about your {{ 'records' if s.related.entry else 'note' }}{% endif %}</span></li>{% endfor %}
   </ul>
   <p class="muted" style="margin:.2rem 0">It asks what happened; it never says why.</p>
 {% elif card.kind == "last_month" %}{% set m = item %}{# decision 0242: worked out from records, never good or bad #}
@@ -205,7 +210,7 @@
 </div>
 {% endif %}
 {% if month_by_month %}<p class="muted" id="month-by-month"><a href="/outcomes">Month by month</a>: how many entries your lists hold each month, once you say every entry is in. <a href="/outcomes/month">What your records did</a>: last month on one page, with the times you said your records helped.</p>{% endif %}
-{% if compare %}<p class="muted" id="compare-two"><a href="/analysis">Compare two measures</a>: whether two things you record day by day tended to go up and down together. <a href="/analysis/noticed">Noticed in your records</a>: clear shifts in the last 3 months, asked about, never explained.</p>{% endif %}
+{% if compare %}<p class="muted" id="compare-two"><a href="/analysis">Compare two measures</a>: whether two things you record day by day tended to go up and down together. <a href="/analysis/noticed">Noticed in your records</a>: clear shifts in the last 3 months, and readings that tended to go up or down, asked about, never explained.</p>{% endif %}
 {% if last_backup %}<p class="muted">Last backup: {{ last_backup[1].strftime("%d %b %Y %H:%M") }}.</p>{% endif %}
 {% if backup and backup.second_state == "failed" %}<p class="problem" role="alert">The second backup copy on this computer could not be made. Your data folder copy is fine. <a href="/settings#backup-status">See Settings</a>.</p>{% endif %}
 {% if report %}

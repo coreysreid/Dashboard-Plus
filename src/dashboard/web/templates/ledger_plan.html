@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{# A month's Money plans (decision 0154): each plan beside the confirmed Money out recorded in its group or category, what is left or how much more was recorded, money back kept apart and moves never counted; the amounts only after a pressed Show, then a bar per plan and the same facts in the table. #}
+{# A month's Money plans (decision 0154): each plan beside the confirmed Money out recorded in its group or category, what is left or how much more was recorded, money back kept apart and moves never counted; the amounts only after a pressed Show, then a bar per plan and the same facts in the table; and one plan over 12 months as bars with an equal table (decision 0263). #}
 {% block title %}{{ title }} · Dashboard Plus{% endblock %}
-{% macro month_link(words, to, cur) %}{% if show %}<form method="post" action="/ledger/{{ led.module }}/plan" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ to }}"><input type="hidden" name="currency" value="{{ cur }}"><button type="submit" class="quiet">{{ words }}</button></form>{% else %}<a href="/ledger/{{ led.module }}/plan?month={{ to }}&amp;currency={{ cur }}">{{ words }}</a>{% endif %}{% endmacro %}
+{% macro month_link(words, to, cur) %}{% if show %}<form method="post" action="/ledger/{{ led.module }}/plan" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ to }}"><input type="hidden" name="currency" value="{{ cur }}">{% if over and over.value %}<input type="hidden" name="over" value="{{ over.value }}">{% endif %}<button type="submit" class="quiet">{{ words }}</button></form>{% else %}<a href="/ledger/{{ led.module }}/plan?month={{ to }}&amp;currency={{ cur }}">{{ words }}</a>{% endif %}{% endmacro %}
 {% macro entries(n) %}{{ n }} entr{{ "y" if n == 1 else "ies" }}{% endmacro %}
 {% block body %}
 <p class="muted plan-tools"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a> · <a href="/ledger/{{ led.module }}/month?month={{ month }}&amp;currency={{ currency }}">Money in and out</a></p>
@@ -55,6 +55,29 @@
 </table>
 </div>
 {% if linking and not show %}<p class="muted" data-linked-money-back>Linked money back for these plans: {{ hidden }}. It is shown beside each plan after Show, never taken off it.</p>{% endif %}
+{% if show %}
+<h2 id="over-months">One plan over 12 months</h2>
+<form method="post" action="/ledger/{{ led.module }}/plan" class="actions plan-tools" data-plan-over>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="currency" value="{{ currency }}">
+  <label for="plan-over-choice">Plan</label>
+  <select id="plan-over-choice" name="over">{% for r in rows %}<option value="{{ r.scope }}"{% if over and over.value == r.scope %} selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>
+  <button type="submit" class="quiet">Draw over 12 months</button> <span class="muted">Money out recorded in that plan's group or category each month up to {{ heading }}.</span>
+</form>
+{% if over and over.value %}
+<figure class="chart" data-plan-over-drawn>{{ over.svg }}</figure>
+<div class="scroll">
+<table class="grid chart-table" data-plan-over-table>
+  <caption class="muted">{{ over.name }}, in {{ currency }}, each month worked out as that month's own plan page does.</caption>
+  <thead><tr><th scope="col">Month</th><th scope="col">Planned</th><th scope="col">Money out recorded</th><th scope="col">Left in this plan</th></tr></thead>
+  <tbody>
+  {% for m in over.rows %}
+  <tr id="over-{{ m.key }}"><th scope="row">{{ m.month }}</th><td data-label="Planned">{{ m.available_words }}</td><td data-label="Money out recorded">{{ entries(m.out_count) }}, {{ m.out_words }}</td><td data-label="Left in this plan">{{ m.left_words }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endif %}
 <p class="muted plan-tools">To change an amount from one month on and keep earlier months as they were: {% for r in rows %}<a href="{{ r.change }}">change {{ r.name }}</a>{{ ", " if not loop.last else "." }}{% endfor %}</p>
 {% endif %}
 {% if view %}
