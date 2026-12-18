@@ -203,7 +203,8 @@ short:
 - **Elsewhere:** the header's "Signed in as <name>" and **Sign out**; Settings' link "Sign-in: a name and a PIN for
   each person who uses Dashboard Plus"; Who uses Dashboard Plus says whether sign-in is on and, while it is, that only
   an owner who is signed in changes the list ("Only an owner who is signed in can change this list while sign-in is
-  on. Nothing was changed."); Help, "What your other computers get", has a new section "Signing in with a name and a
+  on. Nothing was changed."); Export my records says "The program's own keys and passwords, and everyone's sign-in
+  PINs, are never in it either."; Help, "What your other computers get", has a new section "Signing in with a name and a
   PIN".
 
 ### 12. Speed

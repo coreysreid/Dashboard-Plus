@@ -15,7 +15,7 @@
       {% for p in people %}<option value="{{ p.uid }}" {% if p.uid == chosen %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
     </select></div>
   <div><label for="sign-in-pin">PIN</label>
-    <input type="password" id="sign-in-pin" name="pin" inputmode="numeric" autocomplete="current-password" required></div>
+    <input type="password" class="secret-box" id="sign-in-pin" name="pin" inputmode="numeric" autocomplete="current-password" required></div>
   <div class="actions"><button type="submit">Sign in</button> <a href="/sign-in/forgot">Forgot your PIN?</a></div>
 </form>
 {% else %}

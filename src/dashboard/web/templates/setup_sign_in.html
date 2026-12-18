@@ -36,10 +36,10 @@
     <select id="owner-person" name="person">{% for p in owners_without %}<option value="{{ p.uid }}">{{ p.name }}</option>{% endfor %}</select></div>
   {% endif %}
   <div><label for="owner-pin">PIN</label>
-    <input type="password" id="owner-pin" name="pin" inputmode="numeric" autocomplete="new-password" required>
+    <input type="password" class="secret-box" id="owner-pin" name="pin" inputmode="numeric" autocomplete="new-password" required>
     <p class="help">At least {{ pin_min }} digits, up to {{ pin_max }}, numbers only. Not all one digit, and not counting up or down.</p></div>
   <div><label for="owner-again">PIN again</label>
-    <input type="password" id="owner-again" name="again" inputmode="numeric" autocomplete="new-password" required></div>
+    <input type="password" class="secret-box" id="owner-again" name="again" inputmode="numeric" autocomplete="new-password" required></div>
   <div class="actions"><button type="submit">Save the owner's PIN</button></div>
 </form>
 {% endif %}
@@ -57,9 +57,9 @@
 <form method="post" action="/settings/sign-in/{{ p.uid }}/first-pin" class="record card">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <div><label for="first-{{ p.uid }}">{{ "New first PIN for" if p.has_pin else "First PIN for" }} {{ p.name }}</label>
-    <input type="password" id="first-{{ p.uid }}" name="pin" inputmode="numeric" autocomplete="new-password" required></div>
+    <input type="password" class="secret-box" id="first-{{ p.uid }}" name="pin" inputmode="numeric" autocomplete="new-password" required></div>
   <div><label for="first-again-{{ p.uid }}">Again</label>
-    <input type="password" id="first-again-{{ p.uid }}" name="again" inputmode="numeric" autocomplete="new-password" required></div>
+    <input type="password" class="secret-box" id="first-again-{{ p.uid }}" name="again" inputmode="numeric" autocomplete="new-password" required></div>
   <div class="actions"><button type="submit">{% if p.has_pin %}Reset {{ p.name }}'s PIN{% else %}Give {{ p.name }} this first PIN{% endif %}</button></div>
 </form>
 {% endfor %}
@@ -86,7 +86,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <p style="margin:0">Anyone at this computer can then use Dashboard Plus without signing in. Everyone's PIN is kept.</p>
   <div><label for="off-pin">Your PIN</label>
-    <input type="password" id="off-pin" name="pin" inputmode="numeric" autocomplete="current-password" required></div>
+    <input type="password" class="secret-box" id="off-pin" name="pin" inputmode="numeric" autocomplete="current-password" required></div>
   <div class="actions"><button type="submit" class="quiet">Turn off sign-in</button></div>
 </form>
 {% endif %}
@@ -97,18 +97,18 @@
 <form method="post" action="/settings/sign-in/change-pin" class="record">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <div><label for="mine-current">Your PIN now</label>
-    <input type="password" id="mine-current" name="current" inputmode="numeric" autocomplete="current-password" required></div>
+    <input type="password" class="secret-box" id="mine-current" name="current" inputmode="numeric" autocomplete="current-password" required></div>
   <div><label for="mine-new">New PIN</label>
-    <input type="password" id="mine-new" name="pin" inputmode="numeric" autocomplete="new-password" required></div>
+    <input type="password" class="secret-box" id="mine-new" name="pin" inputmode="numeric" autocomplete="new-password" required></div>
   <div><label for="mine-again">New PIN again</label>
-    <input type="password" id="mine-again" name="again" inputmode="numeric" autocomplete="new-password" required></div>
+    <input type="password" class="secret-box" id="mine-again" name="again" inputmode="numeric" autocomplete="new-password" required></div>
   <div class="actions"><button type="submit">Change my PIN</button></div>
 </form>
 <form method="post" action="/settings/sign-in/new-code" class="record">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <p style="margin:0">Lost your recovery code? Make a new one; the old one stops working.</p>
   <div><label for="code-pin">Your PIN</label>
-    <input type="password" id="code-pin" name="pin" inputmode="numeric" autocomplete="current-password" required></div>
+    <input type="password" class="secret-box" id="code-pin" name="pin" inputmode="numeric" autocomplete="current-password" required></div>
   <div class="actions"><button type="submit" class="quiet">Make a new recovery code</button></div>
 </form>
 {% endif %}

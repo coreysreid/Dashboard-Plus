@@ -27,10 +27,10 @@
     <p class="help">Three groups of four letters and digits, such as ABCD-2345-EFGH.</p></div>
   {% endif %}
   <div><label for="pin-new">New PIN</label>
-    <input type="password" id="pin-new" name="pin" inputmode="numeric" autocomplete="new-password" required>
+    <input type="password" class="secret-box" id="pin-new" name="pin" inputmode="numeric" autocomplete="new-password" required>
     <p class="help">At least {{ pin_min }} digits, numbers only. Not all one digit, and not counting up or down.</p></div>
   <div><label for="pin-again">New PIN again</label>
-    <input type="password" id="pin-again" name="again" inputmode="numeric" autocomplete="new-password" required></div>
+    <input type="password" class="secret-box" id="pin-again" name="again" inputmode="numeric" autocomplete="new-password" required></div>
   <div class="actions"><button type="submit">{{ "Set my new PIN" if mode == "forgot" else "Save my PIN" }}</button></div>
 </form>
 {% endif %}
