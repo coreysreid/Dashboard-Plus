@@ -341,7 +341,7 @@ class ChildTests(OwnersCase):
         ownership.name_carer(conn, self.gid(PEOPLE, self.mia_p), self.leo)
         with self.assertRaises(ownership.OwnershipError) as refused:
             ownership.name_carer(conn, self.gid(PEOPLE, self.mia_p), self.rosa)
-        self.assertIn("Changing it waits for a later step", str(refused.exception))
+        self.assertIn("Changing it is a hand-over", str(refused.exception))  # decision 0312
         self.assertEqual(ownership.carer_rows(conn)[0][:2], (self.gid(PEOPLE, self.mia_p), self.leo))
 
     def test_a_birthday_under_eighteen_makes_a_child(self):
