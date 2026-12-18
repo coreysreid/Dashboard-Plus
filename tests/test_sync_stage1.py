@@ -33,7 +33,8 @@ LATER_CORE_TABLES = ("core__helper_allowances",  # core 0008 (decision 0101), re
 LATER_CORE_COLUMNS = {"core__proposals": ("entry_kind",  # core 0009 (decision 0105), released after stage 1
                                           "target_revision", "before_json"),  # core 0014 (decision 0173)
                       "core__helper_batches": ("receipt_json", "finished_at", "repeat_ok_json"),
-                      "core__helpers": ("health_yes_at", "access_hints_yes_at")}  # core 0022 (decision 0305)
+                      "core__helpers": ("health_yes_at", "access_hints_yes_at",  # core 0022 (decision 0305)
+                                        "lists")}  # core 0023 (decision 0308)
 MEDICAL = ("allergy", "condition", "medication", "care_need", "dietary")
 
 
