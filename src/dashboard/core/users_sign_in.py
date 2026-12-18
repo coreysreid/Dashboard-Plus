@@ -475,7 +475,7 @@ def settle(conn: sqlite3.Connection, data_dir: Path) -> bool:
 # ----- a restore keeps today's sign-in (decision 0310) ----------------------------------------------------------
 
 def rows(conn: sqlite3.Connection) -> dict:
-    """Every row of the three sign-in tables, as a restore copies them from today's records."""
+    """Every row of both sign-in tables, as a restore copies them from today's records."""
     if not _has(conn, TABLE):
         return {}
     return {name: [tuple(r) for r in conn.execute(f"SELECT * FROM {name} ORDER BY rowid")] for name in (TABLE, LOG)}
