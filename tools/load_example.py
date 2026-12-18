@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from dashboard.core import db, records, settings, startup  # noqa: E402
+from dashboard.core import db, records, settings, startup, users  # noqa: E402
 from dashboard.core.schema import table_name, target_table  # noqa: E402
 
 HOUSEHOLDS = ROOT / "examples" / "households"
@@ -136,6 +136,7 @@ def apply_setup(conn: sqlite3.Connection, registry: dict, module_names: list[str
     for module in module_names:
         settings.set_module_enabled(conn, module, module in chosen)
     settings.put(conn, "setup.done", True)
+    users.ensure_owner(conn, actor="person")  # the wizard's first owner (decision 0309)
 
 
 def _starting_amounts(registry: dict, tables: list[tuple[str, list[dict]]]) -> dict[tuple[str, str], float]:
