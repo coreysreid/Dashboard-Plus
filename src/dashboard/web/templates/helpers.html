@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Helpers · Dashboard Plus{% endblock %}
 {% block body %}
+<style>
+  /* Decision 0308: a part's own lists sit under it, and on Add a helper show only once the part is ticked. */
+  .part-lists { margin: .15rem 0 .35rem 1.6rem; }
+  .part:has(> label > input[name="modules"]:not(:checked)) > .part-lists { display: none; }
+</style>
 <p class="muted"><a href="/settings">Settings</a></p>
 <h1>Helpers</h1>
 <p class="lead">A helper is a program, such as an AI assistant, that can look at parts of your records and suggest new ones. Nothing a helper suggests is added until you accept it on the <a href="/review">Review</a> page. Fields marked private are never shared with helpers. Ordinary names and notes in the parts you tick can be read.</p>
@@ -47,6 +52,13 @@
   <p class="help" id="new-key-help-{{ h.id }}" style="margin:.25rem 0 0">Use this if the key was lost or may have been seen. Your helper keeps the same name, access and Review history. Its old key stops when the new one is made. You will need to replace the key in your assistant app.</p>
   <form method="post" action="/settings/helpers/{{ h.id }}/consent" style="margin-top:.5rem" data-consent-form>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    {% if h.lists %}<input type="hidden" name="lists_shown" value="yes">
+    <fieldset style="border:0;padding:0;margin:0 0 .5rem" data-list-ticks><legend style="font-weight:600">Which lists may {{ h.name }} use?</legend>
+      {% for g in h.lists %}<div role="group" aria-label="{{ g.title }}"><p style="margin:.25rem 0 0">{{ g.title }}</p>
+        <div class="choices part-lists">{% for l in g.lists %}<label style="font-weight:400"><input type="checkbox" name="lists" value="{{ l.name }}" {% if l.given %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
+        {% endfor %}</div></div>
+      {% endfor %}<p class="help" style="margin:.25rem 0 0">Untick a list and save to take it back. It holds from the helper's next request.</p>
+    </fieldset>{% endif %}
     <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">What else may {{ h.name }} read?</legend>
       <div class="choices"><label style="font-weight:400"><input type="checkbox" name="health" value="yes" {% if h.health %}checked{% endif %}> Let it use health lists</label>
       {% if h.hints_shown %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints</label>{% endif %}</div>
@@ -82,10 +94,16 @@
       <label style="font-weight:400"><input type="radio" name="access" value="suggest" {% if values.access != "read" %}checked{% endif %}> Look and suggest new records</label>
     </div></fieldset>
   <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Which parts of your records?</legend>
+    <input type="hidden" name="lists_shown" value="yes">
     <div class="choices">{% for p in parts %}
-      <label style="font-weight:400"><input type="checkbox" name="modules" value="{{ p.name }}" {% if p.name in (values.modules or []) %}checked{% endif %}> {{ p.title }}</label>
+      <div class="part"><label style="font-weight:400"><input type="checkbox" name="modules" value="{{ p.name }}" {% if p.name in (values.modules or []) %}checked{% endif %}> {{ p.title }}</label>
+      {% if p.lists %}<div class="choices part-lists" role="group" aria-label="Lists in {{ p.title }}">{% for l in p.lists %}
+        <label style="font-weight:400"><input type="checkbox" name="lists" value="{{ l.name }}" {% if "lists" not in values or l.name in values.lists %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
+      {% endfor %}</div>{% endif %}</div>
     {% endfor %}</div>
-    <p class="help">Nothing is ticked until you choose.</p>
+    <p class="help">Nothing is ticked until you choose. When you tick a part, its lists show under it, all ticked. Untick any list this helper does not need.</p>
+    {% if health_boxes %}<p class="help">A health list is given only if you also tick Let it use health lists below.</p>{% endif %}
+    <p class="help" data-leaves-computer>What you tick here can leave this computer: an AI assistant sends what it reads to the company that runs it, unless it runs entirely on this computer. Tick only what you are happy for that company to see.</p>
     {% for p in parts if p.money %}<p class="help">{{ p.title }}: a helper sees names, dates and categories only, never an amount, a balance, who was paid or a note, and it can never add anything to {{ p.title }}.</p>{% endfor %}</fieldset>
   <fieldset style="border:0;padding:0;margin:0" data-consent><legend style="font-weight:600">{% if any_hints %}Health lists and access hints{% else %}Health lists{% endif %}</legend>
     <label style="font-weight:400"><input type="checkbox" name="health" value="yes" aria-describedby="health-help" {% if values.health %}checked{% endif %}> Let it use health lists</label>

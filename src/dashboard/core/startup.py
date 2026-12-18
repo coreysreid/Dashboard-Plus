@@ -111,7 +111,9 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         from dashboard.core import sync_sharing  # decision 0142: no full card number in a waiting change line
         sync_sharing.mask_waiting_cards(conn)
         from dashboard.core import records  # decisions 0145, 0300: nothing kept here is left waiting to go
-        sync_sharing.clean_waiting(conn, records.build_registry(found))
+        registry = records.build_registry(found)
+        sync_sharing.clean_waiting(conn, registry)
+        helpers.settle_lists(conn, registry)  # decision 0308: an older helper's lists written in by name
         conn.commit()
         version = conn.execute("PRAGMA user_version").fetchone()[0]
     finally:

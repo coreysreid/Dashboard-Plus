@@ -12,9 +12,9 @@ from flask import Blueprint, current_app, redirect, render_template, request, ur
 
 import dashboard
 from dashboard.connector.config import ADDRESS_FILE_VARIABLE, KEY_VARIABLE, URL_VARIABLE
-from dashboard.core import helper_address, helpers, proposals, settings
+from dashboard.core import helper_address, helpers, proposals, records, settings
 from dashboard.errors import PlainError
-from dashboard.web import helper_guide
+from dashboard.web import display, helper_guide
 
 helper_settings = Blueprint("helper_settings", __name__)
 ACCESS_WORDS = {"read": "May look", "suggest": "May look and suggest new records"}
@@ -196,16 +196,36 @@ def _when(text: str | None) -> str | None:
         return None
 
 
+def _all_lists() -> dict:
+    """Every list of every module loaded, switched on or not: what a helper's list ticks are checked against."""
+    return records.build_registry(current_app.config["LOADED"])
+
+
+def _list_boxes(registry: dict, part: str) -> list[dict]:
+    """The lists of one part that get their own tick (decision 0308): only for a part with two lists or more, since a
+    part with one list gives that list by its own tick. Plain names; a health list says so."""
+    names = helpers.part_lists(registry).get(part, [])
+    if len(names) < 2:
+        return []
+    return [{"name": n, "title": display.table_title(registry[n]), "health": registry[n].table.health} for n in names]
+
+
+def _shown_lists(registry: dict, parts) -> set[str]:
+    """The lists a form showed a box for, in these parts."""
+    return {box["name"] for part in parts for box in _list_boxes(registry, part)}
+
+
 def _parts() -> list[dict]:
-    """The modules a helper could be allowed to use: the ones switched on."""
+    """The modules a helper could be allowed to use: the ones switched on, each with its own list boxes (0308)."""
     conn = current_app.config["CONNECT"]()
     on = settings.enabled_modules(conn)
+    registry = _all_lists()
     # A module whose every list is private (decision 0120), such as Medicine doses, has nothing a helper may use. A
     # health list (decision 0301) is a helper's only with its yes (decision 0305), so a part of health lists is offered.
     # A part with a money ledger (decision 0147) is read without amounts and never added to (decision 0158).
     # `hints`: the part has access hints, which a helper reads only with its own yes (decision 0305).
     return [{"name": m.name, "title": m.title, "money": any(t.ledger for t in m.tables.values()),
-             "hints": any(helpers.access_hints(t) for t in m.tables.values())}
+             "hints": any(helpers.access_hints(t) for t in m.tables.values()), "lists": _list_boxes(registry, m.name)}
             for m in current_app.config["LOADED"] if m.name in on and not all(t.private for t in m.tables.values())]
 
 
@@ -223,6 +243,23 @@ def _consent_words(helper: helpers.Helper, hints_shown: bool) -> str:
         hints = f"given {_when(helper.access_hints_yes_at)}" if helper.reads_access_hints else "not given"
         words += f" · Access hints: {hints}"
     return words
+
+
+def _parts_words(helper: helpers.Helper, registry: dict, titles: dict) -> str:
+    """A helper card's parts, each with how many of its lists were given when not all (decision 0308)."""
+    given, lists, words = helpers.given_lists(registry, helper), helpers.part_lists(registry), []
+    for part in helper.modules:
+        title, every = titles.get(part, part), lists.get(part, [])
+        have = [n for n in every if n in given]
+        words.append(title if len(have) == len(every) else f"{title} ({len(have)} of {len(every)} lists)")
+    return ", ".join(words)
+
+
+def _card_lists(helper: helpers.Helper, registry: dict, on: set, titles: dict) -> list[dict]:
+    """A turned-on helper's list boxes, part by part, for the parts switched on that have two lists or more."""
+    given = helpers.given_lists(registry, helper)
+    return [{"title": titles.get(part, part), "lists": [dict(box, given=box["name"] in given) for box in boxes]}
+            for part in helper.modules if part in on for boxes in [_list_boxes(registry, part)] if boxes]
 
 
 def _recent(text: str | None) -> bool:
@@ -247,11 +284,13 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
     parts = _parts()
     titles = {m.name: m.title for m in current_app.config["LOADED"]}
     hint_parts = _hint_parts()
+    every_list, on = _all_lists(), settings.enabled_modules(conn)
     rows = [{"id": h.id, "name": h.name, "access": ACCESS_WORDS[h.access], "active": h.active,
              "health": h.reads_health, "hints": h.reads_access_hints,
              "hints_shown": bool(set(h.modules) & hint_parts),
              "consent": _consent_words(h, bool(set(h.modules) & hint_parts)),
-             "parts": ", ".join(titles.get(n, n) for n in h.modules), "made": _when(h.created_at),
+             "parts": _parts_words(h, every_list, titles), "made": _when(h.created_at),
+             "lists": _card_lists(h, every_list, on, titles) if h.active else [],
              "last_used": _when(h.last_used_at) or "not yet", "off_at": _when(h.revoked_at),
              "key_changed": _when(h.rotated_at), "unfinished": h.key_unfinished,
              "connected": h.active and not h.key_unfinished and _recent(h.last_used_at),
@@ -267,6 +306,7 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
     allow_error = ALLOW_MESSAGES.get(request.args.get("allow", ""))
     saved = helpers.get(conn, request.args.get("saved", 0, type=int)) if request.args.get("saved") else None
     return render_template("helpers.html", rows=rows, parts=parts, values=values or {}, error=error,
+                           health_boxes=any(box["health"] for p in parts for box in p["lists"]),
                            any_hints=any(p["hints"] for p in parts), saved=saved,
                            saved_words=_consent_words(saved, bool(set(saved.modules) & hint_parts)) if saved else None,
                            allowed=allowed, allowed_limit=proposals.limit_today(conn, allowed) if allowed else None,
@@ -287,12 +327,21 @@ def make_key():
     chosen = [m for m in request.form.getlist("modules") if m in {p["name"] for p in _parts()}]
     values = {"name": request.form.get("name", ""), "access": request.form.get("access", ""), "modules": chosen,
               "health": request.form.get("health") == "yes", "access_hints": request.form.get("access_hints") == "yes"}
+    # The lists of each part ticked (decision 0308). A part's boxes start ticked, so a form that showed none (an older
+    # page) gives every list of the parts ticked, as before; a box left unticked keeps that list from the helper.
+    registry = _all_lists()
+    every = {n for part in chosen for n in helpers.part_lists(registry).get(part, [])}
+    lists = every
+    if request.form.get("lists_shown") == "yes":
+        values["lists"] = set(request.form.getlist("lists"))
+        lists = (every - _shown_lists(registry, chosen)) | (values["lists"] & every)
     token = request.form.get("form_token", "")
     refusal = _spend_form_token(token)
     if refusal:
         return _render(values if refusal == OUT_OF_DATE else None, refusal, 409)
     try:
-        helper, key = helpers.issue(conn, current_app.config["DATA_DIR"], values["name"], values["access"], chosen)
+        helper, key = helpers.issue(conn, current_app.config["DATA_DIR"], values["name"], values["access"], chosen,
+                                    sorted(lists))
     except PlainError as error:
         _give_back_form_token(token)
         return _render(values, str(error), 422)
@@ -342,13 +391,18 @@ def turn_off(helper_id):
 
 @helper_settings.post("/settings/helpers/<int:helper_id>/consent")
 def consent(helper_id):
-    """Give or take back a helper's yes for health lists and access hints (decision 0305). An unticked box takes the
-    yes back. It holds from the helper's next request; a turned-off helper can only have a yes taken back."""
+    """Give or take back a helper's lists (decision 0308) and its yes for health lists and access hints (decision
+    0305). An unticked box takes that list or yes back. It holds from the helper's next request; a turned-off helper
+    can only have something taken back. A form that showed no list boxes leaves the lists as they are."""
     conn = current_app.config["CONNECT"]()
     helper = helpers.get(conn, helper_id)
     if helper is None:
         return redirect(url_for("helper_settings.helpers_page"))
     try:
+        if request.form.get("lists_shown") == "yes":
+            registry, on = _all_lists(), settings.enabled_modules(conn)
+            helpers.set_lists(conn, helper_id, registry, _shown_lists(registry, [p for p in helper.modules if p in on]),
+                              set(request.form.getlist("lists")))
         for what in ("health", "access_hints"):
             helpers.set_yes(conn, helper_id, what, request.form.get(what) == "yes")
     except helpers.HelperOff as error:

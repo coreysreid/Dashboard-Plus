@@ -123,7 +123,8 @@ TOOLS = [
          NOTHING, "GET", lambda a: "/me"),
     Tool("dashboard_tables", "List tables",
          "List the tables this helper may use, with each field's name, type, unit and choices, and whether new "
-         "records may be suggested there. Private details are left out and are never shared.",
+         "records may be suggested there. Only the lists the household ticked for this helper are listed. Private "
+         "details are left out and are never shared.",
          NOTHING, "GET", lambda a: "/tables"),
     Tool("dashboard_list_records", "List records",
          "Read a page of current records from one table this helper may use, oldest first. Private details are "

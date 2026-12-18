@@ -35,7 +35,7 @@ WAIT_SECONDS = 30.0  # how long a restore waits for open pages to finish with th
 _one_at_a_time = threading.Lock()
 KEPT_ACTOR = "system:restore"  # decision 0307: who history says kept an answer from just before a restore
 YES_SUFFIX = "_yes_at"  # a helper's own yes (decision 0305): a core__helpers column named like this, empty for no
-HELPER_FIELDS = ("id", "revoked_at", "access", "modules")
+HELPER_FIELDS = ("id", "revoked_at", "access", "modules", "lists")
 ANSWERS_CHANGED = ("Your sharing choices, a helper or a pairing changed while the backup was being prepared, so it "
                    "was not put back. Try again.")
 
@@ -392,6 +392,7 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
         questions.upgrade_loaded(conn, loaded)  # a copy from before decision 0113 follows the same rule
         _turn_off_lost_helpers(conn, data_dir)
         helpers.clear_yeses(conn)  # a copy cannot give back a helper's yes that was taken back since (decision 0305)
+        helpers.settle_lists(conn, registry if registry is not None else records.build_registry(loaded))  # 0308
         if today is not None:
             kept = _keep_answers(conn, registry if registry is not None else records.build_registry(loaded), today)
         mark = conn.execute("SELECT COALESCE(MAX(id), 0) FROM core__audit").fetchone()[0]
@@ -492,7 +493,8 @@ def _drop_pairings(conn, kept: set) -> int:
 
 def _narrow_helpers(conn, today: dict, watched: set | None) -> int:
     """A helper that is on in the copy keeps no more than today: off if today's records do not have it on, its parts
-    only those it has today, Look only if that is what it has today, and none of its own yeses that today lacks.
+    only those it has today, Look only if that is what it has today, none of its own yeses that today lacks, and
+    only the lists inside its parts that it has today as well (decision 0308; empty lists means every list).
     `watched` limits this to some helpers (by key_id) on Undo. Returns how many helpers changed."""
     yeses = [r[1] for r in conn.execute("PRAGMA table_info(core__helpers)") if r[1].endswith(YES_SUFFIX)]
     levels = list(helpers.ACCESS_LEVELS)
@@ -519,6 +521,9 @@ def _narrow_helpers(conn, today: dict, watched: set | None) -> int:
             for column in yeses:
                 if row[column] is not None and now_row.get(column) is None:
                     new[column] = None
+            lists = _narrow_lists(row["lists"], now_row.get("lists"), parts)
+            if lists != row["lists"]:
+                new["lists"] = lists
             if not new:
                 continue
             conn.execute(f"UPDATE core__helpers SET {', '.join(f'{c} = ?' for c in new)} WHERE id = ?",
@@ -531,6 +536,16 @@ def _narrow_helpers(conn, today: dict, watched: set | None) -> int:
                                      sort_keys=True)))
             changed += 1
     return changed
+
+
+def _narrow_lists(copy: str | None, today: str | None, parts: list[str]) -> str | None:
+    """The lists a restored helper keeps (decision 0308): those it has both in the copy and today, inside its parts.
+    Empty (None) on one side means every list of its parts there, so the other side's lists are kept."""
+    if copy is None and today is None:
+        return None
+    sides = [set(json.loads(side)) for side in (copy, today) if side is not None]
+    kept = sorted(n for n in set.intersection(*sides) if n.partition("__")[0] in parts)
+    return json.dumps(kept) if copy is None or kept != sorted(json.loads(copy)) else copy
 
 
 def _turn_off_lost_helpers(conn, data_dir: Path) -> None:
