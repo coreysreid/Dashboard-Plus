@@ -242,7 +242,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             from dashboard.core import tidy
             to_tidy = tidy.waiting(records.Records(conn, registry()))
             from dashboard.web.my_views_pages import home_cards  # views pinned on Home (decision 0155)
-            my_views = home_cards(conn, registry(), app.config["LOADED"])
+            my_views = home_cards(conn, registry(), app.config["LOADED"], app.config["TODAY"]())
         from dashboard.web.setup import backup_report
         from dashboard.web.home import home_cards as cards_of_home
         tables = [t for group in groups for t in group["main"] + group["more"]]

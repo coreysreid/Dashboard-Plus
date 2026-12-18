@@ -48,7 +48,7 @@ class LinkTests(_Household):
         for key in hidden:
             self.assertNotIn(key, offered)
             self.assertEqual(look_links(self.registry, key, 1), [])
-        self.assertEqual(len(look_links(self.registry, FOOD, self.pet)), 3)
+        self.assertEqual(len(look_links(self.registry, FOOD, self.pet)), 4)
 
     def _shift(self) -> analysis.Change:
         food = analysis.find(self.registry, FOOD)

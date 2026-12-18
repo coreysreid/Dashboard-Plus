@@ -1,10 +1,10 @@
-"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it; a note can ask for its days to be left out of Analysis (decision 0218)."""
+"""Notes on charts (decision 0214): a household's own dated notes about one record, drawn on every chart of that record and listed beside it; a note can ask for its days to be left out of Analysis (decision 0218); a record's first entries, like a new food, asked about beside a shift (decision 0268); entries such as a vet visit marked on the record's charts in the module's own words (decision 0288)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
 
-from dashboard.core import db
+from dashboard.core import daily, db
 from dashboard.core.schema import target_table
 
 
@@ -17,6 +17,8 @@ class Note:
     end: date
     text: str
     leave_out: bool = False  # the household asked for these days to be left out of Analysis (decision 0218)
+    entry: bool = False  # not a note: the first entry of its kind for the record, in the program's words (0268)
+    event: bool = False  # not a note: an entry such as a vet visit, in the module's own words (decision 0288)
 
     @property
     def one_day(self) -> bool:
@@ -82,3 +84,71 @@ def add_link(registry: dict, subject_table: str, subject_id: int) -> str | None:
         return None
     info = holders[0]
     return f"/t/{info.name}/new?{info.table.chart_note['per']}={int(subject_id)}"
+
+
+def entries(conn, registry: dict, subject_table: str, subject_id: int, start: str, end: str) -> list[Note]:
+    """The first entry of each value for one record (decision 0268), such as a pet's first feeding of each food, on
+    the household's days from `start` to `end` (YYYY-MM-DD), oldest first. Values are compared ignoring case and
+    spaces, and every accepted entry before `start` counts, so a food fed last year is never new again. Each is a
+    one-day Note whose words are the program's, never the household's own note."""
+    found: list[Note] = []
+    zone = daily.household_zone(conn)
+    for info in sorted(registry.values(), key=lambda i: i.name):
+        rule = info.table.near_shift
+        if not rule or target_table(info.module.name, info.table.columns[rule["per"]]) != subject_table:
+            continue
+        seen: set[str] = set()
+        rows = conn.execute(f"SELECT id, {rule['when']} AS happened, {rule['first']} AS what FROM {info.name} "
+                            f"WHERE deleted_at IS NULL AND review_status = 'confirmed' AND {rule['per']} = ? "
+                            f"AND {rule['when']} IS NOT NULL ORDER BY {rule['when']}, id", (subject_id,))
+        for row in rows:
+            words = " ".join(str(row["what"] or "").split())
+            if not words or words.casefold() in seen:
+                continue
+            seen.add(words.casefold())
+            try:
+                day = date.fromisoformat(daily.local_day(row["happened"], zone))
+            except ValueError:
+                continue
+            if start <= day.isoformat() <= end:
+                found.append(Note(info.name, row["id"], day, day, f"{rule['entry']} “{words}”", entry=True))
+    return sorted(found, key=lambda n: (n.start, n.table, n.id))
+
+
+def events(conn, registry: dict, subject_table: str, subject_id: int, start: str | None = None,
+           end: str | None = None) -> list[Note]:
+    """Every accepted, undeleted entry declared with `chart_event` (decision 0288) about one record on the days from
+    `start` to `end` (each optional, YYYY-MM-DD), oldest first, such as a pet's vet visits. Each is a one-day Note in
+    the module's own words ("Vet visit"), never what the entry says, so it is not a note and Analysis never reads it."""
+    found: list[Note] = []
+    for info in sorted(registry.values(), key=lambda i: i.name):
+        rule = info.table.chart_event
+        if not rule:
+            continue
+        first, _, through = rule["per"].partition(".")
+        link = info.table.columns[first]
+        if through:  # one step through a list of the same module, like a service to its vehicle (decision 0289)
+            via = target_table(info.module.name, link)
+            column = registry[via].table.columns[through]
+            join = (f" JOIN {via} AS v ON v.id = e.{first} AND v.deleted_at IS NULL "
+                    f"AND v.review_status = 'confirmed'")
+            if target_table(info.module.name, column) != subject_table:
+                continue
+            whose = f"v.{through}"
+        else:
+            if target_table(info.module.name, link) != subject_table:
+                continue
+            join, whose = "", f"e.{first}"
+        clause, params = "", [subject_id]
+        if start:
+            clause, params = clause + f" AND e.{rule['when']} >= ?", params + [start]
+        if end:
+            clause, params = clause + f" AND e.{rule['when']} <= ?", params + [end]
+        rows = conn.execute(f"SELECT e.id, e.{rule['when']} AS day FROM {info.name} AS e{join} WHERE e.deleted_at IS "
+                            f"NULL AND e.review_status = 'confirmed' AND {whose} = ?{clause} "
+                            f"ORDER BY e.{rule['when']}, e.id", params)
+        for row in rows:
+            day = _day(row["day"])
+            if day is not None:
+                found.append(Note(info.name, row["id"], day, day, rule["words"], event=True))
+    return sorted(found, key=lambda n: (n.start, n.table, n.id))

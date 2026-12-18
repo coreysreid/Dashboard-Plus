@@ -1,4 +1,4 @@
-"""Tests for What our records did (decision 0222): a person writes each win, helpers cannot, amounts are never added across units, and Month by month counts wins."""
+"""Tests for What our records did (decision 0222): a person writes each win, helpers cannot, amounts are never added across units, Month by month counts wins, and bars count them per month or week (0280)."""
 import re
 import shutil
 from datetime import date
@@ -95,3 +95,17 @@ class WinsModuleTests(TempDirTestCase):
         labels = modules.load_module(ROOT / "modules" / "wins").labels["tables"]["wins"]["columns"]
         self.assertIn("Never a guess", labels["amount"]["help"])
         self.assertIn("never added together", labels["unit"]["help"])
+
+    def test_bars_count_the_wins_written_down_per_month_and_add_no_amounts(self):
+        client = self.client()
+        for day, kind in (("02/12/26", "waste_avoided"), ("05/12/26", "money_saved"), ("10/11/26", "time_saved")):
+            client.post(f"/t/{WINS}/new", data={"_csrf": client.csrf, "day": day, "kind": kind, "what": "Used it",
+                                                 "amount": "4", "unit": "AUD"}, base_url=BASE)
+        self.assertIn("Wins written down per month", self.text(client, f"/t/{WINS}"))
+        page = self.text(client, f"/bars/{WINS}/written")
+        self.assertIn("3 wins recorded", page)
+        self.assertIn("November 2026: 1", page)
+        self.assertIn("December 2026 (so far): 2", page)
+        self.assertIn("how much each one saved is not added up", page)
+        self.assertNotIn("8 AUD", page)
+        self.assertIn("Wins written down per week", self.text(client, f"/bars/{WINS}/written?by=week"))

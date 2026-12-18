@@ -17,6 +17,18 @@ columns.reason = { type = "text", required = true, sensitive = true, travels = "
 columns.follow_up = { type = "date", travels = "always" }
 columns.notes = { type = "longtext", sensitive = true, travels = "always" }
 
+# Bars over time (decision 0281): how many visits each person made per month or week, counted only, like doses. The
+# bars never say which kind of visit or why; before Show the page names no one, as every private list (0121).
+[[tables.visits.bars]]
+key = "visits"
+title = "Visits recorded"
+when = "day"
+per = "person"
+measure = "count"
+by = ["month", "week"]
+entry = ["visit", "visits"]
+subject = "person"
+
 # On the person's timeline, one line a day; before Show it says only how many visits that day (decision 0126's
 # private rule, as doses). After Show each says its kind of visit; the reason stays on the visit's own page.
 [tables.visits.timeline]

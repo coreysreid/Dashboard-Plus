@@ -286,8 +286,9 @@ class MixedHouseholdTests(TempDirTestCase):
         views = [r[0] for r in self.conn.execute("SELECT id FROM core__views ORDER BY id")]
         return [
             # Home also checks every measure for Noticed in your records (decision 0225): 120 measured, one question
-            # per list of records rather than one per record.
-            ("Home with This week at a glance", "GET", "/", {}, 135),
+            # per list of records rather than one per record. The pinned view's weights chart drawn on its card
+            # (decision 0265) adds 12, so 135 became 150.
+            ("Home with This week at a glance", "GET", "/", {}, 150),
             ("Noticed in your records", "GET", "/analysis/noticed", {}, 30),
             ("Needs attention", "GET", "/attention", {}, 40),
             ("Money accounts, shown", "POST", "/ledger/money", {}, 20),
