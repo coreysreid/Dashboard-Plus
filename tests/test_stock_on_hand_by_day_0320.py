@@ -119,7 +119,8 @@ class OnHandTests(OnHandCase):
         self.move(rice, "2026-11-11", 2, "used")
         lot = self.conn.execute(f"SELECT id FROM {LOTS} WHERE item = ?", (rice,)).fetchone()[0]
         self.move(rice, "2026-11-12", 1, "counted_less", lot=lot)
-        found = levels.by_day(self.conn, self.registry[ITEMS], rice, daily.household_zone(self.conn),
+        found = levels.by_day(self.store.history(ITEMS, rice), self.registry[ITEMS].table.level,
+                              daily.household_zone(self.conn),
                               TODAY)
         self.assertEqual([(d.day.isoformat(), float(d.amount), d.unit) for d in found],
                          [("2026-11-10", 6.0, "tins"), ("2026-11-11", 4.0, "tins"), ("2026-11-12", 3.0, "tins")])

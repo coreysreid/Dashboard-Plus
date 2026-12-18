@@ -121,7 +121,7 @@ def cards(batches: list, count_href, charts: list, feeding: list, calendars: lis
     return found
 
 
-def level_panel(store: Records, info: TableInfo, record: dict, today: date) -> dict | None:
+def level_panel(store: Records, info: TableInfo, record: dict, changes: list[dict], today: date) -> dict | None:
     """Amount on hand by day (decision 0320): the amount at the end of each day the record's history changed it, for
     the year up to today, as dots in today's unit with an equal table, and a dashed line at today's Keep at least.
     No dot on a day means the records did not change; nothing here guesses ahead or says why. None with no
@@ -131,7 +131,7 @@ def level_panel(store: Records, info: TableInfo, record: dict, today: date) -> d
     rule = levels.rule_of(info)
     if not rule:
         return None
-    found = levels.by_day(store.conn, info, record["id"], daily.household_zone(store.conn), today)
+    found = levels.by_day(changes, rule, daily.household_zone(store.conn), today)
     if not found:
         return None
     style = dates.household_style(store.conn)
