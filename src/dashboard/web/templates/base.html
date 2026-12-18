@@ -297,6 +297,7 @@
   </nav></header>
   <main>
     <span id="main" tabindex="-1"></span>
+    {% if waiting_yes %}<p class="notice" role="status" data-waiting-yes><strong>Waiting for your yes:</strong> {{ waiting_yes }} {{ "offer" if waiting_yes == 1 else "offers" }} from someone who uses Dashboard Plus. Nothing is shared until you answer. <a href="/settings/between-people#waiting">Answer now</a></p>{% endif %}
     {% if page_help %}<p class="page-help"><a href="{{ page_help }}">Help with this page</a></p>{% endif %}
     {% block body %}{% endblock %}
   </main>

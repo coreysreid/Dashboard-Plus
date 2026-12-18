@@ -199,7 +199,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     @app.context_processor
     def shared_values():
         return {"csrf_token": app.config["CSRF_TOKEN"], "version": __version__, "review_count": waiting_suggestions(),
-                "helper_count": helpers_with_access(), "signed_in": g.get("signed_in")}
+                "helper_count": helpers_with_access(), "signed_in": g.get("signed_in"),
+                # Decision 0312: offers waiting for this person's yes, read with whom they see (no question of its own)
+                "waiting_yes": ownership.waiting(g.get("db"))}
 
     def connection():
         if "db" not in g:
@@ -394,6 +396,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(usefulness_pages)
     from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)
     app.register_blueprint(who_uses_pages)
+    from dashboard.web.share_people_page import share_people_pages  # Sharing between people (decision 0312)
+    app.register_blueprint(share_people_pages)
     from dashboard.web.sign_in_page import sign_in_pages  # sign-in with a name and a PIN (decision 0310)
     app.register_blueprint(sign_in_pages)
     app.register_blueprint(imports)

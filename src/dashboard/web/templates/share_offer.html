@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Share or hand over · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0312: every word on this page is recorded there. #}
+<p class="muted"><a href="/settings/between-people">Sharing between people</a></p>
+<h1>Share or hand over</h1>
+<p class="lead">{{ what }}</p>
+{% if empty %}
+<p class="notice" role="note">You have no records there to offer.</p>
+{% elif not others %}
+<p class="notice" role="note">Nobody else who uses Dashboard Plus is on, so there is nobody to offer it to.</p>
+{% else %}
+<form method="post" action="/settings/between-people/offer" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="scope" value="{{ scope }}">
+  <input type="hidden" name="table" value="{{ table }}">
+  {% if number is not none %}<input type="hidden" name="id" value="{{ number }}">{% endif %}
+  <div><label for="share-to">To whom</label>
+    <select id="share-to" name="receiver" required>
+      <option value="" selected>Choose…</option>
+      {% for u in others %}<option value="{{ u.uid }}">{{ u.name }}</option>{% endfor %}
+    </select></div>
+  <fieldset><legend>How</legend>
+    <label style="font-weight:400"><input type="radio" name="kind" value="see" checked> {{ how.see }}: they can see it, never change it, until one of you stops it.</label><br>
+    <label style="font-weight:400"><input type="radio" name="kind" value="hand"> {{ how.hand }}: it becomes theirs, and you no longer see it.</label>
+  </fieldset>
+  <p class="help">Nothing changes until they say yes, the next time they sign in. If a record is also about a child someone else cares for, that carer says yes first. Only the records counted above are in the offer: a record you add later is not.</p>
+  <div class="actions"><button type="submit">Offer</button> <a href="/settings/between-people">Cancel</a></div>
+</form>
+{% endif %}
+{% endblock %}

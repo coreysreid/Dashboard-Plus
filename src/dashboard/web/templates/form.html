@@ -18,6 +18,8 @@
 {% endif %}
 {% if saved %}<p class="notice" role="status">{% if record %}Saved.{% else %}Saved "{{ saved }}". Add the next one.{% endif %}</p>{% endif %}
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+{% if share_box and share_box.note %}<p class="notice" role="note" data-shared-with-me>{{ share_box.note }}</p>{% endif %}
+{% if share_box and share_box.links %}<p data-share-offer>{% for l in share_box.links %}<a href="{{ l.href }}">{{ l.words }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 {% if notice %}
 <div class="notice" role="status">{{ notice.words }}{% if notice.undo %}
   <form method="post" action="{{ notice.undo.href }}" style="display:inline;margin-left:.5rem" data-once>

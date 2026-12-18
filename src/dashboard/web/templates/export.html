@@ -44,6 +44,10 @@
   <div><label style="font-weight:400"><input type="checkbox" name="include_health" value="yes"> Also include my health lists: {{ health | map(attribute="title") | join(", ") }}</label>
     <p class="help">Anyone who opens the file can read them. Left unticked, they stay out of the download. Your choice is noted in history.</p></div>
   {% endif %}
+  {% if shared %}
+  <div><label style="font-weight:400"><input type="checkbox" name="include_shared" value="yes"> Also include what others share with me</label>
+    <p class="help">Records other people let you see are theirs. Left unticked, they stay out of the download. Ask them before you give a copy to anyone.</p></div>
+  {% endif %}
   <div class="actions"><button type="submit">Download my records</button> <a href="/settings">Cancel</a></div>
 </form>
 {% endblock %}

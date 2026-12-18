@@ -85,10 +85,10 @@
 <h2 id="whose-records">Whose records are whose</h2>
 <p style="margin-top:0">Health lists, private lists and Money belong to one person each. While sign-in is on, each person sees only their own records in those lists, and the records of a child they care for. Everything else, such as Stock, People and Pets, is shared by the household. An owner of the household cannot see anyone else's records in those lists either.</p>
 <p>A record belongs to whoever adds it while signed in.{% if first_owner %} Records kept before this step belong to {{ first_owner }}, the household's first owner, so nobody lost or gained anything.{% endif %} While sign-in is off, anyone at this computer still sees everything.</p>
-<p class="help">Handing a record to another person comes in a later step, and will need their yes. A helper still reads the lists you ticked for it, as before.</p>
+<p class="help">To let another person see some of your records, or to hand records over, use <a href="/settings/between-people">Sharing between people</a> while signed in: nothing changes until they say yes. A helper still reads the lists you ticked for it, as before.</p>
 {% if children %}
 <h3>Children's records</h3>
-<p class="help" style="margin-top:0">A child here is a People record marked as a child, or with a birthday under 18 years ago. Name one person who uses Dashboard Plus as their carer: records about the child added from then on by the carer, or while nobody is signed in, are the child's, and only the carer sees them. Records added before stay with whoever has them, and a record someone else adds stays theirs. Changing the carer comes in a later step.</p>
+<p class="help" style="margin-top:0">A child here is a People record marked as a child, or with a birthday under 18 years ago. Name one person who uses Dashboard Plus as their carer: records about the child added from then on by the carer, or while nobody is signed in, are the child's, and only the carer sees them. Records added before stay with whoever has them, and a record someone else adds stays theirs. The carer can hand the child's care to another adult in Sharing between people; it changes when that adult says yes.</p>
 {% for c in children %}
 <div class="card who-uses-row">
   <h3 style="margin:0 0 .25rem">{{ c.name }}</h3>

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Sharing between people · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0312: every word on this page is recorded there. #}
+<p class="muted"><a href="/settings">Settings</a></p>
+<h1>Sharing between people</h1>
+<p class="lead">Let another person who uses Dashboard Plus see some of your health, private or Money records, or hand records over to them. Nothing is shared until they say yes, and you can stop at any time.</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if not ready %}
+<div class="notice" role="note">
+  <p style="margin:0">Sharing between people works while sign-in is on and you are signed in, so Dashboard Plus knows who says yes. While sign-in is off, anyone at this computer sees everything, as before. See <a href="/settings/sign-in">Sign-in</a>.</p>
+</div>
+{% else %}
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+<div class="notice" role="note">
+  <p style="margin:0">They can see what you share, never change it. Only the records you choose now are shared: a record you add later is shared only if you offer it too. A record that is also about a child someone else cares for needs that carer's yes as well. Any one of you can stop it, at once, with nobody else's yes. A copy someone printed or exported cannot be taken back.</p>
+</div>
+
+<h2 id="waiting">Waiting for your yes</h2>
+{% if waiting %}
+{% for s in waiting %}
+<div class="card share-row">
+  <p style="margin:0 0 .5rem">{{ s.text }} <span class="muted">Offered {{ s.since }}.</span></p>
+  <form method="post" action="/settings/between-people/{{ s.id }}/yes" style="display:inline">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" aria-label="Yes to offer {{ s.id }}">Yes</button>
+  </form>
+  <form method="post" action="/settings/between-people/{{ s.id }}/no" style="display:inline">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="quiet" aria-label="No to offer {{ s.id }}">No</button>
+  </form>
+</div>
+{% endfor %}
+{% else %}<p class="muted">Nothing is waiting for your yes.</p>{% endif %}
+
+<h2 id="mine">What I share</h2>
+{% if sharing or offered %}
+{% for s in sharing %}
+<div class="card share-row">
+  <p style="margin:0 0 .5rem">{{ s.text }} <span class="muted">Since {{ s.since }}.</span>{% if s.open %} <a href="{{ s.open }}">Open it</a>{% endif %}</p>
+  <form method="post" action="/settings/between-people/{{ s.id }}/stop" style="display:inline">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="quiet" aria-label="Stop sharing {{ s.id }}">Stop</button>
+  </form>
+</div>
+{% endfor %}
+{% for s in offered %}
+<div class="card share-row">
+  <p style="margin:0 0 .5rem">{{ s.text }} <span class="muted">Waiting for {{ s.waits | join(" and ") }} to say yes.</span></p>
+  <form method="post" action="/settings/between-people/{{ s.id }}/stop" style="display:inline">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="quiet" aria-label="Take back offer {{ s.id }}">Take back the offer</button>
+  </form>
+</div>
+{% endfor %}
+{% else %}<p class="muted">You share nothing with anyone.</p>{% endif %}
+
+<h2 id="with-me">What others share with me</h2>
+{% if with_me %}
+{% for s in with_me %}
+<div class="card share-row">
+  <p style="margin:0 0 .5rem">{{ s.text }} <span class="muted">Since {{ s.since }}.</span>{% if s.open %} <a href="{{ s.open }}">Open it</a>{% endif %}</p>
+  <form method="post" action="/settings/between-people/{{ s.id }}/stop" style="display:inline">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="quiet" aria-label="Stop seeing {{ s.id }}">Stop seeing</button>
+  </form>
+</div>
+{% endfor %}
+{% else %}<p class="muted">Nobody shares anything with you.</p>{% endif %}
+
+<h2 id="offer">Offer something</h2>
+<p class="help" style="margin-top:0">To offer one record, open it and press <strong>Share or hand over</strong>. To offer everything about a person or a pet, open their page and press the same button. To offer a whole list, choose it here.</p>
+{% if lists and others %}
+<form method="get" action="/settings/between-people/offer" class="record">
+  <input type="hidden" name="scope" value="list">
+  <div><label for="share-list">A whole list of yours</label>
+    <select id="share-list" name="table" required>
+      {% for l in lists %}<option value="{{ l.name }}">{{ l.title }}</option>{% endfor %}
+    </select>
+    <p class="help">The next page says how many of your records it holds, and asks to whom and how.</p></div>
+  <div class="actions"><button type="submit">Choose who and how</button></div>
+</form>
+{% elif not others %}<p class="muted">Nobody else who uses Dashboard Plus is on, so there is nobody to offer anything to.</p>{% endif %}
+
+{% if cared and others %}
+<h2 id="carer">Hand over a child's care</h2>
+<p class="help" style="margin-top:0">The new carer sees the child's records from their yes on, and you no longer do. Anything you shared of the child's records stops, because the new carer never said yes to it.</p>
+{% for c in cared %}
+<form method="post" action="/settings/between-people/carer" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="child" value="{{ c.global_id }}">
+  <div><label for="carer-{{ c.global_id }}">New carer for {{ c.name }}</label>
+    <select id="carer-{{ c.global_id }}" name="receiver" required>
+      <option value="" selected>Choose…</option>
+      {% for u in others %}<option value="{{ u.uid }}">{{ u.name }}</option>{% endfor %}
+    </select></div>
+  <div class="actions"><button type="submit" aria-label="Offer {{ c.name }}'s care">Offer the care</button></div>
+</form>
+{% endfor %}
+{% endif %}
+
+{% if history %}
+<h2 id="history">Earlier offers and answers</h2>
+<ul>{% for h in history %}<li><span class="muted">{{ h.at }}</span> · {{ h.who }} {{ h.what }} <span class="muted">(offer {{ h.number }})</span></li>{% endfor %}</ul>
+{% endif %}
+{% endif %}
+{% endblock %}

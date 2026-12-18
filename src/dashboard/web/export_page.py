@@ -31,9 +31,15 @@ def _health() -> list[dict]:
     return [{"title": table_title(info), "module": info.module.title} for info in export.health_lists(registry)]
 
 
+def _shared() -> bool:
+    """Whether anything is shared with the person signed in (decision 0312): only then the page offers to include it."""
+    from dashboard.core import ownership
+    return ownership.shared_with_me(current_app.config["CONNECT"]())
+
+
 @export_pages.get("/settings/export")
 def export_page():
-    return render_template("export.html", tables=_tables(), health=_health())
+    return render_template("export.html", tables=_tables(), health=_health(), shared=_shared())
 
 
 @export_pages.post("/settings/export")
@@ -41,8 +47,14 @@ def export_download():
     conn, registry = current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]()
     include_deleted = bool(request.form.get("include_deleted"))
     include_health = request.form.get("include_health") == "yes"  # the person's tick, never on by default (0307)
+    from dashboard.core import ownership
+    shared = ownership.shared_with_me(conn)
+    include_shared = request.form.get("include_shared") == "yes"
+    if not include_shared:  # decision 0312: what others share with them, only when ticked, unticked each time
+        ownership.without_shares(conn, registry)
     data = export.build(conn, registry, __version__, include_deleted=include_deleted, include_health=include_health)
-    export.record(conn, registry, include_health=include_health, include_deleted=include_deleted)
+    export.record(conn, registry, include_health=include_health, include_deleted=include_deleted,
+                  include_shared=include_shared if shared else None)
     name = f"dashboard-plus-export-{date.today().isoformat()}.zip"
     return Response(data, mimetype="application/zip", headers={
         "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
