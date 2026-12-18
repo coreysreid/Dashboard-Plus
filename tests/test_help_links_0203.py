@@ -35,6 +35,8 @@ AFTER_AN_ACTION = {
     "restore.restored": "shown after Restore this backup",
     "receipt_line.choose": "opened from Review for a receipt line a helper sent",
     "review.earlier": "opened from Review for a receipt a helper sent earlier",
+    "share_people_pages.offer_form": "opened from a record's Share or hand over link, only while someone is signed in "
+                                     "(decision 0312)",
 }
 
 
@@ -150,6 +152,7 @@ class HelpLinksTest(TempDirTestCase):
             "export_pages.export_page": ("/settings/export", ok),
             "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
             "who_uses_pages.who_uses": ("/settings/who-uses", ok),  # decision 0309
+            "share_people_pages.between_people": ("/settings/between-people", ok),  # decision 0312
             # decision 0310: sign-in is off here, so Sign out and a first PIN's page go straight on (302)
             "sign_in_pages.sign_in_form": ("/sign-in", ok), "sign_in_pages.forgot_form": ("/sign-in/forgot", ok),
             "sign_in_pages.settings_page": ("/settings/sign-in", ok),
