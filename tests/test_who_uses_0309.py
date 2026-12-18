@@ -361,11 +361,24 @@ class RestoreTests(WebTestCase):
 
     def setUp(self):
         super().setUp()
-        conn = self.connect()
-        records.Records(conn, self.registry).create(PEOPLE, {"name": "Rosa Garcia", "lives_here": True})
-        settings.put(conn, "setup.done", True)
-        users.ensure_owner(conn)
-        self.leo = users.add(conn, "Leo Garcia")
+
+        def fill(conn):
+            records.Records(conn, self.registry).create(PEOPLE, {"name": "Rosa Garcia", "lives_here": True})
+            settings.put(conn, "setup.done", True)
+            users.ensure_owner(conn)
+            return users.add(conn, "Leo Garcia")
+        self.leo = self.with_conn(fill)
+
+    def with_conn(self, work):
+        """Run `work` on a connection that is closed straight after, so Windows lets a restore replace the file."""
+        conn = db.connect(self.data / "dashboard.db")
+        try:
+            return work(conn)
+        finally:
+            conn.close()
+
+    def turn_off(self):
+        self.with_conn(lambda conn: users.turn_off(conn, self.leo["uid"]))
 
     def back_up(self, day=1):
         backups.daily(self.data, today=date(2026, 6, day))
@@ -376,31 +389,31 @@ class RestoreTests(WebTestCase):
                                self.report.loaded)
 
     def leo_off(self):
-        return users.get(self.connect(), self.leo["uid"])["disabled_at"]
+        return self.with_conn(lambda conn: users.get(conn, self.leo["uid"])["disabled_at"])
 
     def test_a_person_turned_off_since_the_backup_stays_turned_off(self):
         name = self.back_up()
-        users.turn_off(self.connect(), self.leo["uid"])
+        self.turn_off()
         before = self.leo_off()
         result = self.restore(name)
         self.assertEqual(self.leo_off(), before)
         self.assertEqual(result["people_kept_off"], 1)
         self.assertEqual(result["kept_as_today"], 0)  # not counted as a sharing, helper or pairing yes
-        line = self.connect().execute("SELECT actor, action FROM core__audit WHERE table_name = 'core__users' "
-                                      "ORDER BY id DESC LIMIT 1").fetchone()
+        line = self.with_conn(lambda conn: conn.execute(
+            "SELECT actor, action FROM core__audit WHERE table_name = 'core__users' ORDER BY id DESC LIMIT 1").fetchone())
         self.assertEqual(tuple(line), (restore.KEPT_ACTOR, "user_off_kept"))
 
     def test_the_restored_page_says_so(self):
         name = self.back_up()
-        users.turn_off(self.connect(), self.leo["uid"])
+        self.turn_off()
         self.restore(name)
         page = self.client().get("/settings/backups/restored", base_url=BASE).get_data(as_text=True)
         self.assertIn("1 person you had turned off stays turned off in", page)
 
     def test_a_backup_with_a_person_turned_off_is_put_back_as_it_was(self):
-        users.turn_off(self.connect(), self.leo["uid"])
+        self.turn_off()
         name = self.back_up()
-        users.turn_on(self.connect(), self.leo["uid"])
+        self.with_conn(lambda conn: users.turn_on(conn, self.leo["uid"]))
         result = self.restore(name)
         self.assertIsNotNone(self.leo_off())  # the backup's stricter answer stands
         self.assertEqual(result["people_kept_off"], 0)
@@ -408,7 +421,7 @@ class RestoreTests(WebTestCase):
     def test_undo_keeps_a_person_turned_off_after_the_restore(self):
         name = self.back_up()
         self.restore(name)
-        users.turn_off(self.connect(), self.leo["uid"])
+        self.turn_off()
         restore.undo(self.data, self.report.loaded)
         self.assertIsNotNone(self.leo_off())
 
@@ -416,12 +429,14 @@ class RestoreTests(WebTestCase):
         name = self.back_up()
         path = self.data / "backups" / name
         make_pre_0309(path)
-        counts = sqlite3.connect(path).execute(f"SELECT COUNT(*) FROM {PEOPLE}").fetchone()[0]
+        copy = sqlite3.connect(path)
+        counts = copy.execute(f"SELECT COUNT(*) FROM {PEOPLE}").fetchone()[0]
+        copy.close()
         self.restore(name)
-        conn = self.connect()
-        found = users.listing(conn)
+        found, now = self.with_conn(lambda conn: (
+            users.listing(conn), conn.execute(f"SELECT COUNT(*) FROM {PEOPLE}").fetchone()[0]))
         self.assertEqual([(u["name"], u["role"]) for u in found], [("Rosa Garcia", "owner")])
-        self.assertEqual(conn.execute(f"SELECT COUNT(*) FROM {PEOPLE}").fetchone()[0], counts)
+        self.assertEqual(now, counts)
 
     def test_a_turn_off_while_the_copy_is_prepared_stops_the_restore(self):
         name = self.back_up()
@@ -429,7 +444,7 @@ class RestoreTests(WebTestCase):
 
         def stage_then_change(*args, **kwargs):
             found = real(*args, **kwargs)
-            users.turn_off(self.connect(), self.leo["uid"])
+            self.turn_off()
             return found
         with mock.patch.object(restore, "_stage", side_effect=stage_then_change):
             with self.assertRaises(restore.RestoreError):
