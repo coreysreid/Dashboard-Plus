@@ -84,3 +84,40 @@ any two people.
 - Lane B: plan the account model, roles and consent screens in detail (WORKSTREAMS batch 28).
 - Lane A: no code changes until the plan is agreed; today's rule that helpers never see
   private details stays in force.
+
+## Handover, 18 December 2026: per-person logins
+
+User 1's rule (17 December 2026): "Everything is consent based", and "it should be consent for sharing
+with anyone, another user, an agent, a family." Asked whether each person in the household should get their
+own login, User 1 answered "Yes, before phones", and on 18 December chose the six picks below ("Use your picks").
+
+1. Health, private and Money lists belong to one person; every other list stays household-wide.
+2. Sign in with a name and a PIN of at least 6 digits.
+3. One adult named as carer owns a child's records.
+4. A forgotten PIN: an owner resets it, or a recovery code, or a reset file as the last resort.
+5. Sharing more needs every owner's yes; sharing less works from any one owner.
+6. Sign-in stays off in a one-person home until someone is added.
+
+Anyone who can open the data folder can still read everything: the file is not encrypted.
+
+Where the work stands (five stages, each a pull request that builds on the one before):
+
+| Stage | Decision | Pull request | State |
+|---|---|---|---|
+| 1. Who uses Dashboard Plus (a list, nothing enforced) | 0309 | #415 | merged |
+| 2. Sign in with a name and a PIN | 0310 | #416 | open, merge after #415 |
+| 3. Whose records are whose | 0311 | #417 | open, merge after #416 |
+| 4. Sharing between people, by yes | 0312 | #418 | open, merge after #417 |
+| 5. Helpers, sync, pairing, export and phones per person | 0313 | not started | |
+
+Each open pull request lists the choices it made under "Owner decision" (the stricter option every time) and
+the words User 1 may want to change; its decision record says the same. Before merging #416 to #418 in turn,
+merge main into each, run `tools/check_all.py`, and close every test connection before a restore (Windows
+cannot replace a data file that a test still holds open).
+
+Still for User 1 when stage 3 lands: which lists count as one person's. Today it is every health list,
+every private list and Money; Documents or Wine could be added.
+
+Stage 5 still to plan: a helper reads by the household's ticks today; it should read only what the person
+who added it owns or has been shared. Sync, pairing and export follow the same rule, and each phone signs in
+as its owner.
