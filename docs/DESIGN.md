@@ -2347,8 +2347,28 @@ only to choose which pack applies; nothing is looked up online.
   tries start a wait (30 seconds doubling to an hour), and only a signed-in
   owner changes Who uses. A forgotten PIN: owner reset, then the recovery code,
   then `turn-off-sign-in.txt` in the data folder, which turns sign-in off and
-  clears every PIN at the next start. Everyone signed in still sees every
-  record; helper keys and sync are unchanged.
+  clears every PIN at the next start. Helper keys and sync are unchanged.
+- **Whose records are whose** (decision 0311, stage 3). Health lists, private
+  lists and Money (the ledger and its accounts, transfers, bank layouts,
+  budgets and money back; categories and tags stay shared) belong to one
+  person; every other list stays household-wide. Each owned record's owner is
+  kept beside it in `core__record_owners` (`user:<uid>` or `child:<People
+  permanent ID>`), never in the record. A new record's owner: the owned record
+  it links to, else a child with a carer when the carer (or nobody signed in)
+  makes it, else whoever made it, else the person it is about who uses the
+  program, else the first owner. An upgrade gives every record to the first
+  owner after the start-up backup; re-running does nothing. One adult named
+  once as carer (`core__carers`, Settings, Who uses) sees a child's records.
+  While sign-in is on and someone is signed in, the request's own connection
+  covers each owned list with a temporary view of the same name holding only
+  that person's records, so every page, search, card, calendar, chart, count
+  and export reads only those; program writes name `main.`; history lines
+  across records are filtered by the same rule; a link to a hidden record
+  reads "a record you cannot see". An owner sees no one else's records.
+  Sign-in off changes nothing. Helpers, sync, backups and nobody-signed-in
+  exports still read every record by the household's ticks (stage 5); a
+  restore keeps today's owners and carers. Handing a record over waits for
+  stage 4 (a yes between people).
 - **Secrets** (API keys, token hashes) live in `data/secrets/`, never in the
   repository, never in exports, and never in backups of the config unless the
   person chooses.
