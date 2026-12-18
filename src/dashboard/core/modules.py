@@ -335,7 +335,8 @@ class Table:
     # or the spreadsheet export; made only on this program's own screens (suggestions = false is required).
     private: bool = False
     # Decision 0140: "never" starts the whole list as Only on this computer (money back): no change-log line at
-    # all until the household chooses to share it. "always" (the default) starts it shared.
+    # all until the household chooses to share it. "always" (the default) lets it be shared, but it starts "not
+    # answered yet" and stays here until someone in the household says yes (decision 0306).
     travels: str = "always"
     # Decision 0145: a list of health records (medicine doses, medical details, a pet's treatments and vet visits).
     # Its sharing starts "not answered yet": kept on this computer until someone answers "Share them or keep them

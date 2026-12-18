@@ -4,7 +4,7 @@ When pairing is built (sync stage 2, workbench/drafts/sync/PAIRING.md), its step
 This keeps that yes: for a pairing (a random local ID and the household's own name for the other computer, such as
 "User 2's laptop"), the full effective sharing choices at that moment as `sync_sharing.current` gives them (list and
 detail names with choice words, never a value), the modules and their versions, the epoch, a household label for
-who agreed and when. A yes is refused while any health list is not answered (decision 0145) or while `sync.check`
+who agreed and when. A yes is refused while any list is not answered (decisions 0145, 0306) or while `sync.check`
 finds a problem. Later, `needs_fresh_yes` says what would now share more than was agreed (by the same test as the
 "Start sharing these private things?" confirmation) and what is now kept here; `first_copy` builds the first full
 copy from the agreed rules, never looser than today's; `shared_again_since` names lists shared again since the yes.

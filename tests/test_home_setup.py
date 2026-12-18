@@ -4,7 +4,7 @@ import shutil
 from unittest import mock
 from datetime import datetime, timezone
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from dashboard import __version__
 from dashboard.core import backups, db, export, helpers, modules, records, restore, settings, startup, sync
 from dashboard.web import home_setup
@@ -28,6 +28,7 @@ class HomeSetupTestCase(TempDirTestCase):
         self.assertEqual(self.report.module_problems, {})
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         self.registry = records.build_registry(self.report.loaded)
         self.store = records.Records(self.conn, self.registry)
         self.app = create_app("t", lambda: None, self.report, data_dir=self.data, session_key="k")

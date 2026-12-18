@@ -11,7 +11,7 @@ import sqlite3
 import zipfile
 from datetime import date, datetime, timedelta, timezone
 
-from support import ROOT, TempDirTestCase, freeze_today
+from support import ROOT, TempDirTestCase, freeze_today, share_as_before_0306
 from dashboard import __version__
 from dashboard.core import (backups, checklist, db, export, helpers, modules, proposals, records, reminder_moves,
                             restore, settings, startup, sync, watch)
@@ -56,6 +56,7 @@ class BillsCase(TempDirTestCase):
         self.assertEqual(self.report.module_problems, {})
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         settings.put(self.conn, "setup.done", True)
         self.app = create_app("t", lambda: None, self.report, data_dir=self.data, session_key="k")
         self.app.config["PORT"] = PORT

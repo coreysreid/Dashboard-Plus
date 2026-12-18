@@ -92,8 +92,10 @@ code), `measure` (a number with a unit, used by analysis), `file` (path inside
 
 Each column may declare: `required`, `default`, `min`, `max`, `unit`,
 `choices` (the dropdown values, each with a stable key and a friendly label),
-`sensitive` (hidden by default, kept from helpers unless granted; see
-section 12) and `help` text.
+`sensitive` (hidden by default, never given to helpers; see
+section 12) and `help` text. A text column with `guard = "where_kept"` that is not
+`sensitive` is an access hint (who to ask, or where a code is kept): a helper reads
+it only with its own yes (decision 0305).
 
 **One line on adding new information** (decision 0146). `templates/_no_secrets.html` holds the only copy of
 "Do not keep passwords, ID numbers or copies of ID, or full card or bank numbers here. Write where they are
@@ -132,8 +134,8 @@ yet reviewed. People's Important details travel for the medical kinds and stay
 local for access instructions and "other"; Home layout's retired access details and
 vehicle registration never travel; a pet's microchip does (decision 0089).
 
-**The household's sharing choice** (decision 0140): these rules are only where
-each household starts. Settings, *What your other computers get*
+**The household's sharing choice** (decision 0140): these rules are the most a
+list or detail may ever share. Settings, *What your other computers get*
 (`/settings/sharing`, `core/sync_sharing.py`, table `core__sharing_choices`) lets the
 household choose per list (`shared`, `shared_not_private`, `local`) and per
 detail (`shared` or `local`; `kinds` or `local` for a `travels_when` detail).
@@ -143,14 +145,20 @@ to be never shareable (Home layout's codes and access details). A list kept
 here writes no change-log line at all; a tighter choice also cleans lines still
 waiting; a looser one counts from then on and, for anything private, needs the
 person's confirmation; every choice is in history, with Undo for one that
-shared more. `sync.record` and `sync.snapshot` apply the choices; nothing is
-stored until the household chooses, so the log is otherwise unchanged.
-A table may say `health = true` (decision 0145: Medicine doses, People's
-Important details, Pets' treatments, treatments given and vet visits): it starts
-"not answered yet", treated exactly as Only on this computer, until someone
-answers **Share them or keep them here?** on that page (a health list may not
-also say `travels`). A health list is never given to a helper either, whichever
-parts are ticked for it (decision 0301).
+shared more. `sync.record` and `sync.snapshot` apply the choices.
+Nothing is shared without a yes (decision 0306, User 1: "Everything is consent
+based."): every list a module lets travel starts "not answered yet", treated
+exactly as Only on this computer (no change-log line, not in the first copy, a
+link into it travels only as the kept-here marker), until someone in the
+household answers **Share them or keep them here?** on that page, one list at a
+time or with **Share all of these** for a whole part (which never shares a
+private detail or a health list). Pairing cannot start while any list is
+unanswered (`sync.before_pairing`). A table may say `health = true` (decision
+0145: Medicine doses, People's Important details, Pets' treatments, treatments
+given and vet visits): it is always answered on its own (a health list may not
+also say `travels`). A health list is not given to a helper either, whichever
+parts are ticked for it (decision 0301), unless the household ticks **Let it use
+health lists** for that helper (decision 0305); a private health list never is.
 
 Dropdown values are stored by stable key (`dry_food`), shown by label
 ("Dry food"). Renaming a label never changes stored data.
@@ -1618,7 +1626,12 @@ a Stock in leaves its new item waiting. Imports never carry either.
 - Every suggestion is tried by a full dry run before it is stored; any problem
   refuses the whole call and names entry, table and field.
 - Columns marked `sensitive` are never returned and never accepted. There is no
-  grant for them in v1.
+  grant for them in v1. Access hints (`guard = "where_kept"`, not `sensitive`) are
+  treated the same way for a helper without its **Let it read access hints** yes,
+  and health lists answer like lists that do not exist for a helper without its
+  **Let it use health lists** yes; both start off, are given per helper on
+  Settings, Helpers, take effect at once when unticked, and are taken back by a
+  restore (decision 0305).
 - A link into a part the helper was not given is invisible: left out of
   `/tables`, of records and of `/attention`, and refused (403 `not_allowed`, the
   same reply whatever value is sent) in a suggestion. A table that requires such
@@ -2270,7 +2283,7 @@ only to choose which pack applies; nothing is looked up online.
   Nothing contacts anywhere until the person switches a source on.
 - **Sensitive details.** Columns marked `sensitive` (allergies, conditions,
   medications, access instructions) are masked on screen until the person
-  chooses to show them, are kept from helpers unless granted, and are included
+  chooses to show them, are never given to helpers, and are included
   in the person's own export and backups like all other data. They never appear
   in the repository, in logs, or in a *Save a report* file.
 - **No fraud-grade details** (decision 0141): passwords, PINs, alarm or door

@@ -1,9 +1,9 @@
-"""What your other computers get: the household's sharing choice for each list and detail, starting from each module's own travel rule (decision 0140).
+"""What your other computers get: the household's sharing choice for each list and detail, never more than each module's own travel rule and nothing until someone says yes (decisions 0140, 0306).
 
 A list is Shared with your other computers, Shared but not the private details (said "but not the amount" where
 a private detail is an amount), or Only on this computer. A detail is Shared, Only on this computer, or, where its
-module shares it only for some kinds (an Important detail), Shared only for those kinds. With no choice saved,
-everything follows the module's own rule in tables.toml (decision 0100), so the change log is exactly as before.
+module shares it only for some kinds (an Important detail), Shared only for those kinds. The module's own rule in
+tables.toml (decision 0100) is the most a list or detail may share; nothing is shared without a yes (decision 0306).
 
 A column a module marks `travels_fixed` (codes, which work like passwords) and a private column whose module has
 not said whether it travels can never be shared: they show as fixed, with the reason. Keeping something on this
@@ -11,10 +11,13 @@ computer happens at once and also cleans what is already waiting in the change l
 private needs the person's confirmation, and every choice is a line in history, with Undo for one that shared more.
 Nothing here names a module: it works over every declared table and column.
 
-A list its module marks `health = true` (medicine doses, medical details, a pet's treatments and vet visits) starts
-"not answered yet" (decision 0145): kept here exactly like Only on this computer until someone in the household
-answers "Share them or keep them here?". The answer is saved like any other choice, and Undo of sharing puts the
-question back. "Not answered yet" is never offered as a choice: only the answer is.
+Every list its module lets travel starts "not answered yet" (decision 0306, as health lists did since decision 0145):
+kept here exactly like Only on this computer until someone in the household answers "Share them or keep them
+here?"; a list its module says `travels = "never"` starts Only on this computer. The answer is saved like any other
+choice (Shared is saved too, so it outlives any later change of where lists start), and Undo of sharing puts the
+question back. "Not answered yet" is never offered as a choice: only the answer is. A private detail goes only once
+its list is answered Shared, which names it and asks first; "Share all of these" answers Shared but not the private
+details. A health list (`health = true`) is always answered on its own.
 
 For pairing (decision 0302, not used until pairing is built): the rules a household agreed to can be read back as
 Rules (`agreed_rules`), never looser than today's (`stricter`), compared with today's by the same test as the page's
@@ -78,9 +81,10 @@ def private_columns(info) -> list[Column]:
 
 
 def list_default(info) -> str:
-    if getattr(info.table, "health", False):
-        return ASK
-    return "local" if info.table.travels == "never" else "shared"
+    """Where a list starts before anyone answers: Only on this computer where its module keeps it here
+    (`travels = "never"`), otherwise "not answered yet" (decision 0306; health lists since decision 0145), which
+    is kept here exactly as Only on this computer until someone in the household says yes."""
+    return "local" if info.table.travels == "never" else ASK
 
 
 def kept_here(choice: str) -> bool:
@@ -98,8 +102,8 @@ def target_kept(conn, registry, target: str, saved: dict | None = None) -> bool:
 
 
 def unanswered(conn, registry) -> list[str]:
-    """The health lists nobody has answered "Share them or keep them here?" for yet, in registry order. Pairing
-    asks these before any first copy (decision 0145); until then they stay on this computer."""
+    """The lists nobody in the household has answered "Share them or keep them here?" for yet, in registry order
+    (decisions 0145 and 0306). Pairing cannot start while any is left; until answered they stay on this computer."""
     saved = _saved(conn)
     return [name for name, info in registry.items() if rules(conn, info, saved).list == ASK]
 
@@ -198,9 +202,10 @@ def rules(conn, info, saved: dict | None = None) -> Rules:
     """The sharing of one list now: saved choices over the module's rule."""
     found = _saved(conn, info.name) if saved is None else saved
     choice = found.get((info.name, ""), list_default(info))
-    # "but not the private details" on a list that no longer has any; a health list's "not answered yet" stays
+    # "but not the private details" on a list that no longer has any is the same as Shared; any other choice this
+    # list does not offer (a saved word this version does not know) fails closed: not answered, or kept here
     if choice != list_default(info) and choice not in list_options(info):
-        choice = "shared"
+        choice = "shared" if choice == "shared_not_private" else (ASK if list_default(info) == ASK else "local")
     details = {}
     for column in info.table.columns.values():
         wanted = found.get((info.name, column.name))

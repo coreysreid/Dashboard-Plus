@@ -152,14 +152,16 @@ TOPICS = (
           "What a helper is, Look only or suggest, its key in Settings, accepting or rejecting on Review with Undo, "
           "and what helpers never see.",
           ("Review", "Helpers", "Add a helper", "What may it do?", "Look only", "Look and suggest new records",
-           "Which parts of your records?", "Make a key", "Connect an AI assistant",
+           "Which parts of your records?", "Let it use health lists", "Let it read access hints",
+           "Save what it may read", "Make a key", "Connect an AI assistant",
            "Starting message for your assistant", "Make a new key", "Turn off access", "Accept", "Reject",
            "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again")),
     Topic("sharing", "What your other computers get",
           "Choosing, list by list, what is kept ready for your other computers and what stays on this one.",
           ("What your other computers get", "Shared with your other computers", "Only on this computer",
-           "Shared, but not the private details", "Shared, but not the amount", "Usual",
-           "Share them or keep them here?", "Share them", "Keep them here", "Start sharing these private things?",
+           "Shared, but not the private details", "Shared, but not the amount", "Not answered yet",
+           "Share them or keep them here?", "Share them", "Keep them here", "Share, but not the private details",
+           "Share all of these", "Start sharing these private things?",
            "Undo", "Earlier sharing choices", "Held on this computer", "Replace this detail", "Keep it held")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}

@@ -7,7 +7,8 @@ the record's permanent ID, its table, the revision before and after, the names o
 the values that may travel to another computer of the household later. A value whose column says
 `travels = "never"` (or whose `travels_when` rule does not allow it for this row) is never written there:
 only its field name is listed as withheld. The household's sharing choices (decision 0140,
-`sync_sharing.py`) start from exactly these rules and can keep more here, or share more once confirmed.
+`sync_sharing.py`) narrow these rules further: a list writes nothing at all until someone in the household has
+said yes to sharing it (decision 0306), and can keep more here, or share more once confirmed.
 `core__audit` stays the local history and is never this format.
 
 A link from a shared record to a record whose list stays on this computer is written as the kept-here marker
@@ -602,9 +603,11 @@ def check(conn, registry) -> list[str]:
 
 
 def before_pairing(conn, registry) -> list[str]:
-    """Everything that would stop a pairing's first exchange, in plain words: what `check` finds, and each health
-    list nobody has answered "Share them or keep them here?" for yet (decision 0145 point 5, decision 0302).
-    `check` itself is unchanged, so the screens and tests that read it see what they always did."""
+    """Everything that would stop a pairing's first exchange, in plain words: what `check` finds, and each list
+    nobody in the household has answered "Share them or keep them here?" for yet (decision 0145 point 5, decisions
+    0302 and 0306). `check` itself is unchanged, so the screens and tests that read it see what they always did."""
     return check(conn, registry) + [
         f"{name} holds health details and nobody has answered \"Share them or keep them here?\" for it yet."
+        if registry[name].table.health else
+        f"{name}: nobody in the household has said yet whether it may go to another computer."
         for name in sharing.unanswered(conn, registry)]

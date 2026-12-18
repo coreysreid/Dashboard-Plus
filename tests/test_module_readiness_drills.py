@@ -11,7 +11,7 @@ import shutil
 import zipfile
 from datetime import date, datetime, timezone
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, share_as_before_0306
 from dashboard import __version__
 from dashboard.core import db, drills, export, helpers, modules, questions, records, settings, startup, sync
 from dashboard.core.csv_import import why_not_table
@@ -42,6 +42,7 @@ class DrillTestCase(TempDirTestCase):
         self.report = startup.prepare(self.data, self.tmp / "modules")
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: about lists already shared
         self.today = TODAY
         settings.put(self.conn, "setup.done", True)
         settings.put(self.conn, "household.country", "Australia")

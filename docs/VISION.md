@@ -205,7 +205,7 @@ before it happens both come from other people's work. We credit them in
    household has said yes to it. Another computer, a phone or a helper gets a
    list or a detail only after that yes, anything not answered yet stays on
    this computer, and taking a yes back is always possible (decisions 0140,
-   0145, 0301, 0302).
+   0145, 0301, 0302, 0305).
 
 ## What ships first
 

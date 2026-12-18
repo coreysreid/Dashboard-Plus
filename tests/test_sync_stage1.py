@@ -9,7 +9,7 @@ import time
 from datetime import date
 from unittest import mock
 
-from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase
+from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase, share_as_before_0306
 from dashboard.core import actions, backups, db, migrations, modules, proposals, records, restore, settings, startup
 from dashboard.core import sync
 from dashboard.core.schema import table_name
@@ -32,7 +32,8 @@ LATER_CORE_TABLES = ("core__helper_allowances",  # core 0008 (decision 0101), re
                      "core__sync_consents")  # core 0021 (decision 0302)
 LATER_CORE_COLUMNS = {"core__proposals": ("entry_kind",  # core 0009 (decision 0105), released after stage 1
                                           "target_revision", "before_json"),  # core 0014 (decision 0173)
-                      "core__helper_batches": ("receipt_json", "finished_at", "repeat_ok_json")}
+                      "core__helper_batches": ("receipt_json", "finished_at", "repeat_ok_json"),
+                      "core__helpers": ("health_yes_at", "access_hints_yes_at")}  # core 0022 (decision 0305)
 MEDICAL = ("allergy", "condition", "medication", "care_need", "dietary")
 
 
@@ -109,6 +110,7 @@ class SyncTestCase(TempDirTestCase):
         self.addCleanup(self.conn.close)
         self.registry = records.build_registry(self.report.loaded)
         self.records = records.Records(self.conn, self.registry)
+        share_as_before_0306(self.conn, self.report.loaded)  # decision 0306: these checks are about shared lists
 
     def log(self, after=0):
         return sync.changes(self.conn, after, limit=100000)
