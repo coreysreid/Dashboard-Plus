@@ -152,7 +152,8 @@ TOPICS = (
           "What a helper is, Look only or suggest, its key in Settings, accepting or rejecting on Review with Undo, "
           "and what helpers never see.",
           ("Review", "Helpers", "Add a helper", "What may it do?", "Look only", "Look and suggest new records",
-           "Which parts of your records?", "Make a key", "Connect an AI assistant",
+           "Which parts of your records?", "Let it use health lists", "Let it read access hints",
+           "Save what it may read", "Make a key", "Connect an AI assistant",
            "Starting message for your assistant", "Make a new key", "Turn off access", "Accept", "Reject",
            "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again")),
     Topic("sharing", "What your other computers get",

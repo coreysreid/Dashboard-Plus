@@ -368,6 +368,7 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
         sync.after_restore(conn, loaded, previous, undo)
         questions.upgrade_loaded(conn, loaded)  # a copy from before decision 0113 follows the same rule
         _turn_off_lost_helpers(conn, data_dir)
+        helpers.clear_yeses(conn)  # a copy cannot give back a helper's yes that was taken back since (decision 0305)
         if not db.integrity_ok(conn):
             raise RestoreError("The prepared copy failed its check.")
     finally:

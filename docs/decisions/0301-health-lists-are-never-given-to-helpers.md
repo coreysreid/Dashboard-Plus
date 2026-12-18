@@ -1,6 +1,6 @@
 # 0301. Health lists are never given to helpers
 
-- **Status:** Accepted
+- **Status:** Accepted; decision 0305 adds a yes for each helper, off until the household ticks it, that gives that helper its parts' health lists (and a separate yes for access hints)
 - **Date:** 2026-12-17
 - **Decided by:** Claude (technical decision delegated by User 1), confirmed by User 1 on 18 December 2026 with a rule for the whole project (below).
 - **Builds on:** 0074 (a list not given answers like one that does not exist), 0082 and 0086 (helper keys), 0093 (key changes), 0120 (private lists), 0145 (health lists ask first), 0191 (a grant that could touch health needs User 1)
