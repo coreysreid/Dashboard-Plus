@@ -847,7 +847,7 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
         "ORDER BY b.id DESC").fetchall()
     found = []
     for b in batches:
-        seen = ownership.visible_expr(conn)  # decision 0311: a change to, or an added record of, someone else's list
+        seen = ownership.visible_expr(conn, own_only=True)  # 0311, 0312: a change to someone else's, even if shared
         every = conn.execute("SELECT * FROM core__proposals WHERE batch_id = ?"
                              + (f" AND (record_id IS NULL OR {seen})" if seen else "") + " ORDER BY position",
                              (b["id"],)).fetchall()

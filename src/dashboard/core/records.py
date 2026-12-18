@@ -24,6 +24,9 @@ TRUE_WORDS = {"true", "yes", "y", "1", "on"}
 FALSE_WORDS = {"false", "no", "n", "0", "off"}
 MAX_PAGE = 500
 OPERATION = re.compile(r"^[A-Za-z0-9_-]{16,64}$")  # a form's one-use operation number (decision 0091)
+# Decision 0312: a record someone shares with you is yours to see, never to change or add to.
+SHARED_SEE_ONLY = "This record is shared with you to see only, so nothing was changed."
+SHARED_LINK = "is a record shared with you to see only, so nothing can be added to it."
 
 
 class ValidationError(PlainError):
@@ -823,6 +826,9 @@ class Records:
             values.pop(column, None)  # worked out from the batches
         values = self._ledger_tags(info, values, actor)
         cleaned = self.clean(info, values, creating=True)
+        shared = ownership.links_to_shared(self.conn, self.registry, info, cleaned)
+        if shared:  # decision 0312: a record shared with this person is theirs to see, never to add to
+            raise ValidationError({shared: SHARED_LINK})
         self._check_ledger(info, cleaned, None, None)
         self._check_price(info, cleaned, None)
         self._check_refund(info, cleaned, None, None)
@@ -1248,9 +1254,15 @@ class Records:
                          "on": (today or date.today()).isoformat()})
             return changed
 
+    def _see_only(self, info: TableInfo, record_id: int, key: str) -> None:
+        """Refuse any change to a record this person only sees because someone shares it with them (decision 0312)."""
+        if not ownership.can_change(self.conn, info.name, record_id):
+            raise ValidationError({key: SHARED_SEE_ONLY})
+
     def _update(self, info: TableInfo, record_id: int, values: dict, actor: str) -> dict:
         """`update` inside a transaction the caller has already started."""
         current = self._row(info, record_id)
+        self._see_only(info, record_id, "_form")
         values = self._keep_off_links(info, values, current)
         values = self._ledger_tags(info, values, actor)
         cleaned = self.clean(info, values, creating=False)
@@ -1373,6 +1385,7 @@ class Records:
             return
         seen.add((info.name, record_id))
         row = self._row(info, record_id)
+        self._see_only(info, record_id, "delete")
         from dashboard.core import reminder_moves  # the earlier record of a moved reminder is kept (0117)
         reminder_moves.check_delete(self, info, record_id, direct=root == f"{info.name}:{record_id}")
         from dashboard.core import records_ledger_money_back as money_back  # a linked entry stays (decision 0161)
@@ -1424,6 +1437,7 @@ class Records:
             row = self._row(info, record_id, include_deleted=True)
             if not row["deleted_at"]:
                 return
+            self._see_only(info, record_id, "restore")
             from dashboard.core import takes_from  # a Stock out taken for food put out comes back with it (0182)
             if info.table.adjusts and takes_from.ever_owned(self, info, record_id):
                 raise ValidationError({"restore": takes_from.OWNED_RESTORE})

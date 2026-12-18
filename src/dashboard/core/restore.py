@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard.core import backups, db, helpers, migrations, questions, records, startup, sync, sync_consent, users
-from dashboard.core import ownership, users_sign_in
+from dashboard.core import ownership, share_people, users_sign_in
 from dashboard.core import sync_sharing as sharing
 from dashboard.errors import PlainError
 
@@ -406,6 +406,7 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
             kept = _keep_answers(conn, registry if registry is not None else records.build_registry(loaded), today)
             people_off = _keep_people_off(conn, today)
             ownership.keep_today(conn, owned_registry, today.get("owners", {}), today.get("carers", []))  # 0311
+            share_people.keep_stricter(conn, today.get("shares", []))  # decision 0312: the stricter of the two
         mark = conn.execute("SELECT COALESCE(MAX(id), 0) FROM core__audit").fetchone()[0]
         if not db.integrity_ok(conn):
             raise RestoreError("The prepared copy failed its check.")
@@ -455,7 +456,8 @@ def _answers(conn, registry) -> dict:
             "pairings": sorted(_pairing_key(c) for c in sync_consent.consents(conn)), "helpers": found,
             "users": users.states(conn),  # decision 0309: who is turned off
             "owners": ownership.by_permanent_id(conn, registry),  # decision 0311: whose records are whose
-            "carers": ownership.carer_rows(conn)}
+            "carers": ownership.carer_rows(conn),
+            "shares": share_people.snapshot(conn)}  # decision 0312: what is shared between people
 
 
 def _changed_since(conn, mark: int) -> dict:

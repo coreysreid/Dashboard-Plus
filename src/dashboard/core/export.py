@@ -361,9 +361,10 @@ def health_lists(registry: dict[str, TableInfo]) -> list[TableInfo]:
 
 
 def record(conn: sqlite3.Connection, registry: dict[str, TableInfo], include_health: bool, include_deleted: bool,
-           actor: str = "person") -> int:
+           actor: str = "person", include_shared: bool | None = None) -> int:
     """One line in history for an export (decision 0307): whether the person said yes to its health lists, and which
-    lists that yes covered (names only, never a value). Returns the line's number."""
+    lists that yes covered (names only, never a value); with `include_shared`, whether they ticked to include what
+    others share with them (decision 0312). Returns the line's number."""
     found = [info.name for info in health_lists(registry)] if include_health else []
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with db.transaction(conn):
@@ -371,7 +372,9 @@ def record(conn: sqlite3.Connection, registry: dict[str, TableInfo], include_hea
             "INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
             "VALUES (?, ?, 'export', ?, 0, NULL, ?)",
             (now, actor, HISTORY, json.dumps({"health_yes": bool(include_health), "health_lists": found,
-                                              "include_deleted": bool(include_deleted)}, sort_keys=True)))
+                                              "include_deleted": bool(include_deleted),
+                                              **({} if include_shared is None else
+                                                 {"shared_yes": bool(include_shared)})}, sort_keys=True)))
     return cursor.lastrowid
 
 
