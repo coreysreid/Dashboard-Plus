@@ -463,6 +463,15 @@ for Windows, Mac (preview) and Linux (preview) are on the
   Keeping something here happens at once; starting to share something private
   asks first, says what will start going, and has **Undo**. Nothing is sent
   yet: this decides what your computers get once they can be paired.
+- **Who uses Dashboard Plus:** in Settings, the people who use the program on
+  this computer, each an owner or a member (decision 0309). Rename a person,
+  link them to their own People record with **This is me in People**, add a
+  person or turn one off; at least one owner always stays on. It is the first
+  step towards each person having their own sign-in. Nothing is enforced yet:
+  nobody signs in, and anyone at this computer still sees everything, as the
+  page says. The list stays on this computer: never exported, shared or given
+  to a helper. Changes made before sign-in show in history as "Someone using
+  this computer (before sign-in)".
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.
