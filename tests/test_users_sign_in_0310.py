@@ -532,11 +532,30 @@ class NeverLeavesTests(SignInCase):
 
 
 class RestoreTests(SignInCase):
+    def connect(self):
+        """A connection closed before the next restore or undo, so Windows lets them replace the data file."""
+        conn = db.connect(self.data / "dashboard.db")
+        self.__dict__.setdefault("open_now", []).append(conn)
+        return conn
+
+    def close_all(self):
+        for conn in self.__dict__.pop("open_now", []):
+            conn.close()
+
+    def tearDown(self):
+        self.close_all()
+        super().tearDown()
+
+    def undo(self):
+        self.close_all()
+        return restore.undo(self.data, self.report.loaded)
+
     def back_up(self, day):
         backups.daily(self.data, today=date(2026, 6, day))
         return f"daily-2026-06-0{day}.db"
 
     def restore(self, name):
+        self.close_all()
         return restore.restore(self.data, restore.get({"data": self.data / "backups"}, "data", name),
                                self.report.loaded)
 
@@ -546,8 +565,10 @@ class RestoreTests(SignInCase):
     def test_a_restore_keeps_todays_pins_and_sign_in(self):
         leo = self.set_up_two()
         old = self.back_up(1)
-        self.assertTrue(sqlite3.connect(self.data / "backups" / old).execute(
-            "SELECT COUNT(*) FROM core__sign_in WHERE pin_hash IS NOT NULL").fetchone()[0])  # backups hold the hashes
+        copy = sqlite3.connect(self.data / "backups" / old)
+        held = copy.execute("SELECT COUNT(*) FROM core__sign_in WHERE pin_hash IS NOT NULL").fetchone()[0]
+        copy.close()
+        self.assertTrue(held)  # backups hold the hashes
         conn = self.connect()
         sign_in.change_pin(conn, self.rosa, ROSA_PIN, "902714", "902714")
         sign_in.turn_off(conn, self.data, self.rosa, "902714")
@@ -558,7 +579,7 @@ class RestoreTests(SignInCase):
         with self.assertRaises(sign_in.SignInError):
             sign_in.sign_in(self.connect(), self.rosa, ROSA_PIN)
         self.assertEqual(sign_in.sign_in(self.connect(), leo, LEO_PIN)["name"], "Leo Garcia")
-        restore.undo(self.data, self.report.loaded)
+        self.undo()
         self.assertEqual(self.hash_of(self.rosa), today)
 
     def test_a_backup_from_before_sign_in_leaves_it_on(self):
