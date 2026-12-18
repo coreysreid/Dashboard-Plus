@@ -470,8 +470,9 @@ for Windows, Mac (preview) and Linux (preview) are on the
   step towards each person having their own sign-in. Nothing is enforced yet:
   nobody signs in, and anyone at this computer still sees everything, as the
   page says. The list stays on this computer: never exported, shared or given
-  to a helper. Changes made before sign-in show in history as "Someone using
-  this computer (before sign-in)".
+  to a helper. Changes made before sign-in show in history as "You"
+  while one person is listed, and as "Someone using this computer (before
+  sign-in)" once there are two or more.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.

@@ -294,7 +294,12 @@ class HistoryActorTests(WebTestCase):
         actors = [r[0] for r in conn.execute("SELECT actor FROM core__audit WHERE table_name = ? ORDER BY id",
                                              (PEOPLE,))]
         self.assertEqual(actors, ["person", f"user:{owner['uid']}"])
-        self.assertEqual(display.actor_text("person"), "Someone using this computer (before sign-in)")
+        self.assertEqual(display.actor_text("person", conn), "You")  # one person in the list: as before
+        page = self.client().get(f"/t/{PEOPLE}/{first}", base_url=BASE).get_data(as_text=True)
+        self.assertIn("You added this", page)
+        users.add(conn, "Invented Second")
+        conn.commit()
+        self.assertEqual(display.actor_text("person", conn), "Someone using this computer (before sign-in)")
         self.assertEqual(display.actor_text(f"user:{owner['uid']}", conn), "Rosa Garcia")
         self.assertEqual(display.actor_text("user:00000000-0000-4000-8000-000000000000", conn),
                          "Someone who uses Dashboard Plus")

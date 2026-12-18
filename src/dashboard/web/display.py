@@ -645,12 +645,16 @@ def values_from_form(info: TableInfo, form, date_style: str = dates.DAY_FIRST, h
     return values, problems
 
 
-def actor_text(actor: str, conn=None) -> str:
-    """Who made a change, in plain words. A "person" line was made before anyone could sign in, so it never names
-    one person (decision 0309); a `user:<uid>` line names that person from Who uses Dashboard Plus (`conn`)."""
+def actor_text(actor: str, conn=None, several: bool | None = None) -> str:
+    """Who made a change, in plain words. A "person" line was made before anyone could sign in: it reads "You" while
+    Who uses Dashboard Plus lists one person, and never names one person once it lists more (decision 0309); a
+    `user:<uid>` line names that person from that list (`conn`). A page that names many lines passes `several`
+    (users.more_than_one, asked once) so the list is not asked again for every line."""
     from dashboard.core import users
     if actor == "person":
-        return users.BEFORE_SIGN_IN
+        if several is None:
+            several = users.more_than_one(conn)
+        return users.BEFORE_SIGN_IN if several else "You"
     if actor.startswith(users.ACTOR_PREFIX):
         return users.actor_name(conn, actor) or users.UNKNOWN_USER
     kind, _, name = actor.partition(":")

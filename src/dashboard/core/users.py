@@ -81,6 +81,16 @@ def get(conn: sqlite3.Connection, uid: str) -> dict | None:
     return dict(row) if row else None
 
 
+def more_than_one(conn: sqlite3.Connection | None) -> bool:
+    """True when Who uses Dashboard Plus lists two or more people (on or off); False with no connection or no list yet."""
+    if conn is None:
+        return False
+    try:
+        return conn.execute(f"SELECT COUNT(*) FROM {TABLE}").fetchone()[0] > 1
+    except sqlite3.OperationalError:
+        return False
+
+
 def active_owners(conn: sqlite3.Connection) -> int:
     return conn.execute(f"SELECT COUNT(*) FROM {TABLE} WHERE role = 'owner' AND disabled_at IS NULL").fetchone()[0]
 

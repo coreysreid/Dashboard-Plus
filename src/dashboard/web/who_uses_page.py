@@ -72,7 +72,8 @@ def _page(problem: str | None = None, status: int = 200, typed: str = ""):
                      "last_owner": u["role"] == "owner" and not u["disabled_at"] and owners_on <= 1,
                      "off_since": dates.show(u["disabled_at"][:10], style) if u["disabled_at"] else None})
     names = {u["id"]: u["name"] for u in found}
-    history = [{"at": dates.show(e["at"][:10], style), "who": display.actor_text(e["actor"], conn),
+    several = users.more_than_one(conn)
+    history = [{"at": dates.show(e["at"][:10], style), "who": display.actor_text(e["actor"], conn, several),
                 "what": _history_words(e, names)} for e in users.history(conn)]
     return render_template("setup_who_uses.html", on=[r for r in rows if r["on"]], off=[r for r in rows if not r["on"]],
                            people=_people(conn), history=history, problem=problem, typed=typed,

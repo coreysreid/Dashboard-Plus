@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import dates, drills, questions, records
+from dashboard.core import dates, drills, questions, records, users
 from dashboard.core.records import ValidationError
 from dashboard.web import charts, display
 from dashboard.web.setup import HAZARDS
@@ -95,13 +95,16 @@ def _history(store: records.Records, prompt_set, answer: dict | None, style: str
     if answer is None:
         return []
     out = []
+    several = None
     for entry in reversed(store.history(questions.answers_table(prompt_set), answer["id"])):
         after = entry["after"] or {}
         if "answer" not in after and "answered_on" not in after:
             continue
         before = entry["before"] or {}
         merged = {**before, **after}
-        out.append({"at": dates.show(str(merged.get("answered_on") or entry["at"])[:10], style), "who": display.actor_text(entry["actor"], store.conn),
+        if several is None and entry["actor"] == "person":  # asked once per page (decision 0309)
+            several = users.more_than_one(store.conn)
+        out.append({"at": dates.show(str(merged.get("answered_on") or entry["at"])[:10], style), "who": display.actor_text(entry["actor"], store.conn, several),
                     "answer": ANSWER_WORDS.get(merged.get("answer"), ""),
                     "record": bool(merged.get("record"))})
     return out

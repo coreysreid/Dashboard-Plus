@@ -232,7 +232,7 @@ class UnitHistoryTests(TempDirTestCase):
         self.assertIn("Changed the unit from kg to packs", text)
         self.assertEqual(self.store.get(ITEMS, item)["unit"], "packs")
         history = client.get(f"/t/{ITEMS}/{item}", base_url=BASE).get_data(as_text=True)
-        self.assertIn("Someone using this computer (before sign-in) changed the unit from kg to packs", history)  # 0309
+        self.assertIn("You changed the unit from kg to packs", history)
         undone = client.post(f"/t/{ITEMS}/{item}/unit/undo", data={"_csrf": csrf, "operation": op}, base_url=BASE)
         self.assertEqual(undone.status_code, 200)
         self.assertEqual(self.store.get(ITEMS, item)["unit"], "kg")

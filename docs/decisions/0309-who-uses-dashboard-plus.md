@@ -62,8 +62,9 @@ vet); this list says who uses the program. Linking does not change the People re
 - `user:<uid>` is accepted as an actor (a change made by that person once sign-in exists). Nothing writes it yet. It
   counts as a person's own change (`edited_by_person`), like `person`.
 - Old `person` lines are never rewritten or relabelled as one person (Lane B's MIGRATION.md: "Do not relabel an old
-  generic actor as User 1"). They are shown as **"Someone using this computer (before sign-in)"**, which replaces
-  "You" on record history, question history and receipt lines. A `user:<uid>` line shows that person's name now, or
+  generic actor as User 1"). While the list names one person they still read **"You"**, so a household sees no
+  change; once it names two or more they read **"Someone using this computer (before sign-in)"** on record history,
+  question history and receipt lines. A `user:<uid>` line shows that person's name now, or
   **"Someone who uses Dashboard Plus"** if they are not in the list.
 - Every change to the list is one `core__audit` line (`table_name = 'core__users'`): `user_first_owner`, `user_added`,
   `user_renamed`, `user_linked`, `user_off`, `user_on`, `user_off_kept` (by a restore). Names and permanent IDs only.
@@ -131,8 +132,9 @@ three. Backups hold the list, as they hold everything.
   and the neighbours.
 - One owner on upgrade, never more, because the old records cannot say who else uses the program; naming the only
   person who lives here is the one safe guess, and "Me" otherwise guesses nothing.
-- "Someone using this computer (before sign-in)" instead of "You": with two people in the list, "You" would claim that
-  whoever reads the page made the change.
+- "You" while one person is listed, "Someone using this computer (before sign-in)" once two are (my change after
+  review, 18 Dec): with two people in the list, "You" would claim that whoever reads the page made the change, but
+  with one it is still true and the household sees nothing change.
 
 ## What else we considered
 - **A sign-in PIN now:** decision 0141 forbids PIN fields in household data; a credential needs its own decision
@@ -143,12 +145,16 @@ three. Backups hold the list, as they hold everything.
   "Me" on the page does the same without changing the wizard.
 - **Changing a person's role (make an owner) now:** nothing depends on roles yet; left for the stage that gives
   roles meaning, so the only owner is the first one and cannot be turned off.
-- **Keeping "You" in history until sign-in:** simpler, but it is the relabelling Lane B's plan warns against once
-  the list names more than one person.
+- **Keeping "You" in history until sign-in whatever the list holds:** simpler, but it is the relabelling Lane B's
+  plan warns against once the list names more than one person.
+- **"Someone using this computer (before sign-in)" always:** honest, but it changes every history line for a
+  household that has only ever had one person.
 
 ## What this costs us (the downsides)
-- Every history line made before sign-in, which is all of them for now, reads "Someone using this computer (before
+- Once a second person is added, every history line made before sign-in reads "Someone using this computer (before
   sign-in)" instead of "You": longer and less friendly.
+- A record page with history asks the database one more question (are two or more people listed?), so the Stock
+  item page's ceiling in the speed tests goes from 25 to 26. It is one fixed question, not one per row.
 - The list protects nothing yet; a household may think it does. The page's note is the only guard against that.
 - A restore of a copy from before this change makes a new first owner with a new permanent ID, not the owner of
   today's records.

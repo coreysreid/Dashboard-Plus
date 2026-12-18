@@ -2217,7 +2217,7 @@ only to choose which pack applies; nothing is looked up online.
   `module:<name>`, `system` or `user:<uid>` (one person in Who uses Dashboard
   Plus, decision 0309; nothing writes it until sign-in exists). A `person` line
   was made before anyone could sign in and is never relabelled: history shows it
-  as "Someone using this computer (before sign-in)". Every write goes through core services, so every write is audited.
+  as "You" while one person is listed and as "Someone using this computer (before sign-in)" once there are more. Every write goes through core services, so every write is audited.
   A history panel on each record shows what changed.
 - **Change log** (decision 0100, sync stage 1). Beside each history entry for a
   record change, in the same transaction, `core__sync_changes` gets one line
