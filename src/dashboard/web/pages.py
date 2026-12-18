@@ -325,7 +325,7 @@ def _count_href(store, info, record) -> str | None:
     return None
 
 
-PANELS = ("charts", "feeding", "month_calendars", "period_bars", "comparisons", "what_happened", "under")
+PANELS = ("charts", "feeding", "month_calendars", "period_bars", "comparisons", "what_happened", "under", "level")
 
 
 def _read_panels(store, info, record) -> dict:
@@ -345,7 +345,8 @@ def _read_panels(store, info, record) -> dict:
             "month_calendars": calendar_panels(store, info, record), "period_bars": bar_panels(store, info, record),
             "comparisons": compare_panels(store, info, record) + month_panels(store, info, record),
             "what_happened": None if info.table.private else record_panel(store, info, record),
-            "under": _under(store, info, record)}
+            "under": _under(store, info, record),
+            "level": record_page.level_panel(store, info, record, current_app.config["TODAY"]())}  # decision 0320
 
 
 def record_cards(store, info, record) -> list[dict]:
@@ -354,7 +355,7 @@ def record_cards(store, info, record) -> list[dict]:
     return record_page.cards(_batches(store, info, record), _count_href(store, info, record), panels["charts"],
                              panels["feeding"], panels["month_calendars"], panels["period_bars"],
                              panels["what_happened"], panels["under"], store.history(info.name, record["id"]),
-                             comparisons=panels["comparisons"])
+                             comparisons=panels["comparisons"], level=panels["level"])
 
 
 def _render_form(info, store, values, errors, from_form, record=None, status=200, saved=None, back=None,
@@ -426,7 +427,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
         from dashboard.web import arrange_pages
         found = record_page.cards(batches, count_href, charts, panels["feeding"], panels["month_calendars"],
                                   panels["period_bars"], panels["what_happened"], panels["under"], history,
-                                  comparisons=panels["comparisons"])
+                                  comparisons=panels["comparisons"], level=panels["level"])
         layout = arrange_pages.lay_out(store.conn, info, found)
     line_total = None  # what the price comes to, read only and behind Show like the price itself (decision 0133)
     if record and info.table.price and record.get(info.table.price["total"]) is not None \

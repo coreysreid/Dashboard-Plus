@@ -188,18 +188,20 @@ def _note_marks(notes: list[NoteMark], x_of, top: float, base: float, low: float
 
 def dot_chart(chart_id: str, title: str, description: str, dots: list[Dot], axis_label: str, unit: str,
               show_date, line: bool = False, gap_days: int | None = None, fitted: bool = False,
-              notes: list[NoteMark] | None = None) -> Markup:
+              notes: list[NoteMark] | None = None, reference: tuple[float, str] | None = None) -> Markup:
     """Dots by date from the first reading to the last; the value axis starts at zero.
     Readings on the same day sit side by side so each one can be seen and chosen. Only when the declaration allows
     (decision 0119): a thin line between readings next to each other in time, broken where they are more than
-    `gap_days` apart, and a fitted scale whose start is written on the chart."""
+    `gap_days` apart, and a fitted scale whose start is written on the chart. A `reference` (value, words) is drawn
+    as a dashed level line with its words above it, such as Keep at least (decision 0320); the scale includes it."""
     left, right, top_pad, bottom = 46, 18, 26, 52
     height = 240
     plot_w, plot_h = WIDTH - left - right, height - top_pad - bottom
-    top, step = axis_steps(max((d.value for d in dots), default=0))
+    values = [d.value for d in dots] + ([reference[0]] if reference else [])
+    top, step = axis_steps(max(values, default=0))
     floor = 0.0
     if fitted and dots:
-        floor, top, step = fitted_steps(min(d.value for d in dots), max(d.value for d in dots))
+        floor, top, step = fitted_steps(min(values), max(values))
     notes = notes or []
     first = min([d.day for d in dots] + [n.start for n in notes], default=date.today())
     last = max([d.day for d in dots] + [n.end for n in notes], default=first)
@@ -237,6 +239,13 @@ def dot_chart(chart_id: str, title: str, description: str, dots: list[Dot], axis
     body.append(f'<text x="{left + plot_w / 2:.1f}" y="{base + 2 * SMALL + 16}" font-size="{SMALL}" '
                 f'text-anchor="middle" class="chart-axis-title">{escape(axis_label)}</text>')
     body += _note_marks(notes, x_of, top_pad, base, left, left + plot_w)  # under the readings (decision 0214)
+    if reference:  # a level to compare with, in words as well as a dashed line, never colour alone (decision 0320)
+        y = y_of(reference[0])
+        above = y - 5 if y - 5 - SMALL >= SMALL + 4 else y + SMALL + 3  # clear of the scale words at the top
+        body.append(f'<line class="chart-aim chart-reference" x1="{left}" x2="{left + plot_w}" y1="{y:.1f}" '
+                    f'y2="{y:.1f}" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/>'
+                    f'<text x="{left + plot_w}" y="{above:.1f}" font-size="{SMALL}" text-anchor="end" '
+                    f'class="chart-label">{escape(reference[1])}</text>')
     same_day: dict[date, int] = {}
     for dot in dots:
         same_day[dot.day] = same_day.get(dot.day, 0) + 1

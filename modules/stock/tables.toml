@@ -53,6 +53,13 @@ unit = "unit"
 scales = ["minimum"]
 kept_on = ["lots", "movements"]
 
+# Amount on hand by day (decision 0320): on each item's page, the amount at the end of each day its records changed,
+# as dots with an equal table, in the unit it was counted in then, and a dashed line at today's Keep at least.
+[tables.items.level]
+amount = "quantity"
+unit = "unit"
+keep_at_least = "minimum"
+
 [tables.items.watch]
 # "How many" and "Use by" on an item are worked out from its batches (see tables.lots.total).
 # Use-by warnings come from each batch, so 3 tins next month and 10 in six months are told apart.
