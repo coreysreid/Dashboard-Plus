@@ -150,7 +150,7 @@ def _upgrade(conn, module: Module) -> tuple[int, list[str]]:
                 if REVISION not in columns:
                     conn.execute(f"ALTER TABLE {name} ADD COLUMN {REVISION} INTEGER NOT NULL DEFAULT 0")
                 missing = [r[0] for r in conn.execute(f"SELECT id FROM {name} WHERE {ID} IS NULL ORDER BY id")]
-                conn.executemany(f"UPDATE {name} SET {ID} = ? WHERE id = ?", [(new_id(), i) for i in missing])
+                conn.executemany(f"UPDATE main.{name} SET {ID} = ? WHERE id = ?", [(new_id(), i) for i in missing])
                 given += len(missing)
                 conn.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS {_index(name)} ON {name}({ID})")
                 if conn.execute(f"SELECT 1 FROM {name} WHERE {ID} IS NULL LIMIT 1").fetchone():
@@ -261,7 +261,7 @@ def _id_of(conn, name: str, local_id, give: bool = True) -> str | None:
     if row[0] or not give:
         return row[0] or None
     found = new_id()
-    conn.execute(f"UPDATE {name} SET {ID} = ? WHERE id = ?", (found, local_id))
+    conn.execute(f"UPDATE main.{name} SET {ID} = ? WHERE id = ?", (found, local_id))
     return found
 
 
@@ -394,7 +394,7 @@ def record(conn, info, record_id: int, action: str, before, after, effect: bool 
     else:
         base = row[REVISION] or 0
         revision = base + 1
-        conn.execute(f"UPDATE {info.name} SET {REVISION} = ? WHERE id = ?", (revision, record_id))
+        conn.execute(f"UPDATE main.{info.name} SET {REVISION} = ? WHERE id = ?", (revision, record_id))
         changed = now_changed
     if action == "update":
         _note_kind_changes(conn, info, global_id, row, before or {}, now_changed)

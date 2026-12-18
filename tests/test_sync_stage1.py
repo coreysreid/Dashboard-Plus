@@ -30,7 +30,10 @@ LATER_CORE_TABLES = ("core__helper_allowances",  # core 0008 (decision 0101), re
                      "core__low_kept",  # core 0019 (decision 0236)
                      "core__looked_at_kept",  # core 0020 (decision 0237)
                      "core__sync_consents",  # core 0021 (decision 0302)
-                     "core__users")  # core 0024 (decision 0309)
+                     "core__users",  # core 0024 (decision 0309)
+                     "core__sign_in", "core__sign_in_log",  # core 0025 (decision 0310)
+                     "core__record_owners", "core__carers",  # core 0026 (decision 0311)
+                     "core__shares", "core__share_items", "core__share_owners")  # core 0027 (decision 0312)
 LATER_CORE_COLUMNS = {"core__proposals": ("entry_kind",  # core 0009 (decision 0105), released after stage 1
                                           "target_revision", "before_json"),  # core 0014 (decision 0173)
                       "core__helper_batches": ("receipt_json", "finished_at", "repeat_ok_json"),

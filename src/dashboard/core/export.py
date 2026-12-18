@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Callable
 
-from dashboard.core import db, fraud_guard, optional_links, outcomes, reminder_moves
+from dashboard.core import db, fraud_guard, optional_links, outcomes, ownership, reminder_moves
 from dashboard.core.records import Records, TableInfo
 from dashboard.core.schema import join_table_name, target_table
 from dashboard.web import display
@@ -311,6 +311,9 @@ def _low_names(conn: sqlite3.Connection, registry: dict[str, TableInfo], items: 
             names.append(f"a record not shown here (id {record_id})")
             continue
         row = conn.execute(f"SELECT * FROM {info.name} WHERE id = ? AND deleted_at IS NULL", (record_id,)).fetchone()
+        if row is None and ownership.hides(conn, info.name):  # decision 0311: never named, not even its ID
+            names.append(ownership.CANNOT_SEE)
+            continue
         names.append(watch._name(info, row) if row is not None else f"no longer there (id {record_id})")
     return LIST_SEPARATOR.join(names), LIST_SEPARATOR.join(ids)
 
@@ -358,9 +361,10 @@ def health_lists(registry: dict[str, TableInfo]) -> list[TableInfo]:
 
 
 def record(conn: sqlite3.Connection, registry: dict[str, TableInfo], include_health: bool, include_deleted: bool,
-           actor: str = "person") -> int:
+           actor: str = "person", include_shared: bool | None = None) -> int:
     """One line in history for an export (decision 0307): whether the person said yes to its health lists, and which
-    lists that yes covered (names only, never a value). Returns the line's number."""
+    lists that yes covered (names only, never a value); with `include_shared`, whether they ticked to include what
+    others share with them (decision 0312). Returns the line's number."""
     found = [info.name for info in health_lists(registry)] if include_health else []
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with db.transaction(conn):
@@ -368,7 +372,9 @@ def record(conn: sqlite3.Connection, registry: dict[str, TableInfo], include_hea
             "INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
             "VALUES (?, ?, 'export', ?, 0, NULL, ?)",
             (now, actor, HISTORY, json.dumps({"health_yes": bool(include_health), "health_lists": found,
-                                              "include_deleted": bool(include_deleted)}, sort_keys=True)))
+                                              "include_deleted": bool(include_deleted),
+                                              **({} if include_shared is None else
+                                                 {"shared_yes": bool(include_shared)})}, sort_keys=True)))
     return cursor.lastrowid
 
 

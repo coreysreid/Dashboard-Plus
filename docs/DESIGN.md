@@ -2215,8 +2215,10 @@ only to choose which pack applies; nothing is looked up online.
 - **Audit.** `core__audit(id, at, actor, action, table, record_id, before,
   after, batch_id)`. The actor is `person`, `agent:<name>`, `import:<file>`,
   `module:<name>`, `system` or `user:<uid>` (one person in Who uses Dashboard
-  Plus, decision 0309; nothing writes it until sign-in exists). A `person` line
-  was made before anyone could sign in and is never relabelled: history shows it
+  Plus, decision 0309; written for every change made while that person is
+  signed in, decision 0310, by a temporary trigger on the request's own
+  connection, while the record's `source` stays `person`). A `person` line
+  was made before anyone signed in and is never relabelled: history shows it
   as "You" while one person is listed and as "Someone using this computer (before sign-in)" once there are more. Every write goes through core services, so every write is audited.
   A history panel on each record shows what changed.
 - **Change log** (decision 0100, sync stage 1). Beside each history entry for a
@@ -2261,7 +2263,10 @@ only to choose which pack applies; nothing is looked up online.
   holds to today's answer only what history says changed after the restore.
   If an answer changes while the copy is prepared, the restore stops. A
   person turned off in Who uses Dashboard Plus today stays turned off, and a
-  copy from before that list gets its first owner as an upgrade would (0309). Later: restoring into a new folder and switching folders,
+  copy from before that list gets its first owner as an upgrade would (0309).
+  Today's PINs, recovery codes, sign-in history and on/off state are kept,
+  never the copy's; if the copy's list has no owner who is on with a PIN,
+  sign-in turns off so nobody is locked out (0310). Later: restoring into a new folder and switching folders,
   removable drives, attachments, and a catalogue of copies across computers.
 - **Export everything.** One click writes a folder: one CSV per table (with
   dropdown labels and keys, link columns resolved to readable names), the
@@ -2329,6 +2334,62 @@ only to choose which pack applies; nothing is looked up online.
   exported, never in the change log and never given to a helper; backups hold
   it. Sign-in (0310), whose records (0311), a yes between people (0312) and
   helpers, pairing, export and phones (0313) wait for User 1's choices.
+- **Sign in with a name and a PIN** (decision 0310, stage 2). Offered once two
+  or more people are on; an owner's PIN first, then first PINs each person
+  changes at first sign-in; turned on only when everyone on has a PIN. PINs
+  (6 to 12 digits) and one-time recovery codes are kept only as salted scrypt
+  hashes in `core__sign_in` (a stated exception to 0141: the program's own
+  sign-in, never exported, synced, printed or given to a helper; backups hold
+  the hashes), with changes in `core__sign_in_log`. Whether it is on is the
+  file `sign-in-on.txt` in the data folder (no database question per page);
+  the cookie key is `sign-in.key` there. While on, every page but sign-in and
+  help needs a signed-in person, idle sessions end after 30 minutes, 5 wrong
+  tries start a wait (30 seconds doubling to an hour), and only a signed-in
+  owner changes Who uses. A forgotten PIN: owner reset, then the recovery code,
+  then `turn-off-sign-in.txt` in the data folder, which turns sign-in off and
+  clears every PIN at the next start. Helper keys and sync are unchanged.
+- **Whose records are whose** (decision 0311, stage 3). Health lists, private
+  lists and Money (the ledger and its accounts, transfers, bank layouts,
+  budgets and money back; categories and tags stay shared) belong to one
+  person; every other list stays household-wide. Each owned record's owner is
+  kept beside it in `core__record_owners` (`user:<uid>` or `child:<People
+  permanent ID>`), never in the record. A new record's owner: the owned record
+  it links to, else a child with a carer when the carer (or nobody signed in)
+  makes it, else whoever made it, else the person it is about who uses the
+  program, else the first owner. An upgrade gives every record to the first
+  owner after the start-up backup; re-running does nothing. One adult named
+  once as carer (`core__carers`, Settings, Who uses) sees a child's records.
+  While sign-in is on and someone is signed in, the request's own connection
+  covers each owned list with a temporary view of the same name holding only
+  that person's records, so every page, search, card, calendar, chart, count
+  and export reads only those; program writes name `main.`; history lines
+  across records are filtered by the same rule; a link to a hidden record
+  reads "a record you cannot see". An owner sees no one else's records.
+  Sign-in off changes nothing. Helpers, sync, backups and nobody-signed-in
+  exports still read every record by the household's ticks (stage 5); a
+  restore keeps today's owners and carers. Handing a record over is stage 4
+  (0312, below).
+- **Sharing between people** (decision 0312, stage 4). While sign-in is on, a
+  signed-in person offers others who use the program on this computer (never
+  over a network) a share of their own owned records: one record, everything
+  about one subject (a person, a pet, an account and what follows them) or a
+  whole list, fixed when offered (`core__share_items`, by permanent ID too).
+  `core__shares` keeps each offer (`see`, `hand` or `carer`) and its state;
+  `core__share_owners` every owner whose yes it needs: the giver, plus the
+  carer of a child a record is about when someone else owns it. Every other
+  owner says yes first, then the receiver; until then the receiver sees
+  nothing and is not told. A `see` share is to see only: changes, deletes,
+  restores, Tidy and new records linked to it are refused; Review offers no
+  suggestion for it. A hand-over (`how` = `handed`) and a carer change move
+  the records or the child to the receiver on their yes; other shares and
+  waiting offers of those records stop. Any one owner, or the receiver, stops
+  a share at once. `ownership.hide` reads what is shared with the person, and
+  how many offers wait for their yes, in its one question; each view adds the
+  shared records, so no page asks per record. Settings, Sharing between
+  people lists everything with Stop buttons; history names `user:<uid>`.
+  Export my records holds shared records only when ticked. A restore keeps
+  the stricter of copy and today: active only if active in both, waiting
+  offers dropped. Sign-in off, helpers, sync and the API are unchanged.
 - **Secrets** (API keys, token hashes) live in `data/secrets/`, never in the
   repository, never in exports, and never in backups of the config unless the
   person chooses.

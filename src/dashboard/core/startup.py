@@ -107,6 +107,11 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         # here, once, before anything else reads that list (the update backup above was made first).
         from dashboard.core import users
         users.ensure_owner(conn)
+        # Decision 0310: a reset file in the data folder turns sign-in off (the last way back in after a forgotten
+        # PIN), and sign-in never stays on while no owner who is on has a PIN.
+        from dashboard.core import users_sign_in
+        users_sign_in.reset_from_file(conn, data_dir)
+        users_sign_in.settle(conn, data_dir)
         found =modules.dependency_order([m for m in found if m.name not in failures], failures)
         record_modules(conn, found)
         from dashboard.core import questions  # decision 0113: older answers' checks become field stamps
@@ -116,6 +121,8 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         sync_sharing.mask_waiting_cards(conn)
         from dashboard.core import records  # decisions 0145, 0300: nothing kept here is left waiting to go
         registry = records.build_registry(found)
+        from dashboard.core import ownership  # decision 0311: every health, private and Money record has an owner
+        ownership.settle(conn, registry)  # (an upgraded household's go to its first owner; the backup above came first)
         sync_sharing.clean_waiting(conn, registry)
         helpers.settle_lists(conn, registry)  # decision 0308: an older helper's lists written in by name
         conn.commit()

@@ -6,7 +6,7 @@ import secrets
 import sqlite3
 from datetime import date
 
-from dashboard.core import dates, db
+from dashboard.core import dates, db, ownership
 from dashboard.core.records import ActionNotAvailable, RecordNotFound, Records, TableInfo
 
 # The two history entries this writes, beside the record's own history. They only ever add a line: nothing in
@@ -19,8 +19,9 @@ NOT_EARLIER = ("Nothing was changed. That day is not an earlier done day from hi
 
 
 def _rows(conn: sqlite3.Connection, table: str, extra: str = "", params: tuple = ()):
+    hidden = ownership.history_filter(conn)  # decision 0311: never a record this person cannot see
     for row in db.kept_rows(conn, f"SELECT id, record_id, action, after FROM core__audit WHERE table_name = ? "
-                            f"AND action IN (?, ?){extra} ORDER BY id", (table, *KINDS, *params)):
+                            f"AND action IN (?, ?){extra}{hidden} ORDER BY id", (table, *KINDS, *params)):
         try:
             after = json.loads(row["after"] or "{}")
             yield row["record_id"], row["action"], after["operation"], date.fromisoformat(after["calendar_day"])

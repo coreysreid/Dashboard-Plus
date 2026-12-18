@@ -33,9 +33,9 @@
 | home_setup.html | Set up my home: add rooms and storage spots, rename, move or delete them, and connect rooms; no scripts needed (over 150 places, a Change link per place, decision 0207) | changing the Set up my home wording |
 | home_setup_place.html | One place's rename, move and delete form on its own page, offering every place; opened in place by place-change.js (decision 0207) | changing how one place is renamed or moved in a large home |
 | exit_*.html | Our way-out sketch: the page with drawing, text version and forms (exit_sketch), the numbered printable sheet (exit_sheet) and Print as text (exit_text); _exit_parts holds the warnings, legend, Check together and text list they share | changing the way-out sketch wording or print |
-| setup*.html | First-run wizard and Settings, one form in two modes (setup), and Settings, Who uses Dashboard Plus with its note that nothing is enforced yet (setup_who_uses, decision 0309) | changing setup questions or the Who uses Dashboard Plus page |
+| setup*.html | First-run wizard and Settings, one form in two modes (setup), Settings, Who uses Dashboard Plus with its note on sign-in (setup_who_uses, decision 0309), and Settings, Sign-in: its three steps, first PINs, resets, turning it on or off and its history (setup_sign_in, decision 0310) | changing setup questions, the Who uses Dashboard Plus page or Settings, Sign-in |
 | *sheet.html | A printable sheet styled to fit one page (sheet), and the step before one with private details (private_sheet) | changing how sheets print |
-| start.html | Shown to a browser that was not opened by the shortcut | changing that message |
+| s[it]*.html | Shown to a browser that was not opened by the shortcut (start); Sign in, Forgot your PIN and Choose your own PIN (sign_in, sign_in_pin) and a recovery code shown once (sign_in_code), decision 0310 | changing that message or the sign-in pages |
 | report.html | Shown after saving a report | changing that message |
 | close*.html | The "Save and exit" page, and the page shown after a safe close | changing how closing works |
 | error.html | Plain-language error page with "Save a report" | changing error wording |
@@ -50,7 +50,7 @@
 | review_batch.html | Open earlier receipt: what became of each row of a receipt, read only | changing the earlier receipt page |
 | export.html | Settings, Export my records: what is in the export, the health lists' tick (0307) and the download button | changing the Export page |
 | usefulness.html | Settings, Usefulness report: every count the file holds, shown before it is saved, and the Save button | changing the Usefulness report |
-| sharing*.html | What your other computers get (decision 0140): every list and detail with its choice, usual rule and history with Undo (sharing), and Start sharing these private things? (sharing_confirm) | changing the sharing page wording |
+| shar*.html | What your other computers get (decision 0140): every list and detail with its choice, usual rule and history with Undo (sharing), and Start sharing these private things? (sharing_confirm); Settings, Sharing between people (decision 0312): waiting for your yes, what I share, what others share with me, offer a whole list, hand over a child's care and earlier answers (share_people), and the offer page with To whom and How (share_offer) | changing the sharing page or Sharing between people wording |
 | moves*.html | One reminder per policy (0117): Review and move with each record's ID, and the Nothing was moved page | changing the reminder move screens |
 | restore_*.html | Settings, Backups: the list of backups, the check-and-compare page, the result, the shared Undo restore box, and the line saying how many yeses a restore did not bring back (0307) | changing the restore pages |
 | tidy.html | Tidy sensitive details (decision 0141): saved codes and full numbers by list and field, Show, the three choices per detail, Undo and Forget the old values | changing the Tidy sensitive details wording |

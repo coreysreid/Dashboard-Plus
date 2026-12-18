@@ -352,7 +352,7 @@ def accept_change(conn: sqlite3.Connection, registry: dict, proposal_id: int, co
                     conn.execute("UPDATE core__proposals SET before_json = ? WHERE id = ?",
                                  (json.dumps(before, sort_keys=True), proposal_id))
             store._update(info, row["record_id"], values, f"agent:{row['slug']}")
-            conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (row["record_id"],))
+            conn.execute(f"UPDATE main.{info.name} SET edited_by_person = 1 WHERE id = ?", (row["record_id"],))
             conn.execute("UPDATE core__proposals SET reason = NULL WHERE id = ?", (proposal_id,))
             proposals._audit(conn, "accept", proposal_id, {"table": info.name, "record_id": row["record_id"],
                                                            "change": True}, row["batch_id"])

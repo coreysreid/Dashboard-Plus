@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from dashboard.core import db, fraud_guard, sync
+from dashboard.core import db, fraud_guard, ownership, sync
 from dashboard.core.records import Records, TableInfo
 from dashboard.errors import PlainError
 
@@ -67,9 +67,12 @@ def find(store: Records) -> list[Found]:
         if not names:
             continue
         guarded = {c.name: c for c in texts if c.guard == "where_kept"}
+        see_only = ownership.see_only_ids(store.conn, info.name)  # decision 0312: shared with them, not theirs
         rows = store.conn.execute(f"SELECT * FROM {info.name} ORDER BY id")
         for row in rows:
             row = dict(row)
+            if row["id"] in see_only:
+                continue
             for name in names:
                 value = row.get(name)
                 if not isinstance(value, str) or not value.strip():
@@ -166,6 +169,8 @@ def apply(store: Records, item: Found, action: str, hint: str | None = None, bac
     `backup` is called once the choice is checked and before anything changes. Ordinary columns change through the change log so the household's other
     computers follow; the old value is kept only in this entry, for Undo, until Forget the old values."""
     conn = store.conn
+    if not ownership.can_change(conn, item.info.name, item.record_id):  # decision 0312: shared to see only
+        raise TidyRefused("This record is shared with you to see only, so nothing was changed.")
     current = dict(conn.execute(f"SELECT * FROM {item.info.name} WHERE id = ?", (item.record_id,)).fetchone())
     plan = _plan(item, action, hint, current)
     before = {k: current.get(k) for k in plan}
@@ -186,7 +191,7 @@ def apply(store: Records, item: Found, action: str, hint: str | None = None, bac
 
 def _write(store: Records, info: TableInfo, record_id: int, values: dict, before: dict) -> None:
     sets = ", ".join(f"{k} = ?" for k in values)
-    store.conn.execute(f"UPDATE {info.name} SET {sets}, updated_at = ? WHERE id = ?",
+    store.conn.execute(f"UPDATE main.{info.name} SET {sets}, updated_at = ? WHERE id = ?",
                        [*values.values(), store.clock(), record_id])
     shared = {k: v for k, v in values.items() if k in info.table.columns}
     if shared:  # a retired column never travels; the rest follow on the household's other computers
@@ -199,7 +204,8 @@ def recent(store: Records, limit: int = 20) -> list[dict]:
     rows = store.conn.execute(
         "SELECT a.id, a.at, a.table_name, a.record_id, a.before, a.after, "
         "EXISTS (SELECT 1 FROM core__audit u WHERE u.action = ? AND json_extract(u.before, '$.undoes') = a.id) "
-        "AS undone FROM core__audit a WHERE a.action = ? ORDER BY a.id DESC LIMIT ?", (UNDO, TIDY, limit))
+        f"AS undone FROM core__audit a WHERE a.action = ?{ownership.history_filter(store.conn, 'a.table_name', 'a.record_id', own_only=True)} "
+        "ORDER BY a.id DESC LIMIT ?", (UNDO, TIDY, limit))  # decisions 0311, 0312: only this person's own records
     found = []
     for r in rows:
         after = json.loads(r["after"])
@@ -241,8 +247,8 @@ def forget(store: Records) -> int:
     conn = store.conn
     count = 0
     with db.transaction(conn):
-        rows = conn.execute("SELECT id, table_name, record_id, before, after FROM core__audit WHERE action = ?",
-                            (TIDY,)).fetchall()
+        rows = conn.execute("SELECT id, table_name, record_id, before, after FROM core__audit WHERE action = ?"
+                            f"{ownership.history_filter(conn, own_only=True)}", (TIDY,)).fetchall()  # 0311, 0312: own only
         for r in rows:
             before = json.loads(r["before"] or "{}")
             if FORGOTTEN in before:

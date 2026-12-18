@@ -447,8 +447,17 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            moves=_moves(store, info, record),
                            actions=display.actions_for(info, record), done=done, notice=notice, held_here=held_here,
                            ledger_tools=_ledger_tools(store, info, record) if reading else [],
+                           share_box=_share_box(store, info, record) if record and not record.get("deleted_at") else None,
                            unit_href=f"/t/{info.name}/{record['id']}/unit" if reading and info.table.unit_change
                            and not record.get("deleted_at") else None), status
+
+
+def _share_box(store, info, record) -> dict | None:
+    """Sharing between people on a record's page (decision 0312), only while this page hides records: on a record
+    shared with this person, who shares it and that it is to see only; on their own record, or a person or pet that
+    their records are about, the links to share or hand it over. Nothing at all while sign-in is off."""
+    from dashboard.web import share_people_page
+    return share_people_page.record_box(store.conn, store.registry, info, record)
 
 
 def _ledger_tools(store, info, record) -> list[dict]:

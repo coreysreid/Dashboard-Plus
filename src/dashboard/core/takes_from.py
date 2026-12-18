@@ -286,7 +286,7 @@ def take(store, info, entry_id: int, op: str, actor: str = "person") -> Plan:
             move = store._create(found.moves, result.values, actor)
         except ValidationError as error:
             raise ValidationError({"_stock": _refused_words(error.problems, result, store)}) from error
-        store.conn.execute(f"UPDATE {info.name} SET {link} = ?, updated_at = ? WHERE id = ?",
+        store.conn.execute(f"UPDATE main.{info.name} SET {link} = ?, updated_at = ? WHERE id = ?",
                            (move, store.clock(), entry_id))
         verb = info.table.daily.get("verb", "put out")
         _words_line(store, info, entry_id, link, None, move,
@@ -309,7 +309,7 @@ def give_back(store, info, entry_id: int, actor: str = "person", why: str = "") 
     amount = amount_text(move[adjusts["amount"]], move.get("unit"))
     store.taking_stock = True
     try:  # the link is cleared first, so the Stock out comes back only with its entry, never on its own
-        store.conn.execute(f"UPDATE {info.name} SET {found.rule['link']} = NULL, updated_at = ? WHERE id = ?",
+        store.conn.execute(f"UPDATE main.{info.name} SET {found.rule['link']} = NULL, updated_at = ? WHERE id = ?",
                            (store.clock(), entry_id))
         store._delete(found.moves, move["id"], actor, set(), f"{found.moves.name}:{move['id']}")
         words = f"put {amount} back in {name} in Stock{why}"
