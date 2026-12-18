@@ -40,19 +40,23 @@ class ExportTests(TempDirTestCase):
         self.registry = records.build_registry(found)
         self.store = records.Records(self.conn, self.registry)
 
-    def export(self, include_deleted=False):
-        return read_zip(export.build(self.conn, self.registry, __version__, include_deleted, NOW))
+    def export(self, include_deleted=False, include_health=True):
+        return read_zip(export.build(self.conn, self.registry, __version__, include_deleted, NOW, include_health))
 
     def table(self, files, name):
         rows = read_csv(files[f"{name}.csv"])
         return rows[0], [dict(zip(rows[0], r)) for r in rows[1:]]
 
     def test_every_table_gets_a_file_with_every_record(self):
-        files = self.export()
+        files = self.export(include_health=False)
+        everything = self.export()
         shared = [n for n, i in self.registry.items() if not i.table.private]  # private history is left out (0120)
-        lists = {f"{n}.csv" for n in shared} | {export.STATEMENTS_FILE}  # with Month by month's statements (0190)
+        health = {f"{n}.csv" for n in shared if self.registry[n].table.health}  # only with the tick (0307)
+        lists = {f"{n}.csv" for n in shared} - health | {export.STATEMENTS_FILE}  # with Month by month's statements (0190)
         lists |= set(export.KEPT_FILES)  # and the figures kept each day (0239)
         self.assertEqual(set(files), {"README.txt", "manifest.json"} | lists)
+        self.assertTrue(health)
+        self.assertEqual(set(everything), {"README.txt", "manifest.json"} | lists | health)
         manifest = json.loads(files["manifest.json"])
         self.assertEqual(manifest["private_tables_left_out"], ["Medicine doses", "Medicine plans", "Money back linked to a purchase", "Visits"])  # 0161, 0181, 0184
         self.assertEqual(manifest["app_version"], __version__)
@@ -60,11 +64,12 @@ class ExportTests(TempDirTestCase):
         self.assertEqual({m["name"] for m in manifest["modules"]}, {i.module.name for i in self.registry.values()})
         self.assertTrue(all("version" in m for m in manifest["modules"]))
         self.assertEqual({t["file"] for t in manifest["tables"]}, lists)
+        whole = json.loads(everything["manifest.json"])
         for name in shared:
-            header, rows = self.table(files, name)
+            header, rows = self.table(everything, name)
             live = self.conn.execute(f"SELECT COUNT(*) FROM {name} WHERE deleted_at IS NULL").fetchone()[0]
             self.assertEqual(len(rows), live, name)
-            entry = next(t for t in manifest["tables"] if t["file"] == f"{name}.csv")
+            entry = next(t for t in whole["tables"] if t["file"] == f"{name}.csv")
             self.assertEqual(entry["rows"], live)
             self.assertEqual([c["heading"] for c in entry["columns"]], header)
 

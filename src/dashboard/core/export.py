@@ -1,4 +1,9 @@
-"""Export my records: one zip with a spreadsheet file for every table, a manifest and a plain-words README."""
+"""Export my records: one zip with a spreadsheet file for every table, a manifest and a plain-words README.
+
+Private history and private details are never in it (decision 0120). A health list (`health = true`, such as Important
+details or a pet's vet visits) is in it only when the person ticks "Also include my health lists" on the page, and every
+export is a line in history saying whether it held them (decision 0307). Backups are a different thing and always
+hold everything: they are the household's own copy on this computer."""
 from __future__ import annotations
 
 import csv
@@ -11,7 +16,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Callable
 
-from dashboard.core import fraud_guard, optional_links, outcomes, reminder_moves
+from dashboard.core import db, fraud_guard, optional_links, outcomes, reminder_moves
 from dashboard.core.records import Records, TableInfo
 from dashboard.core.schema import join_table_name, target_table
 from dashboard.web import display
@@ -20,6 +25,7 @@ from dashboard.web import display
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 LIST_SEPARATOR = "; "  # between the names (or ids) of several linked records in one cell
 PATH_SEPARATOR = " > "  # between the places of a nested record, in plain keyboard characters
+HISTORY = "core__export"  # decision 0307: each export is a line in core__audit under this name, record_id 0
 
 README = """Your Dashboard Plus records, as spreadsheets
 ============================================
@@ -37,7 +43,8 @@ Keep it private
 This file holds your household's details, such as names, phone numbers and where
 things are kept. Anyone who can open it can read them. Do not email it or put it
 in a shared folder. Details you marked private (such as medical notes or access
-codes) are NOT in it, and neither are the program's keys and passwords.
+codes) are NOT in it, and neither are the program's keys and passwords. Lists of
+health details are in it only if you ticked "Also include my health lists".
 
 What is in it
 -------------
@@ -340,6 +347,31 @@ def _kept_files(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> dic
     return found
 
 
+def health_list(info) -> bool:
+    """A list of health details that is not private history: left out of an export unless ticked (decision 0307)."""
+    return bool(getattr(info.table, "health", False)) and not info.table.private
+
+
+def health_lists(registry: dict[str, TableInfo]) -> list[TableInfo]:
+    """The health lists the export page offers to include, in registry order."""
+    return [info for info in registry.values() if health_list(info)]
+
+
+def record(conn: sqlite3.Connection, registry: dict[str, TableInfo], include_health: bool, include_deleted: bool,
+           actor: str = "person") -> int:
+    """One line in history for an export (decision 0307): whether the person said yes to its health lists, and which
+    lists that yes covered (names only, never a value). Returns the line's number."""
+    found = [info.name for info in health_lists(registry)] if include_health else []
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with db.transaction(conn):
+        cursor = conn.execute(
+            "INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
+            "VALUES (?, ?, 'export', ?, 0, NULL, ?)",
+            (now, actor, HISTORY, json.dumps({"health_yes": bool(include_health), "health_lists": found,
+                                              "include_deleted": bool(include_deleted)}, sort_keys=True)))
+    return cursor.lastrowid
+
+
 def _figure(value) -> str:
     """A kept figure to one decimal place, with no trailing .0, as the pages say it."""
     text = f"{float(value):.1f}"
@@ -347,11 +379,12 @@ def _figure(value) -> str:
 
 
 def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version: str,
-          include_deleted: bool = False, now: datetime | None = None) -> bytes:
-    """The export as the bytes of one zip file, read from one consistent moment in the database."""
+          include_deleted: bool = False, now: datetime | None = None, include_health: bool = False) -> bytes:
+    """The export as the bytes of one zip file, read from one consistent moment in the database. A health list is
+    in it only with `include_health`, the person's tick on the page (decision 0307)."""
     made = (now or datetime.now(timezone.utc)).replace(microsecond=0)
     files: dict[str, bytes] = {}
-    tables, modules, private_tables = [], {}, []
+    tables, modules, private_tables, health_left_out, health_in = [], {}, [], [], []
     conn.execute("BEGIN")  # one read transaction: every table is read as of the same instant
     try:
         snap = _Snapshot(conn, registry)
@@ -360,6 +393,10 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
             if info.table.private:  # private history, such as medicine doses, is never written here (0120)
                 private_tables.append(display.table_title(info))
                 continue
+            if health_list(info):
+                (health_in if include_health else health_left_out).append(display.table_title(info))
+                if not include_health:
+                    continue
             data, facts = _table_file(snap, info, include_deleted)
             files[f"{info.name}.csv"] = data
             tables.append({"file": f"{info.name}.csv", "module": info.module.name, "table": info.table.name,
@@ -381,6 +418,8 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
         "tables": tables,
         "private_columns": "Columns marked private are left out of every file; each table lists them above by label only.",
         "private_tables_left_out": private_tables,
+        "includes_health_lists": include_health,
+        "health_lists_left_out": health_left_out,
         "formula_guard": "A text cell starting with = + - @, a tab or a line return has an apostrophe added in front.",
     }
     listing = "".join(f"- {t['file']}: {t['title']} ({t['rows']} record{'' if t['rows'] == 1 else 's'})\n" for t in tables)
@@ -391,6 +430,11 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
     if private_tables:
         notes += ("Whole lists left out because every record in them is private history: "
                   + ", ".join(private_tables) + ". They stay in Dashboard Plus and in your backups.\n")
+    if health_left_out:
+        notes += ("Health lists left out because you did not tick to include them: " + ", ".join(health_left_out)
+                  + ". They stay in Dashboard Plus and in your backups.\n")
+    elif health_in:
+        notes += "Health lists you ticked to include: " + ", ".join(health_in) + ".\n"
     deleted = ("Deleted records are included, with the date each was deleted in the \"Deleted on\" column.\n"
                if include_deleted else "Records you deleted are not included.\n")
     readme = README.format(made=f"{made.day} {made:%B %Y at %H:%M} UTC", version=app_version, files=listing,

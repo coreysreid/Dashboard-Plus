@@ -144,7 +144,7 @@ TOPICS = (
     Topic("backups", "Backups and restore",
           "Where the daily copies are, looking at one first, putting it back, and Undo restore.",
           ("Save and exit", "Backups", "Also keep a copy on this computer", "Export my records",
-           "Usefulness report", "Save the usefulness report",
+           "Also include my health lists", "Usefulness report", "Save the usefulness report",
            "Restore from a backup", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
            "What is in it", "What will happen", "Restore this backup", "Keep my records as they are",
            "Undo restore", "Keep the restored records")),

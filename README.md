@@ -548,7 +548,10 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
   are kept.
 - To **go back to a backup**, open Settings, then *Restore from a backup*. Your
   records as they are now are copied first, so *Undo restore* can put them
-  back. Helper keys are not part of a backup.
+  back. Helper keys are not part of a backup, and a restore never brings back
+  a sharing, helper or pairing yes you took back since.
+- *Export my records* in Settings makes spreadsheet files. Lists of health
+  details are left out unless you tick *Also include my health lists*.
 - To **update**, close the dashboard, then replace everything in the
   `Dashboard Plus` folder **except the `data` folder**. The next start backs up
   your data before changing anything.

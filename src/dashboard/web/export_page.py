@@ -13,25 +13,36 @@ export_pages = Blueprint("export_pages", __name__)
 
 def _tables() -> list[dict]:
     """The lists that would be exported: every table of a module that is switched on, except private history
-    such as medicine doses, which is never exported (decision 0120), Month by month's "every entry is in"
-    statements (decision 0190) and the figures kept each day (decision 0239)."""
+    such as medicine doses, which is never exported (decision 0120), and health lists, which go only with a tick
+    (decision 0307); with Month by month's "every entry is in" statements (decision 0190) and the figures kept each
+    day (decision 0239)."""
     from dashboard.web.display import table_title
     registry = current_app.config["REGISTRY_FOR_REQUEST"]()
     found = [{"title": table_title(info), "module": info.module.title} for info in registry.values()
-             if not info.table.private]
+             if not info.table.private and not export.health_list(info)]
     return found + [{"title": export.STATEMENTS_TITLE, "module": "Month by month"}] + [
         {"title": title, "module": "What your records did"} for title in export.KEPT_FILES.values()] if found else found
 
 
+def _health() -> list[dict]:
+    """The health lists switched on (decision 0307): named beside the box that adds them, unticked by default."""
+    from dashboard.web.display import table_title
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    return [{"title": table_title(info), "module": info.module.title} for info in export.health_lists(registry)]
+
+
 @export_pages.get("/settings/export")
 def export_page():
-    return render_template("export.html", tables=_tables())
+    return render_template("export.html", tables=_tables(), health=_health())
 
 
 @export_pages.post("/settings/export")
 def export_download():
-    data = export.build(current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"](), __version__,
-                        include_deleted=bool(request.form.get("include_deleted")))
+    conn, registry = current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]()
+    include_deleted = bool(request.form.get("include_deleted"))
+    include_health = request.form.get("include_health") == "yes"  # the person's tick, never on by default (0307)
+    data = export.build(conn, registry, __version__, include_deleted=include_deleted, include_health=include_health)
+    export.record(conn, registry, include_health=include_health, include_deleted=include_deleted)
     name = f"dashboard-plus-export-{date.today().isoformat()}.zip"
     return Response(data, mimetype="application/zip", headers={
         "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})

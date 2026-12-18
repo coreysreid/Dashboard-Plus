@@ -1,4 +1,9 @@
-"""Restore from a backup: check copies without changing them, put one back safely, and undo it."""
+"""Restore from a backup: check copies without changing them, put one back safely, and undo it.
+
+A restore puts records back, never a yes that was taken back since (decision 0307): for each list and detail it keeps
+the stricter of the backup's sharing answer and the one in use just before, and it does not bring back a pairing yes or
+a helper's access that the records in use no longer hold. Undo of a restore does the same for what was changed after
+the restore, so a yes taken back then stays taken back."""
 from __future__ import annotations
 
 import json
@@ -12,7 +17,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard.core import backups, db, helpers, migrations, questions, startup, sync
+from dashboard.core import backups, db, helpers, migrations, questions, records, startup, sync, sync_consent
+from dashboard.core import sync_sharing as sharing
 from dashboard.errors import PlainError
 
 log = logging.getLogger("dashboard.restore")
@@ -27,6 +33,11 @@ NOTHING_CHANGED = "Nothing was changed."
 SQLITE_HEADER = b"SQLite format 3\x00"
 WAIT_SECONDS = 30.0  # how long a restore waits for open pages to finish with the data file
 _one_at_a_time = threading.Lock()
+KEPT_ACTOR = "system:restore"  # decision 0307: who history says kept an answer from just before a restore
+YES_SUFFIX = "_yes_at"  # a helper's own yes (decision 0305): a core__helpers column named like this, empty for no
+HELPER_FIELDS = ("id", "revoked_at", "access", "modules")
+ANSWERS_CHANGED = ("Your sharing choices, a helper or a pairing changed while the backup was being prepared, so it "
+                   "was not put back. Try again.")
 
 
 class RestoreError(PlainError):
@@ -275,21 +286,24 @@ def undo(data_dir: Path, loaded) -> dict:
     source = get({"data": Path(data_dir) / "backups"}, "data", found["before_restore"])
     if source is None:
         raise RestoreError(f"The copy from before the restore could not be found. {NOTHING_CHANGED}")
-    entry = _put_back(data_dir, source, loaded, None, "before-undo")
+    mark = found.get("answers_mark")
+    entry = _put_back(data_dir, source, loaded, None, "before-undo",
+                      mark if isinstance(mark, int) and not isinstance(mark, bool) else None)
     dismiss(data_dir)
     return entry
 
 
-def _put_back(data_dir: Path, source: Copy, loaded, seen: str | None, kind: str) -> dict:
+def _put_back(data_dir: Path, source: Copy, loaded, seen: str | None, kind: str, mark: int | None = None) -> dict:
     if not _one_at_a_time.acquire(blocking=False):
         raise RestoreError(f"Another restore is already running. {NOTHING_CHANGED}")
     try:
-        return _put_back_alone(Path(data_dir), source, loaded, seen, kind)
+        return _put_back_alone(Path(data_dir), source, loaded, seen, kind, mark)
     finally:
         _one_at_a_time.release()
 
 
-def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind: str) -> dict:
+def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind: str,
+                    mark: int | None = None) -> dict:
     current = startup.database_path(data_dir)
     tracks = known_tracks(loaded)
     try:
@@ -304,8 +318,13 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
     staged = data_dir / f"restore-staging-{secrets.token_hex(6)}.db"
     try:
         previous = _check_current(current, tracks)
-        _stage(fresh.path, staged, data_dir, loaded, tracks, previous, undo=kind == "before-undo")
+        registry = records.build_registry(loaded)
+        today = _read_answers(current, registry, mark if kind == "before-undo" else None)
+        kept, answers_mark = _stage(fresh.path, staged, data_dir, loaded, tracks, previous,
+                                    undo=kind == "before-undo", today=today, registry=registry)
         with db.gate(current).alone(WAIT_SECONDS):
+            if _read_answers(current, registry, mark if kind == "before-undo" else None) != today:
+                raise RestoreError(ANSWERS_CHANGED)  # a yes taken back while the copy was prepared must hold (0307)
             before = _backup_current(current, data_dir / "backups", kind)
             _swap(staged, current)
     except PlainError as error:
@@ -324,7 +343,8 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
     log.info("Restored backup %s from the %s; the records before were kept as %s", fresh.name, fresh.place, before.name)
     return {"restored_at": datetime.now().isoformat(timespec="seconds"),
             "from": {"place": fresh.place, "file": fresh.name, "made": fresh.made.isoformat(timespec="seconds")},
-            "brought_up_to_date": fresh.pending, "before_restore" if kind == "before-restore" else "before_undo": before.name}
+            "brought_up_to_date": fresh.pending, "before_restore" if kind == "before-restore" else "before_undo": before.name,
+            "kept_as_today": kept, "answers_mark": answers_mark}
 
 
 def _check_current(current: Path, tracks: dict) -> dict | None:
@@ -343,10 +363,13 @@ def _check_current(current: Path, tracks: dict) -> dict | None:
 
 
 def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, previous: dict | None = None,
-           undo: bool = False) -> None:
+           undo: bool = False, today: dict | None = None, registry: dict | None = None) -> tuple[int, int]:
     """Copy the backup into a new file and make that copy ready to use. The backup itself is only read.
     Its records keep their permanent IDs (a copy from before them gets new ones) and it starts a new epoch
-    above the records in use (`previous`), so revisions from before the restore are never taken as now."""
+    above the records in use (`previous`), so revisions from before the restore are never taken as now.
+    With `today` (the answers in use, `_read_answers`), no yes taken back since comes back (decision 0307).
+    Returns how many answers were kept as today's, and the last history line of the prepared copy."""
+    kept = 0
     reader = open_read_only(source)
     try:
         writer = sqlite3.connect(staged)
@@ -369,6 +392,9 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
         questions.upgrade_loaded(conn, loaded)  # a copy from before decision 0113 follows the same rule
         _turn_off_lost_helpers(conn, data_dir)
         helpers.clear_yeses(conn)  # a copy cannot give back a helper's yes that was taken back since (decision 0305)
+        if today is not None:
+            kept = _keep_answers(conn, registry if registry is not None else records.build_registry(loaded), today)
+        mark = conn.execute("SELECT COALESCE(MAX(id), 0) FROM core__audit").fetchone()[0]
         if not db.integrity_ok(conn):
             raise RestoreError("The prepared copy failed its check.")
     finally:
@@ -376,6 +402,135 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
     _flush(staged)
     if _journal_of(staged).exists():
         raise RestoreError("The prepared copy was not finished cleanly.")
+    return kept, mark
+
+
+# ----- a yes taken back stays taken back (decision 0307) ---------------------------------------------------
+
+def _pairing_key(consent: dict) -> str:
+    """One pairing yes, as exactly as it was kept: the same yes in two copies has the same key."""
+    return json.dumps([consent["pairing_id"], consent["agreed_at"], consent["rules"]], sort_keys=True)
+
+
+def _answers(conn, registry) -> dict:
+    """Every yes a data file holds, as names and choice words only: {"choices": each list's and detail's sharing
+    answer, "pairings": the pairing yeses kept, "helpers": {key_id: its access, parts, off or on, and own yeses}}."""
+    found = {}
+    for row in conn.execute("SELECT * FROM core__helpers").fetchall():
+        found[row["key_id"]] = {k: row[k] for k in row.keys() if k in HELPER_FIELDS or k.endswith(YES_SUFFIX)}
+    return {"choices": sharing.current(conn, registry),
+            "pairings": sorted(_pairing_key(c) for c in sync_consent.consents(conn)), "helpers": found}
+
+
+def _changed_since(conn, mark: int) -> dict:
+    """What history says changed after a restore's last line (`mark`): the sharing choices named, the helpers (by
+    their number here) and whether any pairing yes changed. Undo of the restore holds these to today's answer."""
+    keys, helper_ids, pairings = set(), set(), False
+    for r in conn.execute("SELECT action, table_name, record_id, before, after FROM core__audit WHERE id > ?",
+                          (mark,)).fetchall():
+        if r["table_name"] == sharing.HISTORY:
+            for side in (r["before"], r["after"]):
+                try:
+                    keys |= set(json.loads(side or "{}").get("choices", {}))
+                except (ValueError, AttributeError):
+                    keys.add("*")  # a line that cannot be read: hold every choice to today's (fails closed)
+        elif r["table_name"] == "core__helpers":
+            helper_ids.add(r["record_id"])
+        elif r["table_name"] == sync_consent.TABLE:
+            pairings = True
+    return {"keys": sorted(keys), "helpers": sorted(helper_ids), "pairings": pairings}
+
+
+def _read_answers(path: Path, registry, mark: int | None = None) -> dict:
+    """The answers in the records in use, read only. On Undo (`mark`), also what changed after the restore."""
+    conn = open_read_only(path)
+    try:
+        found = _answers(conn, registry)
+        if mark is not None:
+            found["changed"] = _changed_since(conn, mark)
+        return found
+    finally:
+        conn.close()
+
+
+def _keep_answers(conn, registry, today: dict) -> int:
+    """In the prepared copy, keep the stricter of its answer and today's for every list and detail (kept here or not
+    answered yet beats shared), and leave out any pairing yes or helper access today's records do not hold. On Undo
+    (`today["changed"]`), only what changed after the restore is held to today's. Returns how many were kept."""
+    changed = today.get("changed")
+    restored = sharing.current(conn, registry)
+    if changed is None or "*" in changed["keys"]:
+        keys = set(today["choices"])
+    else:
+        keys = set(changed["keys"]) & set(today["choices"])
+    wanted = {k: today["choices"][k] for k in sorted(keys)
+              if k in restored and sharing.loosens(k, today["choices"][k], restored[k])}
+    if wanted:
+        sharing.apply(conn, registry, wanted, actor=KEPT_ACTOR)
+    kept = len(wanted)
+    if changed is None or changed["pairings"]:
+        kept += _drop_pairings(conn, set(today["pairings"]))
+    watched = None if changed is None else {k for k, h in today["helpers"].items() if h["id"] in changed["helpers"]}
+    return kept + _narrow_helpers(conn, today["helpers"], watched)
+
+
+def _drop_pairings(conn, kept: set) -> int:
+    """Remove the copy's pairing yeses that are not in today's records, each with a line in history."""
+    gone = [c for c in sync_consent.consents(conn) if _pairing_key(c) not in kept]
+    if not gone:
+        return 0
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with db.transaction(conn):
+        for consent in gone:
+            conn.execute(f"DELETE FROM {sync_consent.TABLE} WHERE id = ?", (consent["id"],))
+            conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
+                         "VALUES (?, ?, 'sync_consent_not_restored', ?, ?, ?, NULL)",
+                         (now, KEPT_ACTOR, sync_consent.TABLE, consent["id"], json.dumps(
+                             {k: consent[k] for k in ("pairing_id", "name", "agreed_by", "agreed_at")}, sort_keys=True)))
+    return len(gone)
+
+
+def _narrow_helpers(conn, today: dict, watched: set | None) -> int:
+    """A helper that is on in the copy keeps no more than today: off if today's records do not have it on, its parts
+    only those it has today, Look only if that is what it has today, and none of its own yeses that today lacks.
+    `watched` limits this to some helpers (by key_id) on Undo. Returns how many helpers changed."""
+    yeses = [r[1] for r in conn.execute("PRAGMA table_info(core__helpers)") if r[1].endswith(YES_SUFFIX)]
+    levels = list(helpers.ACCESS_LEVELS)
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    changed = 0
+    with db.transaction(conn):
+        for row in conn.execute("SELECT * FROM core__helpers WHERE revoked_at IS NULL").fetchall():
+            if watched is not None and row["key_id"] not in watched:
+                continue
+            now_row = today.get(row["key_id"])
+            parts = sorted(set(json.loads(row["modules"])) & set(json.loads(now_row["modules"]))) if now_row else []
+            if now_row is None or now_row["revoked_at"] is not None or not parts:
+                conn.execute("UPDATE core__helpers SET revoked_at = ? WHERE id = ?", (now, row["id"]))
+                conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
+                             "VALUES (?, ?, 'helper_off', 'core__helpers', ?, NULL, NULL)", (now, KEPT_ACTOR, row["id"]))
+                changed += 1
+                continue
+            new = {}
+            if parts != sorted(json.loads(row["modules"])):
+                new["modules"] = json.dumps(parts)
+            access = min(row["access"], now_row["access"], key=lambda a: levels.index(a) if a in levels else -1)
+            if access != row["access"]:
+                new["access"] = access
+            for column in yeses:
+                if row[column] is not None and now_row.get(column) is None:
+                    new[column] = None
+            if not new:
+                continue
+            conn.execute(f"UPDATE core__helpers SET {', '.join(f'{c} = ?' for c in new)} WHERE id = ?",
+                         (*new.values(), row["id"]))
+            conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
+                         "VALUES (?, ?, 'helper_narrowed', 'core__helpers', ?, ?, ?)",
+                         (now, KEPT_ACTOR, row["id"],
+                          json.dumps({c: (row[c] is not None if c in yeses else row[c]) for c in new}, sort_keys=True),
+                          json.dumps({c: (v is not None if c in yeses else v) for c, v in new.items()},
+                                     sort_keys=True)))
+            changed += 1
+    return changed
 
 
 def _turn_off_lost_helpers(conn, data_dir: Path) -> None:

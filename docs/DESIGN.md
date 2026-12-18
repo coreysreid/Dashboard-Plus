@@ -2243,7 +2243,12 @@ only to choose which pack applies; nothing is looked up online.
   records or restores again. Undo is itself a restore (with a `before-undo-`
   backup). Any failure leaves the records in use and says "Nothing was
   changed." Helper keys (`data/secrets/`) are never part of a backup or a
-  restore. Later: restoring into a new folder and switching folders,
+  restore. A restore never brings back a yes taken back since (decision 0307):
+  for each list and detail it keeps the stricter of the copy's sharing answer
+  and the one in use just before, and it leaves out any pairing yes or helper
+  access (parts, Look only, a helper's own yeses) the records in use lack; Undo
+  holds to today's answer only what history says changed after the restore.
+  If an answer changes while the copy is prepared, the restore stops. Later: restoring into a new folder and switching folders,
   removable drives, attachments, and a catalogue of copies across computers.
 - **Export everything.** One click writes a folder: one CSV per table (with
   dropdown labels and keys, link columns resolved to readable names), the
@@ -2264,8 +2269,13 @@ only to choose which pack applies; nothing is looked up online.
   spreadsheets, not a backup. Text cells that begin with `=`, `+`, `-`, `@`,
   a tab or a line return get a leading apostrophe so a spreadsheet cannot run
   them. It is read inside one read transaction, so every file is from the same
-  moment. Not built yet: writing a folder with attachments, notes and the
-  change history, and a way to export private details deliberately.
+  moment. A health list (`health = true`, not private history) is left out
+  unless the person ticks **Also include my health lists**, which names them,
+  unticked every time; the manifest and README say which were left out, and
+  every export is one `core__audit` line (`export`, `core__export`) recording
+  that yes (decision 0307). Backups are unchanged and hold everything. Not built
+  yet: writing a folder with attachments, notes and the change history, and a
+  way to export private details deliberately.
 ## 12. Security and privacy
 
 - **Local only.** The web server binds to `127.0.0.1`, never `0.0.0.0`.

@@ -145,7 +145,7 @@
 {% if history %}
 <ul class="history">
   {% for entry in history %}
-  <li>{{ entry.on }}{% if entry.undo %} (Undo){% endif %}: {{ entry.lines | join("; ") }}
+  <li>{{ entry.on }}{% if entry.undo %} (Undo){% endif %}{% if entry.restore %} (kept as it was just before a restore){% endif %}: {{ entry.lines | join("; ") }}
     {% if entry.can_undo %}
     <form method="post" action="/settings/sharing/undo">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
