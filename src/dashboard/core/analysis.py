@@ -1,4 +1,4 @@
-"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; one measure by day of the week (0217); a note's days left out on the household's ask (0218); when a measure shifted (0219)."""
+"""Compare two measures (decision 0215): two of a household's own day-by-day measures lined up, rank correlation at the same day and up to a week later, at least 20 days, Holm's correction, never a cause; one measure by day of the week (0217) or by month of the year (0282); a note's days left out on the household's ask (0218); when a measure shifted (0219); which way a measure tended to go (0269)."""
 from __future__ import annotations
 
 import math
@@ -476,6 +476,74 @@ def by_weekday(part: Series, first_day: str = "monday") -> ByWeekday:
     return found
 
 
+# ---- one measure by month of the year (decision 0282) ----------------------------------------------------------
+
+MONTH_MINIMUM = 3  # each month of the year needs this many days with a value
+MONTH_YEARS = 2  # from at least this many different years, so one unusual year is never taken for a season
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+               "November", "December")
+
+
+@dataclass
+class MonthOfYear:
+    """One month of the year: its number (January 1), the values of the days that fell in it in any year, and the
+    years those days came from."""
+    number: int
+    values: list[float]
+    years: set[int]
+
+    @property
+    def name(self) -> str:
+        return MONTH_NAMES[self.number - 1]
+
+    @property
+    def mean(self) -> float | None:
+        return Weekday(0, self.values).mean
+
+    @property
+    def median(self) -> float | None:
+        return Weekday(0, self.values).median
+
+
+@dataclass
+class ByMonthOfYear:
+    """A measure's days grouped by month of the year, January first, and the one test over them."""
+    months: list[MonthOfYear]
+    h: float | None = None  # Kruskal–Wallis H, with the correction for ties
+    p: float | None = None
+
+    @property
+    def days(self) -> int:
+        return sum(len(m.values) for m in self.months)
+
+    @property
+    def short(self) -> list[MonthOfYear]:
+        return [m for m in self.months if len(m.values) < MONTH_MINIMUM or len(m.years) < MONTH_YEARS]
+
+    @property
+    def tested(self) -> bool:
+        return self.p is not None
+
+    @property
+    def clear(self) -> bool:
+        return self.p is not None and self.p < ALPHA
+
+
+def by_month_of_year(part: Series) -> ByMonthOfYear:
+    """The days of one measure by month of the year. The test is made only when every month has at least
+    MONTH_MINIMUM days from at least MONTH_YEARS different years and the values are not all the same."""
+    found = ByMonthOfYear([MonthOfYear(n, [], set()) for n in range(1, 13)])
+    for day, value in sorted(part.values.items()):
+        month = found.months[day.month - 1]
+        month.values.append(value)
+        month.years.add(day.year)
+    if not found.short and found.days >= MINIMUM_DAYS:
+        tested = kruskal_wallis([m.values for m in found.months])
+        if tested is not None:
+            found.h, found.p = tested
+    return found
+
+
 # ---- when a measure changed (decision 0219) --------------------------------------------------------------------
 
 CHANGE_SIDE_MINIMUM = 7  # a shift is named only with at least a week of days on each side of it
@@ -530,3 +598,83 @@ def change_point(part: Series) -> Change | None:
         return None
     k, p = found
     return Change(days[k], values[:k], values[k:], p)
+
+
+# ---- which way one measure tended to go (decision 0269) ---------------------------------------------------------
+
+TREND_SPAN_MINIMUM = 28  # a direction is named only when the days with a value cover at least four weeks
+
+
+@dataclass
+class Trend:
+    """Which way one measure tended to go over its days: the Mann-Kendall test's two-sided p value for a steady
+    rise or fall, the Theil-Sen slope (the middle of every pair of days' change a day), and the trend line's value
+    on the first and last day. `span` counts the days from the first value to the last."""
+    days: int
+    span: int
+    per_day: float
+    p: float
+    start: float
+    end: float
+
+    @property
+    def clear(self) -> bool:
+        return self.p < ALPHA and self.span >= TREND_SPAN_MINIMUM and self.per_day != 0
+
+    @property
+    def up(self) -> bool:
+        return self.per_day > 0
+
+
+def normal_p(z: float) -> float:
+    """The two-sided p value of a standard normal score."""
+    return math.erfc(abs(z) / math.sqrt(2))
+
+
+def mann_kendall(values: list[float]) -> tuple[int, float] | None:
+    """The Mann-Kendall test for a steady rise or fall, in time order: S (later minus earlier, counted by sign over
+    every pair) and its two-sided p value from the normal approximation with ties allowed for and a continuity
+    correction. None when every value is the same."""
+    n = len(values)
+    if n < 3 or len(set(values)) == 1:
+        return None
+    s = 0
+    for i in range(n - 1):
+        first = values[i]
+        for later in values[i + 1:]:
+            s += (later > first) - (later < first)
+    counts: dict[float, int] = {}
+    for value in values:
+        counts[value] = counts.get(value, 0) + 1
+    variance = (n * (n - 1) * (2 * n + 5) - sum(t * (t - 1) * (2 * t + 5) for t in counts.values())) / 18
+    if variance <= 0:
+        return None
+    z = 0.0 if s == 0 else (s - (1 if s > 0 else -1)) / math.sqrt(variance)
+    return s, normal_p(z)
+
+
+def theil_sen(points: list[tuple[int, float]]) -> tuple[float, float]:
+    """The Theil-Sen line through (day number, value) points: the middle of every pair's change a day, and the
+    middle of each value less that slope times its day, so a few odd days barely move it."""
+    slopes = []
+    for i, (x1, y1) in enumerate(points):
+        for x2, y2 in points[i + 1:]:
+            if x2 != x1:
+                slopes.append((y2 - y1) / (x2 - x1))
+    slope = Weekday(0, slopes).median if slopes else 0.0
+    return slope, Weekday(0, [y - slope * x for x, y in points]).median
+
+
+def trend(part: Series) -> Trend | None:
+    """Which way one measure tended to go over its days, once it has MINIMUM_DAYS days; None below that or when
+    nothing changes. A day left out is simply not there, and the line uses each value's real date."""
+    days = sorted(part.values)
+    if len(days) < MINIMUM_DAYS:
+        return None
+    values = [part.values[d] for d in days]
+    found = mann_kendall(values)
+    if found is None:
+        return None
+    span = (days[-1] - days[0]).days
+    slope, intercept = theil_sen([((d - days[0]).days, part.values[d]) for d in days])
+    return Trend(len(days), span + 1, slope, found[1], intercept, intercept + slope * span)

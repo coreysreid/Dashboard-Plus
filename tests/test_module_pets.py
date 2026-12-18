@@ -1,4 +1,5 @@
-"""Tests for the Pets module: it loads beside People, counts pets for water, asks about vets and shows what is due."""
+"""Tests for the Pets module: it loads beside People, counts pets for water, asks about vets and shows what is due, and vet visits counted per month (decision 0286)."""
+import re
 import shutil
 from datetime import date, timedelta
 
@@ -153,3 +154,17 @@ class PetsModuleTests(TempDirTestCase):
         self.assertIn("1 time given recorded", bars)  # each treatment counts only its own times
         self.assertNotIn("Times given", client.get("/to-do/calendar", base_url=BASE).get_data(as_text=True))
 
+    def test_vet_visits_are_counted_per_month_on_the_pets_page_never_why_or_what_it_cost(self):
+        rex = self.records.create("pets__pets", {"name": "Rex", "species": "dog"})
+        for day in ("2026-10-03", "2026-11-02", "2026-11-28"):
+            self.records.create("pets__vet_visits", {"pet": rex, "day": day, "reason": "Sore paw", "cost": "85.00",
+                                                     "notes": "Rest for a week"})
+        client = self.client()
+        self.assertIn(f"/bars/pets__vet_visits/visits?subject={rex}",
+                      client.get(f"/t/pets__pets/{rex}", base_url=BASE).get_data(as_text=True))
+        page = client.get(f"/bars/pets__vet_visits/visits?subject={rex}&end=2026-11-30", base_url=BASE).get_data(as_text=True)
+        words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<style>.*?</style>", " ", page, flags=re.S)))
+        self.assertIn("3 vet visits recorded", words)
+        self.assertIn("November 2026: 2", words)
+        for private in ("Sore paw", "85", "Rest for a week"):
+            self.assertNotIn(private, words.split("Vet visits per month")[1])

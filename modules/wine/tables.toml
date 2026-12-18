@@ -30,3 +30,15 @@ record_name = "{wine}, tasted {tasted_on}"
 columns.wine = { type = "link", to = "wines", required = true }
 columns.tasted_on = { type = "date", required = true }
 columns.notes = { type = "longtext", required = true }
+
+# Bars over time (decision 0283): how many tasting notes each wine has per month or week, counted only. A month
+# with no bar only has no note written down. Nothing here counts bottles or says anything about drinking.
+[[tables.tastings.bars]]
+key = "tasted"
+title = "Tasting notes"
+when = "tasted_on"
+per = "wine"
+measure = "count"
+by = ["month", "week"]
+entry = ["tasting note", "tasting notes"]
+subject = "wine"

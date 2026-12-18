@@ -1,4 +1,4 @@
-"""Tests for Person visits (decision 0181): Add a visit from a person's page, a private health list closed until Show, no helpers, a follow-up date that reminds no one, and a record that still travels when its reason stays here."""
+"""Tests for Person visits (decision 0181): Add a visit from a person's page, a private health list closed until Show, no helpers, a follow-up date that reminds no one, a record that still travels when its reason stays here, and bars that count visits per person (0281)."""
 import io
 import json
 import re
@@ -268,3 +268,20 @@ class SharingTests(VisitsCase):
         self.assertEqual(len(self.lines()), 1)
         sharing.apply(self.conn, self.registry, {TABLE: "local"})
         self.assertEqual(self.lines(), [])
+
+
+class VisitBarsTests(VisitsCase):
+    def test_bars_count_each_persons_visits_and_never_say_why_or_name_anyone(self):
+        self.visit()
+        self.visit(day="2026-12-02")
+        self.visit(day="2026-12-05", person=self.sofia)
+        client = self.client()
+        person = self.page(f"/t/{PEOPLE}/{self.rosa}", client)
+        self.assertIn(f"/bars/{TABLE}/visits?subject={self.rosa}", person)
+        page = self.page(f"/bars/{TABLE}/visits?subject={self.rosa}&end=2026-12-31", client)
+        words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<style>.*?</style>", " ", page, flags=re.S)))
+        self.assertIn("2 visits recorded", words)
+        self.assertIn("November 2026: 1", words)
+        for secret in ("Rosa", "Sofia", REASON, NOTES, KIND_WORDS):
+            self.assertNotIn(secret, page)
+

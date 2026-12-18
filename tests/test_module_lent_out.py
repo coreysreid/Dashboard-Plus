@@ -1,4 +1,4 @@
-"""Tests for the Things lent out module: due-back reminders only while a loan is out, borrowers in People, Stock untouched, privacy.
+"""Tests for the Things lent out module: due-back reminders only while a loan is out, borrowers in People, Stock untouched, privacy, things lent counted per month (decision 0285).
 
 These follow the checks in Lane B's draft (its ACCEPTANCE.md and NOTES.md, now in git history) that apply today
 (decisions 0072, 0073)."""
@@ -197,6 +197,18 @@ class LentOutModuleTests(TempDirTestCase):
         self.assertIn("Who borrowed it", page)
         self.assertIn("nothing is sent to them", page)
         self.assertIn("does not change how many Stock says you have", page)
+
+    def test_things_lent_are_counted_per_month_for_the_whole_list_naming_no_one(self):
+        for day in ("2026-10-03", "2026-11-02", "2026-11-28"):
+            self.loan(lent_on=day, due_back="2026-12-20", notes="Return with the case")
+        client = self.client()
+        self.assertIn("/bars/lent_out__loans/lent", client.get("/t/lent_out__loans", base_url=BASE).get_data(as_text=True))
+        page = client.get("/bars/lent_out__loans/lent?end=2026-11-30", base_url=BASE).get_data(as_text=True)
+        words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<style>.*?</style>", " ", page, flags=re.S)))
+        self.assertIn("3 things lent recorded", words)
+        self.assertIn("November 2026: 2", words)
+        for private in ("Person A", "Cordless drill", "Return with the case"):
+            self.assertNotIn(private, page)
 
     def test_home_page_has_a_things_lent_out_card(self):
         page = self.page("/")

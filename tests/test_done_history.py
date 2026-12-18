@@ -209,6 +209,20 @@ class EarlierDaysTests(HistoryCase):
         self.assertIn(f"Vehicles · Example hatchback: Oil change: Service or check done", self.page(
             "/to-do/calendar?month=2026-03"))
 
+    def test_alarm_tests_per_month_count_each_test_day_of_every_alarm_together(self):
+        alarm = self.store.create(EQUIPMENT, {"name": "Hall smoke alarm", "kind": "smoke_alarm",
+                                              "last_tested": "2026-05-04", "notes": SECRET})
+        self.store.create(EQUIPMENT, {"name": "Kitchen fire blanket", "kind": "fire_blanket",
+                                      "last_tested": "2026-08-10"})
+        self.on("2026-08-05", EQUIPMENT, alarm, {"last_tested": "2026-08-04"})
+        self.assertIn(f'href="/bars/{EQUIPMENT}/tested"', self.page(f"/t/{EQUIPMENT}"))
+        text = " ".join(re.sub(r"<[^>]+>", " ", main(self.page(f"/bars/{EQUIPMENT}/tested?end=2026-11-30"))).split())
+        self.assertIn("Tests done per month", text)
+        self.assertIn("3 tests recorded as done", text)
+        self.assertIn("August 2026: 2", text)
+        for private in (SECRET, "Hall smoke alarm", "Kitchen fire blanket"):
+            self.assertNotIn(private, text)
+
     def test_rules_of_the_calendar_still_hold(self):
         self.on("2026-07-10", SERVICES, self.service, {"last_done": "2026-07-09"})
         text = main(self.page(f"/calendar/{SERVICES}?month=2026-07"))

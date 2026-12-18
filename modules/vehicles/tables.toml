@@ -115,6 +115,13 @@ per = "service"
 entry = ["time done", "times done"]
 look = "done"
 
+# Each service or check done is marked on the vehicle's odometer chart by its day (decision 0289), in these words
+# only: never which service, its notes or what it cost.
+[tables.services_done.chart_event]
+per = "service.vehicle"
+when = "done_on"
+words = "Service or check done"
+
 # What your records did (decision 0251): of a month's services and checks done, how many were on or before the date
 # the service had. An entry with no such date is said apart and never counted either way.
 [[tables.services_done.in_time]]

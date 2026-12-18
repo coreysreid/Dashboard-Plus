@@ -204,6 +204,29 @@ def carried_into(conn: sqlite3.Connection, led: Ledger, scope: str, currency: st
     return carried, len(chain)
 
 
+def over_months(conn: sqlite3.Connection, led: Ledger, scope: str, currency: str, last: date,
+                count: int = 12) -> list[dict]:
+    """One group or category month by month, oldest first and ending with `last` (decision 0263): the confirmed
+    Money out recorded in it each month and, where a plan covered that month, what was available and left, worked out
+    as each month's own plan page does. A month without a plan has no planned amount, never 0.00, and carries
+    nothing on, as carried_into says."""
+    keys, first = covered(led, scope), shift(last, -(count - 1))
+    carried, found = carried_into(conn, led, scope, currency, first)[0], []
+    for n in range(count):
+        month = shift(first, n)
+        outs = [r for r in _transactions(conn, led, month, currency)
+                if r["direction"] == "out" and r["category"] in keys]
+        spent, plan = sum(r["amount"] for r in outs), plan_for(conn, led, scope, currency, month)
+        row = {"first": month, "out": spent, "out_count": len(outs), "planned": None, "carried": 0,
+               "available": None, "left": None}
+        if plan is not None:
+            planned = plan["amount"] or 0
+            row.update(planned=planned, carried=carried, available=planned + carried, left=planned + carried - spent)
+        found.append(row)
+        carried = max(0, row["left"]) if plan is not None and plan["carry"] == "yes" else 0
+    return found
+
+
 def plans_in(conn: sqlite3.Connection, led: Ledger, first: date, currency: str) -> list[dict]:
     return [dict(r) for r in conn.execute(
         f"SELECT * FROM {led.table('budgets')} WHERE deleted_at IS NULL AND review_status = 'confirmed' AND "

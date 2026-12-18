@@ -85,7 +85,7 @@ that does not declare it is unaffected. A reversal that was cleared is undone wi
 ## We should revisit this if
 - Households want a private total of their estimates. **Open question for User 1:** do you want a total of Your value
   now for Owned items, shown only after Show, with the count of items that have no estimate beside it, in one
-  household currency? It needs a checked sum that leaves out Sold and Given away rows and never reaches Home counts,
+  household currency? (Answered by User 1: yes, built in decision 0267.) It needs a checked sum that leaves out Sold and Given away rows and never reaches Home counts,
   ordering, a sheet, a helper or the ordinary export. Not built until you say.
 - Households want item names or places private until Show, or a photo or a reason for a sale (each needs its own
   privacy and storage decision).

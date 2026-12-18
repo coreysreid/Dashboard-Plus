@@ -110,6 +110,7 @@
     .chart-svg .chart-bar-so-far-bg { fill: var(--card); } .chart-svg .chart-bar-so-far-line { stroke: var(--accent); }
     .chart-svg .chart-none { stroke: var(--muted); stroke-dasharray: 2 2; }
     .chart-svg .chart-none-text { fill: var(--muted); font-style: italic; }
+    .chart-svg .chart-aim { stroke: var(--fg); }  /* the aim on a Days meter (0266) */
     .chart-table tr.bars-empty td:nth-child(2) { font-style: italic; color: var(--muted); }
     .bars-table summary { cursor: pointer; color: var(--accent); margin: .4rem 0; }
     .add-fold { margin: 1rem 0; }  /* many "Add to" buttons folded under one summary (0135) */
@@ -131,6 +132,7 @@
       .chart-svg text { fill: CanvasText; } .chart-svg .chart-axis { stroke: CanvasText; }
       .chart-svg .chart-bar, .chart-svg .chart-dot { fill: CanvasText; stroke: Canvas; } .chart-svg .chart-line { stroke: CanvasText; }
       .chart-svg .chart-bar-so-far { stroke: CanvasText; } .chart-svg .chart-bar-so-far-bg { fill: Canvas; }
+      .chart-svg .chart-aim { stroke: CanvasText; }
       .chart-svg .chart-bar-so-far-line, .chart-svg .chart-none { stroke: CanvasText; } .chart-svg .chart-none-text { fill: CanvasText; }
       .chart-svg .chart-note, .chart-svg .chart-note-number, .chart-svg .chart-note-band { stroke: CanvasText; } .chart-svg .chart-note-number, .chart-svg .chart-note-band { fill: Canvas; }
     }
@@ -140,6 +142,7 @@
       .chart-table tr { break-inside: avoid; } .chart-choose, .chart-ranges { display: none; }
       .chart-svg .chart-bar-so-far-bg { fill: #fff; } .chart-svg .chart-bar-so-far-line, .chart-svg .chart-none { stroke: #000; }
       .chart-svg .chart-none-text { fill: #000; } .bars form { display: none; }
+      .chart-svg .chart-aim { stroke: #000; }
       .chart-svg .chart-note, .chart-svg .chart-note-number, .chart-svg .chart-note-band { stroke: #000; } .chart-svg .chart-note-number { fill: #fff; } .chart-svg .chart-note-band { fill: #ddd; }
     }
     /* Month calendars (decision 0119): a small fixed palette, and every look also has its own symbol, and a

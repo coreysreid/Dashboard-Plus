@@ -38,6 +38,22 @@ columns.amount = { type = "decimal", min = 0 }
 columns.unit = { type = "choice", choices = ["kg", "items", "bunches"] }
 columns.notes = { type = "longtext" }
 
+# How much each planting gave, per week or month, one unit at a time (decision 0257): kilograms, items and bunches are
+# never added together or converted. A harvest with no amount is counted and said apart, never read as nothing.
+[[tables.harvests.bars]]
+key = "picked"
+title = "Harvested"
+when = "harvested_on"
+per = "planting"
+measure = "sum"
+amount = "amount"
+unit = "unit"
+verb = "picked"
+by = ["week", "month"]
+entry = ["harvest", "harvests"]
+subject = "planting"
+caveat = "Only harvests written down are added up, so this may not be everything the planting gave."
+
 [tables.jobs]
 title = "Garden jobs"
 columns.title = { type = "text", required = true }
