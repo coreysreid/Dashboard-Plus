@@ -497,7 +497,7 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
     _check_limits(conn, helper, len(entries), queue_limit)
     line_table = None
     if any(name is None for name, _values in entries):  # receipt lines wait for a Stock in the person chooses
-        line_table = receipts.line_table({n: i for n, i in registry.items() if i.module.name in helper.modules})
+        line_table = receipts.line_table(helpers.allowed_registry(registry, helper))  # its own lists only (0308)
         if line_table is None:
             raise ProposalError(404, "not_found", "This helper has no list a receipt line could be added to. "
                                                   "GET /api/v1/tables lists what this helper may use.")

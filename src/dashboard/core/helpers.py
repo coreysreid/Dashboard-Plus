@@ -41,6 +41,7 @@ class Helper:
     key_generation: int = 0            # goes up with each new key; a write checked with an older one is refused
     health_yes_at: str | None = None   # when the household said it may read health lists (decision 0305); None = no
     access_hints_yes_at: str | None = None  # when it said it may read access hints (decision 0305); None = no
+    lists: list[str] | None = None     # the lists it was given in its parts (decision 0308); None = all of them (older)
 
     @property
     def actor(self) -> str:
@@ -78,7 +79,7 @@ def _from_row(row) -> Helper:
     return Helper(row["id"], row["key_id"], row["slug"], row["name"], row["access"],
                   list(json.loads(row["modules"])), row["created_at"], row["last_used_at"], row["revoked_at"],
                   row["rotated_at"], row["key_pending_at"], int(row["key_generation"]), row["health_yes_at"],
-                  row["access_hints_yes_at"])
+                  row["access_hints_yes_at"], None if row["lists"] is None else list(json.loads(row["lists"])))
 
 
 def fingerprint(key: str) -> str:
@@ -134,8 +135,10 @@ def make_slug(conn, name: str) -> str:
     return slug
 
 
-def issue(conn, data_dir: Path, name: str, access: str, modules: list[str]) -> tuple[Helper, str]:
-    """Make a helper and its key. The key is returned once; only its fingerprint is kept."""
+def issue(conn, data_dir: Path, name: str, access: str, modules: list[str],
+          lists: list[str] | None = None) -> tuple[Helper, str]:
+    """Make a helper and its key. The key is returned once; only its fingerprint is kept. `lists` names the lists
+    it is given inside its parts (decision 0308); None gives every list of its parts, as the program's own tests do."""
     name = " ".join((name or "").split())
     if not name:
         raise PlainError("Give the helper a name.")
@@ -146,6 +149,10 @@ def issue(conn, data_dir: Path, name: str, access: str, modules: list[str]) -> t
     modules = sorted(set(modules))
     if not modules:
         raise PlainError("Choose at least one part of your records.")
+    if lists is not None:
+        lists = sorted({n for n in lists if n.partition("__")[0] in modules})
+        if not lists:
+            raise PlainError(NO_LISTS)
     key = _new_key()
     key_id = secrets.token_hex(8)
     now = _now()
@@ -153,12 +160,14 @@ def issue(conn, data_dir: Path, name: str, access: str, modules: list[str]) -> t
         with db.transaction(conn):  # the database row first, then the file
             slug = make_slug(conn, name)
             cursor = conn.execute(
-                "INSERT INTO core__helpers (key_id, slug, name, access, modules, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (key_id, slug, name, access, json.dumps(modules), now))
+                "INSERT INTO core__helpers (key_id, slug, name, access, modules, created_at, lists) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (key_id, slug, name, access, json.dumps(modules), now, None if lists is None else json.dumps(lists)))
             helper_id = cursor.lastrowid
             conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
                          "VALUES (?, 'person', 'helper_add', 'core__helpers', ?, NULL, ?)",
-                         (now, helper_id, json.dumps({"access": access, "modules": modules}, sort_keys=True)))
+                         (now, helper_id, json.dumps({"access": access, "modules": modules}
+                                                     | ({} if lists is None else {"lists": lists}), sort_keys=True)))
         keys = _read_keys(data_dir)
         keys[fingerprint(key)] = key_id
         _write_keys(data_dir, keys)
@@ -204,13 +213,24 @@ def still_current(conn, helper: Helper) -> bool:
     """Inside a write transaction: True only if `helper`, as it was when its key was checked, may still write.
 
     A request checked with a key that was then turned off or replaced is refused at the write (decision 0093).
-    A yes taken back meanwhile (decision 0305) is refused the same way, so it holds from the moment it is taken back."""
-    row = conn.execute("SELECT revoked_at, key_pending_at, key_generation, health_yes_at, access_hints_yes_at "
+    A yes taken back meanwhile (decision 0305), or a list taken back (decision 0308), is refused the same way, so it
+    holds from the moment it is taken back."""
+    row = conn.execute("SELECT revoked_at, key_pending_at, key_generation, health_yes_at, access_hints_yes_at, lists "
                        "FROM core__helpers WHERE id = ?", (helper.id,)).fetchone()
-    return (row is not None and row["revoked_at"] is None and row["key_pending_at"] is None
+    if row is None:
+        return False
+    now_lists = None if row["lists"] is None else set(json.loads(row["lists"]))
+    if now_lists is None:
+        lists_kept = True
+    elif helper.lists is not None:
+        lists_kept = set(helper.lists) <= now_lists
+    else:  # checked as every list of its parts: still so only if its lists were since written in, never changed
+        lists_kept = conn.execute("SELECT 1 FROM core__audit WHERE table_name = 'core__helpers' AND record_id = ? "
+                                  "AND action = 'helper_lists'", (helper.id,)).fetchone() is None
+    return (row["revoked_at"] is None and row["key_pending_at"] is None
             and int(row["key_generation"]) == helper.key_generation
             and (row["health_yes_at"] is not None or not helper.reads_health)
-            and (row["access_hints_yes_at"] is not None or not helper.reads_access_hints))
+            and (row["access_hints_yes_at"] is not None or not helper.reads_access_hints) and lists_kept)
 
 
 def turn_off(conn, data_dir: Path, helper_id: int) -> Helper:
@@ -344,11 +364,85 @@ def allowed_registry(registry: dict, helper: Helper) -> dict:
     household said yes to this helper reading health lists (decision 0305); without that yes, whichever parts were
     ticked, every route a helper has starts here, so none of them reads, counts or suggests into one. Nor is a
     money ledger's bank file layouts (decision 0158): how a bank's file is laid out is for the person bringing one
-    in, and it can tell which bank the household uses."""
+    in, and it can tell which bank the household uses. Inside a part, only the lists the household left ticked for
+    this helper are given (decision 0308); a helper from before that has every list of its parts until the next start."""
     never = machinery(registry)
+    given = None if helper.lists is None else set(helper.lists)
     return {name: info for name, info in registry.items()
             if info.module.name in helper.modules and not info.table.private
-            and (helper.reads_health or not info.table.health) and name not in never}
+            and (helper.reads_health or not info.table.health) and name not in never
+            and (given is None or name in given)}
+
+
+# ----- the lists of a part (decision 0308) ---------------------------------------------------------------------
+
+NO_LISTS = "Tick at least one list in the parts you chose."
+
+
+def part_lists(registry: dict) -> dict[str, list[str]]:
+    """Every list a helper could be given, by part (module): all but private lists (0120) and bank file layouts
+    (0158), which are never given. Health lists are here: they are given only with a list tick and the health yes."""
+    never, found = machinery(registry), {}
+    for name, info in registry.items():
+        if not info.table.private and name not in never:
+            found.setdefault(info.module.name, []).append(name)
+    return found
+
+
+def given_lists(registry: dict, helper: Helper) -> set[str]:
+    """The lists of `registry` this helper has a tick for: its own lists, or for a helper from before decision 0308,
+    every list of its parts. A health list here is still used only with the health yes."""
+    lists = {n for part in helper.modules for n in part_lists(registry).get(part, [])}
+    return lists if helper.lists is None else lists & set(helper.lists)
+
+
+def set_lists(conn, helper_id: int, registry: dict, offered: set[str], ticked: set[str]) -> Helper:
+    """Give or take back lists inside a helper's parts (decision 0308). `offered` are the lists the household saw a
+    box for; of those, only `ticked` are given. Lists it was not offered (a part switched off, say) stay as they
+    were. A list is never given outside the helper's parts, nor to a turned-off helper. A real change is one line
+    in the history (`helper_lists`), naming the lists before and after, never a key; it holds from the next request."""
+    helper = get(conn, helper_id)
+    if helper is None:
+        raise PlainError("That helper could not be found.")
+    possible = {n for part in helper.modules for n in part_lists(registry).get(part, [])}
+    offered = offered & possible
+    before = given_lists(registry, helper) if helper.lists is None else set(helper.lists)
+    after = (before - offered) | (ticked & offered)
+    if after == before:
+        return helper
+    if after - before and not helper.active:
+        raise HelperOff("This helper's access is off, so nothing was given.")
+    now = _now()
+    with db.transaction(conn):
+        conn.execute("UPDATE core__helpers SET lists = ? WHERE id = ?", (json.dumps(sorted(after)), helper_id))
+        conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
+                     "VALUES (?, 'person', 'helper_lists', 'core__helpers', ?, ?, ?)",
+                     (now, helper_id, json.dumps({"lists": sorted(before)}),
+                      json.dumps({"lists": sorted(after), "given": sorted(after - before),
+                                  "taken_back": sorted(before - after)}, sort_keys=True)))
+    return get(conn, helper_id)
+
+
+def settle_lists(conn, registry: dict, actor: str = "system") -> list[int]:
+    """Write in, by name, the lists of every helper made before decision 0308 (its `lists` empty): every list of its
+    parts, exactly what it has now. From then on a list that a later update adds to a part is not given until the
+    household ticks it. A helper with a part not loaded now is left for a later start, so it loses nothing it has.
+    Each is noted in the history (`helper_lists_named`). Returns the helpers written in."""
+    loaded, lists, done = {i.module.name for i in registry.values()}, part_lists(registry), []
+    rows = conn.execute("SELECT id, modules FROM core__helpers WHERE lists IS NULL").fetchall()
+    now = _now()
+    with db.transaction(conn):
+        for row in rows:
+            parts = list(json.loads(row["modules"]))
+            if not set(parts) <= loaded:
+                continue
+            named = sorted(n for part in parts for n in lists.get(part, []))
+            conn.execute("UPDATE core__helpers SET lists = ? WHERE id = ?", (json.dumps(named), row["id"]))
+            conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
+                         "VALUES (?, ?, 'helper_lists_named', 'core__helpers', ?, NULL, ?)",
+                         (now, actor, row["id"], json.dumps({"lists": named})))
+            done.append(row["id"])
+    return done
 
 
 def access_hints(table) -> list:
