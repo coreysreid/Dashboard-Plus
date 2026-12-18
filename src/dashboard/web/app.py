@@ -10,11 +10,11 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Callable
 
-from flask import Flask, abort, g, jsonify, redirect, render_template, request
+from flask import Flask, abort, g, jsonify, redirect, render_template, request, session
 from werkzeug.exceptions import HTTPException
 
 from dashboard import __version__
-from dashboard.core import backups, db, proposals, questions, records, watch, weight_watch
+from dashboard.core import backups, db, proposals, questions, records, users, watch, weight_watch
 from dashboard.core.startup import database_path
 from dashboard.web import display
 from dashboard.web.api import QUEUE_LIMIT_KEY, REQUESTS_PER_MINUTE, api_error
@@ -65,6 +65,12 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.config["HELPER_REQUESTS_PER_MINUTE"] = REQUESTS_PER_MINUTE  # tests may lower it (decision 0074)
     app.config[QUEUE_LIMIT_KEY] = proposals.MAX_WAITING  # suggestions per helper waiting on Review (decision 0085)
     app.config["TODAY"] = date.today  # what day it is for questions coming back; tests may set another day
+    # Sign-in (decision 0310): Flask's signed cookie holds who is signed in. Its key is made at the first start and kept
+    # in the data folder, never in the data file, so no export, sync or backup holds it.
+    from dashboard.core import users_sign_in
+    app.secret_key = users_sign_in.secret_key(data_dir) if data_dir else secrets.token_bytes(32)
+    app.config.update(SESSION_COOKIE_NAME="dashboard_sign_in", SESSION_COOKIE_HTTPONLY=True,
+                      SESSION_COOKIE_SAMESITE="Strict")
 
     def allowed_hosts() -> set[str]:
         port = app.config["PORT"]
@@ -108,6 +114,12 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             supplied = request.form.get("_csrf", "")
             if not hmac.compare_digest(supplied, app.config["CSRF_TOKEN"]):
                 abort(400)
+        # Sign-in (decision 0310): who is signed in, if anyone; while it is on, every page but sign-in and help needs
+        # a person. While it is off nothing changes, unless someone chose to sign in.
+        if app.config["DATA_DIR"] is not None:
+            stopped = sign_in_gate()
+            if stopped is not None:
+                return stopped
         # Until the first-run questions are answered, the home page leads to them.
         if request.path == "/" and app.config["DATA_DIR"] is not None:
             from dashboard.core import settings
@@ -115,12 +127,51 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 return redirect("/setup")
         return None
 
+    def sign_in_gate():
+        """Read who is signed in (no question while nobody is, two with a cookie), end a session after its time without use, send a
+        first PIN to Choose your own PIN, and while sign-in is on send everyone not signed in to Sign in."""
+        from dashboard.web.sign_in_page import SIGN_IN_FREE, gate
+        g.sign_in_on = users_sign_in.is_on(app.config["DATA_DIR"])  # a file in the data folder, no question asked
+        person, ended = None, False
+        if "uid" in session:
+            conn = connection()
+            person = users_sign_in.session_person(conn, session.get("uid"), session.get("v"))
+            moment = int(users_sign_in.now().timestamp())
+            seen = session.get("seen")
+            if person is not None and (not isinstance(seen, int) or moment - seen > users_sign_in.IDLE_MINUTES * 60):
+                person, ended = None, True
+            if person is None:
+                session.clear()
+            elif moment - seen > 60:  # written back at most once a minute, so most pages send no new cookie
+                session["seen"] = moment
+        free = request.path in SIGN_IN_FREE or request.path == "/help" or request.path.startswith("/help/")
+        if person is not None:
+            g.signed_in = person
+            signed_in_history(connection())
+        return gate(person, g.sign_in_on, free, ended)
+
+    def signed_in_history(conn) -> None:
+        """While a person is signed in, every history line this request writes as "person" is kept as user:<uid>
+        (decision 0310). A temporary trigger on this request's connection only; the record's own source stays
+        "person", so nothing a helper or another computer reads changes."""
+        person = g.get("signed_in")
+        if person is None:
+            return
+        actor = users.ACTOR_PREFIX + person["uid"]
+        if not users.ACTOR.match(actor):
+            return
+        conn.execute(f"CREATE TEMP TRIGGER IF NOT EXISTS signed_in_history AFTER INSERT ON main.core__audit "
+                     f"WHEN NEW.actor = 'person' BEGIN UPDATE core__audit SET actor = '{actor}' "
+                     f"WHERE id = NEW.id; END")
+
     def waiting_suggestions() -> int:
         """How many helper suggestions wait for a decision (shown beside "Review" on every page)."""
         if app.config["DATA_DIR"] is None:
             return 0
         if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
             return 0  # not signed in (for example the "how to get in" page): show nothing about the household
+        if g.get("sign_in_on") and g.get("signed_in") is None:
+            return 0  # sign-in is on and nobody is signed in (decision 0310): nothing about the household
         try:
             conn = connection()
             return db.kept_read(conn, ("pending_count",), lambda: proposals.pending_count(conn))
@@ -133,6 +184,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             return 0
         if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
             return 0
+        if g.get("sign_in_on") and g.get("signed_in") is None:
+            return 0
         try:
             return connection().execute("SELECT COUNT(*) FROM core__helpers WHERE revoked_at IS NULL").fetchone()[0]
         except sqlite3.Error:
@@ -141,7 +194,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     @app.context_processor
     def shared_values():
         return {"csrf_token": app.config["CSRF_TOKEN"], "version": __version__, "review_count": waiting_suggestions(),
-                "helper_count": helpers_with_access()}
+                "helper_count": helpers_with_access(), "signed_in": g.get("signed_in")}
 
     def connection():
         if "db" not in g:
@@ -156,6 +209,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 gate.leave()
                 raise
             g.db_gate = gate
+            signed_in_history(g.db)  # a connection opened again later in the request keeps the person (0310)
             if request.method in ("GET", "HEAD"):  # a page that only shows reads a setting or record once (0199)
                 db.keep_reads(g.db)
         return g.db
@@ -334,6 +388,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(usefulness_pages)
     from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)
     app.register_blueprint(who_uses_pages)
+    from dashboard.web.sign_in_page import sign_in_pages  # sign-in with a name and a PIN (decision 0310)
+    app.register_blueprint(sign_in_pages)
     app.register_blueprint(imports)
     app.register_blueprint(review_pages)
     app.register_blueprint(line_pages)

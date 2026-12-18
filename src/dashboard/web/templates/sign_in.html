@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0310: every word on this page is recorded there. #}
+<h1>Sign in</h1>
+<p class="lead">Choose your name and type your PIN.</p>
+{% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if people %}
+<form method="post" action="/sign-in" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  <div><label for="sign-in-person">Your name</label>
+    <select id="sign-in-person" name="person">
+      {% for p in people %}<option value="{{ p.uid }}" {% if p.uid == chosen %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select></div>
+  <div><label for="sign-in-pin">PIN</label>
+    <input type="password" id="sign-in-pin" name="pin" inputmode="numeric" autocomplete="current-password" required></div>
+  <div class="actions"><button type="submit">Sign in</button> <a href="/sign-in/forgot">Forgot your PIN?</a></div>
+</form>
+{% else %}
+<p>Nobody has a PIN yet. An owner sets one up in <a href="/settings/sign-in">Settings, Sign-in</a>.</p>
+{% endif %}
+<p class="muted">Signing in does not hide anything yet: everyone who signs in sees every record, private lists too. Whose records are whose comes in a later step.</p>
+{% endblock %}

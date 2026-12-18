@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Sign-in · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0310: every word on this page is recorded there. #}
+<p class="muted"><a href="/settings">Settings</a> · <a href="/settings/who-uses">Who uses Dashboard Plus</a></p>
+<h1>Sign-in</h1>
+<p class="lead">Each person who uses Dashboard Plus signs in with their name and a PIN of at least {{ pin_min }} digits.</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+<p><strong>{% if on %}Sign-in is on{% if since %} since {{ since }}{% endif %}.{% else %}Sign-in is off.{% endif %}</strong>
+{% if on %}Every page except Sign in and Help needs a person signed in.{% elif offered %}Nobody has to sign in until an owner turns it on.{% endif %}</p>
+<div class="notice" role="note" data-what-sign-in-does>
+  <p style="margin-top:0"><strong>Signing in does not hide anything yet.</strong> Everyone who signs in sees every record, private lists too. Whose records are whose comes in a later step.</p>
+  <p>Each PIN and recovery code is kept only as a scrambled check (a hash), never as itself. They are not in Export my records, not kept ready for your other computers and never given to a helper. Your backups hold the scrambled checks, and restoring a backup keeps today's PINs and sign-in, never the backup's.</p>
+  <p style="margin-bottom:0">After {{ tries }} wrong tries in a row for one person, the next try waits {{ first_wait }} seconds; each wrong try after that doubles the wait, up to one hour. A right PIN clears the count. A signed-in person is signed out after {{ idle }} minutes without use.</p>
+</div>
+
+{% if not offered and not on %}
+<h2>Not offered yet</h2>
+<p>Sign-in is offered once <a href="/settings/who-uses">Who uses Dashboard Plus</a> lists two or more people who are on. With one person there is nobody to keep out.</p>
+{% else %}
+
+{% if not on %}
+<h2>1. An owner chooses a PIN</h2>
+{% if owner_has_pin %}
+<p>Done.</p>
+{% else %}
+<p>An owner goes first, so nobody can be locked out.</p>
+<form method="post" action="/settings/sign-in/owner-pin" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if owners_without | length == 1 %}
+  <input type="hidden" name="person" value="{{ owners_without[0].uid }}">
+  <p style="margin:0">Owner: <strong>{{ owners_without[0].name }}</strong></p>
+  {% else %}
+  <div><label for="owner-person">Owner</label>
+    <select id="owner-person" name="person">{% for p in owners_without %}<option value="{{ p.uid }}">{{ p.name }}</option>{% endfor %}</select></div>
+  {% endif %}
+  <div><label for="owner-pin">PIN</label>
+    <input type="password" id="owner-pin" name="pin" inputmode="numeric" autocomplete="new-password" required>
+    <p class="help">At least {{ pin_min }} digits, up to {{ pin_max }}, numbers only. Not all one digit, and not counting up or down.</p></div>
+  <div><label for="owner-again">PIN again</label>
+    <input type="password" id="owner-again" name="again" inputmode="numeric" autocomplete="new-password" required></div>
+  <div class="actions"><button type="submit">Save the owner's PIN</button></div>
+</form>
+{% endif %}
+<h2>2. Everyone else gets a first PIN</h2>
+<p>An owner gives each person a first PIN to tell them. They choose their own PIN the first time they sign in.</p>
+{% else %}
+<h2>Everyone's PIN</h2>
+{% endif %}
+<ul>
+{% for p in people %}<li><strong>{{ p.name }}</strong> ({{ "Owner" if p.role == "owner" else "Member" }}): {% if not p.has_pin %}no PIN yet{% elif p.first_pin %}has a first PIN to change when they sign in{% else %}has a PIN{% endif %}</li>
+{% endfor %}
+</ul>
+{% if owner %}
+{% for p in people if p.uid != me.uid and (owner_has_pin) %}
+<form method="post" action="/settings/sign-in/{{ p.uid }}/first-pin" class="record card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="first-{{ p.uid }}">{{ "New first PIN for" if p.has_pin else "First PIN for" }} {{ p.name }}</label>
+    <input type="password" id="first-{{ p.uid }}" name="pin" inputmode="numeric" autocomplete="new-password" required></div>
+  <div><label for="first-again-{{ p.uid }}">Again</label>
+    <input type="password" id="first-again-{{ p.uid }}" name="again" inputmode="numeric" autocomplete="new-password" required></div>
+  <div class="actions"><button type="submit">{% if p.has_pin %}Reset {{ p.name }}'s PIN{% else %}Give {{ p.name }} this first PIN{% endif %}</button></div>
+</form>
+{% endfor %}
+{% elif owner_has_pin %}
+<p><a href="/sign-in?next=/settings/sign-in">Sign in as an owner</a> to give a first PIN or reset a PIN.</p>
+{% endif %}
+
+{% if not on %}
+<h2>3. Turn on sign-in</h2>
+{% if missing %}
+<p>Every person who is on needs a PIN first. Still without one: {{ missing | join(", ") }}.</p>
+{% elif not owner %}
+<p>Everyone has a PIN. <a href="/sign-in?next=/settings/sign-in">Sign in as an owner</a> to turn it on.</p>
+{% else %}
+<form method="post" action="/settings/sign-in/on">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <p>Everyone has a PIN. From now on every person signs in to use Dashboard Plus.</p>
+  <button type="submit">Turn on sign-in</button>
+</form>
+{% endif %}
+{% elif owner %}
+<h2>Turn off sign-in</h2>
+<form method="post" action="/settings/sign-in/off" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <p style="margin:0">Anyone at this computer can then use Dashboard Plus without signing in. Everyone's PIN is kept.</p>
+  <div><label for="off-pin">Your PIN</label>
+    <input type="password" id="off-pin" name="pin" inputmode="numeric" autocomplete="current-password" required></div>
+  <div class="actions"><button type="submit" class="quiet">Turn off sign-in</button></div>
+</form>
+{% endif %}
+{% endif %}
+
+{% if me and not me.first_pin %}
+<h2>Your PIN, {{ me.name }}</h2>
+<form method="post" action="/settings/sign-in/change-pin" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="mine-current">Your PIN now</label>
+    <input type="password" id="mine-current" name="current" inputmode="numeric" autocomplete="current-password" required></div>
+  <div><label for="mine-new">New PIN</label>
+    <input type="password" id="mine-new" name="pin" inputmode="numeric" autocomplete="new-password" required></div>
+  <div><label for="mine-again">New PIN again</label>
+    <input type="password" id="mine-again" name="again" inputmode="numeric" autocomplete="new-password" required></div>
+  <div class="actions"><button type="submit">Change my PIN</button></div>
+</form>
+<form method="post" action="/settings/sign-in/new-code" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <p style="margin:0">Lost your recovery code? Make a new one; the old one stops working.</p>
+  <div><label for="code-pin">Your PIN</label>
+    <input type="password" id="code-pin" name="pin" inputmode="numeric" autocomplete="current-password" required></div>
+  <div class="actions"><button type="submit" class="quiet">Make a new recovery code</button></div>
+</form>
+{% endif %}
+
+<h2>If someone forgets their PIN</h2>
+<ol>
+  <li>They use their recovery code on <a href="/sign-in/forgot">Forgot your PIN?</a></li>
+  <li>An owner who is signed in resets their PIN here.</li>
+  <li>If no owner can sign in: close Dashboard Plus, make an empty file named <code>{{ reset_file }}</code> in the data folder{% if data_dir %} (<code>{{ data_dir }}</code>){% endif %}, and start it again. Sign-in is then off and every PIN and recovery code is cleared, so an owner chooses a PIN again. This gives nobody more than they already have: anyone who can reach the data folder can read everything in it anyway, because the folder is not encrypted.</li>
+</ol>
+
+{% if history %}
+<h2>Changes to sign-in</h2>
+<ul>{% for h in history %}<li><span class="muted">{{ h.at }}</span> · {{ h.who }} {{ h.what }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

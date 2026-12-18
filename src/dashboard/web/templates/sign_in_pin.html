@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "forgot" %}Forgot your PIN?{% else %}Choose your own PIN{% endif %} · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0310: every word on this page is recorded there. Two modes: forgot (a recovery code) and first (after a first PIN). #}
+{% if mode == "forgot" %}
+<p class="muted"><a href="/sign-in">Sign in</a></p>
+<h1>Forgot your PIN?</h1>
+<p class="lead">Use the recovery code you wrote down when you chose your PIN. It lets you choose a new PIN, and you get a new recovery code.</p>
+<p>No recovery code? Ask an owner to reset your PIN. If no owner can sign in, <a href="/help/sharing#signing-in">Help: Signing in</a> says how to turn sign-in off from the data folder.</p>
+{% else %}
+<h1>Choose your own PIN</h1>
+<p class="lead">{{ me.name }}, you signed in with a first PIN an owner gave you. Choose your own now, so only you know it.</p>
+{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if mode == "forgot" and not people %}
+<p>Nobody has a PIN yet, so there is nothing to recover.</p>
+{% else %}
+<form method="post" action="{{ '/sign-in/forgot' if mode == 'forgot' else '/sign-in/new-pin' }}" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if mode == "forgot" %}
+  <div><label for="pin-person">Your name</label>
+    <select id="pin-person" name="person">
+      {% for p in people %}<option value="{{ p.uid }}" {% if p.uid == chosen %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select></div>
+  <div><label for="pin-code">Recovery code</label>
+    <input type="text" id="pin-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    <p class="help">Three groups of four letters and digits, such as ABCD-2345-EFGH.</p></div>
+  {% endif %}
+  <div><label for="pin-new">New PIN</label>
+    <input type="password" id="pin-new" name="pin" inputmode="numeric" autocomplete="new-password" required>
+    <p class="help">At least {{ pin_min }} digits, numbers only. Not all one digit, and not counting up or down.</p></div>
+  <div><label for="pin-again">New PIN again</label>
+    <input type="password" id="pin-again" name="again" inputmode="numeric" autocomplete="new-password" required></div>
+  <div class="actions"><button type="submit">{{ "Set my new PIN" if mode == "forgot" else "Save my PIN" }}</button></div>
+</form>
+{% endif %}
+{% endblock %}

@@ -6,14 +6,20 @@
 <h1>Who uses Dashboard Plus</h1>
 <p class="lead">The people who use Dashboard Plus on this computer. This is not the same as People: People holds everyone your household keeps details about, such as a child or the vet. Here you list who uses the program.</p>
 <div class="notice" role="note" data-sign-in-later>
-  <p style="margin-top:0"><strong>Sign-in comes in a later step.</strong> Until then nobody signs in, and anyone at this computer sees everything, as now. This list does not change what anyone can see or do.</p>
+  {% if sign_in_on %}
+  <p style="margin-top:0"><strong>Sign-in is on.</strong> Everyone signs in with their name and PIN, and only an owner can change this list. Signing in does not hide anything yet: everyone who signs in sees every record. See <a href="/settings/sign-in">Sign-in</a>.</p>
+  {% elif several_on %}
+  <p style="margin-top:0"><strong>Sign-in is off.</strong> Anyone at this computer sees everything, as now. With two or more people here, an owner can set up <a href="/settings/sign-in">Sign-in</a>: a name and a PIN for each person.</p>
+  {% else %}
+  <p style="margin-top:0"><strong>Sign-in comes in a later step.</strong> It is offered once two or more people here use Dashboard Plus. Until then nobody signs in, and anyone at this computer sees everything, as now. This list does not change what anyone can see or do.</p>
+  {% endif %}
   <p style="margin-bottom:0">This list stays on this computer and in your backups. It is not in Export my records, not kept ready for your other computers and never given to a helper.</p>
 </div>
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
 
 <h2>People who use it</h2>
-<p class="help" style="margin-top:0">An owner looks after this list, and at least one owner always stays on. A member uses Dashboard Plus. For now both can do everything, as now.</p>
+<p class="help" style="margin-top:0">An owner looks after this list, and at least one owner always stays on. A member uses Dashboard Plus. For now both can do everything, as now{% if sign_in_on %}, except that only an owner changes this list and PINs while sign-in is on{% endif %}.</p>
 {% for u in on %}
 <div class="card who-uses-row">
   <h3 style="margin:0 0 .25rem">{{ u.name }}</h3>
