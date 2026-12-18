@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-from dashboard.core import dates, fraud_guard, naming, optional_links
+from dashboard.core import dates, fraud_guard, naming, optional_links, ownership
 from dashboard.core.modules import Column
 from dashboard.core.records import Records, TableInfo
 from dashboard.core.schema import target_table
@@ -218,7 +218,9 @@ class Formatter:
                     name = display_name(target, row, self.records)
                 self._names[key] = name + (" (deleted)" if row.get("deleted_at") else "")
             except Exception:  # noqa: BLE001 - a missing link should never break a page
-                self._names[key] = "(missing)"
+                # Decision 0311: a record kept for someone else is never named, only said to be out of sight.
+                self._names[key] = (ownership.CANNOT_SEE if ownership.hides(self.records.conn, target.name)
+                                    else "(missing)")
         return self._names[key]
 
     def link_with_place(self, info: TableInfo, column: Column, value) -> str:

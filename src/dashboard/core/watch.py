@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from urllib.parse import urlencode
 
-from dashboard.core import dates, db, naming, reminder_moves, schema, settings
+from dashboard.core import dates, db, naming, ownership, reminder_moves, schema, settings
 from dashboard.core.records import TableInfo
 
 PEOPLE_TABLE = "people__people"
@@ -441,6 +441,8 @@ def _show(info: TableInfo, registry: dict[str, TableInfo], conn: sqlite3.Connect
         row = conn.execute(f"SELECT * FROM {target.name} WHERE id = ?", (value,)).fetchone() if target else None
         if target is None:
             return "(in another list)"  # a part this reader may not see: never its name (decision 0067)
+        if row is None and ownership.hides(conn, target.name):
+            return ownership.CANNOT_SEE  # decision 0311: a record kept for someone else is never named
         return _name(target, row) if row is not None else "(deleted)"
     if col.type in ("integer", "decimal", "measure"):
         return _number(value)

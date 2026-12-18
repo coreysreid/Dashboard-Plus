@@ -14,7 +14,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from dashboard.core import dates, db, reminder_moves, settings, watch
+from dashboard.core import dates, db, ownership, reminder_moves, settings, watch
 from dashboard.core.records import TableInfo
 
 WINDOWS = ("today", "week", "month", "year")
@@ -176,7 +176,8 @@ def done(conn: sqlite3.Connection, registry: dict[str, TableInfo], start: date, 
     # A completion is saved on or after the day it is dated, and history is kept in UTC: start a day early.
     since = (start - timedelta(days=1)).isoformat()
     rows = conn.execute(f"SELECT table_name, record_id, after FROM core__audit WHERE action = 'action' AND at >= ? "
-                        f"AND table_name IN ({marks}) ORDER BY id", [since, *by_table]).fetchall()
+                        f"AND table_name IN ({marks}){ownership.history_filter(conn)} ORDER BY id",  # 0311
+                        [since, *by_table]).fetchall()
     undone = {r[0] for r in db.kept_rows(conn, "SELECT json_extract(after, '$.operation') FROM core__audit "
                                          "WHERE action = 'undo' AND at >= ?", (since,))}
     picked, wanted, added = [], {}, {}

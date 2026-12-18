@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard.core import backups, db, helpers, migrations, questions, records, startup, sync, sync_consent, users
-from dashboard.core import users_sign_in
+from dashboard.core import ownership, users_sign_in
 from dashboard.core import sync_sharing as sharing
 from dashboard.errors import PlainError
 
@@ -396,6 +396,8 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
         startup.record_modules(conn, loaded)
         sync.after_restore(conn, loaded, previous, undo)
         users.ensure_owner(conn)  # a copy from before decision 0309 gets its first owner, as at start-up
+        owned_registry = registry if registry is not None else records.build_registry(loaded)
+        ownership.settle(conn, owned_registry)  # a copy from before decision 0311: its records go to its first owner
         questions.upgrade_loaded(conn, loaded)  # a copy from before decision 0113 follows the same rule
         _turn_off_lost_helpers(conn, data_dir)
         helpers.clear_yeses(conn)  # a copy cannot give back a helper's yes that was taken back since (decision 0305)
@@ -403,6 +405,7 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
         if today is not None:
             kept = _keep_answers(conn, registry if registry is not None else records.build_registry(loaded), today)
             people_off = _keep_people_off(conn, today)
+            ownership.keep_today(conn, owned_registry, today.get("owners", {}), today.get("carers", []))  # 0311
         mark = conn.execute("SELECT COALESCE(MAX(id), 0) FROM core__audit").fetchone()[0]
         if not db.integrity_ok(conn):
             raise RestoreError("The prepared copy failed its check.")
@@ -450,7 +453,9 @@ def _answers(conn, registry) -> dict:
         found[row["key_id"]] = {k: row[k] for k in row.keys() if k in HELPER_FIELDS or k.endswith(YES_SUFFIX)}
     return {"choices": sharing.current(conn, registry),
             "pairings": sorted(_pairing_key(c) for c in sync_consent.consents(conn)), "helpers": found,
-            "users": users.states(conn)}  # decision 0309: who is turned off
+            "users": users.states(conn),  # decision 0309: who is turned off
+            "owners": ownership.by_permanent_id(conn, registry),  # decision 0311: whose records are whose
+            "carers": ownership.carer_rows(conn)}
 
 
 def _changed_since(conn, mark: int) -> dict:

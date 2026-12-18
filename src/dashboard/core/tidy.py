@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from dashboard.core import db, fraud_guard, sync
+from dashboard.core import db, fraud_guard, ownership, sync
 from dashboard.core.records import Records, TableInfo
 from dashboard.errors import PlainError
 
@@ -186,7 +186,7 @@ def apply(store: Records, item: Found, action: str, hint: str | None = None, bac
 
 def _write(store: Records, info: TableInfo, record_id: int, values: dict, before: dict) -> None:
     sets = ", ".join(f"{k} = ?" for k in values)
-    store.conn.execute(f"UPDATE {info.name} SET {sets}, updated_at = ? WHERE id = ?",
+    store.conn.execute(f"UPDATE main.{info.name} SET {sets}, updated_at = ? WHERE id = ?",
                        [*values.values(), store.clock(), record_id])
     shared = {k: v for k, v in values.items() if k in info.table.columns}
     if shared:  # a retired column never travels; the rest follow on the household's other computers
@@ -199,7 +199,8 @@ def recent(store: Records, limit: int = 20) -> list[dict]:
     rows = store.conn.execute(
         "SELECT a.id, a.at, a.table_name, a.record_id, a.before, a.after, "
         "EXISTS (SELECT 1 FROM core__audit u WHERE u.action = ? AND json_extract(u.before, '$.undoes') = a.id) "
-        "AS undone FROM core__audit a WHERE a.action = ? ORDER BY a.id DESC LIMIT ?", (UNDO, TIDY, limit))
+        f"AS undone FROM core__audit a WHERE a.action = ?{ownership.history_filter(store.conn, 'a.table_name', 'a.record_id')} "
+        "ORDER BY a.id DESC LIMIT ?", (UNDO, TIDY, limit))  # decision 0311: only records this person can see
     found = []
     for r in rows:
         after = json.loads(r["after"])
@@ -241,8 +242,8 @@ def forget(store: Records) -> int:
     conn = store.conn
     count = 0
     with db.transaction(conn):
-        rows = conn.execute("SELECT id, table_name, record_id, before, after FROM core__audit WHERE action = ?",
-                            (TIDY,)).fetchall()
+        rows = conn.execute("SELECT id, table_name, record_id, before, after FROM core__audit WHERE action = ?"
+                            f"{ownership.history_filter(conn)}", (TIDY,)).fetchall()  # 0311: their own records only
         for r in rows:
             before = json.loads(r["before"] or "{}")
             if FORGOTTEN in before:

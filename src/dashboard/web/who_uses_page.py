@@ -1,16 +1,17 @@
-"""Settings, Who uses Dashboard Plus (decision 0309): list the people who use it with their role, rename, link "This is me" to a People record, add a person and turn one off or back on; while sign-in is on only an owner changes it (decision 0310)."""
+"""Settings, Who uses Dashboard Plus (decision 0309): list the people who use it with their role, rename, link "This is me" to a People record, add a person and turn one off or back on, and name a child's carer (decision 0311); while sign-in is on only an owner changes it (decision 0310)."""
 from __future__ import annotations
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import dates, users
+from dashboard.core import dates, ownership, users
 from dashboard.web import display
 
 who_uses_pages = Blueprint("who_uses_pages", __name__)
 PEOPLE = users.PEOPLE
 DONE = {"added": "Added. They are a member.", "renamed": "Renamed.", "linked": "Saved.",
         "unlinked": "Saved. They are not linked to a People record now.", "off": "Turned off.",
-        "on": "Turned back on.", "same": "Nothing was changed: it was already like that."}
+        "on": "Turned back on.", "same": "Nothing was changed: it was already like that.",
+        "carer": "Saved. Records about this child added from now on are kept for their carer."}
 ROLE_WORDS = {"owner": "Owner", "member": "Member"}
 
 
@@ -76,7 +77,10 @@ def _page(problem: str | None = None, status: int = 200, typed: str = ""):
     history = [{"at": dates.show(e["at"][:10], style), "who": display.actor_text(e["actor"], conn, several),
                 "what": _history_words(e, names)} for e in users.history(conn)]
     from dashboard.core import users_sign_in
-    return render_template("setup_who_uses.html", on=[r for r in rows if r["on"]], off=[r for r in rows if not r["on"]],
+    first = next((u for u in found if u["uid"] == ownership.first_owner(conn)), None)
+    children = [dict(c, since=dates.show(c["named_at"][:10], style) if c["named_at"] else None)
+                for c in ownership.children(conn)] if PEOPLE in current_app.config["REGISTRY_FOR_REQUEST"]() else []
+    return render_template("setup_who_uses.html", first_owner=first["name"] if first else None, children=children, on=[r for r in rows if r["on"]], off=[r for r in rows if not r["on"]],
                            sign_in_on=users_sign_in.is_on(current_app.config["DATA_DIR"]), several_on=len([r for r in rows if r["on"]]) > 1,
                            people=_people(conn), history=history, problem=problem, typed=typed,
                            done=DONE.get(request.args.get("done", "")), name_max=users.NAME_MAX), status
@@ -149,3 +153,16 @@ def turn_on(uid: str):
         return _after(users.turn_on(_conn(), uid), "on")
     except users.UserError as error:
         return _page(str(error), 409)
+
+
+@who_uses_pages.post("/settings/who-uses/carer")
+def name_carer():
+    """Name the one person who cares for a child (decision 0311), once."""
+    from flask import g
+    me = g.get("signed_in")
+    try:
+        ownership.name_carer(_conn(), request.form.get("child", "")[:64], request.form.get("carer", "")[:64],
+                             actor="person" if me is None else users.ACTOR_PREFIX + me["uid"])
+    except ownership.OwnershipError as error:
+        return _page(str(error), 409)
+    return redirect(url_for("who_uses_pages.who_uses", done="carer"))

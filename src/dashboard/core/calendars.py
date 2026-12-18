@@ -6,7 +6,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import datetime, date, timedelta, tzinfo
 
-from dashboard.core import checklist, daily, calendars_corrections, reminder_moves, watch
+from dashboard.core import checklist, daily, calendars_corrections, ownership, reminder_moves, watch
 from dashboard.core.schema import target_table
 
 # The fixed looks, in the order the legend and each day list them. Each has a colour (base.html, .cal-<look>),
@@ -254,11 +254,12 @@ def _history(conn: sqlite3.Connection, info, column: str, zone: tzinfo | None, w
     answer for every other record is the same as reading everything."""
     if window is None:
         return _scan(conn, info, column, zone, None, None)
+    hidden = ownership.history_filter(conn)  # decision 0311: never a record this person cannot see
     pressed = {r[0] for r in conn.execute("SELECT DISTINCT record_id FROM core__audit WHERE table_name = ? "
-                                          "AND action = 'action'", (info.name,))}
+                                          f"AND action = 'action'{hidden}", (info.name,))}
     held = {r[0] for r in conn.execute(
         "SELECT DISTINCT record_id FROM core__audit WHERE table_name = ? AND action IN ('create', 'update') "
-        "AND CASE WHEN json_valid(after) THEN substr(json_extract(after, ?), 1, 10) END BETWEEN ? AND ?",
+        f"AND CASE WHEN json_valid(after) THEN substr(json_extract(after, ?), 1, 10) END BETWEEN ? AND ?{hidden}",
         (info.name, f'$."{column}"', window[0].isoformat(), window[1].isoformat()))}
     return _scan(conn, info, column, zone, pressed | held, window)
 
@@ -282,7 +283,8 @@ def _scan(conn: sqlite3.Connection, info, column: str, zone: tzinfo | None, only
             "SELECT id, record_id, at, action, CASE WHEN action IN ('action', 'undo') THEN after END AS after, "
             "CASE WHEN json_valid(after) THEN json_type(after, ?) END AS kind, "
             "CASE WHEN json_valid(after) THEN json_extract(after, ?) END AS value FROM core__audit "
-            f"WHERE table_name = ? AND action IN ('create', 'update', 'action', 'undo'){where} ORDER BY id", params):
+            f"WHERE table_name = ? AND action IN ('create', 'update', 'action', 'undo'){where}"
+            f"{ownership.history_filter(conn)} ORDER BY id", params):
         record_id, action = row["record_id"], row["action"]
         after: dict = {}
         if row["after"] is not None:

@@ -121,6 +121,8 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         sync_sharing.mask_waiting_cards(conn)
         from dashboard.core import records  # decisions 0145, 0300: nothing kept here is left waiting to go
         registry = records.build_registry(found)
+        from dashboard.core import ownership  # decision 0311: every health, private and Money record has an owner
+        ownership.settle(conn, registry)  # (an upgraded household's go to its first owner; the backup above came first)
         sync_sharing.clean_waiting(conn, registry)
         helpers.settle_lists(conn, registry)  # decision 0308: an older helper's lists written in by name
         conn.commit()

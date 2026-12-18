@@ -534,7 +534,7 @@ def upgrade_checks(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> 
                         offered[prompt.id] = {c.key: c for c in candidates(conn, registry, prompt)}
                     same = offered[prompt.id].get(row["record"])
                     if same is not None and row["record_check"] and row["record_check"] == same.legacy:
-                        conn.execute(f"UPDATE {table} SET record_check = ? WHERE id = ?", (same.check, row["id"]))
+                        conn.execute(f"UPDATE main.{table} SET record_check = ? WHERE id = ?", (same.check, row["id"]))
                         upgraded += 1
     return upgraded
 

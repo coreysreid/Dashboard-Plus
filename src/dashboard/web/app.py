@@ -14,7 +14,7 @@ from flask import Flask, abort, g, jsonify, redirect, render_template, request, 
 from werkzeug.exceptions import HTTPException
 
 from dashboard import __version__
-from dashboard.core import backups, db, proposals, questions, records, users, watch, weight_watch
+from dashboard.core import backups, db, ownership, proposals, questions, records, users, watch, weight_watch
 from dashboard.core.startup import database_path
 from dashboard.web import display
 from dashboard.web.api import QUEUE_LIMIT_KEY, REQUESTS_PER_MINUTE, api_error
@@ -163,6 +163,11 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         conn.execute(f"CREATE TEMP TRIGGER IF NOT EXISTS signed_in_history AFTER INSERT ON main.core__audit "
                      f"WHEN NEW.actor = 'person' BEGIN UPDATE core__audit SET actor = '{actor}' "
                      f"WHERE id = NEW.id; END")
+        # Decision 0311: what they make in a health, private or Money list is theirs, and while sign-in is on they
+        # see only their own records there (and a child's they care for). Nothing is hidden while it is off.
+        ownership.attach(conn, person["uid"])
+        if g.get("sign_in_on"):
+            ownership.hide(conn, registry(), person["uid"])
 
     def waiting_suggestions() -> int:
         """How many helper suggestions wait for a decision (shown beside "Review" on every page)."""
@@ -219,6 +224,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         conn, gate = g.pop("db", None), g.pop("db_gate", None)
         if conn is not None:
             db.forget_reads(conn)
+            ownership.forget(conn)
             conn.close()
         if gate is not None:
             gate.leave()
