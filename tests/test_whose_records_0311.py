@@ -120,6 +120,20 @@ class OwnerRulesTests(OwnersCase):
         self.assertEqual(self.owner(INFO, rosa_info), "user:" + self.rosa)
         self.assertEqual(self.owner(INFO, leo_info), "user:" + self.leo)
 
+    def test_a_dry_run_writes_no_owner_and_still_works_for_someone_who_sees_only_their_own(self):
+        self.pins()
+        entry = [(INFO, {"person": self.leo_p, "kind": "allergy", "detail": "Leo tried"})]
+        conn = self.connect()
+        self.assertEqual(self.store(conn).check_create(entry, "person"), {})  # nobody signed in: no owner question
+        seeing = self.connect()
+        ownership.attach(seeing, self.leo)
+        ownership.hide(seeing, self.registry, self.leo)
+        self.assertEqual(self.store(seeing).check_create(entry, "person"), {})  # Leo reads back the record being tried
+        ownership.forget(seeing)
+        self.assertEqual(conn.execute(f"SELECT COUNT(*) FROM {INFO}").fetchone()[0], 0)
+        self.assertEqual(conn.execute(f"SELECT COUNT(*) FROM {ownership.OWNERS} WHERE table_name = ?",
+                                      (INFO,)).fetchone()[0], 0)
+
     def test_household_wide_lists_get_no_owner(self):
         item = self.store().create(STOCK, {"name": "Rice"})
         self.assertIsNone(self.owner(STOCK, item))

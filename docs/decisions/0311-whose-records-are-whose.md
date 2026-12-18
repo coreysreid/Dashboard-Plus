@@ -131,9 +131,13 @@ nobody loses anything and nobody new sees anything. While sign-in is off, nothin
 - **Help, Sharing:** a section "Whose records are whose" with the same rules in a list.
 
 ### 10. Speed
-- Sign-in off: no added question. Signed in: one question for what this person may see, and one temporary view per
-  owned list the page's modules have, whatever the number of records. No per-record question, and no ceiling in
-  `test_speed_0136.py` or `test_speed_large_household_0202.py` was raised.
+- Sign-in off: no added question on any page. Signed in: one question for what this person may see, and one temporary
+  view per owned list the page's modules have, whatever the number of records. No ceiling in `test_speed_0136.py`,
+  `test_speed_large_household_0202.py` or `test_speed_mixed_household_0207.py` was raised.
+- Saving a record in an owned list writes its owner beside it: one more write per record saved, like its history
+  line (one question when it follows the record it links to, such as a transaction's account). A dry run that checks
+  rows before they are kept (a bank file's preview, decision 0150) writes no owner, because it is all undone, unless
+  the page hides records, where the tried record must stay readable.
 
 ## Why we chose it
 - User 1's picks: these lists are the ones a person would expect to be theirs (health, private, money); the rest is

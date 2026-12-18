@@ -775,11 +775,13 @@ class Records:
         problems: dict[int, dict[str, str]] = {}
         made: dict[int, int] = {}
         self.conn.execute("BEGIN IMMEDIATE")
+        self._dry = True  # nothing is kept, so no owner is written unless this page hides records (0311)
         try:
             with db.operation(self.conn):  # a dry run is one operation too; all of it is rolled back below
                 for position, (name, values) in enumerate(entries):
                     self._check_one(position, name, values, actor, starting_amounts, resolve, made, problems)
         finally:
+            self._dry = False
             self.conn.execute("ROLLBACK")
         return problems
 
@@ -849,7 +851,8 @@ class Records:
         cursor = self.conn.execute(
             f"INSERT INTO main.{info.name} ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})", params)
         record_id = cursor.lastrowid
-        ownership.keep_new(self.conn, self.registry, info, record_id, cleaned)  # whose it is, beside it (0311)
+        ownership.keep_new(self.conn, self.registry, info, record_id, cleaned,  # whose it is, beside it (0311)
+                           dry=getattr(self, "_dry", False))
         self._write_links(info, record_id, cleaned)
         self._audit(actor, "create", info, record_id, None, cleaned, batch_id)
         self._adjust(info, self._row(info, record_id), +1, actor)

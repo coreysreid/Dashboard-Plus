@@ -147,6 +147,18 @@ def about(conn: sqlite3.Connection, registry: dict, info, values: dict) -> str |
     return None
 
 
+def _linked_owned(registry: dict, info, values: dict, owned: set[str]) -> tuple[str, int] | None:
+    """The record in an owned list that a new record must link to (a dose's medicine, a transaction's account)."""
+    for column in info.table.columns.values():
+        if column.type != "link" or column.optional or not column.to:
+            continue
+        target = target_table(info.module.name, column)
+        value = values.get(column.name)
+        if target in owned and value not in (None, ""):
+            return target, int(value)
+    return None
+
+
 def owner_for_new(conn: sqlite3.Connection, registry: dict, info, values: dict, creator: str | None) -> str | None:
     """Who owns a record about to be made in an owned list (decision 0311), in this order:
     1. a record it links to in an owned list (a dose's medicine, a transaction's account): the same owner;
@@ -155,17 +167,16 @@ def owner_for_new(conn: sqlite3.Connection, registry: dict, info, values: dict, 
     3. someone is signed in: the person who made it, so nobody ever makes a record they cannot see;
     4. it is about a person who uses Dashboard Plus ("This is me"): that person;
     5. otherwise the household's first owner. None when nobody is listed yet (filled in at the next start)."""
-    owned = owned_names(registry)
-    for column in info.table.columns.values():
-        if column.type != "link" or column.optional or not column.to:
-            continue
-        target = target_table(info.module.name, column)
-        value = values.get(column.name)
-        if target in owned and value not in (None, ""):
-            row = conn.execute(f"SELECT owner FROM {OWNERS} WHERE table_name = ? AND record_id = ?",
-                               (target, int(value))).fetchone()
-            if row:
-                return row[0]
+    linked = _linked_owned(registry, info, values, owned_names(registry))
+    if linked:
+        row = conn.execute(f"SELECT owner FROM {OWNERS} WHERE table_name = ? AND record_id = ?", linked).fetchone()
+        if row:
+            return row[0]
+    return _owner_otherwise(conn, registry, info, values, creator)
+
+
+def _owner_otherwise(conn: sqlite3.Connection, registry: dict, info, values: dict, creator: str | None) -> str | None:
+    """Rules 2 to 5 of `owner_for_new`."""
     person = about(conn, registry, info, values)
     carer = conn.execute(f"SELECT carer_uid FROM {CARERS} WHERE people_global_id = ?", (person,)).fetchone() \
         if person else None
@@ -181,16 +192,33 @@ def owner_for_new(conn: sqlite3.Connection, registry: dict, info, values: dict, 
     return USER + first if first else None
 
 
-def keep_new(conn: sqlite3.Connection, registry: dict, info, record_id: int, values: dict) -> str | None:
-    """Write a new record's owner beside it (inside the caller's transaction). Nothing for a household-wide list."""
-    if info.name not in owned_names(registry) or not _has_table(conn, OWNERS):
-        return None
-    owner = owner_for_new(conn, registry, info, values, creator(conn))
-    if owner is None:
-        return None
-    conn.execute(f"INSERT OR REPLACE INTO {OWNERS} (table_name, record_id, owner, how, at) VALUES (?, ?, ?, 'created', ?)",
-                 (info.name, record_id, owner, _now()))
-    return owner
+def keep_new(conn: sqlite3.Connection, registry: dict, info, record_id: int, values: dict,
+             dry: bool = False) -> None:
+    """Write a new record's owner beside it (inside the caller's transaction). Nothing for a household-wide list,
+    and nothing in a dry run (rolled back) unless this page hides records, where the new record must stay readable.
+    A record that follows an owned record it links to takes one question; never a look-up to see if the table is
+    there (a household from before 0026 has none until start-up makes it, and then nothing is written)."""
+    owned = owned_names(registry)
+    if info.name not in owned or (dry and not hiding(conn)):
+        return
+    at = _now()
+    try:
+        linked = _linked_owned(registry, info, values, owned)
+        if linked:
+            written = conn.execute(
+                f"INSERT OR REPLACE INTO {OWNERS} (table_name, record_id, owner, how, at) "
+                f"SELECT ?, ?, owner, 'created', ? FROM {OWNERS} WHERE table_name = ? AND record_id = ?",
+                (info.name, record_id, at, *linked)).rowcount
+            if written:
+                return
+        owner = _owner_otherwise(conn, registry, info, values, creator(conn))
+        if owner is None:
+            return
+        conn.execute(f"INSERT OR REPLACE INTO {OWNERS} (table_name, record_id, owner, how, at) "
+                     f"VALUES (?, ?, ?, 'created', ?)", (info.name, record_id, owner, at))
+    except sqlite3.OperationalError as error:
+        if "no such table" not in str(error):
+            raise  # otherwise the owners list is made at the next start, which then fills this record in
 
 
 def owner_of(conn: sqlite3.Connection, name: str, record_id: int) -> str | None:
