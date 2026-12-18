@@ -1,4 +1,4 @@
-"""Settings, Who uses Dashboard Plus (decision 0309): list the people who use it with their role, rename, link "This is me" to a People record, add a person and turn one off or back on; nothing is enforced yet."""
+"""Settings, Who uses Dashboard Plus (decision 0309): list the people who use it with their role, rename, link "This is me" to a People record, add a person and turn one off or back on; while sign-in is on only an owner changes it (decision 0310)."""
 from __future__ import annotations
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
@@ -75,9 +75,27 @@ def _page(problem: str | None = None, status: int = 200, typed: str = ""):
     several = users.more_than_one(conn)
     history = [{"at": dates.show(e["at"][:10], style), "who": display.actor_text(e["actor"], conn, several),
                 "what": _history_words(e, names)} for e in users.history(conn)]
+    from dashboard.core import users_sign_in
     return render_template("setup_who_uses.html", on=[r for r in rows if r["on"]], off=[r for r in rows if not r["on"]],
+                           sign_in_on=users_sign_in.is_on(current_app.config["DATA_DIR"]), several_on=len([r for r in rows if r["on"]]) > 1,
                            people=_people(conn), history=history, problem=problem, typed=typed,
                            done=DONE.get(request.args.get("done", "")), name_max=users.NAME_MAX), status
+
+
+OWNERS_ONLY = "Only an owner who is signed in can change this list while sign-in is on. Nothing was changed."
+
+
+@who_uses_pages.before_request
+def owners_only_while_on():
+    """While sign-in is on (decision 0310), only a signed-in owner changes this list; anyone signed in may look."""
+    if request.method != "POST":
+        return None
+    from flask import g
+    from dashboard.core import users_sign_in
+    me = g.get("signed_in")
+    if users_sign_in.is_on(current_app.config["DATA_DIR"]) and (me is None or me["role"] != "owner"):
+        return _page(OWNERS_ONLY, 403)
+    return None
 
 
 def _after(result: bool, done: str):

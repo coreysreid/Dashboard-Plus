@@ -233,8 +233,14 @@ def actor_name(conn: sqlite3.Connection | None, actor: str) -> str | None:
     match = ACTOR.match(actor or "")
     if not match:
         return None
-    user = get(conn, match.group(1)) if conn is not None and _has_table(conn, TABLE) else None
-    return user["name"] if user else UNKNOWN_USER
+    if conn is None:
+        return UNKNOWN_USER
+    try:  # every name read once per page, however many lines name a person (decision 0310)
+        names = db.kept_read(conn, ("user_names",),
+                             lambda: {r[0]: r[1] for r in conn.execute(f"SELECT uid, name FROM {TABLE}")})
+    except sqlite3.OperationalError:
+        return UNKNOWN_USER
+    return names.get(match.group(1), UNKNOWN_USER)
 
 
 # ----- restore keeps the stricter answer (decision 0309, after 0307) -------------------------------------------

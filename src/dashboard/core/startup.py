@@ -107,6 +107,11 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         # here, once, before anything else reads that list (the update backup above was made first).
         from dashboard.core import users
         users.ensure_owner(conn)
+        # Decision 0310: a reset file in the data folder turns sign-in off (the last way back in after a forgotten
+        # PIN), and sign-in never stays on while no owner who is on has a PIN.
+        from dashboard.core import users_sign_in
+        users_sign_in.reset_from_file(conn, data_dir)
+        users_sign_in.settle(conn, data_dir)
         found =modules.dependency_order([m for m in found if m.name not in failures], failures)
         record_modules(conn, found)
         from dashboard.core import questions  # decision 0113: older answers' checks become field stamps

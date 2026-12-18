@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard.core import backups, db, helpers, migrations, questions, records, startup, sync, sync_consent, users
+from dashboard.core import users_sign_in
 from dashboard.core import sync_sharing as sharing
 from dashboard.errors import PlainError
 
@@ -326,8 +327,10 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
         with db.gate(current).alone(WAIT_SECONDS):
             if _read_answers(current, registry, mark if kind == "before-undo" else None) != today:
                 raise RestoreError(ANSWERS_CHANGED)  # a yes taken back while the copy was prepared must hold (0307)
+            sign_in_off = _keep_sign_in(current, staged, data_dir)  # today's PINs and sign-in (decision 0310)
             before = _backup_current(current, data_dir / "backups", kind)
             _swap(staged, current)
+            users_sign_in.after_restore(data_dir, sign_in_off)
     except PlainError as error:
         _remove(staged)
         log.warning("A restore was refused: %s", error)
@@ -409,6 +412,27 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
     if _journal_of(staged).exists():
         raise RestoreError("The prepared copy was not finished cleanly.")
     return kept, mark, people_off
+
+
+# ----- sign-in stays as it is today (decision 0310) --------------------------------------------------------
+
+def _keep_sign_in(current: Path, staged: Path, data_dir: Path) -> bool:
+    """Copy today's sign-in rows (every PIN and recovery code hash and its history) over the prepared copy's, with no
+    page using the data file, so a restore never brings back an old PIN. Whether sign-in is on is a file in the data
+    folder, so it stays as today. Restore and its Undo both keep today's. Returns True when sign-in must turn off once
+    the copy is in place, because nobody could sign in as an owner (nobody is locked out)."""
+    reader = open_read_only(current)
+    try:
+        today = users_sign_in.rows(reader)
+    finally:
+        reader.close()
+    conn = db.connect(staged)
+    try:
+        off = users_sign_in.put_rows(conn, today, users_sign_in.is_on(data_dir))
+    finally:
+        conn.close()
+    _flush(staged)
+    return off
 
 
 # ----- a yes taken back stays taken back (decision 0307) ---------------------------------------------------
