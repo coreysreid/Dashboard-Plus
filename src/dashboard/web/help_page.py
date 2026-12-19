@@ -204,6 +204,7 @@ PAGE_HELP: dict[str, str | None] = {
     "setup.settings_page": None,  # Settings reaches every part of the program, so the whole index is the best help
     "attention_page": "needs-attention",
     "chart_pages.supply_page": "needs-attention#what-shows-there-and-why",
+    "chart_pages.running_low_by_day": "needs-attention#what-shows-there-and-why",
     "checklist.today_page": "things-to-do#today-this-week-this-month-this-year",
     "checklist.week_page": "things-to-do#today-this-week-this-month-this-year",
     "checklist.month_page": "things-to-do#today-this-week-this-month-this-year",

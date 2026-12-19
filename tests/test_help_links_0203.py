@@ -116,6 +116,7 @@ class HelpLinksTest(TempDirTestCase):
             "calendar_pages.todo_calendar": ("/to-do/calendar", ok),
             "chart_pages.dots_page": (f"/charts/pets__weigh_ins?subject={pet}", ok),
             "chart_pages.supply_page": ("/supplies/stock__items", ok),
+            "chart_pages.running_low_by_day": ("/attention/running-low-by-day", ok),
             "compare_month_pages.compare_page": (f"/compare-months/vehicle_running__fuel/distance?subject={car}", ok),
             "compare_pages.compare_page": (f"/compare/pet_feeding__servings/weight?subject={pet}", ok),
             "country_pack_pages.country_pack": ("/country-pack", ok),

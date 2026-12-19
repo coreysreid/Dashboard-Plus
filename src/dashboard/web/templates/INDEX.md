@@ -2,6 +2,7 @@
 | Entry | What it is | Open it when |
 |---|---|---|
 | base.html | Shared layout, colours (light and dark), header, footer and the "Help with this page" link (0203) | changing the overall look |
+| running_low_kept.html | Running low by day (decision 0321): the last 90 days' kept Running low counts as dots and a table, newest first, counts only | changing its words or table |
 | *chart.html | Charts with their equal tables: today's drinking water by item (supply_chart), one pet's recorded weights with a pet and date picker (dot_chart) and the piece shared with the pet's page (_dot_chart), with the direction when clear (0255) | changing a chart page's wording |
 | *daily*.html | The feeding log: one pet's day with Add food (daily), the piece shared with the pet's page (_daily_panel) and the dated sheet that prints every entry or refuses (daily_sheet); medicine doses' private panel with counts until Show (_daily_private_panel, decision 0120) | changing the feeding log's or dose panel's wording |
 | *calendar.html | Month calendars (decision 0119): one calendar with its subject picker (calendar), the Things to do Calendar tab with every list together and Show links (todo_calendar, decision 0122) and the grid, legend and day list shared with record pages (_calendar) | changing a calendar's wording or layout |
@@ -41,8 +42,7 @@
 | error.html | Plain-language error page with "Save a report" | changing error wording |
 | helpers.html | Settings, Helpers: the helper list with Make a new key and Turn off access, and the form that makes a key | changing the Helpers settings page |
 | helper*_key.html | The one page that shows a key: helper_key for a new helper, helper_new_key for a new key for one already made; each with Copy and a warning | changing the key pages |
-| helper_connect.html | "Connect an AI assistant": settings to paste into an assistant's app (pointing at the address file), with a placeholder for the key, and Connection details | changing the assistant set-up words |
-| helper_start_message.html | "Starting message for your assistant": the guide for one helper to paste into its chat, with a Copy button | changing the starting message box |
+| helper_[cs]*.html | Two pages: "Connect an AI assistant": settings to paste into an assistant's app (pointing at the address file), with a placeholder for the key, and Connection details (helper_connect) and "Starting message for your assistant": the guide for one helper to paste into its chat, with a Copy button (helper_start_message) | changing the assistant set-up words, or changing the starting message box |
 | review.html | Review: each helper's waiting suggestions with Accept and Reject | changing the Review page |
 | shopping.html | The Shopping list (decision 0177): the list with its ticks, amounts and Add something, the printed one-page list, and Bring in the shopping | changing the Shopping list screens |
 | receipt_intake.html | Bring in a receipt: the box for typed or pasted lines, then each line as read with its choice and amount (decision 0170) | changing the Bring in a receipt screens |
