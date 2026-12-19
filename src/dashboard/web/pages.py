@@ -325,12 +325,13 @@ def _count_href(store, info, record) -> str | None:
     return None
 
 
-PANELS = ("charts", "feeding", "month_calendars", "period_bars", "comparisons", "what_happened", "under")
+PANELS = ("charts", "feeding", "month_calendars", "period_bars", "comparisons", "what_happened", "under", "level")
 
 
-def _read_panels(store, info, record) -> dict:
+def _read_panels(store, info, record, changes: list[dict]) -> dict:
     """The read view's panels for one record: its charts (0109), today's log (0110), calendars (0119), bars (0124),
-    food and weight (0151), fuel and distance (0197), timeline (0126) and the lists shown under it (0111)."""
+    food and weight (0151), fuel and distance (0197), timeline (0126), the lists shown under it (0111) and the amount
+    on hand by day (0320), read from `changes`, the record's history the page already has."""
     from dashboard.web.bar_pages import record_panels as bar_panels
     from dashboard.web.calendar_pages import record_panels as calendar_panels
     from dashboard.web.chart_pages import chart_tables, dots_view
@@ -345,16 +346,18 @@ def _read_panels(store, info, record) -> dict:
             "month_calendars": calendar_panels(store, info, record), "period_bars": bar_panels(store, info, record),
             "comparisons": compare_panels(store, info, record) + month_panels(store, info, record),
             "what_happened": None if info.table.private else record_panel(store, info, record),
-            "under": _under(store, info, record)}
+            "under": _under(store, info, record),
+            "level": record_page.level_panel(store, info, record, changes, current_app.config["TODAY"]())}
 
 
 def record_cards(store, info, record) -> list[dict]:
     """The cards one record's read view has, in the program's own order (decisions 0148 and 0149)."""
-    panels = _read_panels(store, info, record)
+    changes = store.history(info.name, record["id"])
+    panels = _read_panels(store, info, record, changes)
     return record_page.cards(_batches(store, info, record), _count_href(store, info, record), panels["charts"],
                              panels["feeding"], panels["month_calendars"], panels["period_bars"],
-                             panels["what_happened"], panels["under"], store.history(info.name, record["id"]),
-                             comparisons=panels["comparisons"])
+                             panels["what_happened"], panels["under"], changes,
+                             comparisons=panels["comparisons"], level=panels["level"])
 
 
 def _render_form(info, store, values, errors, from_form, record=None, status=200, saved=None, back=None,
@@ -367,13 +370,14 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
     arranging = arranging and reading
     fields = display.build_fields(store, info, values, errors, from_form, editing=record is not None, saved=record)
     history = []
+    entries = store.history(info.name, record["id"]) if record else []  # read once: History and 0320 use it
     if record:
         formatter = display.Formatter(store)
         columns = info.table.columns
         style = dates.household_style(store.conn)
         taken_off = set(calendars_corrections.removed(store.conn, info.name).values())  # still off the calendar (0132)
         several = None
-        for entry in reversed(store.history(info.name, record["id"])):
+        for entry in reversed(entries):
             changes = []
             for name, after in (entry["after"] or {}).items():
                 if entry["action"] == "update" and name in columns and "_words" not in entry["after"]:
@@ -419,14 +423,14 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
         if button["plain"] and sum(1 for r in related if r["table"] == button["table"]) > 1:
             button["words"] = f"Add to {button['label']} ({button['column'].lower()})"
     looking = reading and not record.get("deleted_at")
-    panels = _read_panels(store, info, record) if looking else dict.fromkeys(PANELS, [])
+    panels = _read_panels(store, info, record, entries) if looking else dict.fromkeys(PANELS, [])
     charts = panels["charts"]
     layout = None  # the household's arrangement of this kind of page (decision 0149)
     if looking:
         from dashboard.web import arrange_pages
         found = record_page.cards(batches, count_href, charts, panels["feeding"], panels["month_calendars"],
                                   panels["period_bars"], panels["what_happened"], panels["under"], history,
-                                  comparisons=panels["comparisons"])
+                                  comparisons=panels["comparisons"], level=panels["level"])
         layout = arrange_pages.lay_out(store.conn, info, found)
     line_total = None  # what the price comes to, read only and behind Show like the price itself (decision 0133)
     if record and info.table.price and record.get(info.table.price["total"]) is not None \

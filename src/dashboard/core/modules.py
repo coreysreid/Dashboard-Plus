@@ -37,7 +37,7 @@ MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind"
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
-              "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total", "chart_event")
+              "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total", "chart_event", "level")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -47,6 +47,9 @@ TAKES_FROM_KEYS = ("link", "choices", "choice_food", "choice_item", "food", "amo
 # Change unit (decision 0163): the record's unit column, its own amounts converted with it, and the tables whose rows
 # keep the unit they were saved in (a text column of the same name, filled in by the program, never typed).
 UNIT_CHANGE_KEYS = ("unit", "scales", "kept_on")
+# Amount on hand by day (decision 0320): the record's amount (a total its batches add up into), its unit and the
+# amount to keep at least, drawn day by day from its history on its own page.
+LEVEL_KEYS = ("amount", "unit", "keep_at_least")
 # One reminder per policy (decision 0117): records of an older list in another module (Vehicle insurance) that
 # the household may choose, one by one, to have reminded from this table instead. `where` is what such a record
 # is here (a vehicle policy), `copy` which of this table's columns take which of the other's, the date included.
@@ -330,6 +333,7 @@ class Table:
     ledger: dict = field(default_factory=dict)  # checked `ledger`: a money ledger's tables and categories (0147)
     compare: dict = field(default_factory=dict)  # checked `compare`: a weekly sum beside another list's dots (0151)
     unit_change: dict = field(default_factory=dict)  # checked `unit_change`: Change unit keeps old amounts (0163)
+    level: dict = field(default_factory=dict)  # checked `level`: the amount on hand by day on its page (0320)
     takes_from: dict = field(default_factory=dict)  # checked `takes_from`: an entry's own Stock out, by choice (0182)
     # Decision 0120: every record is private history, such as medicine given. Never on Home, a sheet, a helper
     # or the spreadsheet export; made only on this program's own screens (suggestions = false is required).
@@ -1618,6 +1622,37 @@ def _check_unit_change(file: str, table: Table, tables: dict[str, Table], raw, p
     return {"unit": unit.name, "scales": list(scales), "kept_on": found}
 
 
+def _check_level(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> dict:
+    """Check `level` (decision 0320): the amount on hand by day on a record's page. `amount` is a decimal column that
+    another table's batches add up into (`total.into`), `keep_at_least` an optional decimal column and `unit` an
+    optional text column of this table; none of them private, and the table itself not private."""
+    where = f"In {file}, table '{table.name}', level"
+    example = 'level = { amount = "quantity", unit = "unit", keep_at_least = "minimum" }'
+    if not isinstance(raw, dict) or not isinstance(raw.get("amount"), str):
+        problems.append(f"{where}: write it like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, LEVEL_KEYS))
+    before = len(problems)
+    if table.private:
+        problems.append(f"{where}: a private table can't draw its amounts on its page.")
+
+    def column(key: str, kind: str):
+        found = table.columns.get(raw.get(key)) if isinstance(raw.get(key), str) else None
+        return found if found is not None and found.type == kind and not found.sensitive else None
+    totalled = any(t.total and t.total.get("target") == table.name and t.total.get("into") == raw["amount"]
+                   for t in tables.values())
+    if column("amount", "decimal") is None or not totalled:
+        problems.append(f"{where}: 'amount' must name a decimal column of this table, not private, that its "
+                        f"batches are added up into (total.into), like {example}.")
+    if "keep_at_least" in raw and column("keep_at_least", "decimal") is None:
+        problems.append(f"{where}: 'keep_at_least' must name a decimal column of this table that is not private.")
+    if "unit" in raw and column("unit", "text") is None:
+        problems.append(f"{where}: 'unit' must name a text column of this table that is not private.")
+    if len(problems) > before:
+        return {}
+    return {k: raw[k] for k in LEVEL_KEYS if k in raw}
+
+
 def _check_takes_from(file: str, module: str, table: Table, tables: dict[str, Table], raw,
                       problems: list[str]) -> dict:
     """Check `takes_from` (decision 0182): an entry (food put out) whose amount the household may choose to have taken
@@ -2657,6 +2692,9 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                 tables[tname].bring_in = _check_bring_in(file, tables[tname], raw["bring_in"], problems)
             if "plan" in raw:
                 tables[tname].plan = _check_plan(file, tables[tname], raw["plan"], requires, problems)
+    for tname, raw in raw_tables.items():  # after every `total`, which `level` reads (decision 0320)
+        if isinstance(raw, dict) and tname in tables and "level" in raw:
+            tables[tname].level = _check_level(file, tables[tname], tables, raw["level"], problems)
     for table in tables.values():  # decision 0122: one record's due date is on one calendar only
         rule = table.calendar
         if rule and rule.get("due") and rule.get("per"):
