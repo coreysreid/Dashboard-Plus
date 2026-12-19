@@ -213,6 +213,62 @@ def kept_view(store: records.Records, supply: watch.Supply, today: date) -> dict
             "under": sum(1 for r in rows if r["under"])}
 
 
+def _has_running_low(registry: dict) -> bool:
+    return any(info.table.watch.get("running_low") for info in registry.values())
+
+
+@chart_pages.app_context_processor
+def _running_low_link():
+    """Whether Needs attention links to Running low by day: only while some loaded list declares running_low."""
+    try:
+        return {"low_by_day_link": _has_running_low(current_app.config["REGISTRY_FOR_REQUEST"]())}
+    except RuntimeError:  # no request: a page rendered outside one
+        return {"low_by_day_link": False}
+
+
+def low_kept_view(conn, registry: dict, today: date, style: str) -> dict | None:
+    """The Running low lists kept each day over the last KEPT_DAYS days (decision 0321): the count below Keep at
+    least on each saved day as dots joined only across next-door days, and the same days in a table, newest first.
+    Counts only. Records from a list marked health or private, or from a list no longer loaded, are not counted, and
+    a day with one of those has its "none left" cell read "not shown". None when no loaded list declares
+    running_low."""
+    from dashboard.core.outcomes import low_kept
+    if not _has_running_low(registry):
+        return None
+    kept = low_kept(conn, today - timedelta(days=KEPT_DAYS - 1), today)
+    chart_id = "low-kept"
+    rows, dots = [], []
+    for k in kept:
+        shown = [i for i in k.items if i.get("table") in registry
+                 and not registry[i["table"]].table.private and not registry[i["table"]].table.health]
+        filtered = len(shown) != len(k.items)
+        anchor = f"{chart_id}-{k.day.isoformat()}"
+        day = dates.show(k.day.isoformat(), style)
+        count = len(shown)
+        dots.append(charts.Dot(k.day, count, f"{day}: {count} below Keep at least", f"#{anchor}"))
+        rows.append({"id": anchor, "day": day, "low": count,
+                     "none_left": "not shown" if filtered else k.none_left})
+    description = ("Dots for the number of Stock items below their Keep at least on each day the list was saved, on a "
+                   "scale starting at 0, joined only where days are next to each other. Days with no dot were not "
+                   "saved because the dashboard was not opened that day. The same days are in the table below.")
+    chart = None
+    if len(kept) >= 2:
+        chart = charts.dot_chart(chart_id, "Stock items below Keep at least, by day", description, dots, "Day",
+                                 "items", lambda d: dates.show(d, style), line=True, gap_days=1)
+    return {"chart": chart, "description": description, "rows": list(reversed(rows)), "count": len(kept),
+            "period": KEPT_DAYS}
+
+
+@chart_pages.get("/attention/running-low-by-day")
+def running_low_by_day():
+    store = _store()
+    view = low_kept_view(store.conn, store.registry, current_app.config["TODAY"](),
+                         display.Formatter(store).date_style)
+    if view is None:
+        abort(404)
+    return render_template("running_low_kept.html", **view)
+
+
 # ----- 2. one subject's recorded readings, such as a pet's weigh-ins ---------------------------------------------
 
 def chart_tables(registry: dict, subject: records.TableInfo | None = None) -> list[records.TableInfo]:
