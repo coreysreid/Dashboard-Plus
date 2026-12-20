@@ -118,7 +118,8 @@ class BillsCase(TempDirTestCase):
 
     def tasks(self, store=None):
         store = store or self.store()
-        return [(t.source.info.name, t.row["id"]) for t in checklist.tasks(self.conn, store.registry, "year", TODAY)
+        return [(t.source.info.name, t.row["id"]) for t in checklist.tasks(self.conn, store.registry, "year", TODAY,
+                                                      until=TODAY + timedelta(days=60))
                 if t.source.info.name in (BILLS, INSURANCE)]
 
     def count(self, table):

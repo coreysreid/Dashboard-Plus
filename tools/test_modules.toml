@@ -199,6 +199,7 @@ test_robustness = ["people", "pets", "stock"]
 test_routine_checklists = "*"
 test_routine_seasonal_0188 = ["people", "routines", "stock"]
 test_run_tests_0211 = []
+test_running_low_by_day_0321 = ["people", "stock", "wins"]
 test_schema = []
 test_server = "*"
 test_server_m1_checks = "*"

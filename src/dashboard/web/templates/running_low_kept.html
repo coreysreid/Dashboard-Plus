@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Running low by day · Dashboard Plus{% endblock %}
+{% block body %}{# decision 0321: the Running low counts kept each day Home was opened; counts only #}
+<div class="chart-page">
+<p class="muted"><a href="/">Home</a> · <a href="/attention">Needs attention</a></p>
+<h1>Running low by day</h1>
+<p class="lead">How many Stock items were below their Keep at least on each day the Running low list was saved, for the last {{ period }} days. A day's list is saved when Home is opened.</p>
+<p>{% if count %}{{ count }} day{{ "" if count == 1 else "s" }} saved in the last {{ period }} days.{% else %}No days were saved in the last {{ period }} days.{% endif %} Days with no dot were not saved because the dashboard was not opened that day.</p>
+{% if chart %}
+<p class="muted"><a href="#low-kept-table">Skip the chart to the table</a></p>
+<figure class="chart">
+  {{ chart }}
+  <figcaption class="muted">{{ description }} Choose a dot to go to its row.</figcaption>
+</figure>
+{% elif count %}
+<p class="chart-empty" role="status">Fewer than 2 days were saved in the last {{ period }} days, so there is no chart yet. The day saved is in the table.</p>
+{% endif %}
+{% if rows %}
+<table class="grid chart-table" id="low-kept-table">
+  <caption class="vh">Running low by day, newest first</caption>
+  <thead><tr><th scope="col">Day</th><th scope="col">Below Keep at least</th><th scope="col">None left</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr id="{{ r.id }}"><td data-label="Day">{{ r.day }}</td><td data-label="Below Keep at least">{{ r.low }}</td><td data-label="None left">{{ r.none_left }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Counts only. Items in a private or health list are not counted, and a day with one of them says "not shown" for none left.</p>
+{% endif %}
+</div>
+{% endblock %}

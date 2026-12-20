@@ -118,7 +118,7 @@ class AddAVisitTests(VisitsCase):
 class ClosedUntilShowTests(VisitsCase):
     def setUp(self):
         super().setUp()
-        self.entry = self.visit(seen_by=self.clinic, follow_up="2026-12-20")
+        self.entry = self.visit(seen_by=self.clinic, follow_up="2027-03-14")
 
     def secrets(self):
         return (REASON, NOTES, KIND_WORDS, "Example clinician")
@@ -182,7 +182,7 @@ class ClosedUntilShowTests(VisitsCase):
 
     def test_the_ordinary_export_leaves_visits_out_and_says_so(self):
         text = self.export_text()
-        for private in (REASON, NOTES, "2026-12-20"):
+        for private in (REASON, NOTES, "2027-03-14"):
             self.assertNotIn(private, text)
         self.assertIn("Whole lists left out because every record in them is private history: Visits", text)
 
@@ -235,7 +235,7 @@ class SharingTests(VisitsCase):
 
     def test_a_record_whose_required_reason_stays_here_travels_with_the_reason_named_as_withheld(self):
         sharing.apply(self.conn, self.registry, {TABLE: "shared", f"{TABLE}.reason": "local"})
-        entry = self.visit(follow_up="2026-12-20")
+        entry = self.visit(follow_up="2027-03-14")
         self.store.update(TABLE, entry, {"day": "2026-11-21"})
         lines = self.lines()
         self.assertEqual([l["action"] for l in lines], ["create", "update"])
@@ -243,7 +243,7 @@ class SharingTests(VisitsCase):
         self.assert_valid_line(lines[0], ["reason"])  # a create carries every field; a change only the changed ones
         self.assertNotIn("reason", lines[1]["patch"])
         patch = lines[0]["patch"]
-        self.assertEqual((patch["kind"], patch["day"], patch["follow_up"]), ("mental_health", "2026-11-20", "2026-12-20"))
+        self.assertEqual((patch["kind"], patch["day"], patch["follow_up"]), ("mental_health", "2026-11-20", "2027-03-14"))
         copy = [r for r in sync.snapshot(self.conn, self.registry)["records"] if r["table"] == TABLE]
         self.assertEqual(len(copy), 1)
         self.assertIn("reason", copy[0]["withheld"])
