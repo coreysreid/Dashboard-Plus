@@ -149,6 +149,7 @@ class UnitTests(FuelTestCase):
         self.assertEqual(month.rate, Decimal("45.4609") * 100 / Decimal("160.9344"))
         settings.put(self.conn, "household.distance_unit", "mi")
         settings.put(self.conn, "household.fuel_unit", "us_gallons")
+        settings.put(self.conn, "household.fuel_economy", "mpg_us")  # decision 0322: the economy is its own choice
         month = self.month(2026, 10)
         self.assertEqual(month.distance, Decimal(100))
         self.assertEqual(month.between, Decimal("45.4609") / Decimal("3.785411784"))

@@ -133,6 +133,7 @@ def _current() -> dict:
             "distance_unit": settings.household_choice(conn, "distance_unit"),
             "weight_unit": settings.household_choice(conn, "weight_unit"),
             "fuel_unit": settings.household_choice(conn, "fuel_unit"),
+            "fuel_economy": settings.household_choice(conn, "fuel_economy"),
             "currency": settings.household_choice(conn, "currency")}
 
 
@@ -181,6 +182,7 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
                            distance_units=list(settings.HOUSEHOLD_CHOICES["distance_unit"].items()),
                            weight_units=list(settings.HOUSEHOLD_CHOICES["weight_unit"].items()),
                            fuel_units=list(settings.HOUSEHOLD_CHOICES["fuel_unit"].items()),
+                           fuel_economies=list(settings.HOUSEHOLD_CHOICES["fuel_economy"].items()),
                            fuel_table=_fuel_table(),
                            currencies=list(settings.HOUSEHOLD_CHOICES["currency"].items()),
                            data_backups=current_app.config["DATA_DIR"] / "backups",
@@ -230,6 +232,9 @@ def _save(form, mode: str):
     fuel_unit = form.get("fuel_unit")
     if fuel_unit is not None and fuel_unit not in settings.HOUSEHOLD_CHOICES["fuel_unit"]:
         errors["fuel_unit"] = "Choose litres, US gallons or UK gallons."
+    fuel_economy = form.get("fuel_economy")
+    if fuel_economy is not None and fuel_economy not in settings.HOUSEHOLD_CHOICES["fuel_economy"]:
+        errors["fuel_economy"] = "Choose one of the listed ways."
     currency = form.get("currency")
     if currency and currency not in settings.HOUSEHOLD_CHOICES["currency"]:
         errors["currency"] = "Choose one of the listed currencies."
@@ -268,6 +273,8 @@ def _save(form, mode: str):
         values["household.weight_unit"] = weight_unit
     if fuel_unit:  # only Settings asks; until then it follows the country (decision 0197)
         values["household.fuel_unit"] = fuel_unit
+    if fuel_economy and _fuel_table():  # only Settings asks, and only with Fuel put in loaded (decision 0322)
+        values["household.fuel_economy"] = fuel_economy
     if currency:  # only Settings asks; until then it follows the country (decision 0128)
         values["household.currency"] = currency
     if form.get("timezone"):
@@ -317,7 +324,7 @@ def _form_values(form) -> dict:
             "hazards": form.getlist("hazards"), "second_copy": bool(form.get("second_copy")),
             "week_starts": form.get("week_starts", ""), "distance_unit": form.get("distance_unit", ""),
             "weight_unit": form.get("weight_unit", ""), "fuel_unit": form.get("fuel_unit", ""),
-            "currency": form.get("currency", ""),
+            "fuel_economy": form.get("fuel_economy", ""), "currency": form.get("currency", ""),
             "names": [form.get(f"name_{i}", "") for i in range(1, NAME_SLOTS + 1)],
             "pet_names": [form.get(f"pet_{i}", "") for i in range(1, PET_SLOTS + 1)],
             "pet_kinds": [form.get(f"pet_kind_{i}", "") for i in range(1, PET_SLOTS + 1)]}
