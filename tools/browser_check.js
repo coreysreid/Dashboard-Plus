@@ -1129,7 +1129,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect(said.includes('It is not the fuel') && said.includes('not driving or servicing advice'), 'The Fuel and distance card should say fuel put in is not fuel used and that it is not advice.');
       expect(said.includes('L per 100 km'), `The Smiths' checked months should be compared in L per 100 km on ${f.vehicle}'s card.`);
       expect(!/\b(because|caused|due to|correlat)/i.test(said), 'The Fuel and distance card should never claim a cause.');
-      expect(await card.locator('svg.chart-svg').count() === 2, `With months to compare, ${f.vehicle}'s card should draw two charts.`);
+      expect(await card.locator('svg.chart-svg').count() === 3, `With months to compare, ${f.vehicle}'s card should draw three charts.`);
       await fits(`${f.vehicle}'s page with Fuel and distance`);
       await Promise.all([page.waitForNavigation(), card.locator('a:has-text("See fuel and distance by month")').click()]);
       await fits('the Fuel and distance page');
@@ -1144,7 +1144,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await Promise.all([page.waitForNavigation(), page.click(`tr[id="${row}"] button[data-check-month]`)]);
       expect((await text('main')).includes('Checked as complete'), 'Pressing Check as complete should say so.');
       expect((await page.locator(`tr[id="${row}"]`).innerText()).includes('L per 100 km'), 'A month checked again should be compared again.');
-      ok(`fuel and distance at 320px: ${f.vehicle}'s card says fuel put in is not fuel used and draws two charts, the page lists ${rows} months, and a month is taken back and checked again (0197)`);
+      ok(`fuel and distance at 320px: ${f.vehicle}'s card says fuel put in is not fuel used and draws three charts, the page lists ${rows} months, and a month is taken back and checked again (0197)`);
     } finally {
       await page.setViewportSize({ width: 1280, height: 900 });
     }

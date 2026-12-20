@@ -34,8 +34,10 @@ class Month:
     status: str = NONE
     total: Decimal | None = None  # every entry of the month, in the household's volume unit
     between: Decimal | None = None  # entries after the first reading, up to and including the last one
+    between_litres: Decimal | None = None  # the same fuel in exact litres, for the rate (decision 0322)
     between_count: int = 0
     distance: Decimal | None = None  # last reading minus first, in the household's distance unit
+    distance_km: Decimal | None = None  # the same distance in exact kilometres, for the rate (decision 0322)
     rate: Decimal | None = None
 
     @property
@@ -52,7 +54,7 @@ class Comparison:
     months: list[Month]
     distance_unit: str  # the household's: km or mi
     volume_unit: str  # the household's: litres, us_gallons or uk_gallons
-    per_hundred: bool  # litres per 100 km; otherwise distance per one volume unit (miles per US gallon)
+    economy: str  # how the rate is said (decision 0322): l_per_100km, km_per_l, mpg_us or mpg_uk
 
     @property
     def compared(self) -> list[Month]:
@@ -177,6 +179,7 @@ def build(conn: sqlite3.Connection, registry: dict, info, subject_id: int, count
         return None
     rule, bars_rule, other, checks = found_parts
     distance_unit, volume_unit = units(conn)
+    economy = settings.household_choice(conn, "fuel_economy")
     months = month_list(last_day, count, today)
     zone = daily.household_zone(conn)
     first, last = months[0].start, months[-1].end
@@ -208,21 +211,23 @@ def build(conn: sqlite3.Connection, registry: dict, info, subject_id: int, count
             inside = [e for e in month.entries if low < _moment(e) <= high]
             month.between_count = len(inside)
             if None not in (e["_litres"] for e in inside):
-                month.between = sum((e["_litres"] for e in inside), Decimal(0)) / volume
-            month.distance = (month.last["_km"] - month.first["_km"]) / length
+                month.between_litres = sum((e["_litres"] for e in inside), Decimal(0))
+                month.between = month.between_litres / volume
+            month.distance_km = month.last["_km"] - month.first["_km"]
+            month.distance = month.distance_km / length
         month.status = judge(month)
         if month.status == COMPLETE:
-            month.rate = rate(month.between, month.distance, distance_unit, volume_unit)
-    return Comparison(months, distance_unit, volume_unit, per_hundred(distance_unit, volume_unit))
+            month.rate = rate(month.between_litres, month.distance_km, economy)
+    return Comparison(months, distance_unit, volume_unit, economy)
 
 
-def per_hundred(distance_unit: str, volume_unit: str) -> bool:
-    """Litres per 100 km where both are metric; otherwise distance per one volume unit, as miles per gallon."""
-    return distance_unit == "km" and volume_unit == "litres"
-
-
-def rate(volume: Decimal, distance: Decimal, distance_unit: str, volume_unit: str) -> Decimal:
-    """Litres per 100 km, or distance per volume unit (miles per US gallon), both already in the household's units."""
-    if per_hundred(distance_unit, volume_unit):
-        return volume * 100 / distance
-    return distance / volume
+def rate(litres: Decimal, km: Decimal, economy: str) -> Decimal:
+    """Fuel economy in the household's chosen way (decision 0322), from exact litres and exact kilometres by the
+    definitions in settings.EXACT_SIZES alone; never rounded here, only when shown."""
+    if economy == "l_per_100km":
+        return litres * 100 / km
+    if economy == "km_per_l":
+        return km / litres
+    sizes = settings.EXACT_SIZES
+    gallons = litres / sizes["volume"]["us_gallons" if economy == "mpg_us" else "uk_gallons"]
+    return km / sizes["distance"]["mi"] / gallons

@@ -1,4 +1,4 @@
-"""Fuel and distance (decision 0197): a vehicle's fuel put in and the distance between its odometer readings month by month, two charts on one month axis with the same months in a table, a month checked complete by a person, the household's units converted exactly, and "Not enough to compare yet" otherwise."""
+"""Fuel and distance (decision 0197): a vehicle's fuel put in and the distance between its odometer readings month by month, fuel economy in the household's chosen unit (decision 0322), three charts on one month axis with the same months in a table, a month checked complete by a person, the household's units converted exactly, and "Not enough to compare yet" otherwise."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -69,11 +69,14 @@ def distance(value: Decimal, unit: str) -> str:
     return f"{number(value)} {DISTANCE_WORDS[unit][0]}"
 
 
+ECONOMY_WORDS = {"l_per_100km": "L per 100 km", "km_per_l": "km per L", "mpg_us": "miles per US gallon",
+                 "mpg_uk": "miles per UK gallon"}  # decision 0322: the household's own choice, whatever its units
+ECONOMY_SHORT = {"l_per_100km": "L/100 km", "km_per_l": "km/L", "mpg_us": "mpg (US)", "mpg_uk": "mpg (UK)"}
+
+
 def rate_words(found: compare.Comparison) -> str:
-    """"L per 100 km", "miles per US gallon", "km per UK gallon"."""
-    if found.per_hundred:
-        return "L per 100 km"
-    return f"{DISTANCE_WORDS[found.distance_unit][2]} per {VOLUME_WORDS[found.volume_unit][1]}"
+    """"L per 100 km", "km per L", "miles per US gallon" or "miles per UK gallon", as the household chose."""
+    return ECONOMY_WORDS[found.economy]
 
 
 def rate(value: Decimal, found: compare.Comparison) -> str:
@@ -127,7 +130,7 @@ def _summary(found: compare.Comparison, name: str, rule: dict, style: str) -> li
 def compare_view(store: records.Records, info, subject_id: int, span: int | None = None, end: date | None = None,
                  panel: bool = False) -> dict | None:
     """Everything Fuel and distance shows for one subject: the plain words, the compared months or what is missing,
-    two charts on one month axis (once a month is compared), and the same months in a table."""
+    three charts on one month axis (once a month is compared), and the same months in a table."""
     rule = info.table.compare
     _rule, bars_rule, other, checks = compare.parts(store.registry, info)
     span = span if span in compare.SPANS else compare.SPANS[0]
@@ -143,7 +146,7 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
     heading = f"{rule['title']} for {name} · {span} months, {month_name(first)} to {month_name(last)}"
     keep = dict(months=span, end=None if last.so_far else last.end.isoformat())
     vol, dist = VOLUME_WORDS[found.volume_unit][0], DISTANCE_WORDS[found.distance_unit][0]
-    rows, fuel_marks, distance_marks = [], [], []
+    rows, fuel_marks, distance_marks, economy_dots = [], [], [], []
     for month in months:
         row_id = f"{chart_id}-row-{month.start.isoformat()}"
         if month.checks and month.changed and month.entries:
@@ -183,13 +186,16 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
         fuel_marks.append(charts.WeekMark(
             month.start, float(month.total) if month.total else None,
             bool(month.checks) and not month.changed and not month.so_far, fuel_said, f"#{row_id}", month.end))
+        if month.status == compare.COMPLETE:  # a dot only for a compared month; the rest get none, never zero
+            economy_dots.append(charts.Dot(month.start + (month.end - month.start) / 2, float(month.rate),
+                                           f"{month_name(month)}: {rate(month.rate, found)}", f"#{row_id}"))
         shown = month.distance if month.distance is not None and month.distance > 0 else None
         distance_marks.append(charts.WeekMark(
             month.start, float(shown) if shown else None, month.status == compare.COMPLETE,
             f"{month_name(month)}: " + (f"{distance(shown, found.distance_unit)} between the first and last reading"
                                         if shown else "no distance: fewer than two readings, or not higher"),
             f"#{row_id}", month.end))
-    fuel_chart = distance_chart = None
+    fuel_chart = distance_chart = economy_chart = None
     if found.compared:
         axis = charts.WeekAxis(first.start, last.end)
         shown_day = lambda day: dates.show(day, style)  # noqa: E731
@@ -205,6 +211,13 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
             f"{dist}, on a scale starting at 0, on the same months as the chart above. A dashed box is a month "
             f"without two readings. A striped column is a month not compared.", distance_marks, axis,
             f"Distance between readings ({dist})", dist, shown_day)
+        words = rate_words(found)
+        economy_chart = charts.week_dots_chart(
+            f"{chart_id}-economy", f"Fuel economy for {name}, in {words}",
+            f"Fuel economy for {name}, in {words}: one dot for each month that is compared, on a scale starting at "
+            f"0, on the same months as the charts above. A month that is not compared, or has nothing recorded, has "
+            f"no dot. The dots are not joined. The table lists the same months.", economy_dots, axis,
+            f"Fuel economy ({words})", ECONOMY_SHORT[found.economy], shown_day, 0)
     earlier = _link(info, subject_id, months=span, end=(first.start - timedelta(days=1)).isoformat())
     later = None
     if not last.so_far:
@@ -221,7 +234,7 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
         "units": (f"In your units: {dist} and {vol}. Readings and fuel in other units are converted exactly "
                   f"(1 mile = 1.609344 km, 1 US gallon = 3.785411784 L, 1 UK gallon = 4.54609 L) and rounded only "
                   f"when shown."),
-        "fuel_chart": fuel_chart, "distance_chart": distance_chart, "rows": rows,
+        "fuel_chart": fuel_chart, "distance_chart": distance_chart, "economy_chart": economy_chart, "rows": rows,
         "fuel_label": f"Fuel put in ({vol})", "rate_label": rate_words(found)[:1].upper() + rate_words(found)[1:],
         "span_links": [{"words": SPAN_WORDS[s], "current": s == span,
                         "href": _link(info, subject_id, months=s, end=keep["end"])} for s in compare.SPANS],

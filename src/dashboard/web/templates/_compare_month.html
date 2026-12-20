@@ -1,4 +1,4 @@
-{# Fuel and distance (decision 0197): the permanent words, the compared months or "Not enough to compare yet", the two charts on one month axis (only once a month is compared) and, on its own page, the same months in a table with Check as complete. Needs `cv`; `level` is the heading level inside. On a record's page (`cv.full`) the table is on the full page. #}
+{# Fuel and distance (decision 0197): the permanent words, the compared months or "Not enough to compare yet", the three charts on one month axis (only once a month is compared) and, on its own page, the same months in a table with Check as complete. Needs `cv`; `level` is the heading level inside. On a record's page (`cv.full`) the table is on the full page. #}
 <section class="chart-page compare" id="{{ cv.id }}" aria-labelledby="{{ cv.id }}-heading">
 <p class="muted" data-compare-explain>{{ cv.explain }}</p>
 <p id="{{ cv.id }}-heading"><strong data-compare-caption>{{ cv.caption }}</strong></p>
@@ -21,7 +21,8 @@
 <figure class="chart">
   {{ cv.fuel_chart }}
   {{ cv.distance_chart }}
-  <figcaption class="muted">Two charts on the same months, each with its own unit and its own scale starting at 0. A striped column is a month not compared; a dashed box is a month with nothing to show, not zero. Choose a column to go to its row.</figcaption>
+  {{ cv.economy_chart }}
+  <figcaption class="muted">Three charts on the same months, each with its own unit and its own scale starting at 0. A striped column is a month not compared; a dashed box is a month with nothing to show, not zero. Fuel economy has a dot only for a month that is compared, and the dots are not joined. Choose a column or a dot to go to its row.</figcaption>
 </figure>
 {% endif %}
 {% if not cv.full %}
