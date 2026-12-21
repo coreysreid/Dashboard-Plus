@@ -122,6 +122,12 @@
     </select>
     {% if errors.fuel_unit %}<p class="error">{{ errors.fuel_unit }}</p>{% endif %}
     <p class="help">The unit new fuel starts with. Each entry keeps the unit it was saved in. Fuel and distance converts exactly into this unit and your odometer unit.</p></div>{% endif %}
+  {% if fuel_table %}<div id="fuel-economy" class="{% if errors.fuel_economy %}has-error{% endif %}"><label for="fuel_economy">Fuel economy is shown in</label>
+    <select id="fuel_economy" name="fuel_economy">
+      {% for key, label in fuel_economies %}<option value="{{ key }}" {% if values.fuel_economy == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if errors.fuel_economy %}<p class="error">{{ errors.fuel_economy }}</p>{% endif %}
+    <p class="help">How Fuel and distance says fuel used per distance, month by month. It does not depend on your odometer or fuel unit, and nothing saved is changed.</p></div>{% endif %}
   <div id="currency" class="{% if errors.currency %}has-error{% endif %}"><label for="currency_choice">Prices you type are usually in</label>
     <select id="currency_choice" name="currency">
       {% if not values.currency %}<option value="" selected>Not chosen yet</option>{% endif %}

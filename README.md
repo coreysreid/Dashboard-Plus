@@ -216,10 +216,11 @@ for Windows, Mac (preview) and Linux (preview) are on the
 - **Fuel and distance:** write down each time fuel goes into a vehicle (L, US
   or UK gallons). For each month someone checks as complete that has two
   odometer readings, the vehicle's page shows the fuel put in between them
-  beside the distance, as L per 100 km (or miles per gallon), converted exactly
-  into your units. Any other month says why it is not compared, and with
-  nothing to compare yet it says "Not enough to compare yet". It never says why
-  the figures changed and gives no advice.
+  beside the distance, as fuel economy in the unit you choose in Settings (L per
+  100 km, km per L, or miles per US or UK gallon), converted exactly, with a
+  dot for each compared month. Any other month says why it is not compared, and
+  with nothing to compare yet it says "Not enough to compare yet". It never says
+  why the figures changed and gives no advice.
 - **My views:** make your own page from up to three panels: a chart, calendar,
   bars, timeline or food and weight for one pet, person or car and a period, or
   a simple table of one list (up to six of its columns, one filter such as

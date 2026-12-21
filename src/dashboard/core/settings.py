@@ -41,9 +41,13 @@ def enabled_modules(conn: sqlite3.Connection) -> set[str]:
 # Settings says, it follows the country; for a country the program does not know there is none, so none is guessed.
 # The unit a pet's scale shows (decision 0165): pounds in the United States, kilograms elsewhere, until Settings says.
 # The unit fuel is put in (decision 0197): US gallons in the United States, litres elsewhere, until Settings says.
+# How fuel economy is said (decision 0322): miles per US gallon in the United States, L per 100 km elsewhere.
 HOUSEHOLD_CHOICES = {"distance_unit": {"km": "Kilometres (km)", "mi": "Miles (mi)"},
                      "weight_unit": {"kg": "Kilograms (kg)", "lb": "Pounds (lb)"},
                      "fuel_unit": {"litres": "Litres (L)", "us_gallons": "US gallons", "uk_gallons": "UK gallons"},
+                     "fuel_economy": {"l_per_100km": "Litres per 100 km (L/100 km)",
+                                      "km_per_l": "Kilometres per litre (km/L)",
+                                      "mpg_us": "Miles per US gallon", "mpg_uk": "Miles per UK gallon"},
                      "currency": {"AUD": "Australian dollars (AUD)", "CAD": "Canadian dollars (CAD)",
                                   "EUR": "Euros (EUR)", "GBP": "Pounds sterling (GBP)",
                                   "NZD": "New Zealand dollars (NZD)", "USD": "US dollars (USD)",
@@ -68,6 +72,8 @@ def household_choice(conn: sqlite3.Connection, name: str) -> str:
         return COUNTRY_CURRENCY.get(get(conn, "household.country"), "")
     if name == "weight_unit":
         return "lb" if get(conn, "household.country") in POUNDS_COUNTRIES else "kg"
+    if name == "fuel_economy":
+        return "mpg_us" if get(conn, "household.country") in POUNDS_COUNTRIES else "l_per_100km"
     if name == "fuel_unit":
         return "us_gallons" if get(conn, "household.country") in POUNDS_COUNTRIES else "litres"
     return "mi" if get(conn, "household.country") in MILES_COUNTRIES else "km"
