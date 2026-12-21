@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, current_app, jsonify, make_response, redirect, render_template, request, url_for
 
-from dashboard.core import actions, confirm, dates, calendars_corrections, evidence, fraud_guard, records, schema, \
-    settings, suggest, takes_from, users
+from dashboard.core import actions, confirm, dates, calendars_corrections, evidence, fraud_guard, on_order, records, \
+    schema, settings, suggest, takes_from, users
 from dashboard.core.units import unit_for
 from dashboard.web import display, record_page
 
@@ -71,6 +71,8 @@ def _rows(store, info, offset, sort, desc):
     else:
         rows = store.page(info.name, offset=offset, limit=PAGE_SIZE, order_by=sort, descending=desc)
     formatter.prime(info, rows)  # what the rows link to, once per list rather than once per row (decision 0202)
+    ordered = on_order_pages.grid_cells(store, info, [r["id"] for r in rows])  # decision 0324
+    at = _on_order_at(info, columns) if ordered is not None else None
     out = []
     for r in rows:
         label = paths.get(r["id"]) or display.display_name(info, dict(r), store)
@@ -85,8 +87,21 @@ def _rows(store, info, offset, sort, desc):
                 continue
             cells.append({"text": text, "sensitive": False, "label": display.column_label(info, c),
                           "note": unbacked[c.name][0] if c.name in unbacked and text else None})
+        if at is not None:
+            cells.insert(at, {"text": ordered.get(r["id"], ""), "sensitive": False, "label": on_order_pages.COLUMN,
+                              "note": None})
         out.append({"id": r["id"], "review": r["review_status"], "label": label, "cells": cells})
     return out
+
+
+def _on_order_at(info, columns) -> int:
+    """Where the On order column goes in the list (decision 0324): just after the amount on hand and its unit."""
+    names = [c.name for c in columns]
+    rule = info.table.level or {}
+    for name in (rule.get("unit"), rule.get("amount")):
+        if name in names:
+            return names.index(name) + 1
+    return len(names)
 
 
 PRIVATE_WORDS = "Private history — press Show to see it."
@@ -128,6 +143,9 @@ def grid(table):
     off = store.off_links(info)  # a link into a list that is switched off is not sorted by (decision 0115)
     columns = [{"name": c.name, "label": display.column_label(info, c), "sortable": c.name not in off}
                for c in display.list_columns(info)]
+    if on_order.order_tables(store.registry, info):  # its own column beside on hand (decision 0324)
+        columns.insert(_on_order_at(info, display.list_columns(info)),
+                       {"name": "on_order", "label": on_order_pages.COLUMN, "sortable": False})
     from dashboard.web import moves_pages  # one reminder per policy: the household's choice (decision 0117)
     from dashboard.web.receipt_pages import offered as receipt_offered  # Bring in a receipt (decision 0170)
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
@@ -325,7 +343,8 @@ def _count_href(store, info, record) -> str | None:
     return None
 
 
-PANELS = ("charts", "feeding", "month_calendars", "period_bars", "comparisons", "what_happened", "under", "level")
+PANELS = ("charts", "feeding", "month_calendars", "period_bars", "comparisons", "what_happened", "under", "level",
+          "on_order")
 
 
 def _read_panels(store, info, record, changes: list[dict]) -> dict:
@@ -347,7 +366,8 @@ def _read_panels(store, info, record, changes: list[dict]) -> dict:
             "comparisons": compare_panels(store, info, record) + month_panels(store, info, record),
             "what_happened": None if info.table.private else record_panel(store, info, record),
             "under": _under(store, info, record),
-            "level": record_page.level_panel(store, info, record, changes, current_app.config["TODAY"]())}
+            "level": record_page.level_panel(store, info, record, changes, current_app.config["TODAY"]()),
+            "on_order": on_order_pages.item_panel(store, info, record)}  # decision 0324
 
 
 def record_cards(store, info, record) -> list[dict]:
@@ -357,7 +377,8 @@ def record_cards(store, info, record) -> list[dict]:
     return record_page.cards(_batches(store, info, record), _count_href(store, info, record), panels["charts"],
                              panels["feeding"], panels["month_calendars"], panels["period_bars"],
                              panels["what_happened"], panels["under"], changes,
-                             comparisons=panels["comparisons"], level=panels["level"])
+                             comparisons=panels["comparisons"], level=panels["level"],
+                             on_order=panels["on_order"])
 
 
 def _render_form(info, store, values, errors, from_form, record=None, status=200, saved=None, back=None,
@@ -410,6 +431,8 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                 continue  # private history is added from its own panel, never offered here (0120)
             if other.table.takes_from and other.table.takes_from["link"] == column.name:
                 continue  # an entry's own Stock out is filled in by the program, never added from here (0182)
+            if other.table.on_order and other.table.on_order["stock_in"] == column.name:
+                continue  # an order's Stock in is linked only by Received (decision 0324)
             # An action that adds these records may give this button clearer words (decision 0091).
             words = next((a["adds"]["add_button"] for a in info.table.actions if a.get("adds") and
                           a["adds"]["table"] == other.table.name and a["adds"]["link"] == column.name), None)
@@ -430,7 +453,8 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
         from dashboard.web import arrange_pages
         found = record_page.cards(batches, count_href, charts, panels["feeding"], panels["month_calendars"],
                                   panels["period_bars"], panels["what_happened"], panels["under"], history,
-                                  comparisons=panels["comparisons"], level=panels["level"])
+                                  comparisons=panels["comparisons"], level=panels["level"],
+                             on_order=panels["on_order"])
         layout = arrange_pages.lay_out(store.conn, info, found)
     line_total = None  # what the price comes to, read only and behind Show like the price itself (decision 0133)
     if record and info.table.price and record.get(info.table.price["total"]) is not None \
@@ -450,9 +474,26 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            confirm=confirm_warnings or [], then=then, stock_question=stock_question,
                            moves=_moves(store, info, record),
                            actions=display.actions_for(info, record), done=done, notice=notice, held_here=held_here,
+                           on_order_tools=on_order_pages.tools(store, info, record) if reading else None,
+                           on_order_href=_on_order_href(store, info, values, errors),
                            ledger_tools=_ledger_tools(store, info, record) if reading else [],
                            unit_href=f"/t/{info.name}/{record['id']}/unit" if reading and info.table.unit_change
                            and not record.get("deleted_at") else None), status
+
+
+def _on_order_href(store, info, values, errors) -> str | None:
+    """A Stock in refused for a day after today points to On order, with what was typed (decision 0324)."""
+    if not errors or on_order.FUTURE_WORDS not in errors.values():
+        return None
+    typed = dict(values or {})
+    rule = info.table.adjusts or {}
+    day = typed.get(rule.get("dated_by"))
+    if day and not dates.is_stored(str(day)[:10]):
+        try:
+            typed[rule["dated_by"]] = dates.parse(str(day), dates.household_style(store.conn))
+        except ValueError:
+            typed[rule["dated_by"]] = None
+    return on_order.order_href(store, info, typed)
 
 
 def _ledger_tools(store, info, record) -> list[dict]:
@@ -714,6 +755,7 @@ def edit_record(table, record_id):
                         arranging=request.args.get("mode") == record_page.ARRANGE,
                         done=display.done_words(info, request.args.get("done")),
                         notice=action_form.done_notice(store, info, record_id, request.args.get("op"))
+                        or on_order_pages.received_notice(store, info, record_id, request.args.get("received"))
                         or takes_from_form.taken_notice(store, info, record_id, request.args.get("taken"))
                         or (takes_from_form.stock_notice(store, info, record_id)
                             if request.args.get("stock") == "1" and info.table.takes_from else None))
@@ -837,3 +879,4 @@ from dashboard.web import action_form, count  # noqa: E402,F401 - adds action fo
 from dashboard.web import unit_change_page  # noqa: E402,F401 - Change unit (decision 0163)
 from dashboard.web import takes_from_form  # noqa: E402 - taken from Stock on the feeding form (decision 0182)
 from dashboard.web import held_detail_page  # noqa: E402 - Replace this detail (decision 0303)
+from dashboard.web import on_order_pages  # noqa: E402 - On order and Received (decision 0324)

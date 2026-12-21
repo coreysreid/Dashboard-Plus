@@ -44,6 +44,7 @@
   <p style="margin:0">Nothing was saved. Check these answers:</p>
   <ul style="margin:.3rem 0 0">{% for f in fields if f.error %}<li><a href="#f-{{ f.name }}{% if f.kind == 'boolean' and f.column.required_when %}-yes{% endif %}">{{ f.label }}</a></li>{% endfor %}
   {% for name, message in errors.items() if name not in (fields | map(attribute="name") | list) %}<li>{{ message }}</li>{% endfor %}</ul>
+  {% if on_order_href %}<p style="margin:.3rem 0 0" data-on-order-pointer>Is this on order? <a href="{{ on_order_href }}">Add it as On order instead</a>. It is counted as on hand once it arrives and you press Received.</p>{% endif %}{# decision 0324 #}
 </div>
 {% endif %}
 
@@ -88,6 +89,13 @@
   </form>
   {% endif %}
   {% endfor %}
+  {% if on_order_tools %}{# Received, one press: a Stock in dated today (decision 0324) #}
+  <form method="post" action="{{ on_order_tools.href }}" class="inline-form" data-once>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="operation" value="{{ on_order_tools.operation }}"><input type="hidden" name="revision" value="{{ on_order_tools.revision }}">
+    <button type="submit" data-received>Received today</button>
+  </form>
+  <a class="button quiet" href="{{ on_order_tools.change }}" data-received-change>Received, change amount or day</a>
+  {% endif %}
   {% if unit_href %}<a class="button quiet" href="{{ unit_href }}" data-unit-change>Change unit</a>{% endif %}{# decision 0163 #}
   {% for t in ledger_tools %}<a class="button quiet" href="{{ t.href }}" data-ledger-tool="{{ t.key }}">{{ t.words }}</a>{% endfor %}
   <span class="tools-wide">{# on a phone these fold under More, so the summary is on the first screen (decision 0156) #}
@@ -196,6 +204,35 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
+{% elif card.kind == "on_order" %}{# On order, its own card beside on hand: words and an equal table, never a forecast (decision 0324) #}
+<div data-on-order>
+<p data-on-order-words><strong>{{ item.words }}</strong></p>
+<p class="muted">{{ item.intro }}</p>
+{% if item.rows %}
+<div class="scroll">
+<table class="grid">
+  <thead><tr><th scope="col">How much</th><th scope="col">Expected</th><th scope="col">Late</th><th scope="col">From</th><th scope="col">Notes</th><th scope="col"><span class="vh">Actions</span></th></tr></thead>
+  <tbody>
+  {% for r in item.rows %}
+  <tr id="order-{{ r.id }}"><td data-label="How much"><a href="{{ r.href }}">{{ r.amount }}</a></td><td data-label="Expected">{{ r.expected }}</td><td data-label="Late">{{ r.late or "Not late" }}</td><td data-label="From">{{ r.supplier }}</td><td data-label="Notes">{{ r.notes }}</td>
+    <td>
+      <form method="post" action="{{ r.receive.href }}" class="inline-form" data-once>
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="operation" value="{{ r.receive.operation }}"><input type="hidden" name="revision" value="{{ r.receive.revision }}">
+        <button type="submit" class="quiet" data-received="{{ r.id }}">Received today<span class="vh">: {{ r.amount }}</span></button>
+      </form>
+      <a href="{{ r.change }}">Change amount or day<span class="vh">: {{ r.amount }}</span></a>
+      {% if r.cancel %}<form method="post" action="{{ r.cancel }}" class="inline-form" data-once>
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <button type="submit" class="quiet" data-cancel-order="{{ r.id }}">Cancel<span class="vh"> the order of {{ r.amount }}</span></button>
+      </form>{% endif %}
+    </td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+<p><a class="button quiet" href="{{ item.add }}">{{ item.add_words }}</a> <a href="{{ item.list }}">Every order</a></p>
 </div>
 {% elif card.kind == "timeline" %}{# one timeline of every dated entry that links here (decision 0126) #}
 {% with tl = item, level = 3 %}{% include "_timeline.html" %}{% endwith %}

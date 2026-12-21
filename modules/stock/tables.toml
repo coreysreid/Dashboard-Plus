@@ -51,7 +51,7 @@ columns.notes = { type = "longtext" }
 [tables.items.unit_change]
 unit = "unit"
 scales = ["minimum"]
-kept_on = ["lots", "movements"]
+kept_on = ["lots", "movements", "orders"]
 
 # Amount on hand by day (decision 0320): on each item's page, the amount at the end of each day its records changed,
 # as dots with an equal table, in the unit it was counted in then, and a dashed line at today's Keep at least.
@@ -277,6 +277,52 @@ currency_of = "currency"
 amount = "amount"
 currency = "currency"
 confirm = "over_paid"
+
+[tables.orders]
+title = "On order"
+description = "Stock you have ordered and are still waiting for: how much, when it is expected and from where. It is not counted as on hand until it arrives and you press Received."
+record_name = "{item}: {amount}[ {unit}] on order"
+columns.item = { type = "link", to = "items", required = true, on_delete = "cascade" }
+columns.amount = { type = "decimal", required = true, min = 0 }
+# The item's unit when this was ordered, filled in by the program and never changed (decision 0163).
+columns.unit = { type = "text" }
+columns.expected_on = { type = "date" }
+columns.supplier = { type = "text" }
+# What it cost (decision 0324): private like a Stock in's price (decision 0128) and kept on this computer: never on a
+# list, a sheet, the export, a helper or the change log's values. It never changes the stock amount.
+columns.cost = { type = "money", min = 0, sensitive = true, travels = "never" }
+columns.currency = { type = "text", sensitive = true, travels = "never" }
+columns.notes = { type = "text" }
+# Filled in by the program: an order is ordered until Received makes its Stock in, or it is cancelled.
+columns.status = { type = "choice", required = true, default = "ordered", choices = [
+  { key = "ordered", label = "On order" },
+  { key = "received", label = "Received" },
+  { key = "cancelled", label = "Cancelled" },
+] }
+columns.received_on = { type = "date" }
+columns.stock_in = { type = "link", to = "movements", on_delete = "clear" }
+
+# On order (decision 0324): stock ordered and not yet arrived, its own column beside on hand. On hand counts only
+# what has arrived: Received (one press, the amount and day may be changed) saves an ordinary Stock in dated that day
+# and marks the order received, linked to it, with Undo. A late one says how many days late, never why.
+[tables.orders.on_order]
+item = "item"
+amount = "amount"
+unit = "unit"
+expected = "expected_on"
+status = "status"
+received_on = "received_on"
+stock_in = "stock_in"
+reason = "bought"
+
+# Cancel, with Undo (decision 0112): only while it is still on order, so a second press finds nothing to do.
+[[tables.orders.actions]]
+key = "cancel"
+label = "Cancel this order"
+show_when = { status = "ordered" }
+set = { status = "cancelled" }
+done = "Cancelled. It no longer shows as on order."
+undo = "Undo Cancel"
 
 [tables.connections]
 title = "Connections between places"

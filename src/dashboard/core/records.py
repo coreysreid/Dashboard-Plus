@@ -110,6 +110,7 @@ class Records:
         self.clock = clock
         self.moving = False  # True only while a reminder is moved or moved back (decision 0117)
         self.changing_unit = False  # True only while Change unit saves (decision 0163)
+        self.receiving = False  # True only while Received on an order saves or is undone (decision 0324)
         self.taking_stock = False  # True only while food put out is taken from, or put back in, Stock (decision 0182)
 
     # ----- looking things up -------------------------------------------------
@@ -693,6 +694,13 @@ class Records:
         if problems:
             raise ValidationError(problems)
 
+    def _check_on_order(self, info: TableInfo, cleaned: dict, current: dict | None) -> None:
+        """On order (decision 0324): an order becomes received only through Received, and a bought Stock in dated
+        after today is refused with a pointer to On order."""
+        from dashboard.core import on_order
+        on_order.check_order(self, info, cleaned, current)
+        on_order.check_future_stock_in(self, info, cleaned, current)
+
     @staticmethod
     def _check_plan_words(info: TableInfo, record: dict) -> None:
         """A medicine plan's times of day and weekdays must be readable, so a plan never silently shows nothing (0184)."""
@@ -828,6 +836,7 @@ class Records:
         self._check_goes_with(info, cleaned, cleaned)
         self._check_guard_when(info, cleaned, cleaned)
         self._check_date_order(info, cleaned)
+        self._check_on_order(info, cleaned, None)
         self._check_plan_words(info, cleaned)
         self._check_nesting(info, None, cleaned)
         self._check_pair(info, None, cleaned)
@@ -1259,6 +1268,7 @@ class Records:
         self._check_guard_when(info, dict(current, **cleaned),
                                {k: v for k, v in cleaned.items() if current.get(k) != v})
         self._check_date_order(info, dict(current, **cleaned))
+        self._check_on_order(info, cleaned, current)
         self._check_plan_words(info, dict(current, **cleaned))
         self._check_nesting(info, record_id, cleaned)
         self._check_pair(info, record_id, dict(current, **cleaned))

@@ -37,7 +37,8 @@ MODULE_REQUIRED = ("name", "title", "version", "description", "core_api", "kind"
 TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "total", "record_name", "actions",
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
-              "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total", "chart_event", "level")
+              "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total", "chart_event", "level",
+              "on_order")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -50,6 +51,11 @@ UNIT_CHANGE_KEYS = ("unit", "scales", "kept_on")
 # Amount on hand by day (decision 0320): the record's amount (a total its batches add up into), its unit and the
 # amount to keep at least, drawn day by day from its history on its own page.
 LEVEL_KEYS = ("amount", "unit", "keep_at_least")
+# On order (decision 0324): stock ordered and not yet arrived, kept apart from what is on hand. `item` links to the
+# record the order is for, `stock_in` to the Stock in its Received makes (a table that `adjusts` batches, dated by
+# `dated_by`), with `reason` the reason that adds; `status` has exactly the choices ordered, received and cancelled.
+ON_ORDER_KEYS = ("item", "amount", "unit", "expected", "status", "received_on", "stock_in", "reason")
+ON_ORDER_STATUSES = ("ordered", "received", "cancelled")
 # One reminder per policy (decision 0117): records of an older list in another module (Vehicle insurance) that
 # the household may choose, one by one, to have reminded from this table instead. `where` is what such a record
 # is here (a vehicle policy), `copy` which of this table's columns take which of the other's, the date included.
@@ -334,6 +340,7 @@ class Table:
     compare: dict = field(default_factory=dict)  # checked `compare`: a weekly sum beside another list's dots (0151)
     unit_change: dict = field(default_factory=dict)  # checked `unit_change`: Change unit keeps old amounts (0163)
     level: dict = field(default_factory=dict)  # checked `level`: the amount on hand by day on its page (0320)
+    on_order: dict = field(default_factory=dict)  # checked `on_order`: ordered, not yet on hand (0324)
     takes_from: dict = field(default_factory=dict)  # checked `takes_from`: an entry's own Stock out, by choice (0182)
     # Decision 0120: every record is private history, such as medicine given. Never on Home, a sheet, a helper
     # or the spreadsheet export; made only on this program's own screens (suggestions = false is required).
@@ -1653,6 +1660,49 @@ def _check_level(file: str, table: Table, tables: dict[str, Table], raw, problem
     return {k: raw[k] for k in LEVEL_KEYS if k in raw}
 
 
+def _check_on_order(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> dict:
+    """Check `on_order` (decision 0324): an order's item, amount, unit, expected date and status, and the Stock in
+    its Received makes. `stock_in` links (on_delete = "clear") to a table whose `adjusts` belong to the same kind of
+    record as `item`, dated by a date column, with `reason` one of the reasons that add. None of the named columns
+    may be private, and the table itself is not private."""
+    where = f"In {file}, table '{table.name}', on_order"
+    example = ('on_order = { item = "item", amount = "amount", unit = "unit", expected = "expected_on", status = '
+               '"status", received_on = "received_on", stock_in = "stock_in", reason = "bought" }')
+    if not isinstance(raw, dict) or not all(isinstance(raw.get(k), str) for k in ON_ORDER_KEYS):
+        problems.append(f"{where}: name every part, like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, ON_ORDER_KEYS))
+    before = len(problems)
+    if table.private:
+        problems.append(f"{where}: a private table can't be an order list.")
+
+    def column(key: str, *kinds: str):
+        found = table.columns.get(raw[key])
+        return found if found is not None and found.type in kinds and not found.sensitive else None
+    for key, kind in (("amount", "decimal"), ("unit", "text"), ("expected", "date"), ("received_on", "date")):
+        if column(key, kind) is None:
+            problems.append(f"{where}: '{key}' must name a {kind} column of this table that is not private.")
+    status = column("status", "choice")
+    if status is None or sorted(c.key for c in status.choices) != sorted(ON_ORDER_STATUSES):
+        problems.append(f"{where}: 'status' must name a choice column with exactly the choices "
+                        f"{', '.join(ON_ORDER_STATUSES)}.")
+    item, link = column("item", "link"), column("stock_in", "link")
+    into = tables.get(link.to) if link is not None else None
+    rule = into.adjusts if into is not None else {}
+    if item is None or item.to not in tables or "." in (item.to or ""):
+        problems.append(f"{where}: 'item' must name a link column to another table of this module.")
+    elif link is None or into is None or link.on_delete != "clear" or not rule.get("belongs_to") \
+            or not rule.get("dated_by") or into.columns[rule["belongs_to"]].to != item.to:
+        problems.append(f"{where}: 'stock_in' must name a link column (on_delete = \"clear\") to the table of stock "
+                        f"in and out for the same items, one with adjusts, belongs_to and dated_by.")
+    elif raw["reason"] not in rule.get("adds", []):
+        problems.append(f"{where}: 'reason' must be one of the reasons that add in '{into.name}': "
+                        f"{', '.join(rule.get('adds', []))}.")
+    if len(problems) > before:
+        return {}
+    return {k: raw[k] for k in ON_ORDER_KEYS} | {"into": link.to, "target": item.to}
+
+
 def _check_takes_from(file: str, module: str, table: Table, tables: dict[str, Table], raw,
                       problems: list[str]) -> dict:
     """Check `takes_from` (decision 0182): an entry (food put out) whose amount the household may choose to have taken
@@ -2695,6 +2745,9 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
     for tname, raw in raw_tables.items():  # after every `total`, which `level` reads (decision 0320)
         if isinstance(raw, dict) and tname in tables and "level" in raw:
             tables[tname].level = _check_level(file, tables[tname], tables, raw["level"], problems)
+    for tname, raw in raw_tables.items():  # after every `adjusts`, which `on_order` reads (decision 0324)
+        if isinstance(raw, dict) and tname in tables and "on_order" in raw:
+            tables[tname].on_order = _check_on_order(file, tables[tname], tables, raw["on_order"], problems)
     for table in tables.values():  # decision 0122: one record's due date is on one calendar only
         rule = table.calendar
         if rule and rule.get("due") and rule.get("per"):

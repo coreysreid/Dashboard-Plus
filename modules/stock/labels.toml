@@ -65,6 +65,24 @@ columns = ["happened_on", "amount"]
 order = "happened_on"
 reveal = "Show money back"
 
+# On order (decision 0324): ordered and not yet arrived, never counted as on hand.
+[tables.orders]
+add_button = "Add to On order"
+empty = "Nothing on order. Add an order when you have ordered or paid for something that has not arrived yet."
+form = ["item", "amount", "expected_on", "supplier", "cost", "currency", "notes"]
+list = ["item", "amount", "unit", "expected_on", "supplier", "status"]
+columns.item = { label = "Stock item" }
+columns.amount = { label = "How much is coming", help = "In the item's own unit. It is not added to the amount on hand until you press Received." }
+columns.unit = { label = "Unit", help = "The item's unit when this was ordered. It stays the same if the item's unit changes later." }
+columns.expected_on = { label = "Expected on (optional)", help = "The day you expect it to arrive. If it is later than that, the order says how many days late." }
+columns.supplier = { label = "From (optional)", help = "The shop or supplier, if you want to remember it." }
+columns.cost = { label = "What it cost (optional)", help = "It stays on this computer and is shown only after you press Show. It does not change the stock amount." }
+columns.currency = { label = "Currency (optional)", help = "Leave blank for the household's usual currency in Settings." }
+columns.notes = { label = "Notes", help = "For example \"Paid, not received\" or an order number. Leave card numbers out." }
+columns.status = { label = "Status" }
+columns.received_on = { label = "Received on" }
+columns.stock_in = { label = "Its Stock in" }
+
 [tables.connections]
 home = "more"
 form = ["place", "connects_to", "kind", "destination", "notes"]
