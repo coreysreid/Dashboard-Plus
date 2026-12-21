@@ -128,17 +128,18 @@ class BatchTests(TempDirTestCase):
     def test_migrated_zero_lot_replenished_later_has_no_false_opening_balance(self):
         item = self.records.create("stock__items", {"name": "Dry rice", "unit": "kg"})
         self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 0,
-                                                 "happened_on": day(-30)})
+                                                 "happened_on": day(-60)})
         lot = self.conn.execute("SELECT id FROM stock__lots WHERE item = ?", (item,)).fetchone()["id"]
         # Emulate the old single-item migration: no batch create audit, only its copied balance.
         self.conn.execute("UPDATE stock__lots SET source = 'module:stock' WHERE id = ?", (lot,))
         self.conn.execute("DELETE FROM core__audit WHERE table_name = 'stock__lots' AND record_id = ? "
                           "AND action = 'create'", (lot,))
+        # Replenished today and used a month before: dated in the past, as a Stock in after today is refused (0324).
         self.records.create("stock__movements", {"item": item, "reason": "bought", "amount": 3,
-                                                 "happened_on": day(30), "lot": lot})
+                                                 "happened_on": day(0), "lot": lot})
         with self.assertRaises(records.ValidationError) as caught:
             self.records.create("stock__movements", {"item": item, "reason": "used", "amount": 1,
-                                                     "happened_on": day(0), "lot": lot})
+                                                     "happened_on": day(-30), "lot": lot})
         self.assertIn("came in later", str(caught.exception))
         self.assertEqual(self.amount(item), 3)
 

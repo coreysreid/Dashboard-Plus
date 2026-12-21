@@ -290,17 +290,26 @@ def phone_pages(data_dir: Path) -> list[str]:
     page (decision 0163) for the first item that holds some, which no ordinary link reaches without a click, and the
     backup list with the preview of today's daily copy, which the program makes as it starts (decision 0186), and the
     seasonal checklists for the household's country (decision 0188), and the Help index with every Help page
-    (decision 0189)."""
+    (decision 0189), and that item's page with one late order on it and the order's Received form (decision 0324)."""
     conn = db.connect(data_dir / "dashboard.db")
     try:
         row = conn.execute("SELECT item FROM stock__lots WHERE deleted_at IS NULL AND quantity > 0 "
                            "ORDER BY id LIMIT 1").fetchone()
+        order = None
+        if row is not None:
+            late = (date.today() - timedelta(days=3)).isoformat()
+            order = conn.execute(
+                "INSERT INTO stock__orders (created_at, updated_at, item, amount, unit, expected_on, supplier, notes, "
+                "status) SELECT ?, ?, id, 6, unit, ?, 'Example wholesaler', 'Paid, not received', 'ordered' "
+                "FROM stock__items WHERE id = ?", (late, late, late, row["item"])).lastrowid
+            conn.commit()
     finally:
         conn.close()
     if row is None:
         raise CheckFailed("The example household has no Stock batch holding some, so Change unit can't be checked "
                           "at 320px. Add one to the example.")
     return [f"/t/stock__items/{row['item']}/unit", "/receipt",  # and Bring in a receipt (decision 0170)
+            f"/t/stock__items/{row['item']}", f"/t/stock__orders/{order}/received",  # On order (decision 0324)
             "/settings/backups", f"/settings/backups/data/daily-{date.today().isoformat()}.db", "/to-do/seasonal",
             "/help", *(f"/help/{topic.slug}" for topic in help_page.TOPICS)]
 

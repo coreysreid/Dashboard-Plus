@@ -68,7 +68,7 @@ reveal = "Show money back"
 # On order (decision 0324): ordered and not yet arrived, never counted as on hand.
 [tables.orders]
 add_button = "Add to On order"
-empty = "Nothing on order. Add an order when you have ordered or paid for something that has not arrived yet."
+empty = "Add an order when you have ordered or paid for something that has not arrived yet."
 form = ["item", "amount", "expected_on", "supplier", "cost", "currency", "notes"]
 list = ["item", "amount", "unit", "expected_on", "supplier", "status"]
 columns.item = { label = "Stock item" }

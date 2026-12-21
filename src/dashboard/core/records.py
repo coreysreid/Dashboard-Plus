@@ -111,6 +111,7 @@ class Records:
         self.moving = False  # True only while a reminder is moved or moved back (decision 0117)
         self.changing_unit = False  # True only while Change unit saves (decision 0163)
         self.receiving = False  # True only while Received on an order saves or is undone (decision 0324)
+        self.dry_run = False  # True only while check_create tries entries without keeping them
         self.taking_stock = False  # True only while food put out is taken from, or put back in, Stock (decision 0182)
 
     # ----- looking things up -------------------------------------------------
@@ -783,11 +784,13 @@ class Records:
         problems: dict[int, dict[str, str]] = {}
         made: dict[int, int] = {}
         self.conn.execute("BEGIN IMMEDIATE")
+        self.dry_run = True
         try:
             with db.operation(self.conn):  # a dry run is one operation too; all of it is rolled back below
                 for position, (name, values) in enumerate(entries):
                     self._check_one(position, name, values, actor, starting_amounts, resolve, made, problems)
         finally:
+            self.dry_run = False
             self.conn.execute("ROLLBACK")
         return problems
 

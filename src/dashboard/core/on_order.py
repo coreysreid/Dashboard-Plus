@@ -297,9 +297,11 @@ def check_order(store: Records, info: TableInfo, cleaned: dict, current: dict | 
 
 def check_future_stock_in(store: Records, info: TableInfo, cleaned: dict, current: dict | None) -> None:
     """A bought Stock in dated after today is refused with a pointer to On order (decision 0324). Only a new one, or
-    one whose day or reason changes, is checked, so an older entry's notes can always be changed."""
+    one whose day or reason changes, is checked, so an older entry's notes can always be changed. A helper's
+    suggestion or an imported row still reaches Review, where its date gets a gentle check (decision 0143); it is
+    refused when a person accepts it."""
     rule = info.table.adjusts
-    if not rule or not rule.get("dated_by"):
+    if not rule or not rule.get("dated_by") or store.dry_run:
         return
     reasons = {o.table.on_order["reason"] for o in store.registry.values() if o.table.on_order
                and o.module.name == info.module.name and o.table.on_order["into"] == info.table.name}

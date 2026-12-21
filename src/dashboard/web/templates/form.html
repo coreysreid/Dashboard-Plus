@@ -210,8 +210,7 @@
 <p data-on-order-words><strong>{{ item.words }}</strong></p>
 <p class="muted">{{ item.intro }}</p>
 {% if item.rows %}
-<div class="scroll">
-<table class="grid">
+<table class="grid chart-table">{# on a phone each row is a card, as in a chart's table #}
   <thead><tr><th scope="col">How much</th><th scope="col">Expected</th><th scope="col">Late</th><th scope="col">From</th><th scope="col">Notes</th><th scope="col"><span class="vh">Actions</span></th></tr></thead>
   <tbody>
   {% for r in item.rows %}
@@ -230,7 +229,6 @@
   {% endfor %}
   </tbody>
 </table>
-</div>
 {% endif %}
 <p><a class="button quiet" href="{{ item.add }}">{{ item.add_words }}</a> <a href="{{ item.list }}">Every order</a></p>
 </div>

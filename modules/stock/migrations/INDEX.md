@@ -13,3 +13,4 @@ Generate the next one with: python tools/make_migration.py stock --name <what_ch
 | 0009_money_back.sql | A table of money back (refunds) on a priced Stock in; nothing existing changes (decision 0133) | checking how refunds are stored |
 | 0008_purchase_prices.sql | A confirmed purchase price, how it was meant, its line total and currency on Stock in and out; existing rows keep no price (decision 0128) | checking how prices are stored |
 | 0010_unit_kept_with_amounts.sql | Each batch and stock in or out keeps the unit it was saved in, filled from its item; nothing else changes (decision 0163) | checking how a saved unit is stored |
+| 0011_on_order.sql | The On order list: what was ordered, how much, its unit, expected date, supplier, a private cost, a note and its status; nothing existing changes (decision 0324) | checking how orders are stored |
