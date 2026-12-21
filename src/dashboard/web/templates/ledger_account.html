@@ -1,5 +1,15 @@
 {% extends "base.html" %}
-{# One account (decision 0147): its entries newest first; amounts, who or what, the balance after each and a picture of the balance by day (decision 0260) only after a pressed Show. #}
+{# One account (decision 0147): its entries newest first, a page at a time (decision 0323); amounts, who or what, the balance after each and a picture of the balance by day (decision 0260) only after a pressed Show. #}
+{% macro move(href, words, show, csrf_token) %}
+{% if href %}{% if show %}<form method="post" action="{{ href }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">{{ words }}</button></form>{% else %}<a class="button quiet" href="{{ href }}">{{ words }}</a>{% endif %}{% endif %}
+{% endmacro %}
+{% macro pager(paging, show, csrf_token) %}
+<div class="actions" data-entry-pages>
+  {{ move(paging.newer, "Newer", show, csrf_token) }}
+  <span class="muted">Entries {{ paging.words }}</span>
+  {{ move(paging.older, "Older", show, csrf_token) }}
+</div>
+{% endmacro %}
 {% block title %}{{ title }} · {{ led.title }} · Dashboard Plus{% endblock %}
 {% block body %}
 <p class="muted"><a href="/">Home</a> · <a href="/ledger/{{ led.module }}">{{ led.title }}</a></p>
@@ -24,9 +34,9 @@
   <a class="button quiet" href="{{ change }}">Change this account</a>
 </div>
 {% if show %}
-<p><a class="button quiet" href="/ledger/{{ led.module }}/account/{{ account.id }}" data-hide-details>Hide amounts</a></p>
+<p><a class="button quiet" href="{{ paging.here }}" data-hide-details>Hide amounts</a></p>
 {% elif rows %}
-<form method="post" action="/ledger/{{ led.module }}/account/{{ account.id }}" class="actions">
+<form method="post" action="{{ paging.here }}" class="actions">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <button type="submit" class="quiet" data-show-amounts>Show amounts</button> <span class="muted">Shows the balance, each amount and who or what it was, on this page only.</span>
 </form>
@@ -36,6 +46,15 @@
 {% if not rows %}
 <p>No transactions recorded in this account yet.</p>
 {% else %}
+{% if paging.note %}<p class="muted" data-per-note>{{ paging.note }}</p>{% endif %}
+{% if paging.chooser %}
+<div class="actions" data-per-choice>
+  <span>Entries per page:</span>
+  {% for p in paging.presets %}{% if p.current %}<strong>{{ p.per }}</strong>{% elif show %}<form method="post" action="{{ p.href }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">{{ p.per }}</button></form>{% else %}<a href="{{ p.href }}">{{ p.per }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+  · <form method="{{ "post" if show else "get" }}" action="{{ paging.base }}" class="inline">{% if show %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endif %}<label for="per-other">Another number</label> <input id="per-other" type="number" name="per" min="10" max="100000" step="1" value="{{ paging.per if paging.custom else "" }}" class="narrow"> <button type="submit" class="quiet">Go</button></form>
+</div>
+{% endif %}
+{% if paging.pages > 1 or paging.note %}{{ pager(paging, show, csrf_token) }}{% else %}<p class="muted">Entries {{ paging.words }}</p>{% endif %}
 <div class="scroll">
 <table class="grid">
   <thead><tr><th scope="col">Day</th><th scope="col">What</th><th scope="col">Money in</th><th scope="col">Money out</th><th scope="col">Balance after</th></tr></thead>
@@ -54,5 +73,6 @@
   </tbody>
 </table>
 </div>
+{% if paging.pages > 1 %}{{ pager(paging, show, csrf_token) }}{% endif %}
 {% endif %}
 {% endblock %}
