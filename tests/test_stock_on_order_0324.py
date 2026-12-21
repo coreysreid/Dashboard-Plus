@@ -260,6 +260,7 @@ class OrderTests(OrderCase):
     def test_an_order_in_another_unit_is_refused_in_a_sentence(self):
         order = self.order()
         plan = unit_change.plan(self.store, ITEMS, self.beans, "kg", "convert", factor="0.4")
+        self.assertEqual((plan["ordered"], plan["kept"]), (1, 0), "Change unit says the order apart")
         unit_change.apply(self.store, ITEMS, self.beans, "kg", "convert", plan["revision"], actions.new_operation(),
                           factor="0.4")
         self.assertEqual(self.store.get(ITEMS, self.beans)["unit"], "kg")

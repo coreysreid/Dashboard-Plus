@@ -35,6 +35,7 @@
   {% else %}<p>No batch holds any now, so no amount changes.</p>{% endif %}
   {% for s in preview.scales %}<p>{{ s.label }}: {{ s.before }} becomes {{ s.after }}.</p>{% endfor %}
   <p>{% if found.kept %}{{ found.kept }} earlier stock in and out {{ "entries keep their unit" if found.kept != 1 else "entry keeps its unit" }} ({{ old }}) and amount. {% endif %}They can't change amounts in the new unit; record new entries in {{ found.new }}.</p>
+  {% if found.ordered %}<p data-orders-kept>{{ found.ordered }} {{ "orders" if found.ordered != 1 else "order" }} still on order {{ "keep their unit" if found.ordered != 1 else "keeps its unit" }} ({{ old }}). Received will ask you to cancel {{ "them" if found.ordered != 1 else "it" }} and add {{ "them" if found.ordered != 1 else "it" }} again in {{ found.new }}.</p>{% endif %}{# decision 0324 #}
   <form method="post" action="{{ href }}" data-once>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <input type="hidden" name="step" value="save">

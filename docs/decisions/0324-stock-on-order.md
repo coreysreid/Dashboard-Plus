@@ -33,7 +33,8 @@ Review are later pieces.
   stops the module loading with a plain sentence.
 - **On hand counts only what has arrived.** An order never changes an item's amount or its batches. The order keeps
   the unit the item had when it was ordered (orders are added to `unit_change.kept_on`, decision 0163), filled in by
-  the program and never typed.
+  the program and never typed. Change unit's preview says apart how many orders still on order keep the old unit,
+  so they are not counted as earlier stock in and out.
 - **Received** (`core/on_order.py`): one press on the item's page or the order's page saves a Stock in of the order's
   amount dated today; **Received, change amount or day** opens a small form with both filled in. It saves through the
   same create path as any Stock in (`Records._create`), so the new batch, the item's total and history are exactly
