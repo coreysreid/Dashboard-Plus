@@ -1,8 +1,8 @@
 # 0334. Accounts, devices and connections
 
-- **Status:** Proposed (a design for User 1 to answer; nothing is built, and no earlier decision changes until it is accepted)
+- **Status:** Proposed, with five answers from User 1 recorded below (nothing is built, and no earlier decision changes until the rest is accepted)
 - **Date:** 2026-12-22
-- **Decided by:** User 1 for the direction (below); Claude for the proposed shape, which waits for User 1's answers
+- **Decided by:** User 1 for the direction and for the five answers below; Claude for the rest of the proposed shape, which waits for User 1's answers
 - **Builds on:** 0089 and 0100 (household sync), 0141 (no fraud-grade details), 0309 (Who uses Dashboard Plus)
 - **Would replace, once accepted:** the household-wide sharing choices (0140, 0145, 0306), the pairing consent record
   (0302), per-helper ticks (0305, 0308), "private details are never returned" for programs given them (0067), and
@@ -54,6 +54,27 @@ Proposed, in short; the plan has the detail:
    over a late change or an old backup.
 8. **Nothing listens beyond the computer** until an independent security review passes (0089's stage 0).
 9. **Pull requests #416 to #418 are not merged.** Their parts and tests are reused in the 19 stages of the plan.
+
+## What User 1 has decided (22 December 2026)
+User 1 answered "Use its picks" to five questions of the plan (section 11, questions 2, 3, 4, 5 and 8), and the
+answer said this means reusing pull requests #416 to #418, not merging them.
+
+- **Decision (User 1):** The family super user does not see other people's own health, private or Money records.
+  Each person can share them, and that is how anyone else sees them.
+- **Decision (User 1):** A person's own records are copied to the hub only if that person ticks it.
+- **Decision (User 1):** The super user's own devices save straight away. Other people's devices wait on Review until
+  the super user ticks "save straight away" for that connection. Clashes always wait.
+- **Decision (User 1):** One password per person. The PIN of 0310 is an optional shortcut on each device, and
+  sensitive approvals always need the password.
+- **Decision (User 1):** With the household Erase for good switch off, a person can still erase their own health,
+  private or Money records.
+- **Decision (User 1):** Pull requests #416 to #418 are reused in the plan's stages, not merged.
+
+Not answered yet, so not decided: whether the hub has a screen (question 1); whether one encryption library may be
+added (question 9); phones (6); which lists belong to one person (7); what comes first after the Connections page
+(10); what a clearer view of data integrity should show; and the plan's stricter step of pausing an existing helper's
+health and access ticks until a person confirms each once with a password (section 6). Nothing here builds anything:
+building waits for the stages in the plan.
 
 ## Why we chose it
 - It is the shape User 1 described, and it answers "who can see this?" in one place instead of four.
