@@ -1631,6 +1631,8 @@ a Stock in leaves its new item waiting. Imports never carry either.
 - Each helper is stored as a connection (`core__connections`, decision 0352). One function,
   `connections.may_cross`, decides what may cross for a connection, a list and a record; every rule below about
   what a helper may see is in it, and anything it does not plainly allow is refused.
+- What crossed (decision 0353): each read and each suggestion adds to `core__connection_crossings`, by helper, day
+  and list, counts only, before the reply is sent; if that fails nothing is sent. Shown on Settings, Helpers.
 - Suggestions add new records, or change records already there (0173, below);
   a helper never deletes. `request_key` is required; the same key
   and body returns the original batch, a different body is refused (409).

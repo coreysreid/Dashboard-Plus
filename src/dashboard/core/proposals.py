@@ -10,10 +10,11 @@ import json
 import re
 import secrets
 import sqlite3
+from collections import Counter
 from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 
-from dashboard.core import confirm, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts, sensitive
+from dashboard.core import confirm, connections_crossed, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts, sensitive
 from dashboard.core.records import Records, ValidationError
 from dashboard.core.schema import target_table
 from dashboard.errors import PlainError
@@ -553,6 +554,8 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
                 conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after, batch_id) "
                              "VALUES (?, ?, 'propose', 'core__proposals', ?, NULL, ?, ?)",
                              (now, helper.actor, proposal_id, json.dumps({"table": name, "batch": batch_id}), batch_id))
+            connections_crossed.note(conn, helper, connections_crossed.SUGGESTED,
+                                     Counter(name or line_table for name, _values in entries))  # decision 0353
     except sqlite3.IntegrityError:  # two identical requests at once: the second gets the first's answer
         stored = conn.execute("SELECT id, body_hash FROM core__helper_batches WHERE helper_id = ? AND request_key = ?",
                               (helper.id, key)).fetchone()

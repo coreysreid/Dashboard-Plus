@@ -159,7 +159,7 @@ TOPICS = (
            "Which parts of your records?", "Let it use health lists", "Let it read access hints",
            "Save what it may read", "Make a key", "Connect an AI assistant",
            "Starting message for your assistant", "Make a new key", "Turn off access", "Accept", "Reject",
-           "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again")),
+           "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again", "What crossed")),
     Topic("sharing", "What your other computers get",
           "Choosing, list by list, what is kept ready for your other computers and what stays on this one, and who "
           "uses Dashboard Plus.",
@@ -279,6 +279,7 @@ PAGE_HELP: dict[str, str | None] = {
     "review.earlier": "helpers-and-review#checking-what-a-helper-sent",
     "helper_settings.helpers_page": "helpers-and-review#add-a-helper-and-its-key",
     "sharing_pages.sharing_page": "sharing",
+    "helper_settings.crossed": "helpers-and-review#what-crossed",  # decision 0353
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)

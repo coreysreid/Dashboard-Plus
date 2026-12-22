@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard.core import backups, connections, db, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
+from dashboard.core import backups, connections, connections_crossed, db, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
 from dashboard.core import sync_sharing as sharing, users
 from dashboard.errors import PlainError
 
@@ -361,6 +361,7 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
             if _read_answers(current, registry, mark if kind == "before-undo" else None) != today:
                 raise RestoreError(ANSWERS_CHANGED)  # a yes taken back while the copy was prepared must hold (0307)
             before = _backup_current(current, data_dir / "backups", kind)
+            _keep_crossed(current, staged)
             _swap(staged, current)
     except PlainError as error:
         _remove(staged)
@@ -380,6 +381,24 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
             "from": {"place": fresh.place, "file": fresh.name, "made": fresh.made.isoformat(timespec="seconds")},
             "brought_up_to_date": fresh.pending, "before_restore" if kind == "before-restore" else "before_undo": before.name,
             "kept_as_today": kept, "people_kept_off": people_off, "answers_mark": answers_mark}
+
+
+def _keep_crossed(current: Path, staged: Path) -> None:
+    """Put what crossed until now into the prepared copy (decision 0353), read while nothing else uses the records, so
+    an older copy cannot make it look as if a helper read less."""
+    reader = open_read_only(current)
+    try:
+        today = connections_crossed.everything(reader)
+    finally:
+        reader.close()
+    conn = db.connect(staged)
+    try:
+        connections_crossed.keep(conn, today)
+    finally:
+        conn.close()
+    _flush(staged)
+    if _journal_of(staged).exists():
+        raise RestoreError("The prepared copy was not finished cleanly.")
 
 
 def _check_current(current: Path, tracks: dict) -> dict | None:

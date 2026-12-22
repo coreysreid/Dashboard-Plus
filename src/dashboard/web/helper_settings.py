@@ -5,14 +5,14 @@ import json
 import secrets
 import sys
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from flask import Blueprint, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
 import dashboard
 from dashboard.connector.config import ADDRESS_FILE_VARIABLE, KEY_VARIABLE, URL_VARIABLE
-from dashboard.core import helper_address, helpers, proposals, records, settings
+from dashboard.core import connections_crossed, dates, helper_address, helpers, proposals, records, settings
 from dashboard.errors import PlainError
 from dashboard.web import display, helper_guide
 
@@ -22,6 +22,7 @@ KEY_PLACEHOLDER = "YOUR-KEY-HERE"  # the real key is never put into this block (
 ALREADY_MADE = ("A key was already made from this form. It cannot be shown again. "
                 "Return to Helpers if you want to make another.")
 OUT_OF_DATE = "This form is out of date, so no key was made. Please fill it in again."
+NO_LONGER_HERE = "A list this copy of Dashboard Plus no longer has"
 FORMS_KEPT = 50  # open Add a helper forms remembered at once; older ones must be filled in again
 NEW_KEY_FORMS_KEPT = 200  # open Make a new key buttons remembered at once (one per helper card shown)
 ALREADY_CHANGED = ("A new key was already made from this button. It cannot be shown again. "
@@ -278,6 +279,44 @@ def _today(conn, helper: helpers.Helper) -> dict | None:
     return {"used": used, "limit": limit, "near": near, "allow_token": allow_token(helper.id) if near else None}
 
 
+SPANS_SHOWN = 30  # days (then months) on one page of What crossed
+
+
+def _crossed_words(conn, helper: helpers.Helper) -> str:
+    """Today's line of What crossed on a helper's card (decision 0353)."""
+    found = connections_crossed.on(conn, helper.id, date.today().isoformat())
+    read, suggested = found[connections_crossed.READ], found[connections_crossed.SUGGESTED]
+    if not read and not suggested:
+        return "nothing read or suggested"
+    return f"{read} record{'' if read == 1 else 's'} read, {suggested} suggested"
+
+
+def _span_title(span: str, style: str) -> str:
+    if span == connections_crossed.EARLIER:
+        return "Before that"
+    if len(span) == 7:  # a month, once its days are over a year old
+        return f"{dates.MONTHS[int(span[5:]) - 1]} {span[:4]}"
+    return dates.long(span, style)
+
+
+@helper_settings.get("/settings/helpers/<int:helper_id>/crossed")
+def crossed(helper_id: int):
+    """What crossed: how many records of each list this helper read or suggested, day by day (decision 0353)."""
+    conn = current_app.config["CONNECT"]()
+    helper = helpers.get(conn, helper_id)
+    if helper is None:
+        abort(404)
+    page = max(1, request.args.get("page", 1, type=int))
+    spans, lists = connections_crossed.spans(conn, helper_id), _all_lists()
+    style = dates.household_style(conn)
+    shown = spans[(page - 1) * SPANS_SHOWN:page * SPANS_SHOWN]
+    days = [{"title": _span_title(span, style), "lines": [
+        dict(line, title=display.table_title(lists[line["list"]]) if line["list"] in lists else NO_LONGER_HERE,
+             health=line["list"] in lists and lists[line["list"]].table.health)
+        for line in connections_crossed.lines(conn, helper_id, span)]} for span in shown]
+    return render_template("helper_crossed.html", helper=helper, days=days, page=page, more=len(spans) > page * SPANS_SHOWN)
+
+
 def _render(values: dict | None = None, error: str | None = None, status: int = 200,
             key_error: str | None = None):
     conn = current_app.config["CONNECT"]()
@@ -295,7 +334,7 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
              "key_changed": _when(h.rotated_at), "unfinished": h.key_unfinished,
              "connected": h.active and not h.key_unfinished and _recent(h.last_used_at),
              "new_key_token": _new_key_token(h.id) if h.active else None,
-             "today": _today(conn, h),
+             "today": _today(conn, h), "crossed": _crossed_words(conn, h),
              "starting_message": _starting_message(h) if h.active else None}
             for h in helpers.all_helpers(conn)]
     turned_off = helpers.get(conn, request.args.get("off", 0, type=int)) if request.args.get("off") else None

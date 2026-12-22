@@ -414,7 +414,9 @@ for Windows, Mac (preview) and Linux (preview) are on the
   at once (decisions 0301 and 0305). Medicine doses, medicine plans and doctor
   visits stay private and are never given. **Settings, What is sensitive** lists
   every private detail with its reason, and lets you mark more, such as where
-  something is kept, so no helper is sent it (decision 0351). What a helper reads can leave this
+  something is kept, so no helper is sent it (decision 0351). Each helper
+  says how many records it read and suggested, and **What crossed** shows it by
+  day and list, counts only (decision 0353). What a helper reads can leave this
   computer: an AI assistant sends what it reads to the company that runs it,
   unless it runs entirely on this computer. Do not type
   codes or medicines into ordinary notes. A helper reading a receipt can show

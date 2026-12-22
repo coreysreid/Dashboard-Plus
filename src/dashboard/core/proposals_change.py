@@ -15,9 +15,10 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from collections import Counter
 from decimal import Decimal
 
-from dashboard.core import confirm, db, helpers, proposals, proposals_undo
+from dashboard.core import confirm, connections_crossed, db, helpers, proposals, proposals_undo
 from dashboard.core.records import Records, ValidationError
 from dashboard.errors import PlainError
 
@@ -272,6 +273,8 @@ def submit_changes(conn: sqlite3.Connection, registry: dict, helper: helpers.Hel
                              "VALUES (?, ?, 'propose', 'core__proposals', ?, NULL, ?, ?)",
                              (at, helper.actor, proposal_id, json.dumps({"table": change["table"], "batch": batch_id,
                                                                          "change": change["id"]}), batch_id))
+            connections_crossed.note(conn, helper, connections_crossed.SUGGESTED,
+                                     Counter(change["table"] for change in changes))  # decision 0353
     except sqlite3.IntegrityError:  # two identical requests at once: the second gets the first's answer
         stored = conn.execute("SELECT id, body_hash FROM core__helper_batches WHERE helper_id = ? AND request_key = ?",
                               (helper.id, key)).fetchone()

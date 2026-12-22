@@ -6,7 +6,7 @@ from pathlib import Path
 import load_example
 from flask import render_template, request
 from support import TempDirTestCase
-from dashboard.core import backups, db, settings, startup
+from dashboard.core import backups, db, helpers, settings, startup
 from dashboard.web.app import create_app
 from dashboard.web.help_page import BY_SLUG, LIST_HELP, PAGE_HELP, SHEET_DEFAULT, SHEET_HELP, help_href, help_target
 
@@ -94,6 +94,7 @@ class HelpLinksTest(TempDirTestCase):
             "INSERT INTO stock__orders (created_at, updated_at, item, amount, status) "
             "VALUES ('2026-06-01', '2026-06-01', ?, 2, 'ordered')", (item,)).lastrowid
         self.conn.commit()
+        helper = helpers.issue(self.conn, self.app.config["DATA_DIR"], "Help check", "read", ["pets"])[0].id
         job = self.first("SELECT id FROM home_care__jobs ORDER BY id")
         account = self.first("SELECT id FROM money__accounts ORDER BY id")
         money_in = self.first("SELECT id FROM money__transactions WHERE direction = 'in' ORDER BY id")
@@ -158,6 +159,7 @@ class HelpLinksTest(TempDirTestCase):
             "export_pages.export_page": ("/settings/export", ok),
             "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
             "who_uses_pages.who_uses": ("/settings/who-uses", ok),  # decision 0309
+            "helper_settings.crossed": (f"/settings/helpers/{helper}/crossed", ok),  # decision 0353
             "sensitive_pages.page": ("/settings/sensitive", ok),  # decision 0351
             "helper_settings.helpers_page": ("/settings/helpers", ok),
             "imports.choose": ("/settings/import", ok), "sharing_pages.sharing_page": ("/settings/sharing", ok),

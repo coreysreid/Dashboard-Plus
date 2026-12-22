@@ -7,7 +7,7 @@ import math
 import secrets
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 from dataclasses import asdict
 from decimal import Decimal
 from pathlib import Path
@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import Blueprint, Response, current_app, g, request
 
 from dashboard import __version__
-from dashboard.core import connections, fraud_guard, hello, helpers, proposals, proposals_change, records, schema, watch
+from dashboard.core import connections, connections_crossed, fraud_guard, hello, helpers, proposals, proposals_change, records, schema, watch
 from dashboard.core.proposals import MAX_ENTRIES, MAX_WAITING, ProposalError
 from dashboard.web import display
 
@@ -301,7 +301,9 @@ def table_records(table):
     info = _full()[table]
     revisions = proposals_change.revisions(store.conn, table, [r["id"] for r in rows])
     sent = [_crossing(info, r, revisions[r["id"]]) for r in rows]
-    return reply({"table": table, "records": [r for r in sent if r is not None],
+    sent = [r for r in sent if r is not None]
+    _note_read({table: len(sent)})
+    return reply({"table": table, "records": sent,
                   "next_after": rows[-1]["id"] if len(rows) == limit else None})
 
 
@@ -318,6 +320,7 @@ def one_record(table, record_id):
     record = _crossing(_full()[table], row, proposals_change.revision(store.conn, table, record_id))
     if record is None:
         return api_error(404, "not_found", NOT_FOUND)
+    _note_read({table: 1})
     return reply({"table": table, "record": record})
 
 
@@ -325,6 +328,11 @@ def _crossing(info, row: dict, revision: int) -> dict | None:
     """One record as it may cross to this helper, decided for this record (decision 0352), or None if it may not."""
     crossing = connections.may_cross(g.helper, _full(), info.name, row)
     return record_out(info, row, set(crossing.hidden), revision, set(crossing.kept)) if crossing.yes else None
+
+
+def _note_read(counts: dict[str, int]) -> None:
+    """What crossed (decision 0353), kept before the reply is sent: if it cannot be kept, nothing is sent."""
+    connections_crossed.note_read(current_app.config["CONNECT"](), g.helper, counts)
 
 
 def _plain(items) -> list[dict]:
@@ -339,10 +347,12 @@ def _plain(items) -> list[dict]:
 def attention():
     # These lines repeat names, amounts and days, so a list with a detail marked sensitive has none here (0351).
     conn, allowed = current_app.config["CONNECT"](), helpers.without_marked(_allowed(), g.helper)
-    return reply({"running_low": _plain(watch.running_low(conn, allowed)),
-                  "expiring": _plain(watch.expiring(conn, allowed)),
-                  "supplies": _plain(watch.supplies(conn, allowed)),
-                  "gaps": _plain(watch.gaps(conn, allowed))})
+    found = {"running_low": _plain(watch.running_low(conn, allowed)),
+             "expiring": _plain(watch.expiring(conn, allowed)),
+             "supplies": _plain(watch.supplies(conn, allowed)),
+             "gaps": _plain(watch.gaps(conn, allowed))}
+    _note_read(Counter(line["table"] for lines in found.values() for line in lines))
+    return reply(found)
 
 
 @helper_api.post("/proposals")
