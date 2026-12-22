@@ -5,7 +5,7 @@ import json
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import confirm, csv_import, daily, dates, helpers, move_in, proposals, proposals_change, \
+from dashboard.core import confirm, csv_import, daily, dates, helpers, move_in, proposals, settings, proposals_change, \
     proposals_undo, receipts, records, receipt_prices
 from dashboard.core.proposals import HIDDEN_CHARACTERS
 from dashboard.core.units import unit_for
@@ -594,7 +594,8 @@ def review():
                            undo=_undo_offer(store, request.args),
                            waiting=sum(len(b["proposals"]) + len(b["changes"]) for b in batches),
                            limits=helper_settings.near_limits(conn), allow_more=proposals.ALLOW_MORE,
-                           day_limit=proposals.MAX_PER_DAY)
+                           day_limit=proposals.MAX_PER_DAY,
+                           keys_on=settings.household_choice(conn, "review_keys") == "on")
 
 
 def _back(**args):

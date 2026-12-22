@@ -128,6 +128,12 @@
     </select>
     {% if errors.fuel_economy %}<p class="error">{{ errors.fuel_economy }}</p>{% endif %}
     <p class="help">How Fuel and distance says fuel used per distance, month by month. It does not depend on your odometer or fuel unit, and nothing saved is changed.</p></div>{% endif %}
+  <div id="review-keys-choice" class="{% if errors.review_keys %}has-error{% endif %}"><label for="review_keys">Review's one-letter keys</label>
+    <select id="review_keys" name="review_keys">
+      {% for key, label in review_key_choices %}<option value="{{ key }}" {% if values.review_keys == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if errors.review_keys %}<p class="error">{{ errors.review_keys }}</p>{% endif %}
+    <p class="help">With keys on, A accepts, R rejects, J and K or the arrows move, and Space ticks while you are on Review. Off turns them all off and hides the line that lists them. The buttons always work.</p></div>
   <div id="currency" class="{% if errors.currency %}has-error{% endif %}"><label for="currency_choice">Prices you type are usually in</label>
     <select id="currency_choice" name="currency">
       {% if not values.currency %}<option value="" selected>Not chosen yet</option>{% endif %}
