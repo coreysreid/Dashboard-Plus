@@ -413,8 +413,7 @@ def run_years(work: Path, executable: str | None) -> list[str]:
     try:
         done = drive({"base": base, "launch": launch, "locale": AU_YEARS["locale"],
                       "timezone": AU_YEARS["timezone"], "executablePath": executable, "dates": AU_YEARS["dates"],
-                      "widths": 82, "widthPages": pages,
-                      "emergencySheet": {"number": "000", "formats": ["A4"]}}, work, "main")
+                      "widths": 82, "widthPages": pages, "noGarden": True, "noMoney": True}, work, "main")
         closed = True
     finally:
         stop_server(process, closed)

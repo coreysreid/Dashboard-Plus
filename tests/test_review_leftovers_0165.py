@@ -360,9 +360,9 @@ class ChangeUnitAtPhoneWidth(TempDirTestCase):
         self.assertIn("plan.widthPages", driver)
         self.assertIn("The 320px sweep should have opened", driver)
         source = Path(browser_check.__file__).read_text(encoding="utf-8")
-        self.assertEqual(source.count("widthPages"), 3)  # Australia, the United States and the United Kingdom
+        self.assertEqual(source.count("widthPages"), 4)  # Australia, the United States, the United Kingdom and the Nguyens (decision 0332)
         # The sweep's page limit leaves room for as many other pages as before the named ones grew (0194, 0195).
         limits = [int(n) for n in re.findall(r'widths"?[=:] ?(\d+)', source)]
-        self.assertEqual(len(limits), 3)
+        self.assertEqual(len(limits), 4)
         for limit in limits:
             self.assertGreaterEqual(limit - len(pages), 55)
