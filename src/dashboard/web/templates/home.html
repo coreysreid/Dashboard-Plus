@@ -57,6 +57,9 @@
 {% elif card.kind == "to_do" %}{% set to_do = item %}
   <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Things to do<span class="vh">: </span></span><a href="/to-do">{% if to_do.today %}{{ to_do.today }} due today or before{% else %}Nothing due today or before{% endif %} · {{ to_do.week }} this week</a></h2>
   <p class="muted" style="margin:.2rem 0">From the dates you recorded: today, this week, this month and this year. Each task is finished in its own list.</p>
+{% elif card.kind == "plan_count" %}{# decision 0348: only a number and a link, never a name, a medicine or a time #}
+  <p style="margin:.2rem 0" id="{{ name_id }}"><a href="{{ item.href }}">{{ item.words }}</a></p>
+  <p class="muted" style="margin:.2rem 0">Planned times with nothing written down yet. Open the plan and press Show for the rest.</p>
 {% elif card.kind == "daily" %}
   <div class="muted" id="{{ name_id }}">{{ item.title }}</div>
   <ul class="daily-home">

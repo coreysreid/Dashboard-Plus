@@ -46,6 +46,8 @@ def enabled_modules(conn: sqlite3.Connection) -> set[str]:
 HOUSEHOLD_CHOICES = {"distance_unit": {"km": "Kilometres (km)", "mi": "Miles (mi)"},
                      "weight_unit": {"kg": "Kilograms (kg)", "lb": "Pounds (lb)"},
                      "fuel_unit": {"litres": "Litres (L)", "us_gallons": "US gallons", "uk_gallons": "UK gallons"},
+                     "plan_count": {"off": "Off: Home says nothing about planned doses",
+                                    "on": "On: one line on Home counts today's planned doses, with no names"},
                      "review_keys": {"on": "On: one-letter keys work on Review", "off": "Off: use the buttons only"},
                      "fuel_economy": {"l_per_100km": "Litres per 100 km (L/100 km)",
                                       "km_per_l": "Kilometres per litre (km/L)",
@@ -76,6 +78,8 @@ def household_choice(conn: sqlite3.Connection, name: str) -> str:
         return "lb" if get(conn, "household.country") in POUNDS_COUNTRIES else "kg"
     if name == "review_keys":
         return "on"
+    if name == "plan_count":
+        return "off"  # optional, off until chosen (decision 0348)
     if name == "fuel_economy":
         return "mpg_us" if get(conn, "household.country") in POUNDS_COUNTRIES else "l_per_100km"
     if name == "fuel_unit":

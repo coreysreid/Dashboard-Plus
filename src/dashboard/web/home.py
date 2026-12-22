@@ -73,7 +73,7 @@ def days_meter(supply):
 
 def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, daily_cards: list, my_home,
                attention, groups: list[dict], my_views: list = (), week=None, noticed=None,
-               last_month=None) -> list[dict]:
+               last_month=None, plan_count=None) -> list[dict]:
     """Home's cards in today's order (decisions 0153 and 0179), each with a key that stays the same as the data changes,
     its id on the page, its title (for the Arrange Home buttons) and its own width in grid columns.
 
@@ -93,6 +93,8 @@ def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, dail
     if to_do:
         found.append(card("things-to-do", "to_do", "to-do", "Things to do", to_do))
     found += [card(f"daily:{d['table']}", "daily", f"daily-{d['table']}", d["title"], d) for d in daily_cards]
+    if plan_count:  # the optional count of planned doses not yet recorded today (decision 0348): a number, never a name
+        found.append(card("planned-doses", "plan_count", "planned-doses", "Planned doses", plan_count))
     if my_home:
         found.append(card("my-home", "my_home", "my-home", "Your home", my_home))
     # Each view pinned on Home (decision 0155), keyed by its number, never its name, so a rename keeps its place.
