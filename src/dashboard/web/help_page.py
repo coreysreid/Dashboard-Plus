@@ -87,7 +87,7 @@ TOPICS = (
            "Times done", "Work done", "Jobs done", "Services done", "Doses recorded", "Show", "Food and weight",
            "Check as complete", "Compare two measures", "Days of the week", "Show by day of the week", "Months of the year", "Show by month of the year", "When it changed", "Look for a shift", "Going up or down", "Look for a direction", "Add a note about", "Look closer in Analysis", "Noticed in your records", "Not now", "Ask again", "Yes, they may be related", "Since the change you linked to a note or entry", "Days of the week since this change", "No", "Not sure", "That doesn't make sense", "Undo", "Say every entry is in", "Take this back", "Leave these days out of Analysis", "Spent per month")),
     Topic("my-views", "My views and arranging a page",
-          "Your own page of up to three panels, private views, and moving or hiding cards on a page and on Home.",
+          "Your own pages, as many as you like, each up to twelve tiles, private views, and moving or hiding cards on a page and on Home.",
           ("My views", "Make a new view", "Show a card for it on Home", "Make this view", "Add this panel",
            "Add a panel", "Show only", "Order", "Due this month", "Running costs", "Change this view", "Move earlier",
            "Move later", "Remove", "Change or remove this panel", "Print this view", "Delete this view", "Undo",

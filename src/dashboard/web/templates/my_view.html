@@ -6,6 +6,7 @@
    by its source's own code with the same words and table. Nothing private is in the page until a pressed Show. #}
 <p class="muted view-tools"><a href="/">Home</a> · <a href="/views">My views</a></p>
 <h1 style="overflow-wrap:anywhere">{{ view.name }}</h1>
+{% if view.purpose %}<p class="lead" data-view-purpose style="overflow-wrap:anywhere">{{ view.purpose }}</p>{% endif %}
 {% if newer %}<p class="notice" role="status">{{ newer }}</p>{% else %}
 <div class="actions view-tools">
   <a class="button quiet" href="/views/{{ view.id }}/edit" id="change-view">Change this view</a>

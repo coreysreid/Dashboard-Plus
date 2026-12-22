@@ -1,4 +1,4 @@
-"""My views (decision 0155): the household's own pages, made of up to three declared panels; list, build, change, show, print, delete and Undo, all with plain forms."""
+"""My views (decision 0155): the household's own pages, made of up to twelve tiles; list, build, change, show, print, delete and Undo, all with plain forms."""
 from __future__ import annotations
 
 from flask import Blueprint, abort, current_app, make_response, redirect, render_template, request
@@ -45,7 +45,13 @@ def _private_title(view: dict, registry: dict) -> bool:
 
 
 def _public_view(view: dict, registry: dict) -> dict:
-    return dict(view, name="Private view") if _private_title(view, registry) else view
+    return dict(view, name="Private view", purpose="") if _private_title(view, registry) else view
+
+
+def menu_views(conn, registry: dict) -> list[dict]:
+    """The views for the app menu (decision 0340): each one's number and name, a private one as "Private view"."""
+    found = [{"id": v["id"], "name": _public_view(v, registry)["name"]} for v in my_views.views(conn)]
+    return sorted(found, key=lambda v: (v["name"].casefold(), v["id"]))
 
 
 def _view(store, view_id) -> dict:
@@ -101,29 +107,31 @@ def home_cards(conn, registry: dict, loaded, today=None) -> list[dict]:
     return sorted(found, key=lambda v: (v["name"].casefold(), v["id"]))
 
 
-@my_views_pages.get("/views")
-def views_page():
-    store, known = _store(), _known()
+def _index_page(store, **more):
+    known = _known()
     found = [dict(_public_view(v, store.registry), titles=[panels.title(store, p, known) for p in v["panels"]])
              for v in my_views.views(store.conn)]
     found.sort(key=lambda v: (v["name"].casefold(), v["id"]))
-    return render_template("my_views.html", title="My views", views=found, notice=_notice(),
-                           max_panels=my_views.MAX_PANELS, typed="", problem=None)
+    return render_template("my_views.html", title="My views", views=found, max_panels=my_views.MAX_PANELS,
+                           max_views=my_views.MAX_VIEWS, max_purpose=my_views.MAX_PURPOSE,
+                           **{"notice": None, "typed": "", "typed_purpose": "", "problem": None, **more})
+
+
+@my_views_pages.get("/views")
+def views_page():
+    return _index_page(_store(), notice=_notice())
 
 
 @my_views_pages.post("/views/new")
 def new_view():
     store = _store()
     try:
-        view_id = my_views.create(store.conn, request.form.get("name", ""), on_home=bool(request.form.get("on_home")))
+        view_id = my_views.create(store.conn, request.form.get("name", ""), on_home=bool(request.form.get("on_home")),
+                                  purpose=request.form.get("purpose", ""))
     except my_views.ViewProblem as problem:
         name = my_views.check_name(request.form.get("name", ""))[0]  # "" when refused: never echoed (0141)
-        known = _known()
-        found = [dict(_public_view(v, store.registry), titles=[panels.title(store, p, known) for p in v["panels"]])
-                 for v in my_views.views(store.conn)]
-        found.sort(key=lambda v: (v["name"].casefold(), v["id"]))
-        return render_template("my_views.html", title="My views", views=found, notice=None,
-                               max_panels=my_views.MAX_PANELS, typed=name, problem=str(problem)), 400
+        purpose = my_views.check_purpose(request.form.get("purpose", ""))[0]
+        return _index_page(store, typed=name, typed_purpose=purpose, problem=str(problem)), 400
     return redirect(f"/views/{view_id}/add?made=1")
 
 
@@ -157,7 +165,7 @@ def show_view(view_id):
     return _render_view(view_id, show=True)
 
 
-def _edit(view_id, problem=None, typed=None, status=200):
+def _edit(view_id, problem=None, typed=None, status=200, typed_purpose=None):
     store, known = _store(), _known()
     view = _view(store, view_id)
     listed = []
@@ -170,7 +178,8 @@ def _edit(view_id, problem=None, typed=None, status=200):
     return render_template("my_view_edit.html", title=f"Change {public['name']}", view=public, panels=listed,
                            notice=None if problem else _notice(view_id), problem=problem,
                            typed="" if private_title else view["name"] if typed is None else typed,
-                           private_title=private_title, max_panels=my_views.MAX_PANELS), status
+                           typed_purpose="" if private_title else view["purpose"] if typed_purpose is None
+                           else typed_purpose, max_purpose=my_views.MAX_PURPOSE, private_title=private_title, max_panels=my_views.MAX_PANELS), status
 
 
 @my_views_pages.get("/views/<int:view_id>/edit")
@@ -186,11 +195,15 @@ def save_view(view_id):
         name = request.form.get("name", "")
         if _private_title(view, store.registry) and not name.strip():
             name = None  # a blank private edit means keep the hidden name, not rename it
-        op = my_views.change(store.conn, view["id"], name=name,
+        purpose = request.form.get("purpose", "")
+        if _private_title(view, store.registry) and not purpose.strip():
+            purpose = None
+        op = my_views.change(store.conn, view["id"], name=name, purpose=purpose,
                              on_home=bool(request.form.get("on_home")))
     except my_views.ViewProblem as problem:
         name = my_views.check_name(request.form.get("name", ""))[0]  # "" when refused: never echoed (0141)
-        return _edit(view_id, problem=str(problem), typed=name, status=400)
+        return _edit(view_id, problem=str(problem), typed=name, status=400,
+                     typed_purpose=my_views.check_purpose(request.form.get("purpose", ""))[0])
     return redirect(f"/views/{view_id}/edit?done=saved" + (f"&op={op}" if op else ""))
 
 

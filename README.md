@@ -221,7 +221,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   dot for each compared month. Any other month says why it is not compared, and
   with nothing to compare yet it says "Not enough to compare yet". It never says
   why the figures changed and gives no advice.
-- **My views:** make your own page from up to three panels: a chart, calendar,
+- **My views:** make as many pages of your own as you like (up to twenty), each up to twelve tiles: a chart, calendar,
   bars, timeline or food and weight for one pet, person or car and a period, or
   a simple table of one list (up to six of its columns, one filter such as
   "Pet is Rex", and an order). A panel can also show a car's **running costs**

@@ -26,7 +26,7 @@ class MigrationTests(unittest.TestCase):
                 conn.execute(statement)
         columns = [r["name"] for r in conn.execute("PRAGMA table_info(core__views)")]
         self.assertEqual(columns, ["id", "view_key", "version", "name", "on_home", "panels", "created_at",
-                                   "updated_at", "deleted_at"])
+                                   "updated_at", "deleted_at", "purpose"])
         conn.execute("INSERT INTO core__views (view_key, name, created_at, updated_at) VALUES ('a', 'Rex', 'n', 'n')")
         for bad in ("('b', '', 0, '[]')", "('c', 'x', 2, '[]')", "('d', 'x', 0, '{}')", "('e', 'x', 0, 'not json')",
                     "('a', 'x', 0, '[]')", f"('f', '{'x' * 61}', 0, '[]')"):
@@ -132,16 +132,16 @@ class BuildTests(ViewsTestCase):
         self.assertEqual(my_views.get(self.conn, view)["panels"][0]["kind"], "chart")
         self.assertIn("deleted_at", my_views.get(self.conn, view))  # the row was kept, not copied
 
-    def test_at_most_three_panels_and_no_repeats(self):
+    def test_at_most_twelve_tiles_and_no_repeats(self):
         view = self.make()
         self.chart(view)
         repeat = self.add(view, source=f"chart:{WEIGHS}:", subject=self.rex, period="all", status=400)
         self.assertIn("already has that panel", repeat.get_data(as_text=True))
-        self.table(view)
-        self.add(view, source=f"timeline:pets__pets:", subject=self.rex, period="latest")
-        self.post(f"/views/{view}/panels", {"source": f"bars:{FEED}:{self.rule()['key']}", "subject": self.rex,
-                                             "period": "day"}, status=400)
-        self.assertEqual(len(my_views.get(self.conn, view)["panels"]), 3)
+        for _ in range(11):
+            self.table(view)
+        self.assertEqual(len(my_views.get(self.conn, view)["panels"]), my_views.MAX_PANELS)
+        self.table(view, status=400)
+        self.assertEqual(len(my_views.get(self.conn, view)["panels"]), 12)
         self.assertEqual(self.web.get(f"/views/{view}/add", base_url=BASE).status_code, 302)
 
     def test_two_tables_of_one_list_may_differ_in_their_filter(self):
@@ -403,7 +403,7 @@ class HomeAndPageTests(ViewsTestCase):
         self.assertIn(f'href="/views/{view}"', home)
         self.assertIn("Recorded weights · Rex", home)
         self.post(f"/views/{view}/edit", {"name": "Rex this season"})  # unticked: off Home again
-        self.assertNotIn(f'href="/views/{view}"', self.page("/", self.web))
+        self.assertNotIn("data-home-view", self.page("/", self.web))  # the menu may still list it (decision 0340)
 
     def test_a_pinned_view_is_an_arrangeable_home_card_keyed_by_its_number(self):
         view = self.make(on_home=True)
@@ -489,3 +489,60 @@ class CoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ManyViewsTests(ViewsTestCase):
+    """Decision 0340: any number of named views, each with a purpose, listed on the index and in the app menu."""
+
+    def test_a_view_has_a_purpose_shown_on_the_index_and_the_view(self):
+        response = self.post("/views/new", {"name": "Family", "purpose": "What the family needs this week"})
+        view = int(re.search(r"/views/(\d+)/add", response.headers["Location"]).group(1))
+        self.assertEqual(my_views.get(self.conn, view)["purpose"], "What the family needs this week")
+        self.assertIn("What the family needs this week", self.page("/views", self.web))
+        self.assertIn("What the family needs this week", self.page(f"/views/{view}", self.web))
+        saved = self.post(f"/views/{view}/edit", {"name": "Family", "purpose": "Just the weekend"})
+        self.assertEqual(my_views.get(self.conn, view)["purpose"], "Just the weekend")
+        self.post(f"/views/{view}/undo", {"op": self.op(saved)})
+        self.assertEqual(my_views.get(self.conn, view)["purpose"], "What the family needs this week")
+
+    def test_the_purpose_goes_through_the_guard_and_has_a_length(self):
+        for purpose in ("Alarm code: 4821", "x" * 101):
+            page = self.post("/views/new", {"name": "Family", "purpose": purpose}, status=400).get_data(as_text=True)
+            self.assertNotIn("4821", page)
+        self.assertEqual(my_views.views(self.conn), [])
+
+    def test_views_are_in_the_app_menu_and_a_household_may_have_twenty(self):
+        names = [f"Pet {n}" for n in range(my_views.MAX_VIEWS)]
+        for name in names:
+            self.make(name)
+        menu = self.page("/", self.web).split('class="nav-views"')[1].split("</details>")[0]
+        for name in names:
+            self.assertIn(name, menu)
+        again = self.post("/views/new", {"name": "One too many"}, status=400).get_data(as_text=True)
+        self.assertIn("the most there can be", again)
+        self.assertEqual(len(my_views.views(self.conn)), 20)
+
+    def test_a_view_made_before_purpose_existed_keeps_working(self):
+        view = my_views.create(self.conn, "Older view")
+        self.conn.execute("UPDATE core__views SET purpose = '' WHERE id = ?", (view,))
+        self.assertEqual(my_views.get(self.conn, view)["purpose"], "")
+        old = self.conn.execute("SELECT id FROM core__audit WHERE record_id = ? AND table_name = 'core__views'",
+                                (view,)).fetchone()["id"]
+        self.conn.execute("UPDATE core__audit SET after = ? WHERE id = ?",
+                          ('{"name": "Older view", "on_home": false, "panels": []}', old))
+        op = my_views.change(self.conn, view, name="Newer name")
+        self.assertTrue(my_views.undo(self.conn, view, op))
+        self.assertEqual(my_views.get(self.conn, view)["name"], "Older view")
+
+    def test_views_are_in_no_export_and_no_list_a_helper_can_read(self):
+        """Decisions 0340 and 0342: a view is the household's own page, so no export or helper read carries it."""
+        import io
+        import zipfile
+        from dashboard.core import export
+        my_views.create(self.conn, "Zebra family view", purpose="Zebra purpose line")
+        raw = export.build(self.conn, self.registry, "0.0.0")
+        with zipfile.ZipFile(io.BytesIO(raw)) as zipped:
+            for name in zipped.namelist():
+                self.assertNotIn("views", name)
+                self.assertNotIn(b"Zebra", zipped.read(name), name)
+        self.assertNotIn("core__views", self.registry, "no list a helper may be given is a view")
