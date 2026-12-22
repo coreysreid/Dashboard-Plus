@@ -140,11 +140,15 @@ def _find(store: Records, op: str, kind: str = RECEIVED, info: TableInfo | None 
 
 
 def receive(store: Records, name: str, record_id: int, seen_revision: int, op: str, amount=None,
-            day: str | None = None, actor: str = "person", today: date | None = None) -> dict:
+            day: str | None = None, actor: str = "person", today: date | None = None, expires: str | None = None,
+            price: dict | None = None, inside=None) -> dict:
     """Received: save a Stock in of `amount` (the order's own amount when not given) dated `day` (today when not
     given) and mark the order received, linked to it, as one named operation. Sent again with the same `op`, the
     first result comes back with repeated=True. Refused, saving nothing, if the order changed since `seen_revision`,
-    is no longer on order, was ordered in another unit than its item has now, or the day is after today."""
+    is no longer on order, was ordered in another unit than its item has now, or the day is after today.
+    `expires` (a stored use-by date) and `price` ({price, price_basis, currency} as typed, a private Stock in price,
+    decision 0128) are optional and go onto the Stock in only when given (decision 0343). `inside(added_id)`, if
+    given, runs in the same transaction once the Stock in is saved (Review's "mark it Received instead", 0345)."""
     store._check_actor(actor)
     info = store.info(name)
     rule = rule_of(info)
@@ -185,7 +189,16 @@ def receive(store: Records, name: str, record_id: int, seen_revision: int, op: s
             raise ValidationError({"day": "The day it came can't be after today."})
         values = {adjusts["belongs_to"]: current[rule["item"]], adjusts["direction"]: rule["reason"],
                   adjusts["amount"]: str(number), adjusts["dated_by"]: when}
+        if expires:
+            column = adjusts["new_batch"]["expires"]
+            try:
+                values[column] = date.fromisoformat(str(expires)[:10]).isoformat()
+            except ValueError:
+                raise ValidationError({column: dates.problem(dates.household_style(store.conn))}) from None
+        values.update({k: v for k, v in (price or {}).items() if v not in (None, "")})
         added = store._create(into, values, actor)
+        if inside is not None:
+            inside(added)
         sets = {rule["status"]: "received", rule["received_on"]: when, rule["stock_in"]: added}
         before = {k: current.get(k) for k in sets}
         store.receiving = True
@@ -197,9 +210,10 @@ def receive(store: Records, name: str, record_id: int, seen_revision: int, op: s
         unit = current.get(rule["unit"])
         style = dates.household_style(store.conn)
         words = (f"marked received: added a Stock in of {amount_words(number, unit)} dated "
-                 f"{dates.show(when, style)}")
+                 f"{dates.show(when, style)}")  # never the price (decision 0128)
         result = {"key": "received", "operation": op, "added_table": into.name, "added": added,
-                  "added_revision": actions.revision(store, into, added), "before": before,
+                  "added_revision": actions.revision(store, into, added), "before": before, "expires": values.get(
+                      adjusts["new_batch"]["expires"]) if expires else None,
                   "after": {k: saved.get(k) for k in sets}, "amount": str(number), "unit": unit, "day": when,
                   "words": words}
         store._audit(actor, RECEIVED, info, record_id, before, result)

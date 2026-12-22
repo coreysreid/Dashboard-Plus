@@ -5,7 +5,7 @@ from datetime import date
 
 from flask import abort, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import actions, dates, on_order, records
+from dashboard.core import actions, dates, on_order, receipt_prices, records
 from dashboard.web import display
 from dashboard.web.pages import _info, _render_form, _store, pages
 
@@ -141,7 +141,7 @@ def _render(info, store, record, values: dict, errors: dict | None = None, statu
     return render_template(
         "on_order_received.html", info=info, record=record, title=display.table_title(info),
         record_name=display.display_name(info, record, store), errors=errors or {}, values=values,
-        hint=dates.HINTS[style], unit=unit, into_title=display.table_title(into),
+        hint=dates.HINTS[style], unit=unit, price_offer=receipt_prices.offer(store.conn, into, {}), into_title=display.table_title(into),
         ordered=on_order.order_words(record, rule, style, _today()) if record.get(rule["status"]) == "ordered" else None,
         record_href=f"/t/{info.name}/{record['id']}", **keep), status
 
@@ -152,7 +152,8 @@ def received_form(table, record_id):
     info, store, record = _setup(table, record_id)
     rule = on_order.rule_of(info)
     style = dates.household_style(store.conn)
-    values = {"amount": on_order.number_text(record[rule["amount"]]), "day": dates.show(_today().isoformat(), style)}
+    values = {"amount": on_order.number_text(record[rule["amount"]]), "day": dates.show(_today().isoformat(), style),
+              "expires": "", "price": "", "price_basis": "", "currency": ""}
     return _render(info, store, record, values, operation=actions.new_operation(),
                    revision=actions.revision(store, info, record_id))
 
@@ -165,13 +166,21 @@ def save_received(table, record_id):
     seen, op = request.form.get("revision", ""), request.form.get("operation", "")
     keep = {"operation": op, "revision": int(seen) if seen.isdecimal() and seen.isascii() else -1}
     amount, typed_day = request.form.get("amount"), (request.form.get("day") or "").strip()
-    values = {"amount": amount or "", "day": typed_day}
+    typed_use = (request.form.get("expires") or "").strip()
+    price = receipt_prices.typed(request.form)  # a price only a person types, private like a Stock in's (0128, 0343)
+    values = {"amount": amount or "", "day": typed_day, "expires": typed_use, **{k: request.form.get(k) or ""
+                                                                               for k in receipt_prices.FIELDS}}
     try:
         day = dates.parse(typed_day, style) if typed_day else None
     except ValueError as error:
         return _render(info, store, record, values, {"day": str(error)}, 422, **keep)
     try:
-        on_order.receive(store, table, record_id, keep["revision"], op, amount=amount, day=day, today=_today())
+        use_by = dates.parse(typed_use, style) if typed_use else None
+    except ValueError as error:
+        return _render(info, store, record, values, {"expires": str(error)}, 422, **keep)
+    try:
+        on_order.receive(store, table, record_id, keep["revision"], op, amount=amount, day=day, today=_today(),
+                         expires=use_by, price=price)
     except records.RecordNotFound:
         abort(404)
     except records.ActionNotAvailable as error:
@@ -179,8 +188,16 @@ def save_received(table, record_id):
         return _render(info, store, fresh, values, {"_form": str(error)}, 409, operation=actions.new_operation(),
                        revision=actions.revision(store, info, record_id))
     except records.ValidationError as error:
-        return _render(info, store, record, values, dict(error.problems), 422, **keep)
+        return _render(info, store, record, values, _form_problems(info, store, error.problems), 422, **keep)
     return redirect(url_for("pages.edit_record", table=table, record_id=record_id, received=op))
+
+
+def _form_problems(info, store, problems: dict) -> dict:
+    """The Stock in's own problems under the form's own field names (a price on its own line says what it is)."""
+    into = on_order.into_of(store.registry, info)
+    labels = {"price": "What you paid", "price_basis": "That price is", "currency": "Currency"}
+    named = {c: (f"{labels[c]} {m}" if c in labels else m) for c, m in problems.items()}
+    return {("amount" if c == into.table.adjusts["amount"] else c): m for c, m in named.items()}
 
 
 @pages.post("/t/<table>/<int:record_id>/received/undo/<op>")
