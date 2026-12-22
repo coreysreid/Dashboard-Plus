@@ -353,6 +353,9 @@ def weigh(modules: list[str], tests_dir: Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Parse the options and run the tests in the chosen way; return the exit code."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")  # a worker's output may hold a character a Windows console cannot print
     parser = argparse.ArgumentParser(description="Run tests/test_*.py across worker processes.")
     parser.add_argument("--workers", type=int, default=os.cpu_count() or 1, help="worker processes (default: CPU count)")
     parser.add_argument("--shard", metavar="I/N", help="run only part I of N (1-based), for a CI matrix job")
