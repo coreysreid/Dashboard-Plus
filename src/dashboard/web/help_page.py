@@ -37,8 +37,8 @@ TOPICS = (
           "Passwords, codes, full card and account numbers and ID are never kept, and what to write instead.",
           ("Tidy sensitive details", "Show what is saved")),
     Topic("stock-and-batches", "Stock and batches",
-          "Stock in and out, batches and use-by dates, Count this batch, Change unit, running low, the Shopping list "
-          "and bringing in a receipt.",
+          "Stock in and out, batches and use-by dates, On order, Count this batch, Change unit, running low, the "
+          "Shopping list and bringing in a receipt.",
           ("Stock items", "Amount on hand", "Keep at least", "Where it is", "Batches", "Amount in this batch", "Use by",
            "Stock in and out", "Bought or added", "Thrown away", "Returned to the shop", "Amount to add or use",
            "Which batch", "Where you put it", "Save and add another", "Count this batch", "You counted",
@@ -48,7 +48,8 @@ TOPICS = (
            "Put it back", "Print the list", "We're home: bring these in", "Day you shopped", "Send to Review",
            "Review", "Accept", "Undo", "Bring in a receipt", "Receipt lines", "Date on the receipt",
            "Shop (optional)", "Check the lines", "What is it?", "Decide on Review (Choose item there)",
-           "Leave this line out", "How much you brought home")),
+           "Leave this line out", "How much you brought home", "On order", "Add to On order", "Received today",
+           "Change amount or day", "Undo Received", "Cancel")),
     Topic("needs-attention", "Needs attention",
           "What shows there and why: running low, use-by and due dates, weights you asked about, Stop telling me "
           "with Undo, and This week at a glance.",
@@ -225,6 +226,7 @@ PAGE_HELP: dict[str, str | None] = {
     "noticed_pages.page": "charts#noticed-in-your-records",
     "timeline_pages.timeline_page": "timeline",
     "pages.count_batch": "stock-and-batches#count-this-batch",
+    "pages.received_form": "stock-and-batches#on-order",  # Received with a change (decision 0324)
     "pages.unit_change_form": "stock-and-batches#change-unit",
     "shopping.shopping_list": "stock-and-batches#shopping-list",
     "shopping.home": "stock-and-batches#shopping-list",
@@ -288,6 +290,7 @@ LIST_HELP: dict[str, str] = {
     "stock": "stock-and-batches#items-and-batches",
     "stock__movements": "stock-and-batches#stock-in-and-out",
     "stock__refunds": "prices",
+    "stock__orders": "stock-and-batches#on-order",  # On order (decision 0324)
     "people": "records#a-records-page",
     "people__important_info": "private-and-show",
     "pets": "records#a-records-page",

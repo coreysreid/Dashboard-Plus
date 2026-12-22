@@ -290,11 +290,19 @@ def phone_pages(data_dir: Path) -> list[str]:
     page (decision 0163) for the first item that holds some, which no ordinary link reaches without a click, and the
     backup list with the preview of today's daily copy, which the program makes as it starts (decision 0186), and the
     seasonal checklists for the household's country (decision 0188), and the Help index with every Help page
-    (decision 0189)."""
+    (decision 0189), and that item's page with one late order on it and the order's Received form (decision 0324)."""
     conn = db.connect(data_dir / "dashboard.db")
     try:
         row = conn.execute("SELECT item FROM stock__lots WHERE deleted_at IS NULL AND quantity > 0 "
                            "ORDER BY id LIMIT 1").fetchone()
+        order = None
+        if row is not None:
+            late = (date.today() - timedelta(days=3)).isoformat()
+            order = conn.execute(
+                "INSERT INTO stock__orders (created_at, updated_at, item, amount, unit, expected_on, supplier, notes, "
+                "status) SELECT ?, ?, id, 6, unit, ?, 'Example wholesaler', 'Paid, not received', 'ordered' "
+                "FROM stock__items WHERE id = ?", (late, late, late, row["item"])).lastrowid
+            conn.commit()
     finally:
         conn.close()
     if row is None:
@@ -302,7 +310,8 @@ def phone_pages(data_dir: Path) -> list[str]:
                           "at 320px. Add one to the example.")
     return [f"/t/stock__items/{row['item']}/unit", "/receipt",  # and Bring in a receipt (decision 0170)
             "/settings/backups", f"/settings/backups/data/daily-{date.today().isoformat()}.db", "/to-do/seasonal",
-            "/help", *(f"/help/{topic.slug}" for topic in help_page.TOPICS)]
+            "/help", *(f"/help/{topic.slug}" for topic in help_page.TOPICS),
+            f"/t/stock__items/{row['item']}", f"/t/stock__orders/{order}/received"]  # On order (decision 0324)
 
 
 def money_back_plan(conn) -> dict:
@@ -338,7 +347,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
                            receiptIntake=AU["receiptIntake"], shopping=AU["shopping"],
                            emergencySheet={"number": "000", "formats": ["A4"]},
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=80,
+                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=82,
                            widthPages=phone_pages(data_dir), bankFile=bank_file_plan(date.today()),
                            moneyPlan=AU["moneyPlan"], moneyBack=money_back,
                            moneyYear={"first": (date.today() - timedelta(days=400)).isoformat(),
@@ -366,7 +375,7 @@ def run_us(work: Path, executable: str | None) -> list[str]:
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
                       "bills": US["bills"], "doses": US["doses"], "visits": US["visits"], "bringIn": US["bringIn"], "grid": US["grid"],
                       "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"],
-                      "foodFromStock": from_stock, "widths": 80, "widthPages": pages,
+                      "foodFromStock": from_stock, "widths": 82, "widthPages": pages,
                       "emergencySheet": {"number": "911", "formats": ["Letter"]}}, work, "main")
         closed = True
     finally:
@@ -383,7 +392,7 @@ def run_uk(work: Path, executable: str | None) -> list[str]:
     closed = False
     try:
         done = drive({"base": base, "launch": launch, "locale": UK["locale"], "timezone": UK["timezone"],
-                      "executablePath": executable, "dates": UK["dates"], "widths": 80, "widthPages": pages,
+                      "executablePath": executable, "dates": UK["dates"], "widths": 82, "widthPages": pages,
                       "emergencySheet": {"number": "999", "formats": ["A4"]}}, work, "main")
         closed = True
     finally:

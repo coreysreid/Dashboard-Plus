@@ -137,7 +137,7 @@ class LargeHouseholdTests(TempDirTestCase):
         item = self.one("SELECT id FROM stock__items WHERE name = 'Example supply 0150'")
         place = self.one("SELECT id FROM stock__places WHERE name = 'Level 5 place 150'")
         return [
-            ("Home", "/", 60),  # 56 since Stock used per item is offered to Noticed in your records (decision 0258)
+            ("Home", "/", 62),  # 61 since On order is one more Stock list on Home (decision 0324)
             ("Needs attention", "/attention", 30),
             ("Stock list", "/t/stock__items", 12),
             ("Stock list sorted by name, last first", "/t/stock__items?sort=name&desc=1", 12),
@@ -145,7 +145,7 @@ class LargeHouseholdTests(TempDirTestCase):
             ("Stock list, last rows", "/t/stock__items/rows?offset=1950", 12),
             ("Stock search", "/t/stock__items/suggest?column=name&q=supply 1234", 10),
             ("Place search by a middle name", "/t/stock__places/suggest?column=name&q=Level 3 place 040", 10),
-            ("Stock item page", f"/t/stock__items/{item}", 26),  # 25 to 26: one fixed question for history (decision 0309)
+            ("Stock item page", f"/t/stock__items/{item}", 27),  # 26 to 27: one fixed question for On order (0324)
             ("Add a Stock item (600 places to choose from)", "/t/stock__items/new", 12),
             ("Place page", f"/t/stock__places/{place}", 30),
             ("Batches", "/t/stock__lots", 20),

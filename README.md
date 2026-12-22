@@ -255,6 +255,13 @@ for Windows, Mac (preview) and Linux (preview) are on the
   typed in late shows on the day it was typed. After **Change unit**, only the
   days in the new unit are drawn and earlier days stay in the table in their
   own unit. No prices and no guesses about the future (decision 0320).
+- **On order:** things you have ordered or paid for that have not arrived yet
+  have their own list and their own column beside the amount on hand, and never
+  count as on hand. Press **Received** when one comes: that saves an ordinary
+  Stock in dated that day (change the amount or day first if needed), with
+  Undo. An order can be cancelled with Undo, a late one says how many days late,
+  and a Stock in dated after today points you to On order instead. Its cost is
+  private and stays on this computer (decision 0324).
 - **Running low by day:** Needs attention links to a page showing, for the last
   90 days, how many Stock items were below their **Keep at least** on each day
   the Running low list was saved, as dots and a table of the same days with how

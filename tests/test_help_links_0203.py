@@ -87,6 +87,10 @@ class HelpLinksTest(TempDirTestCase):
         detail = self.first("SELECT id FROM people__important_info ORDER BY id")
         place = self.first("SELECT id FROM stock__places ORDER BY id")
         lot = self.first("SELECT id FROM stock__lots ORDER BY id")
+        order = self.conn.execute(  # one order still on order, for Received's form (decision 0324)
+            "INSERT INTO stock__orders (created_at, updated_at, item, amount, status) "
+            "VALUES ('2026-06-01', '2026-06-01', ?, 2, 'ordered')", (item,)).lastrowid
+        self.conn.commit()
         job = self.first("SELECT id FROM home_care__jobs ORDER BY id")
         account = self.first("SELECT id FROM money__accounts ORDER BY id")
         money_in = self.first("SELECT id FROM money__transactions WHERE direction = 'in' ORDER BY id")
@@ -161,6 +165,7 @@ class HelpLinksTest(TempDirTestCase):
             "pages.count_batch": (f"/t/stock__lots/{lot}/count", ok),
             "pages.open_action_form": (f"/t/home_care__jobs/{job}/do/done", ok),
             "pages.unit_change_form": (f"/t/stock__items/{item}/unit", ok),
+            "pages.received_form": (f"/t/stock__orders/{order}/received", ok),
             "pages.replace_detail_form": (f"/t/people__important_info/{detail}/replace/detail", ok),
             "pages.new_record": ("/t/stock__movements/new", ok),
             "tidy.page": ("/tidy", ok),
