@@ -132,15 +132,22 @@ def plan(store: Records, name: str, record_id: int, new_unit, how, factor=None, 
         raise ValidationError(problems)
     before_total = sum((r["before"] for r in rows), Decimal(0))
     after_total = sum((r["after"] for r in rows), Decimal(0))
-    kept = 0
+    kept = ordered = 0
     for table, link in rule["kept_on"]:
         other = table_name(info.module.name, table)
         if batches is not None and other == batches.name:
             continue
-        kept += store.conn.execute(f"SELECT COUNT(*) FROM {other} WHERE deleted_at IS NULL AND {link} = ?",
-                                   (record_id,)).fetchone()[0]
+        orders = store.registry[other].table.on_order  # orders still on order are said apart (decision 0324)
+        count = store.conn.execute(
+            f"SELECT COUNT(*) FROM {other} WHERE deleted_at IS NULL AND {link} = ?"
+            + (f" AND {orders['status']} = 'ordered'" if orders else ""), (record_id,)).fetchone()[0]
+        if orders:
+            ordered += count
+        else:
+            kept += count
     return {"record": record, "old": old, "new": new, "how": how, "factor": number, "batches": rows,
             "scales": scaled, "total_before": before_total, "total_after": after_total, "kept": kept,
+            "ordered": ordered,
             "revision": revision(store, info, record_id)}
 
 

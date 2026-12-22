@@ -44,9 +44,23 @@ columns.quantity = { label = "How much", help = "In kilograms" }
 '''
 
 
+def stock_before_on_order(folder: Path) -> None:
+    """Make a copy of the Stock module as it was before decision 0324: no On order list and no migration 0011. For
+    tests that start a household on an older Stock."""
+    (folder / "migrations" / "0011_on_order.sql").unlink()
+    text = (folder / "tables.toml").read_text(encoding="utf-8")
+    text = text[:text.index("[tables.orders]")] + text[text.index("[tables.connections]"):]
+    text = text.replace('kept_on = ["lots", "movements", "orders"]', 'kept_on = ["lots", "movements"]')
+    (folder / "tables.toml").write_text(text, encoding="utf-8")
+    labels = (folder / "labels.toml").read_text(encoding="utf-8")
+    labels = labels[:labels.index("# On order (decision 0324)")] + labels[labels.index("[tables.connections]"):]
+    (folder / "labels.toml").write_text(labels, encoding="utf-8")
+
+
 def stock_before_unit_history(folder: Path) -> None:
     """Make a copy of the Stock module as it was before decision 0163: no saved unit on batches or stock in and
     out, no Change unit, and no migration 0010. For tests that start a household on an older Stock."""
+    stock_before_on_order(folder)  # On order (0324) came after the saved unit
     (folder / "migrations" / "0010_unit_kept_with_amounts.sql").unlink()
     text = (folder / "tables.toml").read_text(encoding="utf-8")
     start, end = text.index("# Change unit (decision 0163)"), text.index("[tables.items.watch]")

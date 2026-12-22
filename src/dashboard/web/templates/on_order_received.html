@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Received · Dashboard Plus{% endblock %}
+{% block body %}{# Received with a change of amount or day (decision 0324): saves an ordinary Stock in dated that day #}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a> · <a href="{{ record_href }}">{{ record_name }}</a></p>
+<h1>Received: {{ record_name }}</h1>
+{% if ordered %}<p class="lead">Ordered: {{ ordered }}. Saving adds a Stock in of what came, dated the day it came, and marks this order received. You can undo it straight afterwards.</p>{% endif %}
+{% if errors and errors._form %}<p class="problem" role="alert" id="error-summary" tabindex="-1">{{ errors._form }}</p>
+{% elif errors %}
+<div class="problem" role="alert" id="error-summary" tabindex="-1">
+  <p style="margin:0">Nothing was saved. Check these answers:</p>
+  <ul style="margin:.3rem 0 0">{% for name, message in errors.items() %}<li><a href="#f-{{ name }}">{{ message }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if ordered %}
+<form class="record" method="post" action="/t/{{ info.name }}/{{ record.id }}/received" data-once>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="operation" value="{{ operation }}">
+  <input type="hidden" name="revision" value="{{ revision }}">
+  <div class="field{% if errors.amount %} has-error{% endif %}">
+    <label for="f-amount">How much came{% if unit %} ({{ unit }}){% endif %}</label>
+    <input type="text" id="f-amount" name="amount" value="{{ values.amount }}" inputmode="decimal" autocomplete="off" size="10"{% if errors.amount %} aria-invalid="true" aria-describedby="f-amount-error"{% endif %}>
+    {% if errors.amount %}<p class="error" id="f-amount-error">{{ errors.amount }}</p>{% endif %}
+    <p class="help">Change it if more or less came than was ordered.</p>
+  </div>
+  <div class="field{% if errors.day %} has-error{% endif %}">
+    <label for="f-day">The day it came</label>
+    <input type="text" id="f-day" name="day" value="{{ values.day }}" inputmode="numeric" autocomplete="off" size="12"{% if errors.day %} aria-invalid="true" aria-describedby="f-day-error"{% endif %}>
+    {% if errors.day %}<p class="error" id="f-day-error">{{ errors.day }}</p>{% endif %}
+    <p class="help">{{ hint }}. Today is filled in; it can't be after today.</p>
+  </div>
+  <div class="actions">
+    <button type="submit" data-received>Save as received</button>
+    <a href="{{ record_href }}">Go back</a>
+  </div>
+</form>
+{% else %}
+<p><a href="{{ record_href }}">Go back to the order</a></p>
+{% endif %}
+{% endblock %}
