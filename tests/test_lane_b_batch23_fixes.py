@@ -111,7 +111,8 @@ class ReadMeWordsTests(unittest.TestCase):
 
     def test_the_mac_read_me_names_the_update_backup_and_the_second_copy(self):
         self.assertIn("backs up your records before changing anything", self.mac)
-        self.assertIn(".local/share/dashboard-plus in your home folder", self.mac)
+        self.assertIn("Library/Application Support/Dashboard Plus Backups (in your home folder)", self.mac)
+        self.assertIn("stay in .local/share/dashboard-plus", self.mac)  # decision 0327
 
     def test_the_readme_opening_status_prices_charts_calendar_and_helper_words(self):
         for words in ("connect a helper (an AI assistant you give a key) or, later, pair another computer of your own",
