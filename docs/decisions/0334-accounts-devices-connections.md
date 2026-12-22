@@ -79,8 +79,8 @@ answer said this means reusing pull requests #416 to #418, not merging them.
 Not answered yet, so not decided: whether one encryption library may be added (question 9; User 1 asked what it
 is, and the answer is that it protects what is sent between computers, which stage 11 needs); which lists belong to one person (7); what comes first after the Connections page
 (10); what a clearer view of data integrity should show; and the plan's stricter step of pausing an existing helper's
-health and access ticks until a person confirms each once with a password (section 6). Nothing here builds anything:
-building waits for the stages in the plan.
+health and access ticks until a person confirms each once with a password (section 6). Building follows the stages of the
+plan, starting with stages 1 to 4, which need no further answer.
 
 ## Why we chose it
 - It is the shape User 1 described, and it answers "who can see this?" in one place instead of four.
