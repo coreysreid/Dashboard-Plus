@@ -30,15 +30,17 @@
   <p>This removes <strong>{{ difference_text }}</strong> as a <strong>stocktake correction</strong>. This does not record use or waste.</p>
   {% endif %}
   {% if after %}<p>{{ after }}</p>{% endif %}
+  <p>It will be dated <strong>{{ day_text }}</strong>.</p>
   <p class="muted">The correction will appear in Stock in and out and in this batch's history.</p>
   <form method="post" action="{{ count_href }}" data-once>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <input type="hidden" name="step" value="save">
     <input type="hidden" name="counted" value="{{ counted }}">
+    <input type="hidden" name="day" value="{{ day }}">
     <input type="hidden" name="recorded" value="{{ recorded_value }}">
     <div class="actions">
       <button type="submit">Save correction</button>
-      <a href="{{ count_href }}?counted={{ counted | urlencode }}">Change count</a>
+      <a href="{{ count_href }}?counted={{ counted | urlencode }}&amp;day={{ day | urlencode }}">Change count</a>
     </div>
   </form>
 </div>
@@ -55,6 +57,13 @@
            aria-describedby="{% if field_error %}f-counted-error {% endif %}f-counted-help"{% if field_error %} aria-invalid="true"{% endif %}>
     {% if field_error %}<p class="error" id="f-counted-error">{{ field_error }}</p>{% endif %}
     <p class="help" id="f-counted-help">Count only this batch. If some are in another place or have another use-by date, open that batch or add a new one.</p>
+  </div>
+  <div class="{% if day_error %}has-error{% endif %}">
+    <label for="f-day">Counted on</label>
+    <input type="date" id="f-day" name="day" value="{{ day }}"
+           aria-describedby="{% if day_error %}f-day-error {% endif %}f-day-help"{% if day_error %} aria-invalid="true"{% endif %}>
+    {% if day_error %}<p class="error" id="f-day-error">{{ day_error }}</p>{% endif %}
+    <p class="help" id="f-day-help">Today unless you counted on an earlier day. It cannot be before the last stock in or out of this batch.</p>
   </div>
   <div class="actions">
     <button type="submit">Review count</button>

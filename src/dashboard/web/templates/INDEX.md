@@ -46,7 +46,7 @@
 | review.html | Review: each helper's waiting suggestions with Accept and Reject | changing the Review page |
 | shopping.html | The Shopping list (decision 0177): the list with its ticks, amounts and Add something, the printed one-page list, and Bring in the shopping | changing the Shopping list screens |
 | receipt_intake.html | Bring in a receipt: the box for typed or pasted lines, then each line as read with its choice and amount (decision 0170) | changing the Bring in a receipt screens |
-| review_line.html | Choose item for a receipt line the helper could not match: pick or make the item, confirm amount and date | changing the Choose item screens |
+| review_[lc]*.html | Two pages: choose item for a receipt line the helper could not match (review_line), and Change then accept for one suggested Stock in, its amount and day (review_change, decision 0333) | changing the Choose item screens or Change then accept |
 | review_batch.html | Open earlier receipt: what became of each row of a receipt, read only | changing the earlier receipt page |
 | export.html | Settings, Export my records: what is in the export, the health lists' tick (0307) and the download button | changing the Export page |
 | usefulness.html | Settings, Usefulness report: every count the file holds, shown before it is saved, and the Save button | changing the Usefulness report |

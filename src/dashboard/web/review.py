@@ -563,6 +563,7 @@ def review():
             item["price_offer"] = receipt_prices.offer(conn, store.registry.get(item["table_name"]), item["values"])
             item["repeat"] = review_note(store, item)  # a feeding that may be sent twice (decision 0110)
             item["future"] = future_words(store, item, today)
+            item["will_say"] = review_change.will_say(store, item)  # "If you accept, it will say 6 tins" (0333)
             item["checks"] = gentle_checks(store, item)
             item["source"] = {k: visible(v) for k, v in item["source"].items()} if item["source"] else None
             item["needs"] = sorted({ref for ref in item["refs"].values() if ref in waiting})
@@ -820,3 +821,6 @@ def reject_copy(batch_id):
     if not count:
         return _back(done="nothing")
     return _with_undo([proposals_undo.note_rejected(conn, decided)], done="copy_rejected")
+
+
+from dashboard.web import review_change  # noqa: E402,F401  (its routes join this blueprint; it needs the code above)
