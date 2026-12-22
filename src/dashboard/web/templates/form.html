@@ -232,6 +232,27 @@
 {% endif %}
 <p><a class="button quiet" href="{{ item.add }}">{{ item.add_words }}</a> <a href="{{ item.list }}">Every order</a></p>
 </div>
+{% elif card.kind == "set_aside" %}{# what to put aside for a cost that comes once a year, the amounts only after a pressed Show (decision 0326) #}
+<div data-set-aside>
+{% if not item.ready %}<p>{{ item.words }}</p>
+{% elif item.show %}
+<p><strong>To have {{ item.total }} by {{ item.due }}</strong>, choose the one that suits when you are paid:</p>
+{% set by_now = item.by_now %}
+<table class="grid chart-table">
+  <thead><tr><th scope="col">How often</th><th scope="col">Set aside</th><th scope="col">Time it covers</th>{% if by_now %}<th scope="col">Adds up by now to</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in item.rows %}<tr><th scope="row">{{ r.period }}</th><td data-label="Set aside">{{ r.each }}</td><td data-label="Time it covers">{{ r.left }}</td>{% if by_now %}<td data-label="Adds up by now to">{{ r.by_now }}</td>{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">{{ item.begin }} The first amount is on that day. Each is rounded up to the next cent.</p>
+<p><a class="button quiet" href="{{ item.href }}#sec-set-aside" data-hide-details>Hide amounts</a></p>
+{% else %}
+<p>How much to set aside each week, fortnight or month to have this by {{ item.due }}. {{ item.begin }}</p>
+<form method="post" action="{{ item.action }}#sec-set-aside"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" data-show-set-aside>Show set aside</button></form>
+{% endif %}
+<p class="muted">{{ item.note }}</p>
+</div>
 {% elif card.kind == "timeline" %}{# one timeline of every dated entry that links here (decision 0126) #}
 {% with tl = item, level = 3 %}{% include "_timeline.html" %}{% endwith %}
 {% elif card.kind == "under" %}{% set u = item %}{# another list's records that point here, like a service's quotes (labels.toml `under`, 0111) #}

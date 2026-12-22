@@ -47,6 +47,8 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
     facts, watched, missing = [], [], []
     chosen = info.table.weight_watch  # an optional choice, so never nagged as "not filled in" (decision 0183)
     optional = {chosen[k] for k in ("below", "above", "bounds_unit")} if chosen else set()
+    if info.table.set_aside:  # blank counts from today, so it is never "not filled in" (decision 0326)
+        optional = optional | {info.table.set_aside["from"]}
     unbacked = evidence.check(store, info, record)  # a Last done no entry backs (decision 0163)
 
     def _cell(*args):
@@ -86,7 +88,7 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
 
 def cards(batches: list, count_href, charts: list, feeding: list, calendars: list, bars: list, what_happened,
           under: list, history: list, comparisons: list = (), level: dict | None = None,
-          on_order: dict | None = None) -> list[dict]:
+          on_order: dict | None = None, set_aside: dict | None = None) -> list[dict]:
     """The read view's cards in the program's own order (decision 0148), each with a stable key that a saved
     arrangement refers to (decision 0149), its id on the page, its title and its own width in grid columns."""
     found = [{"key": "summary", "kind": "summary", "id": "sec-summary", "title": "Summary", "width": 2}]
@@ -95,6 +97,9 @@ def cards(batches: list, count_href, charts: list, feeding: list, calendars: lis
     if on_order:  # what is on order, its own card beside the batches on hand (decision 0324)
         found.append({"key": "on_order", "kind": "on_order", "id": "sec-on-order", "title": on_order["title"],
                       "width": 2, "item": on_order})
+    if set_aside:  # what to put aside for a cost that comes once a year (decision 0326)
+        found.append({"key": "set_aside", "kind": "set_aside", "id": "sec-set-aside", "title": "Set aside", "width": 1,
+                      "item": set_aside})
     if count_href:
         found.append({"key": "stocktake", "kind": "stocktake", "id": "sec-stocktake", "title": "Stocktake",
                       "width": 1})

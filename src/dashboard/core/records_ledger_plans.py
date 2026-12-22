@@ -289,13 +289,15 @@ def month(conn: sqlite3.Connection, led: Ledger, first: date, currency: str) -> 
 # ----- words -----------------------------------------------------------------------------------------------------
 
 def left_words(plan: dict, currency: str) -> str:
-    """"190.00 AUD left in this plan", "30.00 AUD more recorded than planned", or, for a 0.00 plan with nothing
-    recorded, "Nothing recorded against this plan yet". Never a grade, never a claim about what can be afforded."""
+    """"Under budget: 190.00 AUD left in this plan" once something is recorded (decision 0326; before that, only what
+    is left), "30.00 AUD more recorded than planned", or, for a 0.00 plan with nothing recorded, "Nothing recorded
+    against this plan yet". Never a grade, never a claim about what can be afforded."""
     if plan["available"] == 0 and plan["out"] == 0:
         return "Nothing recorded against this plan yet"
     if plan["left"] < 0:
         return f"{money_words(-plan['left'], currency)} more recorded than planned"
-    return f"{money_words(plan['left'], currency)} left in this plan"
+    left = f"{money_words(plan['left'], currency)} left in this plan"
+    return f"Under budget: {left}" if plan["left"] > 0 and plan["out"] > 0 else left
 
 
 def available_words(plan: dict, currency: str, first: date) -> str:

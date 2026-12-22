@@ -13,6 +13,9 @@ columns.provider = { type = "link", to = "people.people", on_delete = "clear" }
 columns.amount = { type = "money", min = 0, sensitive = true, travels = "never" }
 columns.frequency = { type = "choice", choices = ["weekly", "monthly", "quarterly", "yearly", "other"] }
 columns.next_due = { type = "date" }
+# Decision 0326: optional, the day the household starts putting money aside for a once-a-year cost. A date, never an
+# amount; blank counts from today.
+columns.set_aside_from = { type = "date" }
 columns.covers = { type = "longtext", sensitive = true, travels = "never" }
 # Optional links (decision 0115): Vehicles and Household stock may be off; the link is then kept by its ID.
 columns.vehicle = { type = "link", to = "vehicles.vehicles", on_delete = "clear" }
@@ -41,6 +44,15 @@ what = "bill check"
 [[tables.commitments.watch.expiring.what_when]]
 where = { kind = "policy" }
 what = "policy check"
+
+# Set aside (decision 0326): for a cost that comes once a year, how much to put aside each week, fortnight or month to
+# have the amount by its date, worked out after Show only and never saved.
+[tables.commitments.set_aside]
+amount = "amount"
+due = "next_due"
+how_often = "frequency"
+yearly = "yearly"
+from = "set_aside_from"
 
 # One reminder per policy (decision 0117): a Vehicle insurance renewal already in Vehicles keeps reminding there
 # until the household chooses, row by row, to move it here. Only the vehicle, the broad name and the date are

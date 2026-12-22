@@ -9,7 +9,7 @@
 <nav class="cal-nav" aria-label="Choose the month">{{ month_link("Earlier month", months.earlier, currency) }} {% if not is_now %}{{ month_link("This month", months.now, currency) }}{% endif %} {{ month_link("Later month", months.later, currency) }}</nav>
 {% if currencies | length > 1 %}<p class="muted">In {{ currency }}. Each currency has its own plans, never added together or converted: {% for c in currencies %}{% if c != currency %}{{ month_link("Show " ~ c, month, c) }} {% endif %}{% endfor %}</p>{% endif %}
 <p class="lead">{{ lead }}</p>
-<p data-days-left>{{ days }}.</p>
+<p data-days-left>{{ days }}.{% if rows %} {{ accurate }}{% endif %}</p>
 {% if not view %}
 <div class="card"><p><strong>No accounts yet.</strong> Add an account first, then record its money in and out.</p>
 <p><a class="button" href="/t/{{ led.table('accounts') }}/new">Add an account</a></p></div>
@@ -42,6 +42,9 @@
   </tr>
   {% if r.linked %}{# decision 0161: a separate comparison; Planned, Money out recorded and Left stay as they are #}
   <tr data-linked-money-back><td colspan="4">{{ r.linked.words }} {{ r.linked.after }}{% if r.linked.earlier %} {{ r.linked.earlier }} of {{ "it is" if r.linked.earlier == 1 else "these are" }} for Money out in an earlier month, which keeps its own plan.{% endif %} <span class="muted">It does not change what is left in this plan or carried.</span></td></tr>
+  {% endif %}
+  {% if show and r.so_far %}{# a plan with a last month that carries is a cost being gathered (decision 0326) #}
+  <tr data-set-aside-so-far><td colspan="4">Set aside so far in this plan: {{ r.so_far }}. <span class="muted">Worked out from the plan and what you recorded, not from an account.</span></td></tr>
   {% endif %}
   {% if r.in_count or r.early_count or r.archived %}
   <tr><td colspan="4" class="muted">
@@ -79,6 +82,27 @@
 {% endif %}
 {% endif %}
 <p class="muted plan-tools">To change an amount from one month on and keep earlier months as they were: {% for r in rows %}<a href="{{ r.change }}">change {{ r.name }}</a>{{ ", " if not loop.last else "." }}{% endfor %}</p>
+{% endif %}
+{% if yearly %}{# costs another list says come once a year: never counted in a plan above (decision 0326) #}
+<h2 id="yearly-costs">Set aside for once-a-year costs</h2>
+{% if not rows %}
+{% if show %}<p class="plan-tools"><a class="button quiet" href="/ledger/{{ led.module }}/plan?month={{ month }}&amp;currency={{ currency or '' }}" data-hide-details>Hide amounts</a></p>
+{% else %}<form method="post" action="/ledger/{{ led.module }}/plan" class="actions plan-tools"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="currency" value="{{ currency or '' }}"><button type="submit" class="quiet" data-show-amounts>Show amounts</button></form>{% endif %}
+{% endif %}
+<div class="scroll">
+<table class="grid chart-table" data-yearly-costs>
+  <caption class="muted">What to set aside each week, fortnight or month to have each cost by its date, counted from the day you typed or from today. Choose one; they are not added together or counted in a plan.</caption>
+  <thead><tr><th scope="col">Cost</th><th scope="col">Due</th><th scope="col">Each week</th><th scope="col">Each fortnight</th><th scope="col">Each month</th></tr></thead>
+  <tbody>
+  {% for c in yearly %}
+  <tr><th scope="row"><a href="{{ c.href }}">{{ c.name }}</a></th><td data-label="Due">{{ c.due }}</td>
+    {% if not c.ready %}<td colspan="3" data-label="Set aside">{{ c.words }}</td>
+    {% elif show %}{% for r in c.rows %}<td data-label="{{ r.period }}">{{ r.each }}</td>{% endfor %}
+    {% else %}{% for words in ("Each week", "Each fortnight", "Each month") %}<td data-label="{{ words }}"><span class="muted">{{ hidden }}</span></td>{% endfor %}{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
 {% endif %}
 {% if view %}
 <h2>Outside these plans</h2>
