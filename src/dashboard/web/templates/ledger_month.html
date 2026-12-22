@@ -9,10 +9,10 @@
 {% if currencies | length > 1 %}<p class="muted">In {{ currency }}. Each currency is shown on its own, never added together or converted: {% for c in currencies %}{% if c != currency %}{{ month_link("Show " ~ c, month, c) }} {% endif %}{% endfor %}</p>{% endif %}
 <p class="lead">From the transactions you recorded{% if currency %}, in {{ currency }}{% endif %}. Moves between your own accounts are left out: they are not spending or income.</p>
 {% if not view %}
-<div class="card"><p><strong>No accounts yet.</strong> Add an account first, then record its money in and out.</p>
+<div class="card"><p><strong>Nothing in Accounts yet.</strong> Add an account first, then record its money in and out.</p>
 <p><a class="button" href="/t/{{ led.table('accounts') }}/new">Add an account</a></p></div>
 {% elif not view["in"].count and not view["out"].count %}
-<div class="card"><p class="chart-empty" role="status"><strong>No transactions recorded for this month.</strong></p>
+<div class="card"><p class="chart-empty" role="status"><strong>Nothing in Transactions for this month yet.</strong></p>
 {% if view.moves %}<p class="muted">{{ view.moves }} move{{ "" if view.moves == 1 else "s" }} between your accounts, left out.</p>{% endif %}</div>
 {% else %}
 <ul>

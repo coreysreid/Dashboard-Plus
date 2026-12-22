@@ -44,7 +44,7 @@
 {% if picture %}<figure class="chart" data-balance-dots>{{ picture }}</figure>{% endif %}
 <h2>Newest first</h2>
 {% if not rows %}
-<p>No transactions recorded in this account yet.</p>
+<p>Nothing in Transactions for {{ account.name }} yet.</p>
 {% else %}
 {% if paging.note %}<p class="muted" data-per-note>{{ paging.note }}</p>{% endif %}
 {% if paging.chooser %}

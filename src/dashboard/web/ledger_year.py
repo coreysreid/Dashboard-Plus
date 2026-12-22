@@ -11,7 +11,7 @@ ledger_year_pages = Blueprint("ledger_year", __name__)
 
 INTRO = ("This uses the entries recorded in Money on this computer. Missing entries can make a total look lower "
          "than it was.")
-EMPTY = "No Money entries recorded in this period."
+EMPTY = "Nothing in Transactions for this period yet."
 TAX_HEADING = "Choose categories to look through for tax time"
 TAX_WORDS = ("Choose the categories you want to review. This does not decide what you can claim or report. Check "
              "each entry and ask your accountant if you need advice.")
