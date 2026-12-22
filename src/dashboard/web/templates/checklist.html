@@ -33,7 +33,7 @@
   <tbody>{% for m in months %}<tr><th scope="row">{{ m.name }}</th><td data-label="Due">{{ m.due }}</td><td data-label="Done">{{ m.done }}</td><td data-label="Skipped">{{ m.skipped }}</td></tr>{% endfor %}</tbody>
 </table>
 {% endif %}
-{% if not rows %}<p class="card">{{ empty }}</p>{% endif %}
+{% if not rows %}<p class="card">{% if window == "week" and not only %}Nothing due this week. <a href="/to-do">Things to do</a> shows later dates.{% else %}{{ empty }}{% endif %}</p>{% endif %}
 {% for g in groups %}
 <section aria-labelledby="g-{{ loop.index }}">
   <h3 id="g-{{ loop.index }}">{{ g.title }}</h3>

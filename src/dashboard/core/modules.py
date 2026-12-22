@@ -121,7 +121,7 @@ IN_TIME_WORDS = ("against", "date", "short")  # how the page names the date (dec
 ASK_WIN_KEYS = ("when", "per", "entry")
 NEAR_SHIFT_KEYS = ("per", "when", "first", "entry")
 CHART_EVENT_KEYS = ("per", "when", "words")
-WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "bounds_unit", "stopped")
+WEIGHT_WATCH_KEYS = ("weigh_ins", "per", "day", "weight", "unit", "below", "above", "target", "percent", "bounds_unit", "stopped")
 COMPARE_KEYS = ("key", "title", "by", "running", "bars", "with", "confirm", "ask", "explain", "caption", "closing",
                 "advice")
 # "Do you know why?" (decision 0171): the four answers a household may give, and the columns `ask` names.
@@ -2240,6 +2240,9 @@ def _check_weight_watch(file: str, module: str, table: Table, tables: dict[str, 
     unit = column(entries, "unit", ("choice",), "a choice column")
     column(table, "below", ("decimal",), "a decimal column")
     column(table, "above", ("decimal",), "a decimal column")
+    for optional in ("target", "percent"):  # decision 0325: a target weight and a percent either side of it
+        if optional in raw:
+            column(table, optional, ("decimal",), "a decimal column")
     kept = column(table, "bounds_unit", ("choice",), "a choice column")
     column(table, "stopped", ("text",), "a text column")
     for found in (unit, kept):

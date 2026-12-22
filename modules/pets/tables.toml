@@ -26,6 +26,10 @@ columns.notes = { type = "longtext" }
 columns.weight_below = { type = "decimal", min = 0 }
 columns.weight_above = { type = "decimal", min = 0 }
 columns.weight_watch_unit = { type = "choice", default = "kg", default_from = "weight_unit", choices = [{ key = "kg", label = "kg" }, { key = "lb", label = "lb" }] }
+# A target weight with a percent beside it (decisions 0183, 0325): Needs attention speaks when the latest weigh-in is
+# more than that percent under or over the target. Both must be given; the numbers are the household's own.
+columns.weight_target = { type = "decimal", min = 0 }
+columns.weight_percent = { type = "decimal", min = 0, max = 100 }
 # Which crossing the household chose to stop hearing about (written by the Stop button, never typed).
 columns.weight_watch_stopped = { type = "text" }
 
@@ -37,6 +41,8 @@ weight = "weight"
 unit = "unit"
 below = "weight_below"
 above = "weight_above"
+target = "weight_target"
+percent = "weight_percent"
 bounds_unit = "weight_watch_unit"
 stopped = "weight_watch_stopped"
 
