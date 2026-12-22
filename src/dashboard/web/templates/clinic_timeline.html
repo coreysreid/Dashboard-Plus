@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% block body %}{# A page for each clinic or doctor (decision 0330): words and an equal table, who was seen only after a pressed Show #}
+<p class="muted"><a href="/">Home</a> · <a href="{{ person_href }}">Back to {{ view.name }}</a></p>
+<h1>{{ title }}</h1>
+<section id="clinic-visits" aria-labelledby="clinic-visits-heading">
+<h2 id="clinic-visits-heading">Visits, newest first</h2>
+{% if view.empty %}<p class="chart-empty" role="status" data-empty-list><strong>{{ view.empty }}</strong></p>
+{% elif view.show %}
+<p class="muted">{{ view.count_words }} Only the day and who was seen are listed; the reason and notes stay on each visit's own page.</p>
+<table class="grid chart-table">
+  <thead><tr><th scope="col">Day</th><th scope="col">Who was seen</th><th scope="col">Visit</th></tr></thead>
+  <tbody>
+  {% for r in view.rows %}<tr><td data-label="Day">{{ r.day }}</td><td data-label="Who was seen">{{ r.who }}</td><td data-label="Visit"><a href="{{ r.href }}" aria-label="Open the visit on {{ r.day }}">Open</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if view.more %}<p class="muted">The newest {{ view.rows | length }} of {{ view.total }} are shown. <a href="/t/person_visits__visits">Open Visits</a> for the rest.</p>{% endif %}
+<p><a class="button quiet" href="/clinic/{{ view.id }}" data-hide-details>Hide details</a></p>
+{% else %}
+<p>{{ view.count_words }}</p>
+<p class="muted" data-private-words>{{ view.private_words }}</p>
+<form method="post" action="/clinic/{{ view.id }}" class="actions">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <button type="submit" class="quiet" data-show-clinic>Show</button>
+</form>
+{% endif %}
+</section>
+{% endblock %}

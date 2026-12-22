@@ -88,7 +88,7 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
 
 def cards(batches: list, count_href, charts: list, feeding: list, calendars: list, bars: list, what_happened,
           under: list, history: list, comparisons: list = (), level: dict | None = None,
-          on_order: dict | None = None, set_aside: dict | None = None) -> list[dict]:
+          on_order: dict | None = None, set_aside: dict | None = None, clinic: dict | None = None) -> list[dict]:
     """The read view's cards in the program's own order (decision 0148), each with a stable key that a saved
     arrangement refers to (decision 0149), its id on the page, its title and its own width in grid columns."""
     found = [{"key": "summary", "kind": "summary", "id": "sec-summary", "title": "Summary", "width": 2}]
@@ -122,6 +122,9 @@ def cards(batches: list, count_href, charts: list, feeding: list, calendars: lis
     if what_happened:
         found.append({"key": "timeline", "kind": "timeline", "id": "sec-what-happened",
                       "title": what_happened["title"], "width": 1, "item": what_happened})
+    if clinic:  # a clinic or doctor's link to the visits where they were seen (decision 0330)
+        found.append({"key": "clinic", "kind": "clinic", "id": "sec-clinic", "title": clinic["title"], "width": 1,
+                      "item": clinic})
     found += [{"key": f"under:{u['table']}", "kind": "under", "id": f"under-{u['table']}", "title": u["title"],
                "width": 2, "item": u} for u in under]
     found.append({"key": "details", "kind": "details", "id": "sec-details", "title": "Details", "width": 1})

@@ -34,6 +34,7 @@
   </form>{% else %} <a href="{{ f.href }}">{{ f.label }}</a>{% endif %}{% endfor %}
 </div>
 {% endfor %}
+{% if clinic_link %}<p data-clinic-link><a href="{{ clinic_link.href }}">{{ clinic_link.words }}</a></p>{% endif %}
 {% for h in held_here %}{# held on this computer after its kind changed: named, never shown (decision 0303) #}
 <div class="notice" role="status" data-held="{{ h.column }}"><p style="margin:0">{{ h.detail }} is held on this computer. It was typed as a kind that stays here, and its kind is now “{{ h.kind }}”, so its text stays here until someone types it again.
   <a href="{{ h.href }}">Replace this detail<span class="vh">: {{ h.detail }}</span></a></p></div>
@@ -255,6 +256,8 @@
 </div>
 {% elif card.kind == "timeline" %}{# one timeline of every dated entry that links here (decision 0126) #}
 {% with tl = item, level = 3 %}{% include "_timeline.html" %}{% endwith %}
+{% elif card.kind == "clinic" %}{# a clinic or doctor: the page of the visits where they were seen, no private word here (decision 0330) #}
+<p>{{ item.words }} <a href="{{ item.href }}">Open the visits page</a></p>
 {% elif card.kind == "under" %}{% set u = item %}{# another list's records that point here, like a service's quotes (labels.toml `under`, 0111) #}
 {% if u.intro %}<p><strong>{{ u.intro }}</strong></p>{% endif %}
 {% if u.rows %}
