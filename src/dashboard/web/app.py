@@ -377,6 +377,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(timeline_pages)
     from dashboard.web.timeline_clinic import clinic_pages  # a page for each clinic or doctor (decision 0330)
     app.register_blueprint(clinic_pages)
+    from dashboard.web.plan_change import plan_change  # change a plan from a day on (decision 0349)
+    app.register_blueprint(plan_change)
     from dashboard.web.help_page import help_pages  # Help, short pages one task each (decision 0189)
     app.register_blueprint(help_pages)
     from dashboard.web.bring_in import bring_in_pages  # earlier entries from a spreadsheet (decision 0137)

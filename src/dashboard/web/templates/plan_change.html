@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% block body %}{# Change a plan's dose or times from a day on (decision 0349): nothing private is shown on this page #}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ table }}/{{ plan_id }}">Back to the plan</a></p>
+<h1>{{ title }}</h1>
+{% if errors.undo %}<div class="notice" role="alert"><p style="margin:0">{{ errors.undo }}</p></div>{% endif %}
+{% if done and done.undone %}
+<div class="notice" role="status" data-plan-undone><p style="margin:0">Undone. The plan is as it was before the change.</p></div>
+{% elif done %}
+<div class="notice" role="status" data-plan-changed>
+  <p style="margin:0">Changed. Earlier days keep the plan they had, and every mark on them stays as it was. From {{ done.from }} the new dose and times apply.{% if done.later %} {{ done.later }} mark{{ "" if done.later == 1 else "s" }} on later times of the earlier plan {{ "stays" if done.later == 1 else "stay" }} saved with it and {{ "is" if done.later == 1 else "are" }} no longer shown.{% endif %}</p>
+  <form method="post" action="/plan/{{ table }}/{{ done.new }}/undo-change" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="old" value="{{ done.old }}"><input type="hidden" name="before" value="{{ done.before }}"><input type="hidden" name="stamp" value="{{ done.stamp }}">
+    <button type="submit" class="quiet" data-undo-plan-change>Undo this change</button>
+  </form>
+</div>
+{% else %}
+<p>When the dose or the times change, write the new ones here and choose the day they start. Earlier days keep the plan they had, and so do the marks on them. Nothing on this page shows what the plan says now; press Show on the plan's own page to read it.</p>
+<form method="post" action="/plan/{{ table }}/{{ plan_id }}/change" data-once>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="{% if errors.from %}has-error{% endif %}"><label for="pc-from">New plan starts on <span class="muted">({{ hint }})</span></label>
+    <input type="text" id="pc-from" name="from" value="{{ typed.from }}" inputmode="numeric" autocomplete="off" size="12">
+    {% if errors.from %}<p class="error">{{ errors.from }}</p>{% endif %}
+    <p class="help">Today or a later day. Today is {{ today_text }}.</p></div>
+  <div class="{% if errors.times %}has-error{% endif %}"><label for="pc-times">Times of day</label>
+    <input type="text" id="pc-times" name="times" value="{{ typed.times }}" autocomplete="off">
+    {% if errors.times %}<p class="error">{{ errors.times }}</p>{% endif %}
+    <p class="help">From the pack or care plan, like 8:00 am, 8:00 pm. Up to six, separated by commas.</p></div>
+  <div class="{% if errors.days %}has-error{% endif %}"><label for="pc-days">Days (leave blank for every day)</label>
+    <input type="text" id="pc-days" name="days" value="{{ typed.days }}" autocomplete="off">
+    {% if errors.days %}<p class="error">{{ errors.days }}</p>{% endif %}</div>
+  <div class="{% if errors.amount %}has-error{% endif %}"><label for="pc-amount">Amount each time (optional)</label>
+    <input type="text" id="pc-amount" name="amount" value="{{ typed.amount }}" inputmode="decimal" autocomplete="off" size="8">
+    <label for="pc-unit">Unit</label><input type="text" id="pc-unit" name="unit" value="{{ typed.unit }}" autocomplete="off" size="10">
+    {% if errors.amount %}<p class="error">{{ errors.amount }}</p>{% endif %}
+    <p class="help">Only if you want it written down. Use a unit the plan's form lists, like tablet or ml.</p></div>
+  {% if window_set %}<div class="{% if errors.window_hours %}has-error{% endif %}"><label for="pc-window">Hours either side an entry counts (optional)</label>
+    <input type="text" id="pc-window" name="window" value="{{ typed.window }}" inputmode="decimal" autocomplete="off" size="6">
+    {% if errors.window_hours %}<p class="error">{{ errors.window_hours }}</p>{% endif %}
+    <p class="help">Leave blank to keep this plan's own hours.</p></div>{% endif %}
+  <div class="actions"><button type="submit">Change from that day</button><a href="/t/{{ table }}/{{ plan_id }}">Cancel</a></div>
+</form>
+{% endif %}
+{% endblock %}
