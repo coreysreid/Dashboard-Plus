@@ -2,8 +2,8 @@
 {% block title %}Check this backup · Dashboard Plus{% endblock %}
 {% block body %}
 <p class="muted"><a href="/settings/backups">Back to backups</a></p>
-<h1>Backup made {{ when(copy.made) }}</h1>
-<p class="lead">{{ copy.kind }} · {{ copy.where }} · {{ size(copy.size) }}</p>
+<h1>Backup {{ "with changes up to" if copy.made_from == "change" else "made" }} {{ when(copy.made) }}</h1>
+<p class="lead">{{ copy.kind }} · {{ copy.where }} · {{ size(copy.size) }}{% if copy.renamed %} · {{ copy.name }} (renamed copy){% endif %}</p>
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if copy.usable %}
 <p class="notice" role="status">{{ copy.reason }}</p>
@@ -28,7 +28,7 @@
   <li>The copy replaces your records. Anything added or changed after {{ when(copy.made) }} is replaced.</li>
 </ol>
 <p class="muted">Helper keys are not part of a backup. A helper added after this backup was made will need a new key. A key you turned off stays off.</p>
-<form method="post" action="/settings/backups/{{ copy.place }}/{{ copy.name }}/restore" class="actions">
+<form method="post" action="/settings/backups/{{ copy.place }}/{{ copy.name | urlencode }}/restore" class="actions">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <input type="hidden" name="seen" value="{{ copy.stamp }}">
   <button type="submit">Restore this backup</button>

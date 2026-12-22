@@ -7,12 +7,14 @@ import secrets
 import sqlite3
 import threading
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
 
 from dashboard.errors import PlainError
 
 BUSY_TIMEOUT_MS = 5000
+MADE_AT = "backups.made_at"  # kept only inside a backup copy: when it was made (decision 0327)
 
 
 class DatabaseError(PlainError):
@@ -198,7 +200,9 @@ def backup_to(conn: sqlite3.Connection, destination: Path) -> Path:
     """Copy the whole database safely, even while it is open, and check the copy.
 
     The copy is written under a temporary name and only renamed into place once it passes its
-    check, so a failed or interrupted backup never leaves a file that looks like a good one."""
+    check, so a failed or interrupted backup never leaves a file that looks like a good one. The time it
+    was made is written inside the new copy (never in the records in use), so it survives a move to another
+    computer (decision 0327)."""
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     keep_private(destination.parent)
@@ -207,6 +211,7 @@ def backup_to(conn: sqlite3.Connection, destination: Path) -> Path:
     keep_private(partial)
     try:
         conn.backup(target)
+        _keep_made_time(target)
         ok = integrity_ok(target)
     except BaseException:
         target.close()
@@ -218,6 +223,16 @@ def backup_to(conn: sqlite3.Connection, destination: Path) -> Path:
         raise DatabaseError("A backup copy failed its check and was not kept.")
     os.replace(partial, destination)
     return destination
+
+
+def _keep_made_time(copy: sqlite3.Connection) -> None:
+    """Write when a copy was made inside it. A data file from before settings existed has nowhere to keep it."""
+    if not copy.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'core__settings'").fetchone():
+        return
+    now = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    copy.execute("INSERT OR REPLACE INTO core__settings (key, value, updated_at) VALUES (?, ?, ?)",
+                 (MADE_AT, json.dumps(now), now))
+    copy.commit()
 
 
 class Gate:

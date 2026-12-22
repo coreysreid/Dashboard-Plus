@@ -6,22 +6,57 @@ import logging
 import os
 import re
 import secrets
+import sqlite3
 import sys
+from contextlib import closing
 from datetime import date, datetime
-from pathlib import Path
+from functools import lru_cache
+from pathlib import Path, PurePath
 
 from dashboard.core import db
+from dashboard.data_location import mac_application_support
 
 log = logging.getLogger("dashboard.backups")
 KEEP = {"daily": 14, "close": 10, "before-update": 5, "before-move": 5, "before-tidy": 30}
 STATUS_FILE = "status.json"  # in the data folder's backups folder: how the last backup went
+KINDS = "daily|close|before-update|before-restore|before-undo|before-move|before-tidy"
+MADE_NAME = re.compile(rf"^({KINDS})-[0-9][0-9-]*\.db$")  # exactly the names this program gives its backups
+MAC_FOLDER_NAME = "Dashboard Plus Backups"  # beside "Dashboard Plus", so it is outside the Mac app's data folder
+EARLIER_MAC_FOLDER = "~/.local/share/dashboard-plus/backups"  # the hidden folder used before decision 0327
 
 
-def default_extra_dir() -> Path:
-    """A second backup folder on the computer itself (decision 0006), outside the data folder."""
-    if sys.platform == "win32" and os.environ.get("LOCALAPPDATA"):
+def default_extra_dir(platform: str | None = None, home: PurePath | None = None) -> PurePath:
+    """A second backup folder on the computer itself (decision 0006), outside the data folder. On a Mac it is in
+    this account's Application Support folder (decision 0327). `platform` and `home` are for tests."""
+    platform = sys.platform if platform is None else platform
+    if platform == "win32" and os.environ.get("LOCALAPPDATA"):
         return Path(os.environ["LOCALAPPDATA"]) / "Dashboard Plus" / "backups"
-    return Path.home() / ".local" / "share" / "dashboard-plus" / "backups"
+    home = Path.home() if home is None else home
+    if platform == "darwin":
+        return mac_application_support(home).with_name(MAC_FOLDER_NAME)
+    return _hidden_folder(home)
+
+
+def _hidden_folder(home: PurePath) -> PurePath:
+    return home / ".local" / "share" / "dashboard-plus" / "backups"
+
+
+def earlier_extra_dir(extra_dir: PurePath | None, platform: str | None = None,
+                      home: PurePath | None = None) -> PurePath | None:
+    """On a Mac, the hidden folder second copies went to before decision 0327; otherwise None. Nothing in it is
+    ever changed: it is only read, to list its copies until the new folder has one and to say where they are."""
+    platform = sys.platform if platform is None else platform
+    if platform != "darwin" or extra_dir is None or extra_dir != default_extra_dir(platform, home):
+        return None
+    return _hidden_folder(Path.home() if home is None else home)
+
+
+def count_copies(folder: Path) -> int:
+    """How many backups this program made are in a folder; 0 when it is missing or cannot be read."""
+    try:
+        return sum(1 for p in Path(folder).iterdir() if MADE_NAME.match(p.name))
+    except OSError:
+        return 0
 
 
 def backup_dirs(data_dir: Path, extra_dir: Path | None) -> list[Path]:
@@ -96,10 +131,12 @@ def _reason(error: Exception) -> str:
     return "an unexpected problem"
 
 
-def _record(data_dir: Path, filename: str, second: dict) -> None:
-    """Remember how this backup went, so the household can see a failed second copy."""
+def _record(data_dir: Path, filename: str | None, second: dict) -> None:
+    """Remember how this backup went, so the household can see a failed second copy. With no `filename` only a
+    second copy was made, and what is known of the main one is kept."""
     now = datetime.now().isoformat(timespec="seconds")
-    previous = status(data_dir).get("second", {})
+    found = status(data_dir)
+    previous, main = found.get("second", {}), {"file": filename, "at": now} if filename else found.get("main", {})
     second = dict(second, at=now)
     if second["state"] == "ok":
         second["last_ok"] = now
@@ -107,7 +144,7 @@ def _record(data_dir: Path, filename: str, second: dict) -> None:
         second["last_ok"] = previous["last_ok"]
     path = Path(data_dir) / "backups" / STATUS_FILE
     try:
-        path.write_text(json.dumps({"main": {"file": filename, "at": now}, "second": second}, indent=1),
+        path.write_text(json.dumps({"main": main, "second": second}, indent=1),
                         encoding="utf-8")
     except OSError:
         log.warning("Could not record how the backup went")
@@ -126,8 +163,32 @@ def daily(data_dir: Path, extra_dir: Path | None = None, today: date | None = No
     name = f"daily-{(today or date.today()).isoformat()}.db"
     done = (Path(data_dir) / "backups" / name).exists()
     if done and status(data_dir).get("second", {}).get("state") != "failed":
-        return []  # already made today (a failed second copy is tried again)
+        # Already made today (a failed second copy is tried again).
+        return [] if earlier_extra_dir(extra_dir) is None else _first_in_new_folder(data_dir, extra_dir, name)
     return _write(data_dir, extra_dir, name)
+
+
+def _first_in_new_folder(data_dir: Path, extra_dir: Path, filename: str) -> list[Path]:
+    """On a Mac whose second copies just moved (decision 0327), put a first copy in the new folder now instead of
+    tomorrow. Does nothing once the new folder has a copy, or while the second copy is switched off; today's copy
+    in the data folder and every earlier second copy are left as they are."""
+    path = Path(data_dir) / "dashboard.db"
+    with db.gate(path).shared():
+        conn = db.connect(path)
+        try:
+            folder = second_folder(conn, extra_dir)
+            if folder is None or count_copies(folder):
+                return []
+            try:
+                written = [db.backup_to(conn, folder / filename)]
+                second = {"state": "ok", "folder": str(folder)}
+            except Exception as error:  # noqa: BLE001 - said on Settings and Home, and tried again
+                log.warning("The first second copy in the new folder could not be written (%s)", _reason(error))
+                written, second = [], {"state": "failed", "folder": str(folder), "reason": _reason(error)}
+        finally:
+            conn.close()
+    _record(data_dir, None, second)
+    return written
 
 
 def on_close(data_dir: Path, extra_dir: Path | None = None) -> list[Path]:
@@ -148,9 +209,10 @@ def before_tidy(data_dir: Path, extra_dir: Path | None = None) -> list[Path]:
 
 
 def prune(folder: Path) -> None:
-    """Keep the newest few of each kind of backup; never delete the newest one."""
+    """Keep the newest few of each kind of backup; never delete the newest one. A renamed copy, such as
+    "daily-2026-06-01 (1).db", was put there by a person, so it is never cleared out (decision 0327)."""
     for kind, keep in KEEP.items():
-        files = sorted(Path(folder).glob(f"{kind}-*.db"))
+        files = sorted(p for p in Path(folder).glob(f"{kind}-*.db") if MADE_NAME.match(p.name))
         for old in files[:-keep]:
             try:
                 old.unlink()
@@ -158,10 +220,50 @@ def prune(folder: Path) -> None:
                 log.warning("Could not remove old backup %s", old.name)
 
 
-def latest(data_dir: Path) -> tuple[str, datetime] | None:
-    """The newest backup in the data folder, as (file name, time written)."""
-    files = list((Path(data_dir) / "backups").glob("*.db"))
-    if not files:
+def _moment(text) -> datetime | None:
+    """A time kept in the database, as this computer's own clock time, or None if it is not a time."""
+    try:
+        found = datetime.fromisoformat(text)
+        return found.astimezone().replace(tzinfo=None) if found.tzinfo else found
+    except (TypeError, ValueError, OverflowError, OSError):
         return None
-    newest = max(files, key=lambda p: p.stat().st_mtime)
-    return newest.name, datetime.fromtimestamp(newest.stat().st_mtime)
+
+
+@lru_cache(maxsize=512)
+def _read_times(path: str, size: int, changed: int) -> tuple[datetime | None, datetime | None]:
+    """(when a copy was made, the last change recorded in it), read from inside it without changing it. The size
+    and change time are only there so that an unchanged file is read once."""
+    try:
+        with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+            made = conn.execute("SELECT value FROM core__settings WHERE key = ?", (db.MADE_AT,)).fetchone()
+            if made and (moment := _moment(json.loads(made[0]))):
+                return moment, None
+            last = [conn.execute(f"SELECT MAX({column}) FROM {table}").fetchone()[0] for table, column in
+                    (("core__settings", "updated_at"), ("core__migrations", "applied_at"), ("core__audit", "at"))]
+    except (sqlite3.Error, OSError, ValueError):
+        return None, None
+    return None, max((m for m in map(_moment, last) if m), default=None)
+
+
+def made(path: Path) -> tuple[datetime, str]:
+    """When a backup was made, and where that is known from (decision 0327): "inside" (the time kept in the copy),
+    "change" (a copy from before that was kept: the last change recorded in it) or "file" (it cannot be read)."""
+    info = Path(path).stat()
+    inside, change = _read_times(str(path), info.st_size, info.st_mtime_ns)
+    if inside:
+        return inside, "inside"
+    return (change, "change") if change else (datetime.fromtimestamp(info.st_mtime), "file")
+
+
+def latest(data_dir: Path) -> tuple[str, datetime] | None:
+    """The newest backup in the data folder, as (file name, time made). One with no made time inside goes by its
+    file time here: its last change can be days before it was made."""
+    found = []
+    for path in (Path(data_dir) / "backups").glob("*.db"):
+        moment, source = made(path)
+        written = datetime.fromtimestamp(path.stat().st_mtime)
+        found.append((moment if source == "inside" else written, written, path.name))
+    if not found:
+        return None
+    moment, _, name = max(found)
+    return name, moment

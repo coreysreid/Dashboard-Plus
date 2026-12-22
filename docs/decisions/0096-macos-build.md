@@ -104,7 +104,7 @@ for program data, not inside the app, so replacing the app never touches them.
   data folder still record it).
 - The second backup copy on a Mac stays where it already was,
   `~/.local/share/dashboard-plus/backups` (a hidden folder), not
-  Application Support; moving it is a separate decision.
+  Application Support; moving it is a separate decision (since made: 0327).
 - The app is about 46 MB unzipped (a 15 MB zip), mostly Python's standard
   library (Tk and other unused parts included).
 - **Left for a real release:** a Developer ID Application certificate (kept as a

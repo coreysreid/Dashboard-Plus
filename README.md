@@ -660,11 +660,12 @@ not delete the Application Support folder during an update.
 
 **To remove the app:** delete only **Dashboard Plus** from Applications. Delete
 the record and backup folders only if you deliberately want to erase your local
-copies, after checking any backup you want to keep. They are two separate
-folders:
+copies, after checking any backup you want to keep. They are separate folders:
 
 - `~/Library/Application Support/Dashboard Plus` (your records)
-- `~/.local/share/dashboard-plus` (the second backup copy)
+- `~/Library/Application Support/Dashboard Plus Backups` (the second backup copy)
+- `~/.local/share/dashboard-plus` (second copies from before they moved; only on
+  a Mac that used an earlier version)
 
 ## On Linux (preview)
 

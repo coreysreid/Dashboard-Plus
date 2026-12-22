@@ -24,7 +24,9 @@ from dashboard.errors import PlainError
 
 log = logging.getLogger("dashboard.restore")
 JOURNAL_FILE = "restore.json"  # in the data folder: the last restore, so Undo works after a restart
-NAME = re.compile(r"^(daily|close|before-update|before-restore|before-undo|before-move|before-tidy)-[0-9][0-9-]*\.db$")
+# What a browser or a computer adds to a second file of the same name: "(1)", " 2", " - Copy (2)", " copy 2", " (copy)".
+RENAMED = r"(?P<renamed> ?\([0-9]{1,3}\)| [0-9]{1,3}| - Copy(?: \([0-9]{1,3}\))?| copy(?: [0-9]{1,3})?| \(copy\))"
+NAME = re.compile(rf"^({backups.KINDS})-[0-9][0-9-]*{RENAMED}?\.db$")  # its own names, and renamed ones (0327)
 KINDS = {"daily": "Daily", "close": "When the dashboard was closed", "before-update": "Before an update",
          "before-restore": "Before a restore", "before-undo": "Before an undo",
          "before-move": "Before a reminder was moved",  # decision 0117
@@ -57,11 +59,18 @@ class Copy:
     state: str = "unchecked"  # ready, update, damaged, newer, unknown, edited, not-ours
     reason: str = ""
     pending: int = 0    # database changes this program would make to a copy of it
+    made_from: str = "inside"  # where `made` was read: inside, change (its last change) or file (decision 0327)
 
     @property
     def kind(self) -> str:
         match = NAME.match(self.name)
         return KINDS[match.group(1)] if match else "Backup"
+
+    @property
+    def renamed(self) -> bool:
+        """True for a copy whose name was added to, such as "daily-2026-06-01 (1).db" (decision 0327)."""
+        match = NAME.match(self.name)
+        return bool(match and match.group("renamed"))
 
     @property
     def where(self) -> str:
@@ -76,24 +85,49 @@ class Copy:
 
 def folders(data_dir: Path, extra_dir: Path | None, conn) -> dict[str, Path]:
     """Where this data folder's backups are: its own backups folder and, if there is one, its second copy
-    folder on this computer. Nothing is created or written."""
+    folder on this computer. Nothing is created or written. On a Mac the earlier hidden folder is used until the
+    new one holds a copy (decision 0327)."""
+    found = {"data": Path(data_dir) / "backups"}
+    folder_id = _folder_id(extra_dir, conn)
+    if folder_id:
+        found["computer"] = Path(extra_dir) / folder_id
+        earlier = earlier_copies(extra_dir, conn)
+        if earlier and earlier["listed"]:
+            found["computer"] = earlier["folder"]
+    return found
+
+
+def _folder_id(extra_dir: Path | None, conn) -> str | None:
+    """The name of this data folder's own part of the second backup folder, if it has one."""
     from dashboard.core import settings
 
-    found = {"data": Path(data_dir) / "backups"}
     folder_id = settings.get(conn, "backups.folder_id") if extra_dir is not None else None
-    if isinstance(folder_id, str) and backups.FOLDER_ID.fullmatch(folder_id):
-        found["computer"] = Path(extra_dir) / folder_id
-    return found
+    return folder_id if isinstance(folder_id, str) and backups.FOLDER_ID.fullmatch(folder_id) else None
+
+
+def earlier_copies(extra_dir: Path | None, conn) -> dict | None:
+    """On a Mac, this data folder's second copies still in the earlier hidden folder (decision 0327), or None:
+    {"folder", "count", "shown": the folder in words, "listed": True until the new folder holds a copy}."""
+    hidden, folder_id = backups.earlier_extra_dir(extra_dir), _folder_id(extra_dir, conn)
+    if hidden is None or folder_id is None:
+        return None
+    folder = Path(hidden) / folder_id
+    count = backups.count_copies(folder)
+    if not count:
+        return None
+    return {"folder": folder, "count": count, "shown": f"{backups.EARLIER_MAC_FOLDER}/{folder_id}",
+            "listed": not backups.count_copies(Path(extra_dir) / folder_id)}
 
 
 def _copy(place: str, path: Path) -> Copy:
     info = path.stat()
-    return Copy(place, path.name, path, info.st_size, datetime.fromtimestamp(info.st_mtime),
-                f"{info.st_size}-{info.st_mtime_ns}")
+    moment, source = backups.made(path)
+    return Copy(place, path.name, path, info.st_size, moment, f"{info.st_size}-{info.st_mtime_ns}", made_from=source)
 
 
 def find(places: dict[str, Path]) -> list[Copy]:
-    """Every backup this program made in those folders, newest first. Only names it makes are listed."""
+    """Every backup this program made in those folders, newest first. Only names it makes are listed, and those
+    names as a browser or computer renames a second copy (decision 0327)."""
     copies = []
     for place, folder in places.items():
         try:
@@ -236,7 +270,7 @@ def journal(data_dir: Path) -> dict | None:
     if not isinstance(found, dict):
         return None
     before = found.get("before_restore")
-    if not isinstance(before, str) or not NAME.match(before) or not before.startswith("before-restore-"):
+    if not isinstance(before, str) or not backups.MADE_NAME.match(before) or not before.startswith("before-restore-"):
         return None
     if not (Path(data_dir) / "backups" / before).is_file():
         return None
@@ -390,6 +424,7 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
             migrations.migrate(conn, {module.name: module.migrations})
         if migrations.plan(conn, tracks):
             raise RestoreError("This copy could not be brought up to date.")
+        conn.execute("DELETE FROM core__settings WHERE key = ?", (db.MADE_AT,))  # true of the copy only (0327)
         startup.record_modules(conn, loaded)
         sync.after_restore(conn, loaded, previous, undo)
         users.ensure_owner(conn)  # a copy from before decision 0309 gets its first owner, as at start-up

@@ -2245,9 +2245,13 @@ only to choose which pack applies; nothing is looked up online.
   Each backup records how it went in `backups/status.json` in the data folder;
   Settings shows when each copy was last made, and if the copy on the computer
   failed, Settings and the home page say so plainly, with the reason and the
-  date of the last good copy (decision 0046).
+  date of the last good copy (decision 0046). On a Mac the second folder is
+  `~/Library/Application Support/Dashboard Plus Backups`; copies in the earlier
+  hidden folder are left as they are, and are listed only until the new folder
+  holds one (decision 0327).
 - **Restore** (decision 0079). Settings → Backups lists the copies in the data
-  folder and in the second folder on the computer, newest first. Each is
+  folder and in the second folder on the computer, newest first, by the time
+  kept inside each copy, and copies a browser or computer renamed (0327). Each is
   opened read-only and checked (`quick_check` in the list, the full
   `integrity_check` before a restore); nothing is ever written to a backup.
   A copy from a newer version, with a part (module) this program lacks, or
