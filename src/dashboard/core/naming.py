@@ -16,6 +16,15 @@ from dashboard.core.schema import target_table
 from dashboard.core.units import unit_for
 
 PATH_SEPARATOR = " › "
+ERASED = "Erased record"  # what a record erased for good is called, wherever another one links to it (decision 0335)
+ERASED_ACTION = "erased_for_good"
+
+
+def erased_at(conn: sqlite3.Connection, table: str, record_id) -> str | None:
+    """When a record was erased for good (decision 0335), or None. Its one history line is the only sign kept."""
+    found = conn.execute("SELECT at FROM core__audit WHERE table_name = ? AND record_id = ? AND action = ? LIMIT 1",
+                         (table, record_id, ERASED_ACTION)).fetchone()
+    return found[0] if found else None
 
 
 def name_column(info):
@@ -37,6 +46,8 @@ def record_name(conn: sqlite3.Connection, registry: dict, info, row, style: str 
     `leave_out` drops optional parts that mention those columns, so a use-by warning need
     not repeat the date it is already about."""
     row = dict(row)
+    if row.get("deleted_at") and erased_at(conn, info.name, row["id"]):
+        return ERASED
     if info.table.record_name and depth < 3:
         return _from_template(conn, registry, info, row, style, depth, leave_out)
     column = name_column(info)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, g, redirect, render_template, request, url_for
 
-from dashboard.core import checklist, questions, records, settings
+from dashboard.core import checklist, erase, questions, records, settings
 from datetime import datetime
 
 from dashboard.core import backups
@@ -135,7 +135,8 @@ def _current() -> dict:
             "fuel_unit": settings.household_choice(conn, "fuel_unit"),
             "fuel_economy": settings.household_choice(conn, "fuel_economy"),
             "review_keys": settings.household_choice(conn, "review_keys"),
-            "currency": settings.household_choice(conn, "currency")}
+            "currency": settings.household_choice(conn, "currency"),
+            "erase_for_good": settings.household_choice(conn, "erase_for_good")}
 
 
 def _when(text: str | None) -> str | None:
@@ -187,6 +188,7 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
                            fuel_economies=list(settings.HOUSEHOLD_CHOICES["fuel_economy"].items()),
                            fuel_table=_fuel_table(),
                            currencies=list(settings.HOUSEHOLD_CHOICES["currency"].items()),
+                           erase_choices=list(settings.HOUSEHOLD_CHOICES["erase_for_good"].items()),
                            data_backups=current_app.config["DATA_DIR"] / "backups",
                            extra_backups=default_extra_dir(),
                            backup=backup_report(current_app.config["DATA_DIR"])), status
@@ -243,6 +245,9 @@ def _save(form, mode: str):
     currency = form.get("currency")
     if currency and currency not in settings.HOUSEHOLD_CHOICES["currency"]:
         errors["currency"] = "Choose one of the listed currencies."
+    erase_choice = form.get("erase_for_good") if mode == "settings" else None  # only Settings asks (decision 0335)
+    if erase_choice is not None and erase_choice not in settings.HOUSEHOLD_CHOICES["erase_for_good"]:
+        errors["erase_for_good"] = "Choose on or off."
     chosen_modules = set(form.getlist("modules"))
     for module in current_app.config["LOADED"]:
         needed = [r for r in module.requires if r not in chosen_modules]
@@ -288,6 +293,8 @@ def _save(form, mode: str):
         values["household.timezone"] = form.get("timezone")[:64]
     for key, value in values.items():
         settings.put(conn, key, value)
+    if erase_choice is not None:  # its own history line, so who switched it and when is kept (decision 0335)
+        erase.set_allowed(conn, erase_choice)
     going_off = settings.enabled_modules(conn) - chosen_modules
     if going_off:  # decision 0113: an answer kept with their records keeps asking again once they are back
         questions.modules_switching_off(records.Records(conn, current_app.config["REGISTRY_FOR_REQUEST"]()),
@@ -333,6 +340,7 @@ def _form_values(form) -> dict:
             "weight_unit": form.get("weight_unit", ""), "fuel_unit": form.get("fuel_unit", ""),
             "fuel_economy": form.get("fuel_economy", ""),
             "review_keys": form.get("review_keys", ""), "currency": form.get("currency", ""),
+            "erase_for_good": form.get("erase_for_good", "off"),
             "names": [form.get(f"name_{i}", "") for i in range(1, NAME_SLOTS + 1)],
             "pet_names": [form.get(f"pet_{i}", "") for i in range(1, PET_SLOTS + 1)],
             "pet_kinds": [form.get(f"pet_kind_{i}", "") for i in range(1, PET_SLOTS + 1)]}

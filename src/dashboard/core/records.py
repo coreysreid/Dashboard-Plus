@@ -1433,6 +1433,9 @@ class Records:
             row = self._row(info, record_id, include_deleted=True)
             if not row["deleted_at"]:
                 return
+            from dashboard.core import erase  # erased for good: nothing is left to bring back (decision 0335)
+            if problem := erase.restore_problem(self, info, row):
+                raise ValidationError({"restore": problem})
             from dashboard.core import takes_from  # a Stock out taken for food put out comes back with it (0182)
             if info.table.adjusts and takes_from.ever_owned(self, info, record_id):
                 raise ValidationError({"restore": takes_from.OWNED_RESTORE})

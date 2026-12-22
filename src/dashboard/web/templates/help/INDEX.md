@@ -15,7 +15,7 @@
 | bring-in.html | Bring in earlier entries, step by step, with one Undo | changing Bring in earlier entries |
 | stock-and-batches.html | Stock items, batches, Stock in and out, Count this batch, Change unit, the Shopping list and Bring in a receipt (0195) | changing Stock, the Shopping list or receipts |
 | needs-attention.html | Needs attention's sections, Stop telling me about this one with Undo, and This week at a glance (0195) | changing Needs attention or This week at a glance |
-| records.html | A person's, pet's or car's page, Edit, Food and weight, visits, a medicine plan and Show (0195) | changing a record page, visits or the medicine plan |
+| records.html | A person's, pet's or car's page, deleting and Erase for good (0335), Edit, Food and weight, visits, a medicine plan and Show (0195) | changing a record page, visits or the medicine plan |
 | emergencies.html | Questions, Think it through, the emergency sheets, the way-out sketch, Home layout, the Grab list, the country pack and seasonal lists (0195) | changing readiness, the sketch, the Grab list or country packs |
 | things-to-do.html | Things to do's tabs, finishing a task, Routines and the seasonal checklists (0107, 0179, 0188) | changing Things to do, Routines or the seasonal checklists |
 | my-views.html | My views, its panels and private views, Arrange this page and Arrange Home (0149, 0153, 0155) | changing My views or arranging |

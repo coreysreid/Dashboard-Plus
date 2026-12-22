@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Erased record · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a></p>
+<h1>Erased record</h1>
+<p class="notice" role="status">Erased for good on {{ on }}. Its details are gone and can't be brought back.</p>
+{% if traces %}<p class="notice" role="note">The data file could not be tidied just now, so unused parts of it may still hold traces of the old text. Nothing in Dashboard Plus shows them.</p>{% endif %}
+<p>Backups and exports made before then may still hold them. <a href="/settings/backups">See your backups</a>.</p>
+<h2>History</h2>
+<ul class="history">
+  {% for h in history %}<li><span class="muted">{{ h.at }}</span> · {{ h.who }} {{ h.action }}{% if h.erased %}: <span class="muted">Erased</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -583,6 +583,10 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
   `%LOCALAPPDATA%\Dashboard Plus\backups` (paste that into the File Explorer
   address bar to open it). The last 14 daily backups and 10 closing backups
   are kept.
+- To **erase a deleted record for good**, first switch on *Allow Erase for good*
+  in Settings (it starts off). The deleted record's page then offers it, asks
+  you to type ERASE, and wipes its details and their history. This cannot be
+  undone, and older backups may still hold the details (decision 0335).
 - To **go back to a backup**, open Settings, then *Restore from a backup*. Your
   records as they are now are copied first, so *Undo restore* can put them
   back. Helper keys are not part of a backup, and a restore never brings back

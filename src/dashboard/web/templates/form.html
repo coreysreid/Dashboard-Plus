@@ -54,6 +54,7 @@
   <p>This record was deleted. It is kept so it can be brought back.</p>
   <button type="submit">Restore it</button>
 </form>
+{% if erase_href %}<p><a class="button quiet" href="{{ erase_href }}">Erase for good…</a> <span class="muted">Wipes this record's details and history. You are asked to confirm first.</span></p>{% endif %}
 {% if history %}<h2>History</h2>
 {{ history_list() }}{% endif %}
 {% elif reading %}

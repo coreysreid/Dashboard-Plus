@@ -30,6 +30,7 @@ NOT_A_PAGE_PREFIXES = {"helper_api.": "the helper API answers programs, not peop
 # earlier receipt). Their link comes from the same PAGE_HELP table, checked for every route by
 # test_every_route_has_a_topic_that_exists; rendering them needs that earlier action, so they are not opened here.
 AFTER_AN_ACTION = {
+    "erase.confirm": "opened from a deleted record once the household allows Erase for good (0335)",
     "bring_in.done": "shown after Bring in earlier entries adds its rows",
     "ledger_import.done": "shown after a bank file's rows are brought in",
     "restore.restored": "shown after Restore this backup",
