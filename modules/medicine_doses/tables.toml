@@ -30,7 +30,7 @@ what = "Medicine given"
 verb = "given"
 add = "Record a dose"
 sheet = "Dose history"
-caveat = "A record of doses entered here, not a schedule or advice. It never says a dose was missed: check the pack or care instructions."
+caveat = "A record of doses entered here, not a schedule or advice. It never says by itself that a dose was missed: check the pack or care instructions."
 repeat = { minutes = 120, same = ["medication"], form = "A dose of this medicine is already recorded for this person near this time. Check both before saving.", keep = "Keep this as another dose" }
 
 # A month calendar of one person's doses by the household's own day (decision 0121): a day with doses shows ● and

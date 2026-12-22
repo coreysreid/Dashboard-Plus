@@ -11,7 +11,8 @@ BASE = f"http://127.0.0.1:{PORT}"
 # Every health list the shipped modules declare (decision 0145, grown since). A new one makes the first test fail, so
 # it is added here and filled below, and so walked through every helper route.
 HEALTH = {"people__important_info", "pets__treatments", "pets__given", "pets__vet_visits",
-          "pet_feeding__compare_notes", "medicine_doses__doses", "medicine_plan__plans", "person_visits__visits"}
+          "pet_feeding__compare_notes", "medicine_doses__doses", "medicine_plan__plans",
+          "medicine_plan__marks", "person_visits__visits"}
 # Made-up words written only into health records: none may appear in anything a helper is sent.
 MARKS = ("Invented heart drops QZX1", "2 drops QZX2", "QZX3 treatment note", "QZX4 given note",
          "Invented seizure check QZX5", "QZX6 visit note", "QZX7 why the weight moved", "QZX8 noticed",
@@ -69,6 +70,9 @@ class NoHealthForHelpersTests(TempDirTestCase):
         ids["medicine_plan__plans"] = self.store.create(
             "medicine_plan__plans", {"person": person, "medication": med, "times": "7:15 am",
                                      "starts": "2026-11-20"})
+        ids["medicine_plan__marks"] = self.store.create(
+            "medicine_plan__marks", {"plan": ids["medicine_plan__plans"], "planned_for": "2026-11-20T07:15",
+                                     "mark": "not_needed"})
         ids["person_visits__visits"] = self.store.create(
             "person_visits__visits", {"person": person, "day": "2026-11-20", "kind": "gp",
                                       "reason": "QZX9 doctor reason", "notes": "QZX12 doctor note"})

@@ -299,8 +299,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   shows each medicine and amount only after **Show details**. The same
   medicine for the same person within two hours asks first, with **Keep this
   as another dose**. Doses are never on Home, a printed sheet, the
-  spreadsheet export or visible to a helper, and nothing ever says a dose was
-  missed. People only: pets keep their treatments in Pets. A **Dose
+  spreadsheet export or visible to a helper, and Dashboard Plus never says by
+  itself that a dose was missed. People only: pets keep their treatments in Pets. A **Dose
   calendar** on the person's page shows the month with ● and how many doses
   on each day, never which medicine or how much; **Show** on the calendar
   lists each day's doses. The list of every dose and each dose's own page say

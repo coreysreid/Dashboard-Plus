@@ -13,7 +13,8 @@ PORT = 5305
 BASE = f"http://127.0.0.1:{PORT}"
 HEALTH = no_health.HEALTH
 # Health lists that are also private (decision 0120): never given, ticked or not.
-PRIVATE = {"medicine_doses__doses", "medicine_plan__plans", "person_visits__visits"}
+PRIVATE = {"medicine_doses__doses", "medicine_plan__plans", "medicine_plan__marks",
+           "person_visits__visits"}
 GIVEN = HEALTH - PRIVATE
 EXITS = "home_layout__exits"
 HINT = "Ask QZH1 next door"
