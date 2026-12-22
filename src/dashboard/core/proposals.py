@@ -855,7 +855,7 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
     batch with any stays here until the person presses "Finish receipt review", so a skip can be undone."""
     batches = conn.execute(
         "SELECT b.*, h.name AS helper_name, h.revoked_at AS helper_revoked_at FROM core__helper_batches b "
-        "LEFT JOIN core__helpers h ON h.id = b.helper_id WHERE EXISTS "
+        "LEFT JOIN core__connections h ON h.id = b.helper_id WHERE EXISTS "
         "(SELECT 1 FROM core__proposals p WHERE p.batch_id = b.id AND (p.status = 'pending' "
         "OR (p.entry_kind = 'receipt_line' AND b.finished_at IS NULL))) "
         "ORDER BY b.id DESC").fetchall()
@@ -915,7 +915,7 @@ def _audit(conn, action: str, proposal_id: int, after: dict | None, batch_id: in
 
 ROW_QUERY = ("SELECT p.*, h.slug AS slug, b.helper_id AS helper_id, b.kind AS kind, b.source_name AS source_name "
              "FROM core__proposals p JOIN core__helper_batches b ON b.id = p.batch_id "
-             "LEFT JOIN core__helpers h ON h.id = b.helper_id ")
+             "LEFT JOIN core__connections h ON h.id = b.helper_id ")
 
 
 def _load(conn, proposal_id: int):

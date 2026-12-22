@@ -134,7 +134,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
             return 0
         try:
-            return connection().execute("SELECT COUNT(*) FROM core__helpers WHERE revoked_at IS NULL").fetchone()[0]
+            return connection().execute("SELECT COUNT(*) FROM core__connections WHERE kind = 'program' AND revoked_at IS NULL").fetchone()[0]
         except sqlite3.Error:
             return 0
 

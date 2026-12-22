@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard.core import backups, db, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
+from dashboard.core import backups, connections, db, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
 from dashboard.core import sync_sharing as sharing, users
 from dashboard.errors import PlainError
 
@@ -564,7 +564,7 @@ def _narrow_helpers(conn, today: dict, watched: set | None) -> int:
             now_row = today.get(row["key_id"])
             parts = sorted(set(json.loads(row["modules"])) & set(json.loads(now_row["modules"]))) if now_row else []
             if now_row is None or now_row["revoked_at"] is not None or not parts:
-                conn.execute("UPDATE core__helpers SET revoked_at = ? WHERE id = ?", (now, row["id"]))
+                conn.execute("UPDATE core__connections SET revoked_at = ? WHERE id = ?", (now, row["id"]))
                 conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
                              "VALUES (?, ?, 'helper_off', 'core__helpers', ?, NULL, NULL)", (now, KEPT_ACTOR, row["id"]))
                 changed += 1
@@ -581,10 +581,13 @@ def _narrow_helpers(conn, today: dict, watched: set | None) -> int:
             lists = _narrow_lists(row["lists"], now_row.get("lists"), parts)
             if lists != row["lists"]:
                 new["lists"] = lists
+                connections.write_lists(conn, row["id"], None if lists is None else json.loads(lists))
             if not new:
                 continue
-            conn.execute(f"UPDATE core__helpers SET {', '.join(f'{c} = ?' for c in new)} WHERE id = ?",
-                         (*new.values(), row["id"]))
+            columns = {c: v for c, v in new.items() if c != "lists"}
+            if columns:
+                conn.execute(f"UPDATE core__connections SET {', '.join(f'{c} = ?' for c in columns)} WHERE id = ?",
+                             (*columns.values(), row["id"]))
             conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
                          "VALUES (?, ?, 'helper_narrowed', 'core__helpers', ?, ?, ?)",
                          (now, KEPT_ACTOR, row["id"],
@@ -616,7 +619,7 @@ def _turn_off_lost_helpers(conn, data_dir: Path) -> None:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with db.transaction(conn):
         for helper_id in lost:
-            conn.execute("UPDATE core__helpers SET revoked_at = ? WHERE id = ?", (now, helper_id))
+            conn.execute("UPDATE core__connections SET revoked_at = ? WHERE id = ?", (now, helper_id))
             conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
                          "VALUES (?, 'system', 'helper_off', 'core__helpers', ?, NULL, NULL)", (now, helper_id))
 

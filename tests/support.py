@@ -48,6 +48,14 @@ def before_connections(conn) -> None:
     """Take a data file back to core step 24, before decisions 0351 to 0353: undoes what core steps 25 and later made.
     For tests that turn a data file into an older one. The steps' own rows are left to the caller."""
     conn.execute("DROP TABLE IF EXISTS core__sensitive_marks")  # core 0025 (decision 0351)
+    conn.execute("DROP VIEW IF EXISTS core__helpers")  # core 0026 (decision 0352): connections back to helpers
+    conn.execute("ALTER TABLE core__connections ADD COLUMN lists TEXT")
+    conn.execute("UPDATE core__connections SET lists = (SELECT json_group_array(list_name) FROM core__connection_lists "
+                 "WHERE connection_id = core__connections.id) WHERE every_list = 0")
+    conn.execute("DROP TABLE core__connection_lists")
+    for column in ("kind", "every_list"):
+        conn.execute(f"ALTER TABLE core__connections DROP COLUMN {column}")
+    conn.execute("ALTER TABLE core__connections RENAME TO core__helpers")
 
 
 def stock_before_on_order(folder: Path) -> None:

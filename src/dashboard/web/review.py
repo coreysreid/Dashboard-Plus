@@ -784,7 +784,7 @@ def keep(batch_id):
 def earlier(batch_id):
     """"Open earlier receipt": one receipt's rows and what became of each, read only (decision 0105)."""
     conn, store = current_app.config["CONNECT"](), _store()
-    batch = conn.execute("SELECT b.*, h.name AS helper_name FROM core__helper_batches b LEFT JOIN core__helpers h "
+    batch = conn.execute("SELECT b.*, h.name AS helper_name FROM core__helper_batches b LEFT JOIN core__connections h "
                          "ON h.id = b.helper_id WHERE b.id = ? AND b.receipt_json IS NOT NULL", (batch_id,)).fetchone()
     if batch is None:
         return _back(done="stale")

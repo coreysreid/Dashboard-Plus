@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import Blueprint, Response, current_app, g, request
 
 from dashboard import __version__
-from dashboard.core import fraud_guard, hello, helpers, proposals, proposals_change, records, schema, watch
+from dashboard.core import connections, fraud_guard, hello, helpers, proposals, proposals_change, records, schema, watch
 from dashboard.core.proposals import MAX_ENTRIES, MAX_WAITING, ProposalError
 from dashboard.web import display
 
@@ -299,10 +299,9 @@ def table_records(table):
     store = _store()
     rows = store.after(table, _int_arg("after", 0, 0, 2 ** 62), limit)
     info = _full()[table]
-    hidden = _hidden(info)
     revisions = proposals_change.revisions(store.conn, table, [r["id"] for r in rows])
-    return reply({"table": table, "records": [record_out(info, r, hidden, revisions[r["id"]], _private(info))
-                                              for r in rows],
+    sent = [_crossing(info, r, revisions[r["id"]]) for r in rows]
+    return reply({"table": table, "records": [r for r in sent if r is not None],
                   "next_after": rows[-1]["id"] if len(rows) == limit else None})
 
 
@@ -316,10 +315,16 @@ def one_record(table, record_id):
         row = store.get(table, record_id)
     except records.RecordNotFound:
         return api_error(404, "not_found", NOT_FOUND)
-    info = _full()[table]
-    return reply({"table": table, "record": record_out(info, row, _hidden(info),
-                                                       proposals_change.revision(store.conn, table, record_id),
-                                                       _private(info))})
+    record = _crossing(_full()[table], row, proposals_change.revision(store.conn, table, record_id))
+    if record is None:
+        return api_error(404, "not_found", NOT_FOUND)
+    return reply({"table": table, "record": record})
+
+
+def _crossing(info, row: dict, revision: int) -> dict | None:
+    """One record as it may cross to this helper, decided for this record (decision 0352), or None if it may not."""
+    crossing = connections.may_cross(g.helper, _full(), info.name, row)
+    return record_out(info, row, set(crossing.hidden), revision, set(crossing.kept)) if crossing.yes else None
 
 
 def _plain(items) -> list[dict]:

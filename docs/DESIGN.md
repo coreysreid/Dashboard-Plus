@@ -1628,6 +1628,9 @@ a Stock in leaves its new item waiting. Imports never carry either.
 
 ### Rules
 
+- Each helper is stored as a connection (`core__connections`, decision 0352). One function,
+  `connections.may_cross`, decides what may cross for a connection, a list and a record; every rule below about
+  what a helper may see is in it, and anything it does not plainly allow is refused.
 - Suggestions add new records, or change records already there (0173, below);
   a helper never deletes. `request_key` is required; the same key
   and body returns the original batch, a different body is refused (409).
@@ -1644,7 +1647,7 @@ a Stock in leaves its new item waiting. Imports never carry either.
   Settings, Helpers, take effect at once when unticked, and are taken back by a
   restore (decision 0305).
 - Inside a part, a helper is given only the lists the household left ticked for
-  it (`core__helpers.lists`, decision 0308): a part's lists start ticked when the
+  it (`core__connection_lists`, decisions 0308 and 0352): a part's lists start ticked when the
   part is ticked, and unticking one on Settings, Helpers takes it from every route
   at the helper's next request, through `allowed_registry`. A helper made before
   0308 keeps every list of its parts, written in by name at the next start, so a

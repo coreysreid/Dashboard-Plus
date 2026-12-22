@@ -116,7 +116,7 @@ def line(conn: sqlite3.Connection, line_id: int):
     """One receipt line with its batch, or a PlainError if there is none."""
     row = conn.execute("SELECT p.*, b.finished_at AS finished_at, b.helper_id AS helper_id, h.name AS helper_name, "
                        "b.kind AS batch_kind, b.source_name AS source_name FROM core__proposals p "
-                       "JOIN core__helper_batches b ON b.id = p.batch_id LEFT JOIN core__helpers h ON h.id = b.helper_id "
+                       "JOIN core__helper_batches b ON b.id = p.batch_id LEFT JOIN core__connections h ON h.id = b.helper_id "
                        "WHERE p.id = ? AND p.entry_kind = 'receipt_line'", (line_id,)).fetchone()
     if row is None:
         raise PlainError("That receipt line could not be found.")
@@ -389,7 +389,7 @@ def _compare(here: list[tuple], there: list[tuple], items: _Items) -> tuple[bool
 
 
 def _earlier(conn, before: int | None) -> list:
-    query = ("SELECT b.*, h.name AS helper_name FROM core__helper_batches b LEFT JOIN core__helpers h "
+    query = ("SELECT b.*, h.name AS helper_name FROM core__helper_batches b LEFT JOIN core__connections h "
              "ON h.id = b.helper_id WHERE b.receipt_json IS NOT NULL")
     args: tuple = ()
     if before is not None:
