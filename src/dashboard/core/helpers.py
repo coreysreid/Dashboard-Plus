@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from dashboard.core import db, hello, schema
+from dashboard.core import db, hello, schema, sensitive
 from dashboard.errors import PlainError
 
 KEY_PREFIX = "dph_"
@@ -42,6 +42,7 @@ class Helper:
     health_yes_at: str | None = None   # when the household said it may read health lists (decision 0305); None = no
     access_hints_yes_at: str | None = None  # when it said it may read access hints (decision 0305); None = no
     lists: list[str] | None = None     # the lists it was given in its parts (decision 0308); None = all of them (older)
+    marked: frozenset = frozenset()  # the (list, detail) pairs the household marked sensitive (0351): never sent
 
     @property
     def actor(self) -> str:
@@ -75,11 +76,12 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _from_row(row) -> Helper:
+def _from_row(row, marked: frozenset) -> Helper:
     return Helper(row["id"], row["key_id"], row["slug"], row["name"], row["access"],
                   list(json.loads(row["modules"])), row["created_at"], row["last_used_at"], row["revoked_at"],
                   row["rotated_at"], row["key_pending_at"], int(row["key_generation"]), row["health_yes_at"],
-                  row["access_hints_yes_at"], None if row["lists"] is None else list(json.loads(row["lists"])))
+                  row["access_hints_yes_at"], None if row["lists"] is None else list(json.loads(row["lists"])),
+                  marked)
 
 
 def fingerprint(key: str) -> str:
@@ -180,13 +182,14 @@ def _new_key() -> str:
 
 def get(conn, helper_id: int) -> Helper | None:
     row = conn.execute("SELECT * FROM core__helpers WHERE id = ?", (helper_id,)).fetchone()
-    return _from_row(row) if row else None
+    return _from_row(row, sensitive.marks(conn)) if row else None
 
 
 def all_helpers(conn) -> list[Helper]:
     """Every helper ever made, turned-on ones first, newest first."""
     rows = conn.execute("SELECT * FROM core__helpers ORDER BY revoked_at IS NOT NULL, id DESC")
-    return [_from_row(r) for r in rows]
+    marked = sensitive.marks(conn)
+    return [_from_row(r, marked) for r in rows]
 
 
 def verify(conn, data_dir: Path, header: str | None) -> Helper | None:
@@ -206,15 +209,15 @@ def verify(conn, data_dir: Path, header: str | None) -> Helper | None:
     row = conn.execute("SELECT * FROM core__helpers WHERE key_id = ?", (found,)).fetchone()
     if row is None or row["revoked_at"] is not None or row["key_pending_at"] is not None:
         return None  # turned off, or in the middle of a key change: no key of it works (0093)
-    return _from_row(row)
+    return _from_row(row, sensitive.marks(conn))
 
 
 def still_current(conn, helper: Helper) -> bool:
     """Inside a write transaction: True only if `helper`, as it was when its key was checked, may still write.
 
     A request checked with a key that was then turned off or replaced is refused at the write (decision 0093).
-    A yes taken back meanwhile (decision 0305), or a list taken back (decision 0308), is refused the same way, so it
-    holds from the moment it is taken back."""
+    A yes taken back meanwhile (decision 0305), a list taken back (decision 0308) or a detail marked sensitive
+    (decision 0351) is refused the same way, so it holds from that moment."""
     row = conn.execute("SELECT revoked_at, key_pending_at, key_generation, health_yes_at, access_hints_yes_at, lists "
                        "FROM core__helpers WHERE id = ?", (helper.id,)).fetchone()
     if row is None:
@@ -227,7 +230,7 @@ def still_current(conn, helper: Helper) -> bool:
     else:  # checked as every list of its parts: still so only if its lists were since written in, never changed
         lists_kept = conn.execute("SELECT 1 FROM core__audit WHERE table_name = 'core__helpers' AND record_id = ? "
                                   "AND action = 'helper_lists'", (helper.id,)).fetchone() is None
-    return (row["revoked_at"] is None and row["key_pending_at"] is None
+    return (row["revoked_at"] is None and row["key_pending_at"] is None and sensitive.marks(conn) <= helper.marked
             and int(row["key_generation"]) == helper.key_generation
             and (row["health_yes_at"] is not None or not helper.reads_health)
             and (row["access_hints_yes_at"] is not None or not helper.reads_access_hints) and lists_kept)
@@ -454,12 +457,29 @@ def access_hints(table) -> list:
 
 def private_columns(info, helper: Helper | None) -> set[str]:
     """The fields of a table a helper is never sent and may never send: every private (`sensitive`) field, and its
-    access hints unless the household said yes to this helper reading them (decision 0305). They are left out and
-    refused exactly like a private field, so a helper without the yes is told only that a private field was left out."""
+    access hints unless the household said yes to this helper reading them (decision 0305), and every detail the
+    household marked sensitive (decision 0351). They are left out and refused exactly like a private field, so a
+    helper is told only that a private field was left out."""
     private = {c.name for c in info.table.columns.values() if c.sensitive}
     if helper is None or not helper.reads_access_hints:
         private |= {c.name for c in access_hints(info.table)}
+    if helper is not None:
+        private |= {detail for name, detail in helper.marked if name == info.name and detail in info.table.columns}
     return private
+
+
+def needs_private(info, helper: Helper) -> bool:
+    """Whether a record of this list needs a detail that is private or marked sensitive (decision 0351), so a helper
+    could never fill one in."""
+    return any(c.required and (c.sensitive or (info.name, c.name) in helper.marked)
+               for c in info.table.columns.values())
+
+
+def without_marked(registry: dict, helper: Helper) -> dict:
+    """The lists of `registry` with no detail marked sensitive (decision 0351): what a page that repeats names, amounts
+    and days in its own words (what needs attention) may be built from for this helper."""
+    lists = {name for name, _detail in helper.marked}
+    return {name: info for name, info in registry.items() if name not in lists}
 
 
 CONSENTS = {"health": ("health_yes_at", "helper_health"), "access_hints": ("access_hints_yes_at", "helper_hints")}

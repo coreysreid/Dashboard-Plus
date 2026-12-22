@@ -7,7 +7,7 @@ columns.name = { type = "text", required = true }
 columns.room = { type = "link", to = "stock.places", on_delete = "restrict" }
 columns.quantity = { type = "integer", min = 1, default = 1 }
 columns.make_model = { type = "text" }
-columns.serial = { type = "text", sensitive = true, travels = "never" }
+columns.serial = { type = "text", sensitive = true, tag = "number", travels = "never" }
 columns.bought_on = { type = "date" }
 columns.paid = { type = "money", min = 0, sensitive = true, travels = "never" }
 columns.receipt_kept = { type = "text", sensitive = true, travels = "never" }

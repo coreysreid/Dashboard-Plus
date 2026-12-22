@@ -32,7 +32,8 @@ TOPICS = (
            "Save and exit now", "Saved and closed", "Restore from a backup", "Export my records", "Save a report")),
     Topic("private-and-show", "Private details and the Show button",
           "Which details wait behind Show, where they never appear, and where to keep them.",
-          ("Show", "Hide details", "Emergency sheet with private medical details", "Important details")),
+          ("Show", "Hide details", "Emergency sheet with private medical details", "Important details",
+           "What is sensitive", "Mark as sensitive", "Take off the mark")),
     Topic("never-kept", "What Dashboard Plus never keeps",
           "Passwords, codes, full card and account numbers and ID are never kept, and what to write instead.",
           ("Tidy sensitive details", "Show what is saved")),
@@ -278,6 +279,7 @@ PAGE_HELP: dict[str, str | None] = {
     "review.earlier": "helpers-and-review#checking-what-a-helper-sent",
     "helper_settings.helpers_page": "helpers-and-review#add-a-helper-and-its-key",
     "sharing_pages.sharing_page": "sharing",
+    "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",

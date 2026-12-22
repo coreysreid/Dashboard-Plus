@@ -38,7 +38,7 @@ TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
               "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total", "chart_event", "level",
-              "on_order", "set_aside")
+              "on_order", "set_aside", "tag")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -230,7 +230,8 @@ WATCH_KEYS = ("running_low", "expiring", "supply", "gaps")
 GAP_KEYS = ("missing", "missing_all", "none", "where", "message")
 COLUMN_KEYS = ("type", "required", "required_when", "default", "min", "max", "unit", "choices", "help", "sensitive",
                "to", "on_delete", "not_before", "travels", "travels_when", "travels_fixed", "with_place",
-               "default_from", "link_rule", "guard", "guard_when", "retired", "goes_with")
+               "default_from", "link_rule", "guard", "guard_when", "retired", "goes_with", "tag")
+TAGS = ("medical", "money", "number", "personal")  # why a private detail is sensitive (decision 0351)
 RETIRED_KEYS = ("replaced_by", "note_to", "label")  # decision 0141: where a retired value may go; its old name
 LABEL_TABLE_KEYS = ("title", "columns", "form", "list", "empty", "home", "actions", "add_button", "under",
                     "takes_over")
@@ -304,6 +305,8 @@ class Column:
     # Decision 0165: another column of this table that is filled in together with this one or not at all, like a
     # repeat's number and its weeks or months. Checked on every save that touches either of them.
     goes_with: str | None = None
+    # Decision 0351: why a private detail is sensitive (sensitive.REASONS), when the usual reason would be wrong.
+    tag: str | None = None
 
 
 @dataclass
@@ -362,6 +365,8 @@ class Table:
     # Decision 0141: columns retired because they invited fraud-grade details. Their saved values stay in the
     # database until a person tidies them, and nothing else in the program ever reads them.
     retired: dict = field(default_factory=dict)
+    # Decision 0351: why a private or health list is sensitive (sensitive.REASONS), when the usual reason is wrong.
+    tag: str | None = None
 
 
 @dataclass
@@ -658,7 +663,21 @@ def _parse_column(file: str, table: str, name: str, raw, problems: list[str]) ->
     if "unit" in raw and kind not in ("measure", "decimal", "integer"):
         problems.append(f"{where}: 'unit' only applies to number columns.")
     _parse_guard(where, raw, column, problems)
+    column.tag = _parse_tag(where, raw, column.sensitive, "a private detail (sensitive = true)", problems)
     return column
+
+
+def _parse_tag(where: str, raw: dict, fits: bool, what: str, problems: list[str]) -> str | None:
+    """Decision 0351: `tag` says why a private detail, or a private or health list, is sensitive."""
+    if "tag" not in raw:
+        return None
+    if raw["tag"] not in TAGS:
+        problems.append(f"{where}: unknown tag '{raw['tag']}'.{_suggest(raw['tag'], TAGS)}")
+    elif not fits:
+        problems.append(f"{where}: a tag says why something is sensitive, so it goes only on {what}.")
+    else:
+        return raw["tag"]
+    return None
 
 
 def _parse_guard(where: str, raw: dict, column: Column, problems: list[str]) -> None:
@@ -2708,6 +2727,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                     if key in raw:
                         problems.append(f"{where}: a private table can't use '{key}', which would show its records "
                                         f"on other pages.")
+        tables[tname].tag = _parse_tag(where, raw, tables[tname].private or tables[tname].health,
+                                       "a private or health list", problems)
     for table in tables.values():
         _check_travels_when(file, table, problems)
         _check_goes_with(file, table, problems)

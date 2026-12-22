@@ -44,7 +44,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
         lines.append(_nothing_to_use(full_registry, helper))
         lines += _never_lines(helper)
         return "\n".join(lines)
-    takes = any(api.table_spec(info, store, True, set())["can_suggest"] for info in allowed.values())
+    takes = any(_takes(info, store, helper) for info in allowed.values())
     lines.append("WHAT THIS HELPER MAY DO")
     if not helper.may_suggest:
         lines.append("- Look at the lists below only. It cannot suggest anything; ask the person if you need that.")
@@ -153,6 +153,11 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
     return "\n".join(lines)
 
 
+def _takes(info, store: records.Records, helper: helpers.Helper) -> bool:
+    """Whether a list takes new suggestions: never one that needs a detail marked sensitive (decision 0351)."""
+    return not helpers.needs_private(info, helper) and api.table_spec(info, store, True, set())["can_suggest"]
+
+
 def _nothing_to_use(full_registry: dict, helper: helpers.Helper) -> str:
     """Why a helper has no list to use (decision 0167): never given a part, or given parts that are switched off now,
     or given parts that have no list a helper may use (or whose lists were all unticked, decision 0308). It names no
@@ -190,7 +195,7 @@ def _fill_lines(store: records.Records, allowed: dict, helper: helpers.Helper) -
     found = []
     for name, (entry, warning) in helper_examples.EXAMPLES.items():
         info = allowed.get(name)
-        if info is None or not api.table_spec(info, store, True, set())["can_suggest"]:
+        if info is None or not _takes(info, store, helper):
             continue
         sent = json.dumps({"table": name, "values": entry}, ensure_ascii=False)
         found.append(f"- {display.table_title(info)} ({name}). Example: {sent}. {warning}")
@@ -204,7 +209,8 @@ def _fill_lines(store: records.Records, allowed: dict, helper: helpers.Helper) -
 def _change_lines(store: records.Records, allowed: dict, helper: helpers.Helper) -> list[str]:
     """How to suggest a change to a record already there (decision 0173), for a helper that may suggest."""
     lists = [display.table_title(info) for info in allowed.values()
-             if api.table_spec(info, store, True, {c.name for c in helpers.hidden_links(info, helper, store.registry)})
+             if not helpers.needs_private(info, helper) and api.table_spec(
+                 info, store, True, {c.name for c in helpers.hidden_links(info, helper, store.registry)})
              ["can_suggest_changes"]]
     if not lists:
         return []

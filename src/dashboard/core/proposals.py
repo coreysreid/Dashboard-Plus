@@ -13,7 +13,7 @@ import sqlite3
 from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 
-from dashboard.core import confirm, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts
+from dashboard.core import confirm, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts, sensitive
 from dashboard.core.records import Records, ValidationError
 from dashboard.core.schema import target_table
 from dashboard.errors import PlainError
@@ -422,8 +422,7 @@ def _shape_problems(helper: helpers.Helper, registry: dict, entries: list[tuple[
                              "message": helpers.NOT_SUGGESTED_MONEY if helpers.in_ledger(registry, info)
                              else helpers.NOT_SUGGESTED})
             continue
-        needs_private = [c.name for c in info.table.columns.values() if c.sensitive and c.required]
-        if needs_private:
+        if helpers.needs_private(info, helper):
             problems.append({"entry": position, "table": name, "field": "", "message": helpers.NEEDS_PRIVATE})
             continue
         if any(c.required for c in helpers.hidden_links(info, helper, registry)):
@@ -471,6 +470,16 @@ def _with_link_hint(registry: dict, name: str, field: str, message: str, conn=No
             f'and point at it with {{"ref": N}}.')
 
 
+TOLD_LESS = ("could not be used. A detail it depends on is private here, so ask the household to add this one "
+             "themselves.")
+
+
+def told(registry: dict, helper: helpers.Helper, name: str, message: str) -> str:
+    """What a helper is told about a value that was refused. The full words can repeat a name, day or amount from the
+    records, so where a detail marked sensitive (decision 0351) could be in them, it gets the short words instead."""
+    return TOLD_LESS if sensitive.touches(registry, name, helper.marked) else message
+
+
 def _invalid(registry: dict, problems: list[dict]) -> ProposalError:
     tables = {p["table"] for p in problems}
     lead = f"{_title(registry[next(iter(tables))])}: some" if len(tables) == 1 else "Some"
@@ -514,9 +523,9 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
         wrong = Records(conn, registry).check_create(dry, helper.actor, starting_amounts=True,
                                                      resolve=_resolve_refs) if dry else {}
         problems = [{"entry": kept[number], "table": entries[kept[number]][0], "field": field[:60],
-                     "message": _with_link_hint(registry, entries[kept[number]][0], field,
-                                                _renumbered(message, kept), conn,
-                                                entries[kept[number]][1].get(field))}
+                     "message": told(registry, helper, entries[kept[number]][0], _with_link_hint(
+                         registry, entries[kept[number]][0], field, _renumbered(message, kept), conn,
+                         entries[kept[number]][1].get(field)))}
                     for number, fields in sorted(wrong.items()) for field, message in fields.items()]
     if problems:
         raise _invalid(registry, problems)
@@ -627,8 +636,10 @@ def outcome(item: dict) -> str:
     return f"{done} {reason}" if reason else done
 
 
-def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, registry: dict | None = None) -> dict:
-    """One batch as the helper sees it: its rows with their state. `detail` adds record ids, reasons and dates.
+def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, registry: dict | None = None,
+                 helper: helpers.Helper | None = None) -> dict:
+    """One batch as the helper sees it: its rows with their state. `detail` adds record ids, reasons and dates; for
+    `helper`, a reason that could repeat a detail marked sensitive is not repeated (decision 0351).
     With `registry`, a new item's starting amount sent with a Stock in for it is named under `warnings`."""
     batch = conn.execute("SELECT * FROM core__helper_batches WHERE id = ?", (batch_id,)).fetchone()
     rows = conn.execute("SELECT * FROM core__proposals WHERE batch_id = ? ORDER BY position", (batch_id,)).fetchall()
@@ -643,7 +654,10 @@ def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, 
         if depends:
             item["depends_on"] = depends
         if detail:
-            item.update(record_id=r["record_id"], reason=_helper_reason(r["reason"]), decided_at=r["decided_at"])
+            reason = _helper_reason(r["reason"])
+            if reason and helper is not None and sensitive.touches(registry or {}, r["table_name"], helper.marked):
+                reason = PERSON_STILL_DECIDING if r["status"] == "pending" else None
+            item.update(record_id=r["record_id"], reason=reason, decided_at=r["decided_at"])
             item["outcome"] = outcome(item)
         proposals.append(item)
     waiting = sum(1 for r in rows if r["status"] == "pending")

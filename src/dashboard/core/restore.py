@@ -18,8 +18,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard.core import backups, db, helpers, migrations, questions, records, startup, sync, sync_consent, users
-from dashboard.core import sync_sharing as sharing
+from dashboard.core import backups, db, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
+from dashboard.core import sync_sharing as sharing, users
 from dashboard.errors import PlainError
 
 log = logging.getLogger("dashboard.restore")
@@ -461,7 +461,8 @@ def _answers(conn, registry) -> dict:
         found[row["key_id"]] = {k: row[k] for k in row.keys() if k in HELPER_FIELDS or k.endswith(YES_SUFFIX)}
     return {"choices": sharing.current(conn, registry),
             "pairings": sorted(_pairing_key(c) for c in sync_consent.consents(conn)), "helpers": found,
-            "users": users.states(conn)}  # decision 0309: who is turned off
+            "users": users.states(conn),  # decision 0309: who is turned off
+            "marks": sorted(sensitive.marks(conn))}  # decision 0351: the details marked sensitive
 
 
 def _changed_since(conn, mark: int) -> dict:
@@ -482,7 +483,8 @@ def _changed_since(conn, mark: int) -> dict:
             pairings = True
         elif r["table_name"] == users.TABLE:
             user_ids.add(r["record_id"])
-    return {"keys": sorted(keys), "helpers": sorted(helper_ids), "pairings": pairings, "users": sorted(user_ids)}
+    return {"keys": sorted(keys), "helpers": sorted(helper_ids), "pairings": pairings, "users": sorted(user_ids),
+            "marks": sorted(sensitive.marked_since(conn, mark))}
 
 
 def _read_answers(path: Path, registry, mark: int | None = None) -> dict:
@@ -514,6 +516,9 @@ def _keep_answers(conn, registry, today: dict) -> int:
     kept = len(wanted)
     if changed is None or changed["pairings"]:
         kept += _drop_pairings(conn, set(today["pairings"]))
+    marks = {tuple(m) for m in today["marks"]}  # a detail marked sensitive stays marked (decision 0351)
+    kept += sensitive.keep_marks(conn, marks if changed is None else marks & {tuple(m) for m in changed["marks"]},
+                                 KEPT_ACTOR)
     watched = None if changed is None else {k for k, h in today["helpers"].items() if h["id"] in changed["helpers"]}
     return kept + _narrow_helpers(conn, today["helpers"], watched)
 

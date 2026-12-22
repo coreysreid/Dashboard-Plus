@@ -93,7 +93,10 @@ code), `measure` (a number with a unit, used by analysis), `file` (path inside
 Each column may declare: `required`, `default`, `min`, `max`, `unit`,
 `choices` (the dropdown values, each with a stable key and a friendly label),
 `sensitive` (hidden by default, never given to helpers; see
-section 12) and `help` text. A text column with `guard = "where_kept"` that is not
+section 12) and `help` text. A private column, or a private or health table, may say
+`tag = "medical"`, `"money"`, `"number"` or `"personal"`: the reason shown on Settings, What is sensitive. Without
+one, a money column is money, a column of a health list is medical and any other is personal (`core/sensitive.py`,
+decision 0351). A household can mark more columns there; helpers are then never sent them. A text column with `guard = "where_kept"` that is not
 `sensitive` is an access hint (who to ask, or where a code is kept): a helper reads
 it only with its own yes (decision 0305).
 
@@ -1633,7 +1636,8 @@ a Stock in leaves its new item waiting. Imports never carry either.
 - Every suggestion is tried by a full dry run before it is stored; any problem
   refuses the whole call and names entry, table and field.
 - Columns marked `sensitive` are never returned and never accepted. There is no
-  grant for them in v1. Access hints (`guard = "where_kept"`, not `sensitive`) are
+  grant for them in v1. A column the household marked on What is sensitive is held back the same way
+  (decision 0351). Access hints (`guard = "where_kept"`, not `sensitive`) are
   treated the same way for a helper without its **Let it read access hints** yes,
   and health lists answer like lists that do not exist for a helper without its
   **Let it use health lists** yes; both start off, are given per helper on

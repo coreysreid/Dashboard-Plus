@@ -136,7 +136,7 @@ def _list_problem(store: Records, helper, info) -> str | None:
     columns = info.table.columns.values()
     if not info.table.suggestions:
         return helpers.NOT_SUGGESTED_MONEY if helpers.in_ledger(store.registry, info) else helpers.NOT_SUGGESTED
-    if any(c.sensitive and c.required for c in columns):
+    if helpers.needs_private(info, helper):
         return helpers.NEEDS_PRIVATE
     if any(c.type == "file" and c.required for c in columns):
         return helpers.NEEDS_FILE
@@ -199,8 +199,8 @@ def _dry_run(store: Records, helper, changes: list[dict]) -> list[dict]:
                 conn.execute("ROLLBACK TO check_change")
                 conn.execute("RELEASE check_change")
                 found += [{"entry": position, "table": info.name, "field": field[:60],
-                           "message": proposals._with_link_hint(store.registry, info.name, field, message, conn,
-                                                                change["set"].get(field))}
+                           "message": proposals.told(store.registry, helper, info.name, proposals._with_link_hint(
+                               store.registry, info.name, field, message, conn, change["set"].get(field)))}
                           for field, message in problems.items()]
     finally:
         conn.execute("ROLLBACK")

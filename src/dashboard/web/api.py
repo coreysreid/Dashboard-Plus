@@ -332,7 +332,8 @@ def _plain(items) -> list[dict]:
 
 @helper_api.get("/attention")
 def attention():
-    conn, allowed = current_app.config["CONNECT"](), _allowed()
+    # These lines repeat names, amounts and days, so a list with a detail marked sensitive has none here (0351).
+    conn, allowed = current_app.config["CONNECT"](), helpers.without_marked(_allowed(), g.helper)
     return reply({"running_low": _plain(watch.running_low(conn, allowed)),
                   "expiring": _plain(watch.expiring(conn, allowed)),
                   "supplies": _plain(watch.supplies(conn, allowed)),
@@ -367,7 +368,7 @@ def one_batch(batch_id):
     conn = current_app.config["CONNECT"]()
     if not proposals.owns(conn, g.helper, batch_id):
         return api_error(404, "not_found", "That batch could not be found.")
-    return reply(proposals.batch_result(conn, batch_id, detail=True, registry=_full()))
+    return reply(proposals.batch_result(conn, batch_id, detail=True, registry=_full(), helper=g.helper))
 
 
 @helper_api.post("/hello")

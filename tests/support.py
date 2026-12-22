@@ -44,6 +44,12 @@ columns.quantity = { label = "How much", help = "In kilograms" }
 '''
 
 
+def before_connections(conn) -> None:
+    """Take a data file back to core step 24, before decisions 0351 to 0353: undoes what core steps 25 and later made.
+    For tests that turn a data file into an older one. The steps' own rows are left to the caller."""
+    conn.execute("DROP TABLE IF EXISTS core__sensitive_marks")  # core 0025 (decision 0351)
+
+
 def stock_before_on_order(folder: Path) -> None:
     """Make a copy of the Stock module as it was before decision 0324: no On order list and no migration 0011. For
     tests that start a household on an older Stock."""
