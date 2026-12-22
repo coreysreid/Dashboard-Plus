@@ -227,6 +227,7 @@ PAGE_HELP: dict[str, str | None] = {
     "analysis_pages.trend_page": "charts#going-up-or-down",
     "noticed_pages.page": "charts#noticed-in-your-records",
     "timeline_pages.timeline_page": "timeline",
+    "clinic_pages.clinic_page": "records#visits-to-a-doctor-dentist-or-other-clinic",  # decision 0330
     "pages.count_batch": "stock-and-batches#count-this-batch",
     "pages.received_form": "stock-and-batches#on-order",  # Received with a change (decision 0324)
     "pages.unit_change_form": "stock-and-batches#change-unit",
