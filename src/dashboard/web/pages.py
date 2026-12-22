@@ -344,10 +344,10 @@ def _count_href(store, info, record) -> str | None:
 
 
 PANELS = ("charts", "feeding", "month_calendars", "period_bars", "comparisons", "what_happened", "under", "level",
-          "on_order")
+          "on_order", "set_aside")
 
 
-def _read_panels(store, info, record, changes: list[dict]) -> dict:
+def _read_panels(store, info, record, changes: list[dict], showing_set_aside: bool = False) -> dict:
     """The read view's panels for one record: its charts (0109), today's log (0110), calendars (0119), bars (0124),
     food and weight (0151), fuel and distance (0197), timeline (0126), the lists shown under it (0111) and the amount
     on hand by day (0320), read from `changes`, the record's history the page already has."""
@@ -367,7 +367,9 @@ def _read_panels(store, info, record, changes: list[dict]) -> dict:
             "what_happened": None if info.table.private else record_panel(store, info, record),
             "under": _under(store, info, record),
             "level": record_page.level_panel(store, info, record, changes, current_app.config["TODAY"]()),
-            "on_order": on_order_pages.item_panel(store, info, record)}  # decision 0324
+            "on_order": on_order_pages.item_panel(store, info, record),  # decision 0324
+            "set_aside": ledger_set_aside.record_panel(store, info, record, current_app.config["TODAY"](),
+                                                       show=showing_set_aside)}  # decision 0326
 
 
 def record_cards(store, info, record) -> list[dict]:
@@ -378,12 +380,12 @@ def record_cards(store, info, record) -> list[dict]:
                              panels["feeding"], panels["month_calendars"], panels["period_bars"],
                              panels["what_happened"], panels["under"], changes,
                              comparisons=panels["comparisons"], level=panels["level"],
-                             on_order=panels["on_order"])
+                             on_order=panels["on_order"], set_aside=panels["set_aside"])
 
 
 def _render_form(info, store, values, errors, from_form, record=None, status=200, saved=None, back=None,
                  done=None, notice=None, confirm_warnings=None, then=None, editing=False, arranging=False,
-                 stock_question=None):
+                 stock_question=None, showing_set_aside=False):
     """A record's page. An existing record reads first (decision 0148): its summary and panels, with Edit opening
     the form (`editing`); a new record, a refused save and a private record after Show are always the form.
     `arranging` adds Arrange this page's buttons to each card (decision 0149)."""
@@ -446,7 +448,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
         if button["plain"] and sum(1 for r in related if r["table"] == button["table"]) > 1:
             button["words"] = f"Add to {button['label']} ({button['column'].lower()})"
     looking = reading and not record.get("deleted_at")
-    panels = _read_panels(store, info, record, entries) if looking else dict.fromkeys(PANELS, [])
+    panels = _read_panels(store, info, record, entries, showing_set_aside) if looking else dict.fromkeys(PANELS, [])
     charts = panels["charts"]
     layout = None  # the household's arrangement of this kind of page (decision 0149)
     if looking:
@@ -454,7 +456,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
         found = record_page.cards(batches, count_href, charts, panels["feeding"], panels["month_calendars"],
                                   panels["period_bars"], panels["what_happened"], panels["under"], history,
                                   comparisons=panels["comparisons"], level=panels["level"],
-                             on_order=panels["on_order"])
+                                  on_order=panels["on_order"], set_aside=panels["set_aside"])
         layout = arrange_pages.lay_out(store.conn, info, found)
     line_total = None  # what the price comes to, read only and behind Show like the price itself (decision 0133)
     if record and info.table.price and record.get(info.table.price["total"]) is not None \
@@ -573,6 +575,22 @@ def reveal_private(table, record_id):
         response = make_response(render_template(
             "reveal.html", info=info, record=record, label=display.column_label(info, column), text=text,
             title=display.table_title(info)))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@pages.post("/t/<table>/<int:record_id>/set-aside")
+def show_set_aside(table, record_id):
+    """Show on a yearly cost's Set aside card (decision 0326): the same page with the amounts, a pressed button with
+    the page's token, never an address, and never kept by the browser."""
+    info, store = _info(table), _store()
+    if not info.table.set_aside:
+        abort(404)
+    try:
+        record = store.get(table, record_id)
+    except records.RecordNotFound:
+        abort(404)
+    response = make_response(_render_form(info, store, record, {}, False, record=record, showing_set_aside=True))
     response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -879,4 +897,5 @@ from dashboard.web import action_form, count  # noqa: E402,F401 - adds action fo
 from dashboard.web import unit_change_page  # noqa: E402,F401 - Change unit (decision 0163)
 from dashboard.web import takes_from_form  # noqa: E402 - taken from Stock on the feeding form (decision 0182)
 from dashboard.web import held_detail_page  # noqa: E402 - Replace this detail (decision 0303)
+from dashboard.web import ledger_set_aside  # noqa: E402 - Set aside on a yearly cost (decision 0326)
 from dashboard.web import on_order_pages  # noqa: E402 - On order and Received (decision 0324)

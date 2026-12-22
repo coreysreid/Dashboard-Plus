@@ -34,6 +34,7 @@
   <div class="card" data-worked role="status">
     <p><strong>If you want to plan across {{ worked.count }} month{{ "" if worked.count == 1 else "s" }}, that is {{ money(worked.each, worked.currency) }} a month.</strong></p>
     {% if worked.extra %}<p class="muted">{{ worked.count }} × {{ money(worked.each, None) }} = {{ money(worked.each * worked.count, worked.currency) }}, {{ money(worked.extra, None) }} more than {{ money(worked.total, None) }}, because each month is rounded up to the next cent.</p>{% endif %}
+    <p data-from-today>{% if worked.from_today.words %}Starting today with nothing set aside yet, to have it all by the first of {{ month_name(worked.due) }}: {{ worked.from_today.words }}.{% elif worked.from_today.ahead %}Less than a week is left before {{ month_name(worked.due) }} starts, so there is no time left to spread it from today.{% else %}{{ month_name(worked.due) }} has already started, so there is no time left to spread it from today.{% endif %}</p>
     <p>{{ set_aside }}</p>
     {% if worked.count > 1 %}<p>To let the monthly amounts add up by {{ month_name(worked.due) }}, this plan carries the unused amount into the next month, from {{ month_name(worked.start) }} to {{ month_name(worked.due) }}. When you record the payment it counts once, in the month you record it.</p>{% endif %}
     <p class="actions">

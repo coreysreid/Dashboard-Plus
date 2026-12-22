@@ -38,7 +38,7 @@ TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
               "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total", "chart_event", "level",
-              "on_order")
+              "on_order", "set_aside")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -56,6 +56,10 @@ LEVEL_KEYS = ("amount", "unit", "keep_at_least")
 # `dated_by`), with `reason` the reason that adds; `status` has exactly the choices ordered, received and cancelled.
 ON_ORDER_KEYS = ("item", "amount", "unit", "expected", "status", "received_on", "stock_in", "reason")
 ON_ORDER_STATUSES = ("ordered", "received", "cancelled")
+# Set aside (decision 0326): for a cost that comes once a year, what to put aside each week, fortnight or month to have
+# its private `amount` by its `due` date; `how_often` is the choice column and `yearly` its once-a-year choice, `from`
+# the optional day the household starts. Worked out only after Show and never saved.
+SET_ASIDE_KEYS = ("amount", "due", "how_often", "yearly", "from")
 # One reminder per policy (decision 0117): records of an older list in another module (Vehicle insurance) that
 # the household may choose, one by one, to have reminded from this table instead. `where` is what such a record
 # is here (a vehicle policy), `copy` which of this table's columns take which of the other's, the date included.
@@ -341,6 +345,7 @@ class Table:
     unit_change: dict = field(default_factory=dict)  # checked `unit_change`: Change unit keeps old amounts (0163)
     level: dict = field(default_factory=dict)  # checked `level`: the amount on hand by day on its page (0320)
     on_order: dict = field(default_factory=dict)  # checked `on_order`: ordered, not yet on hand (0324)
+    set_aside: dict = field(default_factory=dict)  # checked `set_aside`: a yearly cost's share a week or month (0326)
     takes_from: dict = field(default_factory=dict)  # checked `takes_from`: an entry's own Stock out, by choice (0182)
     # Decision 0120: every record is private history, such as medicine given. Never on Home, a sheet, a helper
     # or the spreadsheet export; made only on this program's own screens (suggestions = false is required).
@@ -1703,6 +1708,37 @@ def _check_on_order(file: str, table: Table, tables: dict[str, Table], raw, prob
     return {k: raw[k] for k in ON_ORDER_KEYS} | {"into": link.to, "target": item.to}
 
 
+def _check_set_aside(file: str, table: Table, raw, problems: list[str]) -> dict:
+    """Check `set_aside` (decision 0326): the private amount of a cost that comes once a year, its due date, the
+    choice that says it is yearly and the optional date putting aside starts. The amount must be private and never
+    travel, so what is worked out from it is hidden until Show in the same way."""
+    where = f"In {file}, table '{table.name}', set_aside"
+    example = ('set_aside = { amount = "amount", due = "next_due", how_often = "frequency", yearly = "yearly", '
+               'from = "set_aside_from" }')
+    if not isinstance(raw, dict) or not all(isinstance(raw.get(k), str) for k in SET_ASIDE_KEYS):
+        problems.append(f"{where}: name every part, like {example}.")
+        return {}
+    problems.extend(_unknown_keys(where, raw, SET_ASIDE_KEYS))
+    before = len(problems)
+    if table.private or table.health:
+        problems.append(f"{where}: a private or health list can't be shown on the Money plan page.")
+    amount = table.columns.get(raw["amount"])
+    if amount is None or amount.type != "money" or not amount.sensitive or amount.travels != "never":
+        problems.append(f"{where}: 'amount' must name a money column that is sensitive and never travels.")
+    for key in ("due", "from"):
+        column = table.columns.get(raw[key])
+        if column is None or column.type != "date" or column.sensitive or column.required and key == "from":
+            problems.append(f"{where}: '{key}' must name a date column that is not private"
+                            f"{', and optional' if key == 'from' else ''}.")
+    often = table.columns.get(raw["how_often"])
+    if often is None or often.type != "choice" or often.sensitive or raw["yearly"] not in [c.key for c in often.choices]:
+        problems.append(f"{where}: 'how_often' must name a choice column that is not private, and 'yearly' one of its "
+                        f"choices.")
+    if len(problems) > before:
+        return {}
+    return {k: raw[k] for k in SET_ASIDE_KEYS}
+
+
 def _check_takes_from(file: str, module: str, table: Table, tables: dict[str, Table], raw,
                       problems: list[str]) -> dict:
     """Check `takes_from` (decision 0182): an entry (food put out) whose amount the household may choose to have taken
@@ -2748,6 +2784,9 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
     for tname, raw in raw_tables.items():  # after every `adjusts`, which `on_order` reads (decision 0324)
         if isinstance(raw, dict) and tname in tables and "on_order" in raw:
             tables[tname].on_order = _check_on_order(file, tables[tname], tables, raw["on_order"], problems)
+    for tname, raw in raw_tables.items():
+        if isinstance(raw, dict) and tname in tables and "set_aside" in raw:
+            tables[tname].set_aside = _check_set_aside(file, tables[tname], raw["set_aside"], problems)
     for table in tables.values():  # decision 0122: one record's due date is on one calendar only
         rule = table.calendar
         if rule and rule.get("due") and rule.get("per"):

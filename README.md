@@ -349,11 +349,14 @@ for Windows, Mac (preview) and Linux (preview) are on the
   digits, and one Undo takes them all off again. The file itself is never kept.
   A **Money plan** sets an amount each month for one group or one category,
   in one currency, and shows it beside the Money out you recorded: planned,
-  recorded, and what is left ("30.00 AUD more recorded than planned" when it
-  goes over), with the days left in the month. Moves between your accounts
+  recorded, and what is left ("Under budget: 190.00 AUD left in this plan", or
+  "30.00 AUD more recorded than planned" when it goes over), with the days left in the month. Moves between your accounts
   never count, money back is shown on its own line, and an unused amount
   carries into the next month only if you choose. **A cost that comes once a
   year** works out a monthly share of something like vehicle registration.
+  A yearly bill or policy also shows **Set aside**, on its own page and on the
+  Money plan page: how much to put aside each week, fortnight or month to have
+  it by its date (decision 0326).
   A plan never moves or keeps money aside, and its amounts show only after
   **Show**. After Show, **One plan over 12 months** draws one plan's Money out
   recorded each month for the year, with what was available or that it had no

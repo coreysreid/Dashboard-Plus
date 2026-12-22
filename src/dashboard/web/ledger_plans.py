@@ -5,8 +5,8 @@ from datetime import date
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 
-from dashboard.core import db, records, records_ledger as ledger, records_ledger_plans as plans, settings
-from dashboard.web import charts
+from dashboard.core import db, records, records_ledger as ledger, records_ledger_plans as plans, set_aside, settings
+from dashboard.web import charts, ledger_set_aside
 from dashboard.web.ledger_pages import HIDDEN, _first, _private, _store
 
 ledger_plan_pages = Blueprint("ledger_plans", __name__)
@@ -15,6 +15,7 @@ LEAD = "This compares your plan with Money out you recorded here. It does not mo
 COVERAGE = "This shows only transactions recorded in Money. A month with missing entries can look lower than it was."
 MONEY_BACK = "Money back is shown on its own line; it has not reduced Money out or what is left in this plan."
 SET_ASIDE = "Setting aside in this plan does not move money. Check your accounts to see what you actually have."
+ACCURATE = "A live budget is only as accurate as what is entered."  # decision 0326, once a page
 LONGEST_SPREAD = 36  # months a yearly or other irregular cost can be spread over
 
 
@@ -56,12 +57,15 @@ def _month(module: str, show: bool):
     view = plans.month(store.conn, led, first, currency) if currency else None
     title = plans.month_name(first)
     rows, picture = [], None
+    is_now = first == today.replace(day=1)
     for plan in (view or {}).get("plans", []):
         rows.append(dict(plan, left_words=plans.left_words(plan, currency),
                          available_words=plans.available_words(plan, currency, first),
                          out_words=ledger.money_words(plan["out"], currency),
                          in_words=ledger.money_words(plan["in"], currency),
                          early_words=ledger.money_words(plan["early"], currency),
+                         so_far=ledger.money_words(max(0, plan["left"]), currency)
+                         if is_now and plan["carry"] and plan["ends_on"] else None,  # decision 0326
                          change=f"/ledger/{led.module}/plan/{plan['id']}/change",
                          record=f"/t/{led.table('budgets')}/{plan['id']}"))
     if show and rows and led.rule.get("money_back"):  # decision 0161: beside the plan, never taken off it
@@ -98,7 +102,8 @@ def _month(module: str, show: bool):
         "ledger_plan.html", title=f"Money plan · {title}", heading=title, led=led, view=view, rows=rows, show=show,
         currency=currency, currencies=known, months=months, month=first.strftime("%Y-%m"), picture=picture, over=over,
         days=plans.days_words(first, today), money=ledger.money_words, hidden=HIDDEN, lead=LEAD, coverage=COVERAGE,
-        money_back=MONEY_BACK, linking=bool(led.rule.get("money_back")), is_now=first == today.replace(day=1), past=first < today.replace(day=1),
+        money_back=MONEY_BACK, linking=bool(led.rule.get("money_back")), is_now=is_now, accurate=ACCURATE,
+        yearly=ledger_set_aside.yearly_costs(store, currency, today, show) if is_now else None, past=first < today.replace(day=1),
         add=f"/t/{led.table('budgets')}/new", every=f"/t/{led.table('budgets')}"), show)
 
 
@@ -178,7 +183,8 @@ def work_out_irregular(module):
         each = plans.spread(total, count)
         start = plans.shift(due, -(count - 1))
         worked = {"each": each, "start": start, "due": due, "count": count, "total": total,
-                  "extra": each * count - total, "currency": currency}
+                  "extra": each * count - total, "currency": currency,
+                  "from_today": ledger_set_aside.from_today(set_aside.work_out(total, due, today), currency)}
         choice = request.form.get("plan")
         if choice in ("spread", "once"):
             values = {"scope": typed["scope"], "currency": currency, "carry": "yes" if choice == "spread" else "no",
