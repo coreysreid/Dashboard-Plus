@@ -5,7 +5,7 @@ from datetime import date
 
 from dashboard.core import evidence, watch
 from dashboard.core.records import Records, TableInfo
-from dashboard.web import display
+from dashboard.web import cell_links, display
 
 EDIT = "edit"  # ?mode=edit opens the form; every other address reads first
 ARRANGE = "arrange"  # ?mode=arrange adds Arrange this page's buttons to every card (decision 0149)
@@ -19,7 +19,8 @@ def _plain_cell(store: Records, info: TableInfo, formatter: display.Formatter, c
     saved = value not in (None, "", [])
     return {"column": column.name, "label": display.column_label(info, column), "sensitive": column.sensitive,
             "saved": saved, "long": column.type == "longtext",
-            "text": "" if column.sensitive or not saved else formatter.text(info, column, value)}
+            "text": "" if column.sensitive or not saved else formatter.text(info, column, value),
+            "href": None if column.sensitive or not saved else cell_links.href(store, info, column, value)}
 
 
 def summary(store: Records, info: TableInfo, record: dict, today: date, charts: list) -> dict:

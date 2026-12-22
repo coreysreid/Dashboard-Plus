@@ -143,7 +143,7 @@
   {% if summary.measures or summary.watched or summary.coming %}<h3>About {{ record_name }}</h3>{% endif %}
   <dl class="facts">
     {% for f in summary.facts %}
-    <div data-fact><dt>{{ f.label }}</dt><dd>{% if f.sensitive %}{{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.column, "Show "~(f.label|lower)) }}{% else %}{{ f.text }}{% if f.note %} <span class="muted" data-unconfirmed>{{ f.note }}</span>{% endif %}{% endif %}</dd></div>
+    <div data-fact><dt>{{ f.label }}</dt><dd>{% if f.sensitive %}{{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.column, "Show "~(f.label|lower)) }}{% else %}{% if f.href %}<a href="{{ f.href }}">{{ f.text }}</a>{% else %}{{ f.text }}{% endif %}{% if f.note %} <span class="muted" data-unconfirmed>{{ f.note }}</span>{% endif %}{% endif %}</dd></div>
     {% endfor %}
     {% if line_total %}{# the price worked out, read only: a total, or the price for each times the amount (decision 0133) #}
     <div data-line-total><dt>Line total (worked out from the price, not typed)</dt><dd>{{ reveal_button(line_total.url, line_total.column, "Show the line total", "cell", None, "Show") }}</dd></div>
@@ -277,7 +277,7 @@
   {% if summary.details %}
   <dl class="facts">
     {% for f in summary.details %}
-    <div{% if f.long %} class="long"{% endif %}><dt>{{ f.label }}</dt><dd>{% if f.sensitive %}{{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.column, "Show "~(f.label|lower)) }}{% else %}{{ f.text }}{% if f.note %} <span class="muted" data-unconfirmed>{{ f.note }}</span>{% endif %}{% endif %}</dd></div>
+    <div{% if f.long %} class="long"{% endif %}><dt>{{ f.label }}</dt><dd>{% if f.sensitive %}{{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.column, "Show "~(f.label|lower)) }}{% else %}{% if f.href %}<a href="{{ f.href }}">{{ f.text }}</a>{% else %}{{ f.text }}{% endif %}{% if f.note %} <span class="muted" data-unconfirmed>{{ f.note }}</span>{% endif %}{% endif %}</dd></div>
     {% endfor %}
   </dl>
   {% endif %}
