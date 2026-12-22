@@ -80,6 +80,19 @@ class Pack:
         return today.isoformat() > self.review_by
 
 
+def source_due(checked, today: date) -> bool:
+    """Whether a source last checked on `checked` (2026-11-16) is more than a year old on `today` (decision 0331)."""
+    try:
+        day = date.fromisoformat(checked)
+    except (TypeError, ValueError):
+        return False
+    try:
+        year_later = day.replace(year=day.year + 1)
+    except ValueError:  # 29 February: the year ends on 1 March
+        year_later = date(day.year + 1, 3, 1)
+    return today > year_later
+
+
 def _date(value) -> bool:
     try:
         date.fromisoformat(value)

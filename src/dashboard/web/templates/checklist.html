@@ -72,7 +72,7 @@
     <li class="todo-row">
       <div class="todo-words">
         <span>{{ i.words }}</span>
-        {% if i.source %}<span class="muted">Source: <a href="{{ i.source.url }}" rel="noopener noreferrer">{{ i.source.title }}</a> (checked {{ i.source.checked }})</span>{% endif %}
+        {% if i.source %}<span class="muted">Source: <a href="{{ i.source.url }}" rel="noopener noreferrer">{{ i.source.title }}</a> (checked {{ i.source.checked }}){% if i.source.due %} <strong data-source-due>Due for a re-check.</strong>{% endif %}</span>{% endif %}
         {% if i.done %}<span class="todo-when">Done for this season on {{ i.done.on }}</span>{% endif %}
       </div>
       <div class="todo-actions">

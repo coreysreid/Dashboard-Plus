@@ -21,7 +21,7 @@
     <button type="submit"{% if c.on %} class="quiet"{% endif %} aria-label="{{ 'Switch off' if c.on else 'Switch on' }}: {{ c.title }}">{{ "Switch off" if c.on else "Switch on" }}</button>
   </form>
   <ul class="seasonal-items">
-    {% for i in c.entries %}<li>{{ i.words }}{% if i.source %} <span class="muted">Source: <a href="{{ i.source.url }}" rel="noopener noreferrer">{{ i.source.title }}</a> (checked {{ i.source.checked }})</span>{% endif %}</li>
+    {% for i in c.entries %}<li>{{ i.words }}{% if i.source %} <span class="muted">Source: <a href="{{ i.source.url }}" rel="noopener noreferrer">{{ i.source.title }}</a> (checked {{ i.source.checked }}){% if i.source.due %} <strong data-source-due>Due for a re-check.</strong>{% endif %}</span>{% endif %}</li>
     {% endfor %}
   </ul>
 </section>
