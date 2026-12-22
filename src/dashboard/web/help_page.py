@@ -303,6 +303,7 @@ LIST_HELP: dict[str, str] = {
     "person_visits": "records#visits-to-a-doctor-dentist-or-other-clinic",
     "medicine_plan": "records#a-medicine-plan",
     "medicine_doses": "records#a-medicine-plan",
+    "pet_treatment_plan": "records#a-pets-treatment-plan",
     "vehicles": "records#a-records-page",
     "vehicle_running": "records#a-records-page",
     "routines": "things-to-do#routines",

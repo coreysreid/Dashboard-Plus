@@ -1,0 +1,8 @@
+name = "pet_treatment_plan"
+title = "Pet treatment plan"
+version = "1.0.0"
+description = "Write down the times a pet's treatment is meant to be given, as the vet or the pack says, and record each time it was given; kept private until Show."
+core_api = "1"
+kind = "declarative"
+requires = ["people", "pets"]
+outbound_hosts = []

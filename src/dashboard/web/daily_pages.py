@@ -299,7 +299,7 @@ def _day_page(table, show: bool, notice: str | None = None):
         from dashboard.web import private_daily
         subjects = [s for s in subjects if private_daily.applies(store, info, s["id"])]
         if not show:  # names wait for Show, so the people are listed by number (decision 0123)
-            subjects = display.private_subject_names(subjects)  # "Person 1", never a record number (decision 0142)
+            subjects = display.private_subject_names(subjects, display.subject_noun(store.registry, info))  # "Person 1", never a record number (decision 0142)
     subject_info = _subject_info(store, info)
     title = f"{rule['what']} by day"
     if not subjects:
