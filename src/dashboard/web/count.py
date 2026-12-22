@@ -64,8 +64,13 @@ def _across(held: int) -> str:
 
 def _day(store, typed) -> str:
     """The day a count is for: what was typed, else today (decision 0333)."""
-    typed = (typed or "").strip()[:10]
-    return typed if typed else daily.today(store.conn).isoformat()
+    typed = (typed or "").strip()[:20]
+    if not typed:
+        return daily.today(store.conn).isoformat()
+    try:
+        return dates.parse(typed, dates.household_style(store.conn))
+    except ValueError:
+        return typed  # said back as "not a day we can read" by the check
 
 
 def _render(ctx, step="count", status=200, **extra):

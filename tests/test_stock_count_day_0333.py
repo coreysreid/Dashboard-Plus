@@ -61,7 +61,8 @@ class CountDayTests(StockCase):
         status, page = self.get(self.count_path)
         self.assertEqual(status, 200)
         self.assertIn('name="day"', page)
-        self.assertIn(f'value="{day(0)}"', page)
+        today = date.fromisoformat(day(0))
+        self.assertIn(f'value="{today:%d/%m/%y}"', page)  # Australia reads day first
 
     def test_a_count_with_a_day_is_saved_on_that_day(self):
         review = self.post(self.count_path, step="review", counted="6", recorded="4", day=day(-3))

@@ -60,7 +60,11 @@ def _page(conn, store, item, status=200, **extra):
         "review_change.html", p=item, unit=unit, text=describe_line(store, item),
         name=display.display_name(receipts.owner_of(store.registry, info), owner, store),
         amount=extra.pop("amount", display._number_text(values[rule["amount"]])),
-        day=extra.pop("day", values.get(day_col) or daily.today(conn).isoformat()), **extra), status
+        day_text=_shown(conn, extra.pop("day", values.get(day_col) or daily.today(conn).isoformat())), **extra), status
+
+
+def _shown(conn, day: str) -> str:
+    return dates.show(day, dates.household_style(conn)) if dates.is_stored(str(day)) else str(day)
 
 
 def describe_line(store, item) -> str:
@@ -94,7 +98,11 @@ def change_then_accept(proposal_id):
         return redirect(url_for("review.review", done="cannot"))
     info = found[0]
     rule, day_col = info.table.adjusts, receipts.date_column(info)
-    amount, day = request.form.get("amount", "").strip()[:40], request.form.get("day", "").strip()[:10]
+    amount, day = request.form.get("amount", "").strip()[:40], request.form.get("day", "").strip()[:20]
+    try:
+        day = dates.parse(day, dates.household_style(conn))
+    except ValueError:
+        pass  # said below as not a real day
     problems = {}
     try:
         number = Decimal(amount.replace(",", ""))
@@ -104,7 +112,7 @@ def change_then_accept(proposal_id):
         problems["amount"] = "The amount must be a number above 0, with 6 decimal places at most."
     if day_col and (not dates.is_stored(day) or day > daily.today(conn).isoformat()):
         problems["day"] = ("The day must be a real day, not after today. Something not here yet belongs in "
-                           "On order.") if dates.is_stored(day) else "Pick the day from the calendar."
+                           "On order.") if dates.is_stored(day) else "Type a real day, like the others on this page."
     if problems:
         return _page(conn, store, item, status=422, amount=amount, day=day, problems=problems)
     values = dict(item["values"], **{rule["amount"]: format(number.normalize(), "f")})

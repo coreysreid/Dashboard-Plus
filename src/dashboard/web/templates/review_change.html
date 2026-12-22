@@ -13,7 +13,7 @@
   </div>
   <div class="{% if problems and problems.day %}has-error{% endif %}">
     <label for="f-day">Day</label>
-    <input type="date" id="f-day" name="day" value="{{ day }}">
+    <input type="text" id="f-day" name="day" value="{{ day_text }}" inputmode="numeric" autocomplete="off" size="12">
     {% if problems and problems.day %}<p class="error">{{ problems.day }}</p>{% endif %}
   </div>
   <p class="help">Accepting adds this to {{ name }} as your own Stock in. You can undo it straight after.</p>
