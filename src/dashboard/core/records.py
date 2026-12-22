@@ -702,13 +702,14 @@ class Records:
         on_order.check_order(self, info, cleaned, current)
         on_order.check_future_stock_in(self, info, cleaned, current)
 
-    @staticmethod
-    def _check_plan_words(info: TableInfo, record: dict) -> None:
-        """A medicine plan's times of day and weekdays must be readable, so a plan never silently shows nothing (0184)."""
+    def _check_plan_words(self, info: TableInfo, record: dict) -> None:
+        """A medicine plan's times of day and weekdays must be readable, so a plan never silently shows nothing (0184),
+        and a marked time must be one of its plan's own (0329)."""
+        from dashboard.core import plans
         rule = info.table.plan
         if not rule:
+            plans.check_mark(self, info, record)
             return
-        from dashboard.core import plans
         problems = {}
         for key, read in (("times", plans.parse_times), ("days", plans.parse_days)):
             if rule.get(key):

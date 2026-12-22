@@ -1041,7 +1041,15 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       expect((await text('main')).includes('8:00 pm'), 'Show on the Dose calendar should list the planned times.');
       const shown = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(shown <= 320, `At 320px the shown Dose calendar with a plan is ${shown}px wide; it should not scroll sideways.`);
-      ok('medicine plan at 320px: planned times beside the doses on the Dose calendar, medicine and times only after Show, never missed or overdue (0184)');
+      await goto(`/daily/medicine_doses__doses?subject=${personId}`);  // a person's own mark, with Undo (decision 0329)
+      await submit('button[data-show-details]');
+      await submit('button[name=do][value=not_needed] >> nth=0');
+      expect((await text('[data-plan-notice]')).includes('is marked as not needed this time'), 'Not needed this time should say what was marked.');
+      const marked = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(marked <= 320, `At 320px the day page with a marked time is ${marked}px wide; it should not scroll sideways.`);
+      await submit('button[name=do][value=undo]');
+      expect((await text('[data-plan-notice]')).includes('no longer marked'), 'Undo should take the mark off a planned time.');
+      ok('medicine plan at 320px: planned times beside the doses on the Dose calendar, medicine and times only after Show, never missed or overdue, and Not needed this time with Undo (0184, 0329)');
     } finally {
       await page.setViewportSize({ width: 1280, height: 720 });
     }

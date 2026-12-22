@@ -16,6 +16,9 @@ columns.starts = { type = "date", required = true, default = "today" }
 columns.ends = { type = "date", not_before = "starts" }
 columns.amount = { type = "decimal", min = 0.01, sensitive = true, travels = "always" }
 columns.unit = { type = "choice", sensitive = true, travels = "always", choices = ["tablet", "capsule", "ml", "mg", "drop", "puff", "patch", "spoonful", "dose"] }
+# How near a planned time a recorded dose must be to count for it, plan by plan (decision 0329). Blank, as on a plan
+# written before this, means two hours.
+columns.window_hours = { type = "decimal", min = 0.25, max = 12, default = 2 }
 
 # The Dose calendar and its day page read these plans beside the doses recorded for the same person and medicine.
 [tables.plans.plan]
@@ -28,3 +31,17 @@ starts = "starts"
 ends = "ends"
 amount = "amount"
 unit = "unit"
+window = "window_hours"
+marks = "marks"
+
+# What a person said about one planned time with no dose near it (decision 0329): not needed this time, or missed. Only a
+# person's own press adds a row; the program never adds one by itself. Undo deletes it. As private as the plan.
+[tables.marks]
+title = "Planned times marked"
+description = "Planned times someone marked as not needed this time, or as missed. Dashboard Plus never marks one by itself."
+private = true
+health = true
+suggestions = false
+columns.plan = { type = "link", to = "plans", required = true, on_delete = "cascade" }
+columns.planned_for = { type = "datetime", required = true }
+columns.mark = { type = "choice", required = true, sensitive = true, travels = "always", choices = [{ key = "not_needed", label = "Not needed this time" }, "missed"] }

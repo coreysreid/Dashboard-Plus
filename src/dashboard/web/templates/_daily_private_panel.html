@@ -15,9 +15,15 @@
   </ul>
   {% endif %}
   {% if view.plan and view.plan.any %}
-  <{{ h }} style="margin:.6rem 0 .2rem">Planned times</{{ h }}>{# the household's own plan (decision 0184): never missed, late or overdue #}
+  <{{ h }} style="margin:.6rem 0 .2rem">Planned times</{{ h }}>{# the household's own plan (decision 0184): never late or overdue, and missed only if a person marks it (0329) #}
   {% if view.show %}<ul class="daily-rows" data-plan>
-    {% for l in view.plan.lines %}<li><span class="cal-chip cal-planned" aria-hidden="true">&#9671;</span> {{ l.words }}</li>{% endfor %}
+    {% for l in view.plan.lines %}<li><span class="cal-chip cal-planned" aria-hidden="true">&#9671;</span> {{ l.words }}
+      {% if l.press %}<form method="post" action="/daily/{{ view.table }}/plan" class="actions plan-marks">{# a person's own press, never the program's (0329) #}
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="subject" value="{{ view.subject_id }}"><input type="hidden" name="day" value="{{ view.day }}">
+        <input type="hidden" name="plan" value="{{ l.plan }}"><input type="hidden" name="at" value="{{ l.at }}">
+        {% for p in l.press %}<button type="submit" class="quiet" name="do" value="{{ p.do }}" aria-label="{{ p.label }}">{{ p.words }}</button>{% endfor %}
+      </form>{% endif %}</li>{% endfor %}
   </ul>
   {% elif view.plan.words %}<ul class="daily-rows" data-plan>{% for w in view.plan.words %}<li><span class="cal-chip cal-planned" aria-hidden="true">&#9671;</span> {{ w }}</li>{% endfor %}</ul>
   {% else %}<p class="muted">Every planned time this day has a dose recorded near it.</p>{% endif %}
@@ -34,5 +40,7 @@
 <style>
   .daily-rows { padding-left: 1.1rem; }
   .daily-rows li { margin: .25rem 0; overflow-wrap: anywhere; }
+  .plan-marks { margin: .3rem 0 .6rem; }
+  .plan-marks button { min-height: 2.75rem; }
   .daily-add .button { min-height: 2.75rem; }
 </style>

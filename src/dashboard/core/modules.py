@@ -138,7 +138,8 @@ TIMELINE_KEYS = ("when", "per", "entry", "words", "look", "summarise", "change",
 # Bring in earlier entries (decision 0137): a person's own spreadsheet of a dated log, added at once with one Undo.
 # `when` is the entry's date or time and `per` what it is about; two rows with the same of both are possible repeats.
 BRING_IN_KEYS = ("when", "per", "entry")
-PLAN_KEYS = ("log", "per", "group", "times", "days", "starts", "ends", "amount", "unit")
+PLAN_KEYS = ("log", "per", "group", "times", "days", "starts", "ends", "amount", "unit", "window", "marks")
+PLAN_MARKS = {"not_needed", "missed"}  # what a person may say about a planned time (decision 0329)
 TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
 # A money ledger (decision 0147), declared on its transactions table: the tables of its accounts, its moves between
 # two accounts, the household's category changes and its tags, and which kinds of account show a minus balance as
@@ -2508,10 +2509,12 @@ def _check_bring_in(file: str, table: Table, raw, problems: list[str]) -> dict:
     return {"when": raw["when"], "per": raw["per"], "entry": [w.strip() for w in words] if words else None}
 
 
-def _check_plan(file: str, table: Table, raw, requires: list[str], problems: list[str]) -> dict:
+def _check_plan(file: str, module: str, table: Table, tables: dict[str, Table], raw, requires: list[str],
+                problems: list[str]) -> dict:
     """Check `plan` (decision 0184): a private health table of the household's own planned times for one private log,
     such as medicine doses. It names the log (a table of a module this one requires), the person, the link the log
-    groups by, a text column of times of day, an optional text column of weekdays, and a start and optional end date."""
+    groups by, a text column of times of day, an optional text column of weekdays, and a start and optional end date. `window` is an
+    optional column of hours either side, and `marks` this module's table of what a person marked (decision 0329)."""
     where = f"In {file}, table '{table.name}', plan"
     if not isinstance(raw, dict):
         problems.append(f'{where}: write it as [tables.plans.plan] with log = "medicine_doses.doses", per = "person", '
@@ -2524,7 +2527,8 @@ def _check_plan(file: str, table: Table, raw, requires: list[str], problems: lis
         problems.append(f'{where}: \'log\' must name a table of a module this one requires, like "medicine_doses.doses".')
     for key, kinds, needed in (("per", ("link",), True), ("group", ("link",), True), ("times", ("text",), True),
                                ("days", ("text",), False), ("starts", ("date",), True), ("ends", ("date",), False),
-                               ("amount", ("decimal",), False), ("unit", ("choice",), False)):
+                               ("amount", ("decimal",), False), ("unit", ("choice",), False),
+                               ("window", ("decimal",), False)):
         if key not in raw and not needed:
             continue
         column = table.columns.get(raw.get(key)) if isinstance(raw.get(key), str) else None
@@ -2534,11 +2538,21 @@ def _check_plan(file: str, table: Table, raw, requires: list[str], problems: lis
     if not (table.private and table.health):
         problems.append(f"{where}: a plan is health information, so its table must say private = true and "
                         f"health = true.")
+    if "marks" in raw:
+        marks = tables.get(raw["marks"]) if isinstance(raw["marks"], str) else None
+        plan, planned_for, mark = ((marks.columns.get(k) for k in ("plan", "planned_for", "mark")) if marks
+                                   else (None, None, None))
+        if not (marks and marks.private and marks.health and plan and plan.type == "link" and plan.to == table.name
+                and planned_for and planned_for.type == "datetime" and mark and mark.type == "choice"
+                and {c.key for c in mark.choices} == PLAN_MARKS):
+            problems.append(f"{where}: 'marks' must name a private health table of this module with a 'plan' link to "
+                            f"this table, a 'planned_for' date and time, and a 'mark' choice of not_needed or missed.")
     if len(problems) > before:
         return {}
     return {"log": log.replace(".", "__", 1), "per": raw["per"], "group": raw["group"], "times": raw["times"],
             "days": raw.get("days"), "starts": raw["starts"], "ends": raw.get("ends"),
-            "amount": raw.get("amount"), "unit": raw.get("unit")}
+            "amount": raw.get("amount"), "unit": raw.get("unit"), "window": raw.get("window"),
+            "marks": f"{module}__{raw['marks']}" if "marks" in raw else None}
 
 
 def _check_own_calendar(where: str, table: Table, raw: dict, problems: list[str]) -> dict:
@@ -2777,7 +2791,7 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             if "bring_in" in raw:  # after the sections it may not be used with (decision 0137)
                 tables[tname].bring_in = _check_bring_in(file, tables[tname], raw["bring_in"], problems)
             if "plan" in raw:
-                tables[tname].plan = _check_plan(file, tables[tname], raw["plan"], requires, problems)
+                tables[tname].plan = _check_plan(file, module, tables[tname], tables, raw["plan"], requires, problems)
     for tname, raw in raw_tables.items():  # after every `total`, which `level` reads (decision 0320)
         if isinstance(raw, dict) and tname in tables and "level" in raw:
             tables[tname].level = _check_level(file, tables[tname], tables, raw["level"], problems)

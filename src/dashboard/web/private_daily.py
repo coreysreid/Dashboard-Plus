@@ -103,6 +103,9 @@ def first_add(store: records.Records, info: records.TableInfo, subject_id: int) 
     return {"href": f"/t/{target.name}/new?{urlencode(args)}", "title": display.table_title(target)}
 
 
+PRESS = {"not_needed": "Not needed this time", "missed": "Mark as missed", "undo": "Undo"}  # decision 0329
+
+
 def plan_view(store: records.Records, info: records.TableInfo, subject_id: int, day: str, show: bool) -> dict | None:
     """The household's own medicine plan for one day (decision 0184), or None when the person has no plan: before Show
     only how many planned times are still to come or not recorded yet; after Show each time with its medicine."""
@@ -111,11 +114,14 @@ def plan_view(store: records.Records, info: records.TableInfo, subject_id: int, 
     if not plans.has_plan(store.conn, store.registry, info, subject_id):
         return None
     when = date.fromisoformat(day)
-    items = plans.between(store.conn, store.registry, info, subject_id, when, when,
-                          daily.local(_now(), daily.household_zone(store.conn)))
+    now = daily.local(_now(), daily.household_zone(store.conn))
+    items = plans.between(store.conn, store.registry, info, subject_id, when, when, now)
     return {"any": bool(items), "unmet": any(i.state == "not_recorded" for i in items),
             "words": [w for _, w, _ in plans.counts_words(items)],
-            "lines": [{"look": i.state, "words": plan_line(store, info, i)} for i in items] if show else [],
+            "lines": [{"look": i.state, "words": plan_line(store, info, i), "plan": i.plan_id,
+                       "at": i.at.isoformat(timespec="minutes"), "press": [
+                           {"do": do, "words": PRESS[do], "label": f"{PRESS[do]}: {plan_line(store, info, i)}"}
+                           for do in plans.choices(i, now)]} for i in items] if show else [],
             "explain": plans.EXPLAIN}
 
 
