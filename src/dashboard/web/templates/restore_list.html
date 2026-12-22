@@ -14,12 +14,25 @@
   <thead><tr><th scope="col">Made</th><th scope="col">Kind</th><th scope="col">Where</th><th scope="col">Size</th><th scope="col">Check</th><th scope="col"><span class="muted">Look</span></th></tr></thead>
   <tbody>{% for c in copies %}
   <tr>
-    <td>{{ when(c.made) }}</td><td>{{ c.kind }}</td><td>{{ c.where }}</td><td>{{ size(c.size) }}</td>
+    <td>{{ when(c.made) }}{% if c.made_from == "change" %} <span class="muted">(last change in it)</span>{% elif c.made_from == "file" %} <span class="muted">(the file's own time)</span>{% endif %}{% if c.renamed or c.made_from != "inside" %}<br><span class="muted">{{ c.name }}{% if c.renamed %} (renamed copy){% endif %}</span>{% endif %}</td><td>{{ c.kind }}</td><td>{{ c.where }}</td><td>{{ size(c.size) }}</td>
     <td>{% if c.usable %}Check passed{% if c.state == "update" %} (older version){% endif %}{% else %}<span style="color:var(--bad)">Cannot use this copy</span>{% endif %}</td>
-    <td><a href="/settings/backups/{{ c.place }}/{{ c.name }}" aria-label="See what is in the backup made {{ when(c.made) }}">See what is in it</a></td>
+    <td><a href="/settings/backups/{{ c.place }}/{{ c.name | urlencode }}" aria-label="See what is in the backup {{ "with changes up to" if c.made_from == "change" else "made" }} {{ when(c.made) }}">See what is in it</a></td>
   </tr>{% endfor %}</tbody>
 </table></div>
 {% else %}
 <p class="muted">No backups yet. Your current records are still saved. The first backup is made when Dashboard Plus opens each day.</p>
 {% endif %}
+{% if copies and copies | selectattr("made_from", "equalto", "change") | list %}
+<p class="muted">A copy marked "last change in it" was made before Dashboard Plus kept the time inside each copy, so the last change recorded in it is shown instead.</p>
+{% endif %}
+{% if earlier and earlier.listed and earlier.problem %}
+<p class="problem" role="alert" id="earlier-copies">The second copy on this computer has a new folder, but nothing could be put in it: {{ earlier.problem }}. The second copies you already have are still listed here, and the copy in your data folder is fine. Dashboard Plus will keep trying.</p>
+{% elif earlier and not earlier.listed %}
+<div class="card" id="earlier-copies">
+  <p style="margin-top:0"><strong>Older second copies are in another folder.</strong> The second copy on this Mac now goes to your Application Support folder. {{ earlier.count }} older {{ "copy is" if earlier.count == 1 else "copies are" }} no longer listed here, but still on this Mac. Nothing was deleted.</p>
+  <p>To find {{ "it" if earlier.count == 1 else "them" }}: in Finder choose <strong>Go</strong>, then <strong>Go to Folder</strong>, and paste <code style="overflow-wrap:anywhere">{{ earlier.shown }}</code></p>
+</div>
+{% endif %}
+<h2>A backup from another computer</h2>
+<p>Copy the backup file into the <code>backups</code> folder inside your data folder, then open this page again. It is listed even if its name now ends in something like (1).</p>
 {% endblock %}
