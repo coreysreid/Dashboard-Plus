@@ -762,3 +762,5 @@ def trend_page():
 
 
 ONE_MEASURE_VIEWS = {"week": week_view, "month": month_view, "change": change_view, "trend": trend_view}
+
+from dashboard.web import chart_scatter  # noqa: E402,F401  (Scatter plot, decision 0339: adds its page to this blueprint)
