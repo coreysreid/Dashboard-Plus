@@ -106,6 +106,7 @@ test_lock_requirements = []
 test_main = []
 test_mcp_connector = []
 test_medicine_plan_drafts_0209 = ["medicine_doses", "medicine_plan", "people"]
+test_medicine_plan_missed_0329 = ["medicine_doses", "medicine_plan", "people"]
 test_migrations = []
 test_module_bills_insurance = "*"
 test_module_collections = "*"

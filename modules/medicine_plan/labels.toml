@@ -13,7 +13,7 @@ columns.unit = { label = "Unit", help = "Choose one if you entered an amount." }
 columns.window_hours = { label = "Hours either side a dose counts", help = "A dose recorded this many hours before or after a planned time counts for it. Starts at 2; blank means 2. A smaller number suits a medicine given close to the clock, such as 0.5 for half an hour." }
 
 [tables.marks]
-empty = "Nothing marked. On the Dose calendar, open a day and press Show details to mark a planned time as not needed this time, or as missed."
+empty = "On the Dose calendar, open a day and press Show details to mark a planned time as not needed this time, or as missed."
 form = ["plan", "planned_for", "mark"]
 list = ["plan", "planned_for", "mark"]
 columns.plan = { label = "Medicine plan", help = "The plan the time belongs to." }
