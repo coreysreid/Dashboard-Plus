@@ -351,3 +351,76 @@ def order_href(store: Records, info: TableInfo, values: dict) -> str | None:
     if dates.is_stored(day[:10]):
         parts.append(f"{order['expected']}={day[:10]}")
     return f"/t/{found.name}/new" + (f"?{'&'.join(parts)}" if parts else "")
+
+
+# ----- a receipt for goods still on order (decision 0345) ----------------------------------------------------------
+
+THIS_LOOKS = "This looks like the order from {when}: {order}."
+
+
+def receipt_match(store: Records, info: TableInfo, values: dict) -> dict | None:
+    """The order still on order that a suggested bought Stock in (a receipt row) looks like, or None.
+
+    Only a suggestion for an item already in Stock counts, bought, with an order for that item still on order in the
+    same unit the item is counted in now. With several, the one for the same amount comes first, else the soonest
+    expected. Read only: nothing is chosen or saved, the person decides on Review (no automatic choice)."""
+    rule = info.table.adjusts
+    found = next((o for o in store.registry.values() if o.table.on_order and o.module.name == info.module.name
+                  and o.table.on_order["into"] == info.table.name), None)
+    if not rule or found is None:
+        return None
+    order_rule = found.table.on_order
+    reason = values.get(rule["direction"]) or info.table.columns[rule["direction"]].default
+    item = str(values.get(rule["belongs_to"]) or "")
+    if reason != order_rule["reason"] or not (item.isdecimal() and item.isascii()):
+        return None
+    try:
+        amount = Decimal(str(values.get(rule["amount"])).replace(",", ""))
+    except InvalidOperation:
+        return None
+    orders = [o for o in open_orders(store, found, int(item)) if unit_problem(store, found, o) is None]
+    if not orders:
+        return None
+    order = next((o for o in orders if Decimal(str(o[order_rule["amount"]])) == amount), orders[0])
+    style = dates.household_style(store.conn)
+    when = dates.show(str(order["created_at"])[:10], style)
+    revision = actions.revision(store, found, order["id"])
+    return {"order": order["id"], "table": found.name, "token": f"order-{order['id']}-{revision}",
+            "words": THIS_LOOKS.format(when=when, order=order_words(order, order_rule, style, date.today())),
+            "amount": str(amount)}
+
+
+def receive_for_suggestion(conn, registry: dict, proposal_id: int, order_id: int, token: str) -> dict:
+    """"Mark it Received instead": the order is marked received with a Stock in of the receipt row's amount and day,
+    and the row is accepted as that Stock in, all in one transaction, so the goods are counted once. Refused, with
+    nothing changed, if the row or the order changed since the page was read (the token names the order and its
+    revision) or the row was decided already."""
+    from dashboard.core import proposals, receipts
+    from dashboard.errors import PlainError
+    row = proposals._load(conn, proposal_id)
+    info = registry.get(row["table_name"])
+    store = Records(conn, registry)
+    values = json.loads(row["values_json"])
+    match = receipt_match(store, info, values) if info is not None else None
+    if match is None or match["order"] != int(order_id) or match["token"] != token:
+        raise PlainError("The order changed since this page was opened. Nothing was saved. Look at Review again.")
+    receipts.guard(conn, registry, row["batch_id"])  # a possible repeat receipt waits for the person first (0105)
+    rule = info.table.adjusts
+    when = receipts.date_column(info)
+    day = values.get(when) if when else None
+
+    def decided(added: int) -> None:
+        proposals._claim(conn, proposal_id, "accepted")  # first: a second press finds it already decided
+        conn.execute("UPDATE core__proposals SET record_id = ?, reason = NULL WHERE id = ?", (added, proposal_id))
+        proposals._audit(conn, "accept", proposal_id, {"table": info.name, "record_id": added, "order": order_id,
+                                                      "words": "marked an order received instead"},
+                         row["batch_id"])
+
+    seen = int(token.rsplit("-", 1)[1])
+    try:
+        return receive(store, match["table"], int(order_id), seen, actions.new_operation(), amount=values[rule["amount"]],
+                       day=day if day and dates.is_stored(str(day)) else None, today=date.today(), inside=decided)
+    except ActionNotAvailable as error:
+        raise PlainError(str(error)) from None
+    except ValidationError as error:
+        raise PlainError(" ".join(error.problems.values())) from None

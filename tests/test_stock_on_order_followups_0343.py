@@ -101,3 +101,93 @@ class ForecastTests(OrderCase):
         order = self.order(30, "2027-03-25", item=self.water)
         page = self.page(self.client(), f"/t/{ORDERS}/{order}")
         self.assertIn("until about 5 April", words(page))
+
+
+class ReceiptMatchTests(OrderCase):
+    def setUp(self):
+        super().setUp()
+        from dashboard.core import helpers, proposals
+        self.proposals = proposals
+        self.helper, self.key = helpers.issue(self.conn, self.data, "Example receipt helper", "suggest", ["stock"])
+
+    def send(self, item=None, amount=6, key="r1"):
+        body = {"request_key": key, "why": "Invented Example Market receipt, 20/03/27",
+                "entries": [{"table": MOVES, "values": {"item": item or self.beans, "reason": "bought",
+                                                        "amount": amount, "happened_on": "2027-03-20"}}]}
+        self.proposals.submit(self.conn, self.registry, self.helper, body)
+        return self.conn.execute("SELECT id FROM core__proposals ORDER BY id DESC").fetchone()["id"]
+
+    def review(self, client):
+        return client.get("/review", base_url=BASE).get_data(as_text=True)
+
+    def moves(self):
+        return self.conn.execute(f"SELECT COUNT(*) FROM {MOVES} WHERE deleted_at IS NULL").fetchone()[0]
+
+    def test_review_offers_both_choices_and_plain_accept_is_held(self):
+        order = self.order()
+        row = self.send()
+        client = self.client()
+        page = self.review(client)
+        said = words(page)
+        self.assertIn("This looks like the order from", said)
+        self.assertIn("6 tins expected 12 Mar", said)
+        self.assertIn("data-received-instead", page)
+        self.assertIn("data-separate-purchase", page)
+        self.assertNotIn("data-accept", page[page.index(f'id="row-{row}"'):page.index("</li>", page.index(f'id="row-{row}"'))])
+        held = self.post(client, f"/review/{row}/accept")  # no choice made: nothing is added
+        self.assertEqual(held.status_code, 302)
+        self.assertIn("order_check", held.headers["Location"])
+        self.assertEqual((self.moves(), self.quantity()), (0, 4))
+        self.assertEqual(self.store.get(ORDERS, order)["status"], "ordered")
+
+    def test_mark_it_received_counts_the_goods_once_and_a_second_press_adds_nothing(self):
+        order = self.order()
+        row = self.send()
+        client = self.client()
+        page = self.review(client)
+        found = re.search(r'action="/review/%d/received-order">.*?name="order" value="(\d+)".*?name="token" value="([^"]+)"'
+                          % row, page, re.S)
+        data = {"order": found.group(1), "token": found.group(2)}
+        first = self.post(client, f"/review/{row}/received-order", **data)
+        self.assertIn("order_received", first.headers["Location"])
+        saved = self.store.get(ORDERS, order)
+        self.assertEqual(saved["status"], "received")
+        self.assertEqual((self.moves(), self.quantity()), (1, 10))
+        status = self.conn.execute("SELECT status, record_id FROM core__proposals WHERE id = ?", (row,)).fetchone()
+        self.assertEqual((status["status"], status["record_id"]), ("accepted", saved["stock_in"]))
+        again = self.post(client, f"/review/{row}/received-order", **data)  # a second accept does not double-count
+        self.assertNotIn("order_received", again.headers["Location"])
+        self.post(client, f"/review/{row}/accept")
+        self.assertEqual((self.moves(), self.quantity()), (1, 10))
+
+    def test_keep_it_as_a_separate_purchase_adds_the_stock_in_and_leaves_the_order(self):
+        order = self.order()
+        row = self.send()
+        client = self.client()
+        token = re.search(r'name="_confirm" value="(order-[^"]+)"', self.review(client)).group(1)
+        self.post(client, f"/review/{row}/accept", _confirm=token)
+        self.assertEqual((self.moves(), self.quantity()), (1, 10))
+        self.assertEqual(self.store.get(ORDERS, order)["status"], "ordered")
+
+    def test_a_changed_order_refuses_the_old_button_and_nothing_is_counted(self):
+        order = self.order()
+        row = self.send()
+        client = self.client()
+        page = self.review(client)
+        data = dict(zip(("order", "token"), re.search(
+            r'action="/review/%d/received-order">.*?name="order" value="(\d+)".*?name="token" value="([^"]+)"' % row,
+            page, re.S).groups()))
+        self.store.update(ORDERS, order, {"notes": "Paid, not received"})  # the order changed after the page was read
+        response = self.post(client, f"/review/{row}/received-order", **data)
+        self.assertNotIn("order_received", response.headers["Location"])
+        self.assertEqual((self.moves(), self.quantity(), self.store.get(ORDERS, order)["status"]),
+                         (0, 4, "ordered"))
+
+    def test_no_order_no_offer_and_accept_all_holds_a_matching_row(self):
+        row = self.send()
+        client = self.client()
+        self.assertNotIn("data-order-match", self.review(client))
+        self.order()
+        batch = self.conn.execute("SELECT batch_id FROM core__proposals WHERE id = ?", (row,)).fetchone()[0]
+        self.post(client, f"/review/batch/{batch}/accept-all")
+        self.assertEqual((self.moves(), self.quantity()), (0, 4))

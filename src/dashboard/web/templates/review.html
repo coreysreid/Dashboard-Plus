@@ -209,6 +209,8 @@
       {% if p.private %}<p class="problem" role="status" data-private-copy style="margin:.4rem 0">{{ p.private }}</p>{% endif %}
       {% if p.exists %}<p class="problem" role="status" style="margin:.4rem 0"><bdi>{{ p.exists }}</bdi></p>{% endif %}
       {% if p.future %}<p class="problem" role="status" data-future-date style="margin:.4rem 0">{{ p.future }}</p>{% endif %}
+      {% if p.order %}<div class="problem" role="status" data-order-match style="margin:.4rem 0"><p style="margin:0">{{ p.order.words }}</p>
+        <p style="margin:.2rem 0 0">Choose one. Marking it Received counts the goods once; keeping it as a separate purchase counts them as well as the order, so use that only if this is a second delivery.</p></div>{% endif %}
       {% if p.repeat %}<div class="problem" role="status" style="margin:.4rem 0"><p style="margin:0"><strong>{{ p.repeat.title }}.</strong> It looks like:</p>
         <ul style="margin:.2rem 0">{% for m in p.repeat.matches %}<li><bdi>{{ m }}</bdi></li>{% endfor %}</ul>
         <p style="margin:0">{{ p.repeat.words }}</p></div>{% endif %}
@@ -221,6 +223,9 @@
         <button type="button" disabled title="Its part is switched off, so it can only be rejected.">Accept</button>
         {% elif b.held %}
         <button type="button" disabled title="This may be the same receipt again. Choose Reject this copy or Keep this as another purchase first.">Accept</button>
+        {% elif p.order %}{# no automatic choice: both buttons, and plain Accept is held (decision 0345) #}
+        <form method="post" action="/review/{{ p.id }}/received-order"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="order" value="{{ p.order.order }}"><input type="hidden" name="token" value="{{ p.order.token }}"><button type="submit" data-received-instead>Mark it Received instead</button></form>
+        <form method="post" action="/review/{{ p.id }}/accept" id="accept-{{ p.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="_confirm" value="{{ p.order.token }}">{% for w in p.checks %}<input type="hidden" name="_confirm" value="{{ w.token }}">{% endfor %}<button type="submit" class="quiet" data-separate-purchase>Keep it as a separate purchase</button></form>
         {% elif p.checks %}
         <form method="post" action="/review/{{ p.id }}/accept" id="accept-{{ p.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for w in p.checks %}<input type="hidden" name="_confirm" value="{{ w.token }}">{% endfor %}<button type="submit" data-save-as-entered>Save as entered</button></form>
         {% else %}

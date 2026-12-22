@@ -5,7 +5,7 @@ import json
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import confirm, csv_import, daily, dates, helpers, move_in, proposals, settings, proposals_change, \
+from dashboard.core import confirm, on_order, csv_import, daily, dates, helpers, move_in, proposals, settings, proposals_change, \
     proposals_undo, receipts, records, receipt_prices
 from dashboard.core.proposals import HIDDEN_CHARACTERS
 from dashboard.core.units import unit_for
@@ -213,6 +213,9 @@ MESSAGES = {"stale": "This row was already accepted or rejected.",
             "held": receipts.HELD,
             "check": "Nothing was added. Read the check on the suggestion below, then press Save as entered if it "
                      "is right, or Reject.",
+            "order_check": "Nothing was added. This looks like an order still on order: choose Mark it Received instead, "
+                           "or Keep it as a separate purchase, on the row below.",
+            "order_received": "Marked the order Received, with a Stock in of what the receipt says. It was counted once.",
             "change_stale": "Nothing was changed: the record changed since the helper read it. Look at the record "
                             "again, then reject the suggestion or make the change yourself.",
             "line_skipped": "Skipped this line. No Stock amount changed.",
@@ -331,7 +334,7 @@ def _message(args) -> tuple[str, str] | None:
         return "problem", helper_settings.ALLOW_MESSAGES[args["allow"]]
     if done == "cannot":
         return "problem", "That suggestion could not be added. The reason is shown on it below."
-    if done in ("held", "not_kept", "line_stale", "check", "undo_gone", "undo_decided", "change_stale"):
+    if done in ("held", "not_kept", "line_stale", "check", "order_check", "undo_gone", "undo_decided", "change_stale"):
         return "problem", MESSAGES[done]
     return ("notice", MESSAGES[done]) if done in MESSAGES else None
 
@@ -563,6 +566,8 @@ def review():
             item["price_offer"] = receipt_prices.offer(conn, store.registry.get(item["table_name"]), item["values"])
             item["repeat"] = review_note(store, item)  # a feeding that may be sent twice (decision 0110)
             item["future"] = future_words(store, item, today)
+            item["order"] = None if item["refs"] else on_order.receipt_match(
+                store, store.registry[item["table_name"]], item["values"]) if item["table_name"] in store.registry else None
             item["checks"] = gentle_checks(store, item)
             item["source"] = {k: visible(v) for k, v in item["source"].items()} if item["source"] else None
             item["needs"] = sorted({ref for ref in item["refs"].values() if ref in waiting})
@@ -645,7 +650,7 @@ def accept(proposal_id):
                                                         request.form.getlist("_confirm"), undo,
                                                         request.form.getlist("_clear"))
     except proposals.ConfirmHeld:  # a gentle check, such as a lower odometer reading, not answered yet (0162)
-        return _back(done="check")
+        return _back(done="order_check" if _order_waits(conn, registry, proposal_id) else "check")
     except proposals_change.ChangeStale:  # the record changed since the helper read it (decision 0173)
         return _back(done="change_stale")
     except receipts.RepeatHeld:
@@ -657,6 +662,28 @@ def accept(proposal_id):
     if change:
         return _with_undo(undo, done="changed", table=table, record=record_id)
     return _with_undo(undo, done="added", table=table, **({"also": also} if also else {}))
+
+
+def _order_waits(conn, registry, proposal_id: int) -> bool:
+    """Whether this row is held because it looks like an order still on order (decision 0345)."""
+    row = conn.execute("SELECT table_name, values_json FROM core__proposals WHERE id = ?", (proposal_id,)).fetchone()
+    info = registry.get(row["table_name"]) if row else None
+    return bool(info and on_order.receipt_match(records.Records(conn, registry), info, json.loads(row["values_json"])))
+
+
+@review_pages.post("/review/<int:proposal_id>/received-order")
+def received_order(proposal_id):
+    """Mark it Received instead: the order is received with this row's amount and day, and the row is accepted as
+    that Stock in, once (decision 0345). Nothing is chosen for the person: this is one of the two buttons."""
+    conn, registry = current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]()
+    try:
+        on_order.receive_for_suggestion(conn, registry, proposal_id, request.form.get("order", type=int) or 0,
+                                        request.form.get("token", ""))
+    except receipts.RepeatHeld:
+        return _back(done="held")
+    except PlainError as error:
+        return _back(done="stale" if "already been decided" in str(error) else "cannot")
+    return _back(done="order_received")
 
 
 @review_pages.post("/review/<int:proposal_id>/reject")
