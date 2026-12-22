@@ -100,8 +100,9 @@ def _account(module: str, account_id: int, show: bool):
     names, groups = ledger.category_names(store.conn, led), ledger.group_names(store.conn, led)
     account_names = {r["id"]: r["name"] for r in store.conn.execute(f"SELECT id, name FROM {led.table('accounts')}")}
     rows = []
-    found = ledger.entries(store.conn, led, account)
-    for entry in found:
+    found = ledger.entries(store.conn, led, account)  # every entry, so each running balance is right (decision 0323)
+    paging = _paging(f"/ledger/{module}/account/{account_id}", len(found))
+    for entry in found[paging["first"] - 1:paging["last"]]:
         if entry["kind"] == "transfer":
             other = account_names.get(entry["other"], "another account")
             what = f"Move to {other}" if entry["direction"] == "out" else f"Move from {other}"
@@ -124,17 +125,54 @@ def _account(module: str, account_id: int, show: bool):
                                  account["kind"])
     return _private(render_template(
         "ledger_account.html", title=account["name"], led=led, account=account, rows=rows, show=show,
-        picture=_balance_picture(led, account, found, style) if show else None,
+        picture=_balance_picture(led, account, found, style, paging) if show else None, paging=paging,
         starting=dates.show(account["starting_on"], style) if account["starting_on"] else None, hidden=HIDDEN,
         add=f"/t/{led.table('transactions')}/new?account={account_id}",
         move=f"/t/{led.table('transfers')}/new?from_account={account_id}",
         change=f"/t/{led.table('accounts')}/{account_id}"), show)
 
 
+PER_PRESETS = (50, 100, 500, 2000)
+PER_DEFAULT, PER_LEAST, PER_MOST = 100, 10, 100000
+
+
+def _paging(base: str, total: int) -> dict:
+    """Which entries of an account one page shows (decision 0323): `page` (1-based) and `per` come from the address
+    on a GET and on a pressed Show alike; a `per` that is not a whole number from 10 to 100000 becomes 100 with a note,
+    a page past the end is the last page, and nothing is stored."""
+    raw = request.values.get("per")
+    note = None
+    per = PER_DEFAULT
+    if raw is not None and raw.strip() != "":
+        text = raw.strip()
+        if text.isascii() and text.isdigit() and PER_LEAST <= int(text) <= PER_MOST:
+            per = int(text)
+        else:
+            note = (f"Entries per page must be a whole number from {PER_LEAST:,} to {PER_MOST:,}, "
+                    f"so {PER_DEFAULT} are shown.")
+    pages = max(1, -(-total // per))
+    text = (request.values.get("page") or "1").strip()
+    page = int(text) if text.isascii() and text.isdigit() and len(text) < 12 else 1
+    page = min(max(page, 1), pages)
+    first = (page - 1) * per + 1
+
+    def query(number: int) -> str:
+        parts = ([f"page={number}"] if number > 1 else []) + ([f"per={per}"] if per != PER_DEFAULT else [])
+        return base + ("?" + "&".join(parts) if parts else "")
+
+    return {"page": page, "per": per, "pages": pages, "total": total, "first": first, "last": min(total, page * per),
+            "note": note, "base": base, "here": query(page), "newer": query(page - 1) if page > 1 else None,
+            "older": query(page + 1) if page < pages else None, "query": query,
+            "words": f"{first:,} to {min(total, page * per):,} of {total:,}",
+            "presets": [{"per": n, "href": f"{base}?per={n}", "current": n == per} for n in PER_PRESETS],
+            "custom": per not in PER_PRESETS,
+            "chooser": total > PER_PRESETS[0] or note is not None}
+
+
 BALANCE_DAYS = 366  # the balance picture covers the year up to the newest entry
 
 
-def _balance_picture(led, account: dict, found: list[dict], style: str):
+def _balance_picture(led, account: dict, found: list[dict], style: str, paging: dict):
     """The balance at the end of each day with a counted entry, as dots, after Show (decision 0260): the year up to
     the newest entry, each dot linked to that day's last row in the table. A card or loan shows what is owed, so a
     rising dot means more owed. Fewer than two days draws nothing."""
@@ -151,11 +189,15 @@ def _balance_picture(led, account: dict, found: list[dict], style: str):
         return None
     currency = account["currency"]
     dots = []
+    positions = {(e["kind"], e["id"]): i for i, e in enumerate(found)}  # a dot's row may be on another page
     for day in days:
         entry = ends[day]
+        page = positions[(entry["kind"], entry["id"])] // paging["per"] + 1
         words = ledger.balance_words(entry["after"], currency, account["kind"], led.rule["owed"])
         dots.append(charts.Dot(date.fromisoformat(day), (-entry["after"] if owed else entry["after"]) / 100,
-                               f"{dates.show(day, style)}: {words}", f"#entry-{entry['kind']}-{entry['id']}"))
+                               f"{dates.show(day, style)}: {words}",
+                               ("" if page == paging["page"] else paging["query"](page))
+                               + f"#entry-{entry['kind']}-{entry['id']}"))
     what = "Owed" if owed else "Balance"
     below = any(d.value < 0 for d in dots)
     description = (f"{what} at the end of each day with an entry, from {dates.show(days[0], style)} to "
