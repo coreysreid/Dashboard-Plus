@@ -61,7 +61,7 @@
   {% endfor %}
 </ol>
 {% else %}
-<p>No rooms on the sketch yet. Add rooms and connections in Set up my home.</p>
+<p>Nothing in rooms on the sketch yet. Add rooms and connections in Set up my home.</p>
 {% endfor %}
 {% if sketch.left_off %}<p>Left off the sketch by the household: {% for p in sketch.left_off %}{{ p.name }}{{ ", " if not loop.last else "." }}{% endfor %}</p>{% endif %}
 <p>Outside meeting place: {{ sketch.meeting or "Not recorded" }}. Help to leave: {{ f.HELP.get(sketch.help, "Needs discussion") }}.</p>

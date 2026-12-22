@@ -17,7 +17,7 @@ table from one of your lists. A view only shows records; it never changes them.<
   {% for v in views %}
   <li class="card" data-view="{{ v.id }}">
     <h2 style="margin-top:0"><a href="/views/{{ v.id }}">{{ v.name }}</a></h2>
-    <p class="muted" style="margin:.2rem 0">{% if v.titles %}{{ v.titles | join(" · ") }}{% else %}No panels yet.{% endif %}{% if v.on_home %} · On Home{% endif %}</p>
+    <p class="muted" style="margin:.2rem 0">{% if v.titles %}{{ v.titles | join(" · ") }}{% else %}Nothing in {{ v.name }} yet.{% endif %}{% if v.on_home %} · On Home{% endif %}</p>
     <div class="actions" style="margin:.4rem 0 0">
       <a class="button quiet" href="/views/{{ v.id }}" aria-label="Open {{ v.name }}">Open</a>
       <a class="button quiet" href="/views/{{ v.id }}/edit" aria-label="Change {{ v.name }}">Change</a>
@@ -30,7 +30,7 @@ table from one of your lists. A view only shows records; it never changes them.<
   {% endfor %}
 </ul>
 {% else %}
-<p class="muted">No views yet.</p>
+<p class="muted">Nothing in My views yet.</p>
 {% endif %}
 
 <section class="card" aria-labelledby="new-view-heading">

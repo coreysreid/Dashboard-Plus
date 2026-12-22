@@ -944,7 +944,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       const line = page.locator('[data-weight-line]');
       expect(await line.count() === 1, `Needs attention should show one weight line for ${w.pet}.`);
       const said = await line.innerText();
-      expect(said.includes(`${w.pet} weighed`) && said.includes(`below the ${w.below} kg you chose`), `The line should give the weight, the date and the bound: "${said}".`);
+      expect(said.includes(`${w.pet} weighed`) && said.includes(`below the target weight of ${w.below} kg`), `The line should give the weight, the date and the bound: "${said}".`);
       expect(!/should|vet|healthy|advice|danger/i.test(said), 'The weight line should give no advice or conclusion.');
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(wide <= 320, `At 320px Needs attention with a weight line is ${wide}px wide; it should not scroll sideways.`);

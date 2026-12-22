@@ -121,7 +121,8 @@ class NothingDueTests(ShippedListsTestCase):
             words = text_of(self.page(client, path))
             self.assertIn(checklist.empty_words(window), words)
             self.assertTrue(checklist.empty_words(window).startswith("Nothing due "))
-            self.assertIn("from the dates you recorded.", checklist.empty_words(window))
+            if window != "week":  # the empty week points to Things to do instead (decision 0325)
+                self.assertIn("from the dates you recorded.", checklist.empty_words(window))
         self.assertIn(display.nothing_due("or expiring in the coming weeks"), text_of(self.page(client, "/attention")))
 
     def test_one_list_chosen_is_named(self):

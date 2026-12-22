@@ -1,8 +1,11 @@
-// Review keys (decision 0101). Only a convenience: every button works without this script.
+// Review keys (decision 0101). Only a convenience: every button works without this script. With the household choice
+// "Review's one-letter keys" off (decision 0325), the script still ticks groups and counts, but no key does anything.
 (function () {
   var rows = Array.prototype.slice.call(document.querySelectorAll("[data-row]"));
   if (!rows.length) return;
-  document.getElementById("review-keys").hidden = false;
+  var keysOn = (document.querySelector('script[src$="review-keys.js"]') || { dataset: {} }).dataset.keys !== "off";
+  var help = document.getElementById("review-keys");
+  if (help) help.hidden = !keysOn;
   var current = -1, count = document.getElementById("ticked-count");
   function remember(index) { try { sessionStorage.setItem("review-row", String(index)); } catch (e) {} }
   function show(index, focus) {
@@ -34,6 +37,7 @@
   try { start = parseInt(sessionStorage.getItem("review-row") || "0", 10) || 0; sessionStorage.removeItem("review-row"); } catch (e) {}
   show(start, false);
   ticked();
+  if (!keysOn) return;
   document.addEventListener("keydown", function (event) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     var target = event.target;
