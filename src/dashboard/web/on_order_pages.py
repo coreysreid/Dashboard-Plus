@@ -5,7 +5,8 @@ from datetime import date
 
 from flask import abort, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import actions, dates, on_order, receipt_prices, records
+from dashboard.core import actions, dates, on_order, on_order_forecast, receipt_prices, records
+from dashboard.core.schema import table_name
 from dashboard.web import display
 from dashboard.web.pages import _info, _render_form, _store, pages
 
@@ -59,6 +60,7 @@ def item_panel(store, info, record: dict) -> dict | None:
                             and all(order.get(k) == v for k, v in a["show_when"].items())), None)})
     return {"title": display.table_title(orders_info), "words": words_for(orders_info, info, record, orders, style,
                                                                            today),
+            "forecast": on_order_forecast.line(store, info, record, orders_info, today),  # decision 0344
             "rows": rows, "add": f"/t/{orders_info.name}/new?{rule['item']}={record['id']}",
             "add_words": display.labels_for(orders_info).get("add_button") or display.add_words(orders_info),
             "list": f"/t/{orders_info.name}",
@@ -77,7 +79,14 @@ def tools(store, info, record: dict) -> dict | None:
     rule = on_order.rule_of(info)
     if not rule or not record or record.get("deleted_at") or record.get(rule["status"]) != "ordered":
         return None
-    return dict(_press(store, info, record), change=f"/t/{info.name}/{record['id']}/received")
+    forecast = None
+    try:
+        item_info = store.registry[table_name(info.module.name, rule["target"])]
+        forecast = on_order_forecast.line(store, item_info, store.get(item_info.name, record[rule["item"]]), info,
+                                          _today())
+    except records.RecordNotFound:
+        pass
+    return dict(_press(store, info, record), change=f"/t/{info.name}/{record['id']}/received", forecast=forecast)
 
 
 def grid_cells(store, info, ids: list[int]) -> dict[int, str] | None:

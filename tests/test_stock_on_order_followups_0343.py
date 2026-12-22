@@ -2,7 +2,7 @@
 import re
 
 from test_stock_on_order_0324 import (BASE, ITEMS, MOVES, ORDERS, SENTINEL, TODAY, OrderCase, words)
-from dashboard.core import actions
+from dashboard.core import actions, settings
 
 
 class ReceivedCarriesTests(OrderCase):
@@ -55,3 +55,49 @@ class ReceivedCarriesTests(OrderCase):
                              revision=str(seen), amount="6", day="21/03/27", expires="soon")
         self.assertEqual(response.status_code, 422)
         self.assertEqual(self.store.get(ORDERS, order)["status"], "ordered")
+
+
+class ForecastTests(OrderCase):
+    def setUp(self):
+        super().setUp()
+        settings.put(self.conn, "household.people", 2)  # 2 people at 3 litres a day: 6 litres a day (decision 0035)
+        self.water = self.store.create(ITEMS, {"name": "Tank water", "category": "water", "drinking": True,
+                                               "unit": "litres", "quantity": 60})
+
+    def line(self, item=None):
+        page = self.page(self.client(), f"/t/{ITEMS}/{item or self.water}")
+        found = re.search(r"data-order-forecast>(.*?)</p>", page, re.S)
+        return found.group(1).strip() if found else None
+
+    def test_a_water_order_with_a_day_lengthens_the_cover_by_the_days_of_cover_rule(self):
+        self.order(30, "2027-03-25", item=self.water)
+        self.assertEqual(self.line(), "With 30 litres on the way, you would have enough drinking water until "
+                                      "about 5 April.")
+
+    def test_a_late_order_or_one_with_no_day_is_not_counted_and_no_day_is_guessed(self):
+        self.order(30, "2027-03-12", item=self.water)
+        self.order(30, None, item=self.water)
+        self.assertEqual(self.line(), "You would have enough drinking water until about 31 March from what is on "
+                                      "hand. Not counting late orders or orders with no expected day.")
+
+    def test_an_order_that_arrives_after_the_water_is_gone_is_not_counted(self):
+        self.order(30, "2027-04-20", item=self.water)
+        self.assertIn("Not counting orders that would arrive after it is gone", self.line())
+        self.assertIn("until about 31 March", self.line())
+
+    def test_no_order_no_line_and_an_item_without_a_use_rate_has_none(self):
+        self.assertIsNone(self.line())
+        self.order(6, "2027-03-25")
+        self.assertIsNone(self.line(self.beans))
+        for word in ("forecast", "you'd be out", "ran out"):
+            self.assertNotIn(word, (self.line() or "").lower())
+
+    def test_without_a_household_size_there_is_no_line(self):
+        self.order(30, "2027-03-25", item=self.water)
+        settings.put(self.conn, "household.people", None)
+        self.assertIsNone(self.line())
+
+    def test_the_orders_own_page_says_it_too(self):
+        order = self.order(30, "2027-03-25", item=self.water)
+        page = self.page(self.client(), f"/t/{ORDERS}/{order}")
+        self.assertIn("until about 5 April", words(page))
