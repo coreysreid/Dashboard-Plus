@@ -87,6 +87,9 @@ class HelpLinksTest(TempDirTestCase):
         detail = self.first("SELECT id FROM people__important_info ORDER BY id")
         place = self.first("SELECT id FROM stock__places ORDER BY id")
         lot = self.first("SELECT id FROM stock__lots ORDER BY id")
+        clinic = self.conn.execute(  # a clinic's own page needs a professional (decision 0330)
+            "INSERT INTO people__people (created_at, updated_at, name, relationship) "
+            "VALUES ('2026-06-01', '2026-06-01', 'Sample Clinic', 'professional')").lastrowid
         order = self.conn.execute(  # one order still on order, for Received's form (decision 0324)
             "INSERT INTO stock__orders (created_at, updated_at, item, amount, status) "
             "VALUES ('2026-06-01', '2026-06-01', ?, 2, 'ordered')", (item,)).lastrowid
@@ -168,7 +171,7 @@ class HelpLinksTest(TempDirTestCase):
             "pages.received_form": (f"/t/stock__orders/{order}/received", ok),
             "pages.replace_detail_form": (f"/t/people__important_info/{detail}/replace/detail", ok),
             "pages.new_record": ("/t/stock__movements/new", ok),
-            "tidy.page": ("/tidy", ok),
+            "tidy.page": ("/tidy", ok), "clinic_pages.clinic_page": (f"/clinic/{clinic}", ok),
             "timeline_pages.timeline_page": (f"/timeline/pets__pets/{pet}", ok),
             "checklist.today_page": ("/to-do", ok), "checklist.week_page": ("/to-do/week", ok),
             "checklist.month_page": ("/to-do/month", ok), "checklist.undated_page": ("/to-do/no-date", ok),
