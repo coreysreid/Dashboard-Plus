@@ -115,6 +115,8 @@ class ExampleHouseholdTests(TempDirTestCase):
         for household in make_screenshots.HOUSEHOLDS:
             uses = load_example.read(household)["setup"]["modules"]
             for name, title, _, action in make_screenshots.STAGES:
+                if action and action.get("only") not in (None, household):
+                    continue
                 if title and (not action.get("module") or action["module"] in uses):
                     self.assertIn(f"screenshots/{household}/{name}.png", gallery)
                     self.assertTrue((ROOT / "docs" / "screenshots" / household / f"{name}.png").exists(),

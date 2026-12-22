@@ -21,7 +21,7 @@ from dashboard.core import db, modules, records  # noqa: E402
 
 OUT = ROOT / "docs" / "screenshots"
 GALLERY = ROOT / "docs" / "EXAMPLES.md"
-HOUSEHOLDS = ["smith", "garcia", "taylor"]
+HOUSEHOLDS = ["smith", "garcia", "taylor", "nguyen"]
 LONG_SHEETS: list[str] = []  # printable sheets that did not fit on one page
 WIDTH, HEIGHT = 1200, 800
 PHONE_WIDTH = 320  # the narrowest screen the pages must work on
@@ -156,6 +156,13 @@ STAGES = [
      {"goto": "/drills/readiness", "module": "readiness"}),
     ("18z-drill", "One drill", "Its questions in order, Start or Not now, its sources with the date each was checked, "
      "and earlier practice.", {"goto": "/drills/readiness/pipe-in-wall", "module": "readiness"}),
+    ("17c-pet-weights-all", "A pet's weights over every year", "The years of weigh-ins on one chart: All dates, "
+     "up slowly, then down after a vet-advised diet, with the same values in a table.",
+     {"goto": "/charts/pets__weigh_ins?subject={id:pets__pets:pet}&range=all", "module": "pets",
+      "only": "nguyen"}),
+    ("17d-pet-timeline", "A pet's timeline, years back", "Everything recorded about one pet in date order, "
+     "with older months a click away.", {"goto": "/timeline/pets__pets/{id:pets__pets:pet}", "module": "pets",
+                                         "only": "nguyen"}),
     ("18za-feeding", "Food put out, one pet's day", "Pet feeding log: one pet's entries on one day, totals only in "
      "matching units, entries with no amount counted, then Add food and recent entries to start from.",
      {"goto": "/daily/pet_feeding__servings?subject={id:pets__pets:pet}&day={yesterday}", "module": "pet_feeding"}),
@@ -169,7 +176,7 @@ STAGES = [
     ("18zc-feeding-sheet", "Pet feeding log sheet", "As it prints: every entry of the last 14 days with each day's "
      "totals by unit, and \"Food put out, not necessarily eaten\"; notes are left off.",
      {"goto": "/daily/pet_feeding__servings/sheet?subject={id:pets__pets:pet}", "media": "print",
-      "module": "pet_feeding"}),
+      "module": "pet_feeding", "long_for": "nguyen"}),
     ("18zd-doses", "Medicine given, one person's day", "Medicine doses: how many doses and when; the medicine, "
      "amounts and who gave them stay hidden until Show details, and nothing says a dose was missed.",
      {"goto": "/daily/medicine_doses__doses?subject={id:people__people:person}&day={yesterday}",
@@ -197,7 +204,7 @@ STAGES = [
 # Which record each household shows on the person and stock item pages.
 # How each household's browser shows dates, as it would in their country.
 LOCALES = {"smith": ("en-AU", "Australia/Sydney"), "garcia": ("en-US", "America/Los_Angeles"),
-           "taylor": ("en-GB", "Europe/London")}
+           "taylor": ("en-GB", "Europe/London"), "nguyen": ("en-AU", "Australia/Sydney")}
 FEATURED = {
     "smith": {"person": "Emily Smith", "item": "Adrenaline auto-injector (Emily)", "pet": "Rex",
               "vehicle": "Family car", "service": "Routine service"},
@@ -205,6 +212,8 @@ FEATURED = {
                "vehicle": "Household car", "service": "Oil change and inspection"},
     "taylor": {"person": "Sam Taylor", "item": "Bottled water (6 x 2 L)", "vehicle": "Small car",
                "service": "MOT test"},
+    "nguyen": {"person": "Bao Nguyen", "item": "Bottled water (10 L)", "pet": "Biscuit",
+               "vehicle": "Family wagon", "service": "Logbook service"},
 }
 
 
@@ -292,6 +301,8 @@ def make(household: str, work: Path, executable: str | None) -> list[tuple[str, 
         steps: list[dict] = [{"goto": launch.replace(launch.split("/?")[0], "")}]
         ids: dict = {}
         for name, title, caption, action in STAGES:
+            if action and action.get("only") and action["only"] != household:
+                continue  # a stage for one household only (the years of records in Nguyen)
             if action and action.get("module") and action["module"] not in example["setup"]["modules"]:
                 continue  # this household does not use that module
             if name == "load":
@@ -319,7 +330,7 @@ def make(household: str, work: Path, executable: str | None) -> list[tuple[str, 
                 steps.append({"media": action.get("media", "screen")})
                 steps.append({"viewport": action.get("width", WIDTH)})
                 steps.append({"goto": target})
-                if action.get("media") == "print" and not action.get("continues"):
+                if action.get("media") == "print" and not action.get("continues") and action.get("long_for") != household:
                     steps.append({"pages": target})  # a sheet that continues on numbered pages (0118) is not counted
             if "type" in action:
                 steps.append({"type": action["type"][0], "value": action["type"][1]})
@@ -354,7 +365,7 @@ def write_index(household: str, example: dict, shown: list) -> None:
 
 def write_gallery(results: dict) -> None:
     lines = ["# Examples: Dashboard Plus at every stage", "",
-             "Three made-up households, each taken from the first start to saving and exiting. Every name,",
+             "Four made-up households, each taken from the first start to saving and exiting. Every name,",
              "number and address is invented (see `examples/households/`). The screenshots are made",
              "automatically by `tools/make_screenshots.py`, so they always match the current program;",
              "they are taken on Linux, with folder names shown as they appear on Windows.", ""]

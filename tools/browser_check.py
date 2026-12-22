@@ -126,6 +126,9 @@ US = {"household": "garcia", "locale": "en-US", "timezone": "America/Los_Angeles
 UK = {"household": "taylor", "locale": "en-GB", "timezone": "Europe/London",
       "dates": {"item": "Browser check tins", "typed": "20/05/27", "words": "20 May 2027",
                 "wrongOrder": "05/20/27", "hint": "Use DD/MM/YY"}}
+AU_YEARS = {"household": "nguyen", "locale": "en-AU", "timezone": "Australia/Sydney",
+            "dates": {"item": "Browser check tins", "typed": "20/05/27", "words": "20 May 2027",
+                      "wrongOrder": "05/20/27", "hint": "Use DD/MM/YY"}}
 
 
 class CheckFailed(Exception):
@@ -400,6 +403,24 @@ def run_uk(work: Path, executable: str | None) -> list[str]:
     return done
 
 
+def run_years(work: Path, executable: str | None) -> list[str]:
+    """Australia, the Nguyens with four years of records, loaded directly; only the 320px width sweep (decision 0332)."""
+    data_dir = work / "years" / "data"
+    load_example.load(AU_YEARS["household"], data_dir)
+    pages = phone_pages(data_dir)
+    process, base, launch = start_server(data_dir, server_env(work))
+    closed = False
+    try:
+        done = drive({"base": base, "launch": launch, "locale": AU_YEARS["locale"],
+                      "timezone": AU_YEARS["timezone"], "executablePath": executable, "dates": AU_YEARS["dates"],
+                      "widths": 82, "widthPages": pages,
+                      "emergencySheet": {"number": "000", "formats": ["A4"]}}, work, "main")
+        closed = True
+    finally:
+        stop_server(process, closed)
+    return done
+
+
 def check(executable: str | None = None, us: bool = True) -> list[str]:
     """Run every browser check; return what passed, or raise CheckFailed at the first failure."""
     with tempfile.TemporaryDirectory(prefix="dashboard-browser-check-") as tmp:
@@ -407,6 +428,7 @@ def check(executable: str | None = None, us: bool = True) -> list[str]:
         if us:
             done += run_us(Path(tmp), executable)
             done += run_uk(Path(tmp), executable)
+            done += run_years(Path(tmp), executable)
     return done
 
 
