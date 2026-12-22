@@ -8,6 +8,7 @@
 <p><a class="button" href="{{ add_subject }}">Add one</a></p>
 {% else %}
 <h1>{{ view.heading }}</h1>
+{% if notice %}<p class="notice" role="status" data-plan-notice><strong>{{ notice }}</strong></p>{% endif %}
 {% if subjects | length > 1 %}
 <nav aria-label="Choose whose log" class="daily-who"><ul>
   {% for s in subjects %}<li>{% if s.id == chosen.id %}<strong aria-current="page">{{ s.name }}</strong>{% else %}<a href="/daily/{{ table }}?subject={{ s.id }}&amp;day={{ view.day }}">{{ s.name }}</a>{% endif %}</li>{% endfor %}

@@ -14,7 +14,8 @@ from test_module_medicine_doses import AMOUNT, BASE, SECRET, TABLE, DoseTestCase
 
 PLANS = "medicine_plan__plans"
 CAL = f"/calendar/{TABLE}"
-DENIALS = ("It does not mean anything was missed.", "It never says a dose was missed")  # the app's own reassurance
+DENIALS = ("It does not mean anything was missed.", "It never says by itself that a dose was missed",  # the app's own reassurance
+           "Mark as missed", 'value="missed"')  # the button a person may press (decision 0329)
 
 
 class PlanCase(DoseTestCase):

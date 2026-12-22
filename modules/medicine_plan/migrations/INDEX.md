@@ -4,3 +4,4 @@ Generate the next one with: python tools/make_migration.py medicine_plan --name 
 | Entry | What it is | Open it when |
 |---|---|---|
 | 0001_initial.sql | The Medicine plans table with person, medicine and date indexes, generated from tables.toml | checking how plans are stored |
+| 0002_marks_and_window.sql | Adds each plan's own hours either side a dose counts (blank means two) and the Planned times marked table (decision 0329) | checking the upgrade |

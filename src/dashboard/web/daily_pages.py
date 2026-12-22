@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, render_template, request
 
-from dashboard.core import daily, dates, db, records
+from dashboard.core import daily, dates, db, plans, records
 from dashboard.core.schema import target_table
 from dashboard.web import display
 
@@ -264,7 +264,31 @@ def show_day_page(table):
     return _day_page(table, show=True)
 
 
-def _day_page(table, show: bool):
+@daily_pages.post("/daily/<table>/plan")
+def mark_planned_time(table):
+    """Not needed this time, Mark as missed or Undo on one planned time (decision 0329): a person's own press, from a
+    day already shown, so the same day comes back shown with what happened in one line."""
+    store = _store()
+    info = store.registry.get(table)
+    if info is None or not info.table.private or not info.table.daily:
+        abort(404)
+    do, plan_id, subject_id = request.form.get("do"), request.form.get("plan", type=int), request.form.get("subject", type=int)
+    try:
+        at = datetime.fromisoformat(request.form.get("at", ""))
+    except ValueError:
+        abort(400)
+    if do not in ("not_needed", "missed", "undo") or plan_id is None or subject_id is None or at.tzinfo is not None:
+        abort(400)
+    try:
+        plans.mark(store, info, subject_id, plan_id, at, do, daily.local(_now(), daily.household_zone(store.conn)))
+    except plans.MarkRefused as refused:
+        return _day_page(table, show=True, notice=str(refused)), 409
+    said = {"not_needed": "not needed this time", "missed": "missed"}.get(do)
+    return _day_page(table, show=True, notice=f"{plans.clock(at)} is marked as {said}. Undo is beside it." if said
+                     else f"Undone. {plans.clock(at)} is no longer marked.")
+
+
+def _day_page(table, show: bool, notice: str | None = None):
     store = _store()
     info = store.registry.get(table)
     if info is None or not info.table.daily or info not in daily_tables(store.registry):
@@ -298,7 +322,7 @@ def _day_page(table, show: bool):
     day = min(day, today)
     view = day_view(store, info, chosen["id"], day, show=show)
     return render_template("daily.html", title=title, subjects=subjects, chosen=chosen, view=view, table=table,
-                           no_subject=None)
+                           no_subject=None, notice=notice)
 
 
 def _sheet_bounds(typed: dict, style: str, today: str) -> tuple[str, str, list[str]]:

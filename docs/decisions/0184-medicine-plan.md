@@ -4,6 +4,7 @@
 - **Date:** 2026-12-10
 - **Decided by:** Claude (technical decision delegated by User 1); the open questions below are for User 1
 - **Builds on:** 0120 (medicine doses), 0121 and 0123 (Dose calendar, private lists, Show), 0140 and 0145 (sharing choices, health lists ask first), 0148 (record pages)
+- **Followed by:** 0329 (Not needed this time, Mark as missed, each plan's own window: open questions 2 and 3)
 - **Acts on:** Lane B's design `workbench/drafts/medication_plan/PLAN.md` (batch 23 item 119), left in place for the lead to remove
 
 ## In plain words

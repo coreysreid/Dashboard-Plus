@@ -178,7 +178,7 @@ def _private_lines(store: records.Records, info, subject_id: int | None, first: 
 def plan_line(store: records.Records, info, item) -> str:
     """One planned time after Show: "8:00 pm · the medicine · 1 tablet · Not recorded yet" (decision 0184)."""
     from dashboard.web import private_daily
-    state = {"planned": "planned", "not_recorded": plans.NOT_RECORDED,
+    state = {**plans.MARKS, "planned": "planned", "not_recorded": plans.NOT_RECORDED,
              "recorded": f"recorded at {plans.clock(item.dose_at)}" if item.dose_at else "recorded"}[item.state]
     return " · ".join(p for p in (plans.clock(item.at), private_daily.group_words(store, info, item.group, True),
                                   item.amount, state) if p)
