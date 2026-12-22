@@ -345,7 +345,7 @@ def _count_href(store, info, record) -> str | None:
 
 
 PANELS = ("charts", "feeding", "month_calendars", "period_bars", "comparisons", "what_happened", "under", "level",
-          "on_order", "set_aside")
+          "on_order", "set_aside", "clinic")
 
 
 def _read_panels(store, info, record, changes: list[dict], showing_set_aside: bool = False) -> dict:
@@ -359,6 +359,7 @@ def _read_panels(store, info, record, changes: list[dict], showing_set_aside: bo
     from dashboard.web.compare_month_pages import record_panels as month_panels
     from dashboard.web.daily_pages import record_panels
     from dashboard.web.timeline_pages import record_panel
+    from dashboard.web.timeline_clinic import record_panel as clinic_panel
     charts = [{"title": f"Recorded {other.table.chart['what'][1]}", "info": other, "table": other.name,
                "view": dots_view(store, other, record["id"], latest_only=UNDER_LIMIT),
                "href": f"/charts/{other.name}?subject={record['id']}"} for other in chart_tables(store.registry, info)]
@@ -370,7 +371,8 @@ def _read_panels(store, info, record, changes: list[dict], showing_set_aside: bo
             "level": record_page.level_panel(store, info, record, changes, current_app.config["TODAY"]()),
             "on_order": on_order_pages.item_panel(store, info, record),  # decision 0324
             "set_aside": ledger_set_aside.record_panel(store, info, record, current_app.config["TODAY"](),
-                                                       show=showing_set_aside)}  # decision 0326
+                                                       show=showing_set_aside),  # decision 0326
+            "clinic": clinic_panel(store, info, record)}  # decision 0330
 
 
 def record_cards(store, info, record) -> list[dict]:
@@ -381,7 +383,13 @@ def record_cards(store, info, record) -> list[dict]:
                              panels["feeding"], panels["month_calendars"], panels["period_bars"],
                              panels["what_happened"], panels["under"], changes,
                              comparisons=panels["comparisons"], level=panels["level"],
-                             on_order=panels["on_order"], set_aside=panels["set_aside"])
+                             on_order=panels["on_order"], set_aside=panels["set_aside"], clinic=panels["clinic"])
+
+
+def clinic_visit_link(store, info, record):
+    """On a visit's own page, a link to its clinic or doctor's page (decision 0330)."""
+    from dashboard.web.timeline_clinic import visit_link
+    return visit_link(store, info, record)
 
 
 def _render_form(info, store, values, errors, from_form, record=None, status=200, saved=None, back=None,
@@ -457,7 +465,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
         found = record_page.cards(batches, count_href, charts, panels["feeding"], panels["month_calendars"],
                                   panels["period_bars"], panels["what_happened"], panels["under"], history,
                                   comparisons=panels["comparisons"], level=panels["level"],
-                                  on_order=panels["on_order"], set_aside=panels["set_aside"])
+                                  on_order=panels["on_order"], set_aside=panels["set_aside"], clinic=panels["clinic"])
         layout = arrange_pages.lay_out(store.conn, info, found)
     line_total = None  # what the price comes to, read only and behind Show like the price itself (decision 0133)
     if record and info.table.price and record.get(info.table.price["total"]) is not None \
@@ -476,6 +484,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            related=related, back=back, batches=batches, count_href=count_href,
                            confirm=confirm_warnings or [], then=then, stock_question=stock_question,
                            moves=_moves(store, info, record),
+                           clinic_link=clinic_visit_link(store, info, record),
                            actions=display.actions_for(info, record), done=done, notice=notice, held_here=held_here,
                            on_order_tools=on_order_pages.tools(store, info, record) if reading else None,
                            on_order_href=_on_order_href(store, info, values, errors),
