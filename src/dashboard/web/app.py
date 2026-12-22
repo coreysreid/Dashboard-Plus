@@ -201,7 +201,12 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
 
     @app.get("/")
     def home():
-        from dashboard.web import arrange_pages
+        from dashboard.web import arrange_pages, landing
+        if app.config["DATA_DIR"] is not None and landing.should_leave_home(request):  # decision 0336
+            from dashboard.core import settings
+            where = landing.address(settings.landing_choice(connection()), registry())
+            if where is not None:
+                return redirect(where)
         context = home_context()
         arranging = request.args.get("mode") == "arrange" and bool(context["cards"])  # Arrange Home (0153)
         return render_template("home.html", layout=arrange_pages.lay_out_home(connection(), context["cards"])
@@ -393,6 +398,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(drill_pages)
     from dashboard.web.exit_sketch import exit_pages
     app.register_blueprint(exit_pages)
+    from dashboard.web.all_modules_pages import all_modules_pages  # All modules, the header's grid button (decision 0337)
+    app.register_blueprint(all_modules_pages)
     from dashboard.web.tidy_pages import tidy_pages  # Tidy sensitive details (decision 0141)
     app.register_blueprint(tidy_pages)
     from dashboard.web.arrange_pages import arrange_pages  # Arrange this page (decision 0149)
