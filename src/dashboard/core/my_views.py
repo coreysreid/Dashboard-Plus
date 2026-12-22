@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -18,7 +19,10 @@ MAX_COLUMNS = 6
 MAX_NAME = 60
 ROW_LIMIT = 50  # rows a table panel shows; the rest are on the list's own page
 DISPLAY_KINDS = ("chart", "calendar", "bars", "timeline", "compare", "costs")  # each about one record
-KINDS = DISPLAY_KINDS + ("table", "due")
+KINDS = DISPLAY_KINDS + ("table", "due", "card")
+# Decision 0341: a "card" tile is only a reference to one of Home's cards, by its key (`needs-attention`,
+# `supplies:<table>`, ...). What it shows is drawn when the view is opened; nothing it shows is ever stored.
+CARD_KEY = re.compile(r"[a-z][a-z0-9_:-]{0,79}")
 # Decision 0166. Running costs: Money out linked to one record, over a period of whole calendar months. Due this
 # month: every list's due dates (the same as Things to do) in one calendar month. Never a rolling count of days.
 COST_PERIODS = (("this", "This month"), ("last", "Last month"), ("3", "This month and the 2 before"),
@@ -131,6 +135,10 @@ def shape(panels) -> list[dict]:
             kept.append({"kind": "table", "table": panel["table"], "columns": list(columns),
                          "filter": _keep(panel.get("filter"), ("column", "op", "value", "gid")),
                          "sort": _keep(panel.get("sort"), ("column", "desc"))})
+        elif panel["kind"] == "card":  # a reference to one of Home's cards, never what it shows (decision 0341)
+            if not isinstance(panel.get("key"), str) or not CARD_KEY.fullmatch(panel["key"]):
+                raise ViewProblem("That tile is not one Dashboard Plus can show.")
+            kept.append({"kind": "card", "table": "", "key": panel["key"]})
         elif panel["kind"] == "due":  # every list together: no list and no record, only the month (decision 0166)
             kept.append({"kind": "due", "table": "", "period": str(panel.get("period") or "")})
         else:

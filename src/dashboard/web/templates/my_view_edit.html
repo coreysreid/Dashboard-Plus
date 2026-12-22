@@ -18,7 +18,7 @@
     <li data-panel-row="{{ p.index }}"><strong style="overflow-wrap:anywhere">{{ p.title }}</strong>{% if p.period %} <span class="muted">· {{ p.period }}</span>{% endif %}
       {% if p.problem %}<p class="problem" style="margin:.3rem 0">{{ p.problem }}</p>{% endif %}
       <div class="actions" style="margin:.3rem 0 .8rem">
-        <a class="button quiet" href="/views/{{ view.id }}/add?panel={{ p.index }}" aria-label="Change panel {{ loop.index }}, {{ p.title }}">Change</a>
+        {% if p.kind != "card" %}<a class="button quiet" href="/views/{{ view.id }}/add?panel={{ p.index }}" aria-label="Change panel {{ loop.index }}, {{ p.title }}">Change</a>{% endif %}
         {% if not loop.first %}<form method="post" action="/views/{{ view.id }}/panels/{{ p.index }}/earlier" style="margin:0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Move panel {{ loop.index }}, {{ p.title }}, earlier">Move earlier</button></form>{% endif %}
         {% if not loop.last %}<form method="post" action="/views/{{ view.id }}/panels/{{ p.index }}/later" style="margin:0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Move panel {{ loop.index }}, {{ p.title }}, later">Move later</button></form>{% endif %}
         <form method="post" action="/views/{{ view.id }}/panels/{{ p.index }}/remove" style="margin:0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="danger" aria-label="Remove panel {{ loop.index }}, {{ p.title }}">Remove</button></form>

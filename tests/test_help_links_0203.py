@@ -179,6 +179,7 @@ class HelpLinksTest(TempDirTestCase):
             "my_views_pages.views_page": ("/views", ok), "my_views_pages.view_page": (f"/views/{view}", ok),
             "my_views_pages.add_page": (f"/views/{view}/add", ok),
             "my_views_pages.edit_page": (f"/views/{view}/edit", ok),
+            "my_views_pages.pin_page": ("/pin?tile=card:things-to-do", ok),
         }
 
     def get_routes(self) -> set[str]:

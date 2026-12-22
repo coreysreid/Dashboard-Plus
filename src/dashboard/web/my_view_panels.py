@@ -11,7 +11,7 @@ from dashboard.web import display
 
 KIND_WORDS = {"chart": "dots", "calendar": "calendar", "bars": "bars", "compare": "two charts", "timeline": "list",
               "costs": "table"}
-WIDTH = {"chart": 2, "calendar": 2, "compare": 2, "table": 2, "bars": 1, "timeline": 1, "costs": 1, "due": 2}
+WIDTH = {"chart": 2, "calendar": 2, "compare": 2, "table": 2, "bars": 1, "timeline": 1, "costs": 1, "due": 2, "card": 1}
 DUE_WORDS = "Due in one month, from every list (table)"
 DUE_TITLE = {"this": "Due this month", "next": "Due next month"}
 USE_BY = "Use by"  # a use-by date Needs attention watches (decision 0187): not a task, so never "late"
@@ -130,6 +130,9 @@ def check(store: records.Records, panel: dict, known: set[str]) -> tuple[dict | 
     """(the declared source, None) if a saved panel can be shown now, or (None, why not) in the household's words.
     Run when a panel is saved and every time it is shown, so a stale view explains itself instead of guessing."""
     registry = store.registry
+    if isinstance(panel, dict) and panel.get("kind") == "card":  # a reference to a Home card (decision 0341)
+        from dashboard.web import my_view_tiles
+        return my_view_tiles.check(panel)
     if not isinstance(panel, dict) or panel.get("kind") not in my_views.KINDS or not isinstance(panel.get("table"), str) \
             or (panel["kind"] == "table" and not isinstance(panel.get("columns"), list)) \
             or (panel["kind"] not in ("table", "due") and not isinstance(panel.get("subject"), dict)):
@@ -178,6 +181,8 @@ def title(store: records.Records, panel: dict, known: set[str]) -> str:
         return "A panel that needs a look"
     if source["private"]:
         return PRIVATE_TITLE
+    if panel["kind"] == "card":
+        return source["words"]
     words = source["words"].rpartition(" (")[0] or source["words"]
     if panel["kind"] == "table":
         return words
@@ -203,6 +208,8 @@ def render(store: records.Records, panel: dict, known: set[str], today: date, sh
             "private": bool(source and source["private"])}
     if problem:
         card["kind"], card["width"] = "problem", 1
+        return card
+    if panel["kind"] == "card":  # the page fills in Home's card for this key (decision 0341)
         return card
     if panel["kind"] == "due":
         card.update(due_view(store, panel, today, show), period="")

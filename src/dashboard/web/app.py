@@ -149,10 +149,15 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         except sqlite3.Error:
             return []
 
+    def pin_href(tile: str) -> str:
+        """The "Pin to a view" link for a tile, coming back to this page afterwards (decision 0341)."""
+        from dashboard.web.my_view_tiles import pin_href as link
+        return link(tile, request.full_path.rstrip("?"))
+
     @app.context_processor
     def shared_values():
         return {"csrf_token": app.config["CSRF_TOKEN"], "version": __version__, "review_count": waiting_suggestions(),
-                "helper_count": helpers_with_access(), "menu_views": menu_views()}
+                "helper_count": helpers_with_access(), "menu_views": menu_views(), "pin_href": pin_href}
 
     def connection():
         if "db" not in g:

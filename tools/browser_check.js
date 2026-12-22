@@ -1905,6 +1905,26 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
         await page.setViewportSize({ width: 1280, height: 720 });
       }
     }
+    // Decision 0341: pin a Home card to the view with the plain pin page at 320px, see it drawn, Undo it.
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/');
+      const pins = await page.locator('#home-cards .pin-tools a').count();
+      expect(pins > 0, 'Home should offer Pin to a view on its cards; it offers none.');
+      await Promise.all([page.waitForNavigation(), page.locator('#home-cards .pin-tools a').first().click()]);
+      expect(page.url().includes('/pin?tile=card:'), `Pin to a view should open the pin page; it is at ${page.url()}.`);
+      await page.check(`label:has-text("${v.name}") input[type=radio]`);
+      await submit('button[data-pin]');
+      expect((await text('main')).includes('Pinned to this view'), 'Pinning should say it is pinned.');
+      expect(await page.locator('[data-undo]').count() === 1, 'Pinning should offer Undo.');
+      expect(await page.locator('[data-panel=card]').count() === 1, 'The pinned Home card should be drawn on the view.');
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide <= 320, `At 320px the view with a pinned card is ${wide}px wide; it should not scroll sideways.`);
+      await submit('button[data-undo]');
+      ok('my views at 320px: a Home card pinned with the plain pin page, drawn on the view, and taken back with Undo (0341)');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
     await goto(viewPath + '/edit');
     await submit('button[data-delete-view]');
     expect((await text('main')).includes('View deleted. No records were changed.'), 'Deleting a view should say no records were changed.');

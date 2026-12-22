@@ -7,6 +7,11 @@
 <p class="muted view-tools"><a href="/">Home</a> · <a href="/views">My views</a></p>
 <h1 style="overflow-wrap:anywhere">{{ view.name }}</h1>
 {% if view.purpose %}<p class="lead" data-view-purpose style="overflow-wrap:anywhere">{{ view.purpose }}</p>{% endif %}
+{% if notice %}<div class="notice" role="status" tabindex="-1" data-focus-here>{{ notice.words }}{% if notice.undo %}
+  <form method="post" action="{{ notice.undo.href }}" style="display:inline;margin-left:.5rem" data-once>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="op" value="{{ notice.undo.op }}">
+    <button type="submit" class="quiet" data-undo>Undo</button>
+  </form>{% endif %}</div>{% endif %}
 {% if newer %}<p class="notice" role="status">{{ newer }}</p>{% else %}
 <div class="actions view-tools">
   <a class="button quiet" href="/views/{{ view.id }}/edit" id="change-view">Change this view</a>
@@ -24,12 +29,16 @@
 {% endif %}
 <div class="cards" id="view-cards">
 {% for card in cards %}{% set item = card.item %}
-<section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}" id="{{ card.id }}" tabindex="-1" aria-labelledby="{{ card.id }}-heading" data-panel="{{ card.kind }}">
-<h2 id="{{ card.id }}-heading" style="overflow-wrap:anywhere">{{ card.title }}</h2>
+{% set bare = card.kind == "card" and card.home and card.home.kind == "supplies" and card.home.item.rows and card.home.item.days is none %}
+<section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}" id="{{ card.id }}" tabindex="-1" {% if bare %}aria-label="{{ card.title }}"{% else %}aria-labelledby="{{ card.id }}-{{ 'name' if card.kind == 'card' and card.home else 'heading' }}"{% endif %} data-panel="{{ card.kind }}">
+{% if not (card.kind == "card" and card.home) %}<h2 id="{{ card.id }}-heading" style="overflow-wrap:anywhere">{{ card.title }}</h2>{% endif %}
 {% if card.period %}<p class="muted" style="margin:.2rem 0">{{ card.period }}</p>{% endif %}
 {% if card.kind == "problem" %}
 <p data-panel-problem>{{ card.problem }}</p>
 <p class="view-tools"><a href="/views/{{ view.id }}/edit#panels">Change or remove this panel</a></p>
+{% elif card.kind == "card" %}{# a Home card pinned here (decision 0341): Home's own markup, drawn from the same data #}
+{% if card.home %}{% set home = card.home %}{% set hid = card.id ~ "-name" %}{% with card=home, item=home.item, name_id=hid %}{% include "_home_tile.html" %}{% endwith %}
+{% else %}<h2 id="{{ card.id }}-heading" style="overflow-wrap:anywhere">{{ card.title }}</h2><p class="muted" data-tile-empty>{{ card.empty }}</p><p class="view-tools"><a href="{{ card.href }}">Open {{ card.title }}</a></p>{% endif %}
 {% elif card.kind == "chart" %}
 {% with view = item %}{% include "_dot_chart.html" %}{% endwith %}
 <p class="view-tools"><a href="{{ card.full }}">Open the full chart</a></p>
