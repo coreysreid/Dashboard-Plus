@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Change then accept · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/review">Review</a></p>
+<h1>Change, then accept</h1>
+<p>{{ text }}</p>
+<form class="record" method="post" action="/review/{{ p.id }}/change" data-once>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="{% if problems and problems.amount %}has-error{% endif %}">
+    <label for="f-amount">How many{% if unit %} <span class="muted">({{ unit }})</span>{% endif %}</label>
+    <input type="text" inputmode="decimal" id="f-amount" name="amount" value="{{ amount }}" autocomplete="off" autofocus>
+    {% if problems and problems.amount %}<p class="error">{{ problems.amount }}</p>{% endif %}
+  </div>
+  <div class="{% if problems and problems.day %}has-error{% endif %}">
+    <label for="f-day">Day</label>
+    <input type="text" id="f-day" name="day" value="{{ day_text }}" inputmode="numeric" autocomplete="off" size="12">
+    {% if problems and problems.day %}<p class="error">{{ problems.day }}</p>{% endif %}
+  </div>
+  <p class="help">Accepting adds this to {{ name }} as your own Stock in. You can undo it straight after.</p>
+  <div class="actions">
+    <button type="submit">Change then accept</button>
+    <a href="/review">Cancel</a>
+  </div>
+</form>
+{% endblock %}
