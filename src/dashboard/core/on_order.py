@@ -358,7 +358,21 @@ def order_href(store: Records, info: TableInfo, values: dict) -> str | None:
 THIS_LOOKS = "This looks like the order from {when}: {order}."
 
 
-def receipt_match(store: Records, info: TableInfo, values: dict) -> dict | None:
+def items_on_order(store: Records) -> dict[str, set[int]]:
+    """For each table of Stock in, the items that have an order still on order: one read per order list, so Review
+    asks about a receipt row only when its item is in here (decision 0345)."""
+    found: dict[str, set[int]] = {}
+    for orders in store.registry.values():
+        rule = orders.table.on_order
+        if not rule:
+            continue
+        rows = store.conn.execute(f"SELECT DISTINCT {rule['item']} FROM {orders.name} WHERE deleted_at IS NULL AND "
+                                  f"{rule['status']} = 'ordered'").fetchall()
+        found.setdefault(table_name(orders.module.name, rule["into"]), set()).update(r[0] for r in rows)
+    return found
+
+
+def receipt_match(store: Records, info: TableInfo, values: dict, ordered: dict | None = None) -> dict | None:
     """The order still on order that a suggested bought Stock in (a receipt row) looks like, or None.
 
     Only a suggestion for an item already in Stock counts, bought, with an order for that item still on order in the
@@ -373,6 +387,8 @@ def receipt_match(store: Records, info: TableInfo, values: dict) -> dict | None:
     reason = values.get(rule["direction"]) or info.table.columns[rule["direction"]].default
     item = str(values.get(rule["belongs_to"]) or "")
     if reason != order_rule["reason"] or not (item.isdecimal() and item.isascii()):
+        return None
+    if ordered is not None and int(item) not in ordered.get(info.name, ()):
         return None
     try:
         amount = Decimal(str(values.get(rule["amount"])).replace(",", ""))

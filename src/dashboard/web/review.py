@@ -547,6 +547,7 @@ def review():
     style = dates.household_style(conn)
     today = daily.today(conn).isoformat()
     same = {}  # one look at each table's names, for imported rows that repeat one
+    ordered = on_order.items_on_order(store) if batches else {}  # items with an order still on order (0345)
     number = 0  # each row's place on the page, for the keys (Up, Down, A, R, Space)
     on_review = {b["id"] for b in batches}
     _prime_links(store, [item for b in batches for item in b["proposals"]])
@@ -566,8 +567,8 @@ def review():
             item["price_offer"] = receipt_prices.offer(conn, store.registry.get(item["table_name"]), item["values"])
             item["repeat"] = review_note(store, item)  # a feeding that may be sent twice (decision 0110)
             item["future"] = future_words(store, item, today)
-            item["order"] = None if item["refs"] else on_order.receipt_match(
-                store, store.registry[item["table_name"]], item["values"]) if item["table_name"] in store.registry else None
+            item["order"] = None if item["refs"] or item["table_name"] not in store.registry else \
+                on_order.receipt_match(store, store.registry[item["table_name"]], item["values"], ordered)
             item["checks"] = gentle_checks(store, item)
             item["source"] = {k: visible(v) for k, v in item["source"].items()} if item["source"] else None
             item["needs"] = sorted({ref for ref in item["refs"].values() if ref in waiting})
