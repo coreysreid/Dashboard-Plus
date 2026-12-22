@@ -42,7 +42,7 @@ Follow the INDEX.md in a folder before opening its files. Hidden files are not l
 | plans/ | Build plans for larger pieces of work, such as the Agent API | building or reviewing a big feature |
 | INFLUENCES.md | Books and ideas we build on, credited, and how we credit | adding or checking a credit |
 | MODULES.md | Plain-language guide to writing a module with a garden example | making a module |
-| EXAMPLES.md | Three made-up households shown at every stage, welcome to closing (generated) | showing what it looks like |
+| EXAMPLES.md | Four made-up households shown at every stage, welcome to closing (generated) | showing what it looks like |
 | screenshots/ | The gallery's images, one folder per household (generated) | using a screenshot elsewhere |
 | releases/ | Release checks: what was verified for each milestone, and how | preparing or judging a release |
 | decisions/ | One record per technical choice, with downsides | questioning or reversing a choice |
@@ -360,6 +360,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0329](0329-medicine-plan-missed.md) | Medicine plan: **Not needed this time**, **Mark as missed** and a dose window per plan (User 1, 18 Dec 2026: "there should be an option to note medication was missed if it was"): after Show on a day's page a person may mark a planned time with no dose near it, each with Undo, saved in a new private health list (`medicine_plan__marks`, migration 0002); the program never marks one by itself, and missed only once the time has come; a recorded dose always comes first; before Show only "1 planned time, marked"; each plan has its own hours either side a dose counts, 0.25 to 12, 2 to start and for older plans; never on Home, exported or given to helpers | Accepted |
 | [0330](0330-clinic-or-doctor-page.md) | A page for each clinic or doctor (User 1, 18 Dec 2026: "yes"): `/clinic/<person>` lists the visits where they were seen, newest first, as an equal table of the day and who was seen; says only how many until a pressed Show; never the reason, notes or kind; "Nothing in visits yet."; a card on a professional's or doctor's or dentist's People page and a link from a shown visit; nothing stored, sharing unchanged | Accepted |
 | [0331](0331-recheck-due-and-catalogue.md) | Due for a re-check, and the Stock catalogue without retailer links (User 1, 20 Dec 2026: "Annual review where the updates are added in major releases"): a readiness question (page and list) and a seasonal checklist item say **Due for a re-check** when the source's check date is over a year before today (`source_due`, no new field); the Stock catalogue drops retailer pack-size links and keeps `typical_sizes` as plain data; shelf-life source links stay | Accepted |
+| [0332](0332-nguyen-example.md) | The Nguyen example household (four years of records) joins the gallery and screenshots (User 1: "Yes, add it"): its own stages for Biscuit's weights over all dates and timeline, and the browser check's 320px sweep | Accepted |
 | [TEMPLATE](TEMPLATE.md) | Blank record to copy for a new decision | recording a decision |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
@@ -382,12 +383,19 @@ Made by `python tools/make_screenshots.py`; shown in docs/EXAMPLES.md. Do not ed
 | smith/ | The Smith family at every stage | showing a busy family |
 | garcia/ | The Garcia household at every stage | showing care needs |
 | taylor/ | Sam Taylor at every stage | showing a first week |
+| nguyen/ | The Nguyen household (four years of records) at every stage | showing charts and timelines |
 
 ## docs/screenshots/garcia/  (summary: screenshots of The Garcia household, made up)
 Made by tools/make_screenshots.py from examples/households. Do not edit by hand.
 | Entry | What it is | Open it when |
 |---|---|---|
 | *.png | Each stage of using the dashboard, in order: welcome to closing | showing The Garcia household |
+
+## docs/screenshots/nguyen/  (summary: screenshots of The Nguyen household, made up)
+Made by tools/make_screenshots.py from examples/households. Do not edit by hand.
+| Entry | What it is | Open it when |
+|---|---|---|
+| *.png | Each stage of using the dashboard, in order: welcome to closing | showing The Nguyen household |
 
 ## docs/screenshots/smith/  (summary: screenshots of The Smith family, made up)
 Made by tools/make_screenshots.py from examples/households. Do not edit by hand.
@@ -432,7 +440,7 @@ A `[[my_views]]` row is a saved view (decision 0155): its name, `on_home` and up
 | smith.toml | The Smith family: two parents, two children, a dog and a cat (with months of feedings, checked weeks and weigh-ins for Food and weight, and one saved view on Home, a building-set collection with one sold item, a few electricity meter readings, and a car service saved with Record it done); Australia | showing a busy family |
 | garcia.toml | The Garcia household: three generations, care needs, medication with two recorded doses, a cat; United States | showing care needs |
 | taylor.toml | Sam Taylor: one person just starting, with gaps to fill; United Kingdom | showing a first week |
-| nguyen.toml | The Nguyen household: four years of weigh-ins, feedings, doses, visits, routines, odometer and meter readings and prices for charts, calendars and timelines; Australia, no state or town; generated by tools/make_demo_household.py, so edit that, not this file (decision 0192) | showing years of records |
+| nguyen.toml | The Nguyen household: four years of weigh-ins, feedings, doses, visits, routines, odometer and meter readings and prices for charts, calendars and timelines; Australia, no state or town; generated by tools/make_demo_household.py, so edit that, not this file (decision 0192) | showing years of records, or the fourth gallery household (decision 0332) |
 
 ## modules/  (summary: optional features; each folder is one module, made of files only)
 Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and numbered migrations. See docs/DESIGN.md section 6 for the module contract.
@@ -1239,7 +1247,7 @@ Read by `core/country_packs.py` (decision 0193). National level only; a test kee
 | test_done_days_corrections.py | Tests for correcting earlier done days: Not a done day with Undo, a cleared date kept, and a press with its typed date counted once (decision 0132). | changing Not a done day, which cleared dates count or how a press and a typed date are joined |
 | test_module_vehicle_running.py | Tests for the Vehicle running log: odometer readings and service estimates beside Vehicles (decision 0111). | changing readings, estimates, gentle checks or listed-under sections |
 | test_gaps.py | Tests for gaps: details worth filling in, declared in a table's `watch.gaps` and asked as questions. | changing gaps |
-| test_example[s_][.n]*py | "Tests for the example households: each loads cleanly and shows exactly what it was written to show." (test_examples) and "Tests for the Nguyen example household (decision 0192): the same file every run, no real places, loads cleanly, years of records on a chart and a timeline." (test_example_nguyen_0192) | changing an example household or tools/make_demo_household.py |
+| test_example[s_][.n]*py | "Tests for the example households: each loads cleanly and shows exactly what it was written to show." (test_examples) and "Tests for the Nguyen example household (decision 0192): the same file every run, no real places, loads cleanly, years of records on a chart and a timeline." (test_example_nguyen_0192) and "Tests for decision 0332: the Nguyen example household is in the gallery, loads cleanly, enables only modules that load, and holds no real-looking identifiers." (test_example_nguyen_0332) | changing an example household or tools/make_demo_household.py |
 | test_suggest.py | Tests for suggestions while typing: matching, the household's own records first, and module catalogues. | changing picking from a list |
 | test_dates.py | Tests for dates the household's way (Lane B's stock lots acceptance checks 8 to 11, decision 0052). | changing how dates are typed or shown |
 | test_stock[_t][bao]*.py | Four parts: "Tests for batches: layered use-by dates in Household stock (decision 0053, DESIGN.md 5.7)." (test_stock_batches), "Tests for stocktake corrections: "Count this batch" saves one correction, never the count on top (decision 0070)." (test_stocktake_corrections), "Tests for an item's amount on hand by day (decision 0320): one dot for each day its records changed, at the amount at the end of that day, an equal table, a labelled Keep at least line, the current unit only, and no prices or forecasts." (test_stock_on_hand_by_day_0320) and "Tests for On order (decision 0324): orders never count as on hand, Received makes an ordinary Stock in dated that day with Undo, Cancel with Undo, days late in words, a Stock in after today pointing to On order, the unit kept, a private cost, and an additive migration." (test_stock_on_order_0324) | changing batches, stock in and out, use-by warnings, Count this batch or stocktake corrections, or the amount on hand by day, its `level` declaration or the Keep at least line, or On order, Received, Cancel or the Stock in after today pointer |

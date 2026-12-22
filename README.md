@@ -14,11 +14,11 @@ Everything stays on your own computer. Nothing is sent anywhere unless you
 choose to: connect a helper (an AI assistant you give a key) or, later, pair
 another computer of your own.
 
-**See it first:** [`docs/EXAMPLES.md`](docs/EXAMPLES.md) shows three made-up
+**See it first:** [`docs/EXAMPLES.md`](docs/EXAMPLES.md) shows four made-up
 households (a family with pets in Australia, three generations in the United
-States, one person in the United Kingdom) at every stage, from the first start
-to saving and exiting. A fourth, the Nguyen household, has four years of records for
-charts and timelines: `python tools/load_example.py nguyen --data <an empty folder>`.
+States, one person in the United Kingdom, and the Nguyens with four years of
+records for charts and timelines) at every stage, from the first start
+to saving and exiting. To load the fourth: `python tools/load_example.py nguyen --data <an empty folder>`.
 
 **Status: beta.** It works, but it is new: keep a copy of anything important
 somewhere else too, and tell us what goes wrong on the
