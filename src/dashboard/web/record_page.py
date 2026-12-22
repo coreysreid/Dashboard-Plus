@@ -46,7 +46,7 @@ def summary(store: Records, info: TableInfo, record: dict, today: date, charts: 
     rule = info.table.watch.get("expiring")
     facts, watched, missing = [], [], []
     chosen = info.table.weight_watch  # an optional choice, so never nagged as "not filled in" (decision 0183)
-    optional = {chosen[k] for k in ("below", "above", "bounds_unit")} if chosen else set()
+    optional = {chosen[k] for k in ("below", "above", "target", "percent", "bounds_unit") if k in chosen} if chosen else set()
     unbacked = evidence.check(store, info, record)  # a Last done no entry backs (decision 0163)
 
     def _cell(*args):

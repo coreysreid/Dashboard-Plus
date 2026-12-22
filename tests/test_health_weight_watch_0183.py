@@ -68,13 +68,13 @@ class BoundTests(WatchTestCase):
         pet = self.pet(below=9.5, above=14)
         self.weigh(pet, "2026-12-03", 9.1)
         (line,) = self.lines()
-        self.assertEqual(line.words, f"Rex weighed 9.1 kg on {self.show('2026-12-03')}, below the 9.5 kg you chose.")
+        self.assertEqual(line.words, f"Rex weighed 9.1 kg on {self.show('2026-12-03')}, below the target weight of 9.5 kg")
 
     def test_above_the_upper_bound(self):
         pet = self.pet(below=9.5, above=14)
         self.weigh(pet, "2026-12-03", 14.6)
         (line,) = self.lines()
-        self.assertEqual(line.words, f"Rex weighed 14.6 kg on {self.show('2026-12-03')}, above the 14 kg you chose.")
+        self.assertEqual(line.words, f"Rex weighed 14.6 kg on {self.show('2026-12-03')}, above the target weight of 14 kg")
 
     def test_either_bound_alone_and_exactly_on_a_bound_is_inside(self):
         low, high = self.pet(below=9.5, name="Low"), self.pet(above=14, name="High")
@@ -171,14 +171,14 @@ class UnitTests(WatchTestCase):
         self.weigh(pet, "2026-12-03", 20, unit="lb")  # 20 lb is exactly 9.0718474 kg
         (line,) = self.lines()
         self.assertEqual(line.words, f"Rex weighed 20 lb (about 9.07 kg) on {self.show('2026-12-03')}, "
-                                     f"below the 9.5 kg you chose.")
+                                     f"below the target weight of 9.5 kg")
 
     def test_lb_bounds_and_a_weigh_in_in_kg(self):
         pet = self.pet(above=40, unit="lb")
         self.weigh(pet, "2026-12-03", 19, unit="kg")  # 19 kg is about 41.89 lb
         (line,) = self.lines()
         self.assertEqual(line.words, f"Rex weighed 19 kg (about 41.89 lb) on {self.show('2026-12-03')}, "
-                                     f"above the 40 lb you chose.")
+                                     f"above the target weight of 40 lb")
 
     def test_the_conversion_is_exact_at_the_edge(self):
         pet = self.pet(above=0.453593, unit="kg")
@@ -186,7 +186,7 @@ class UnitTests(WatchTestCase):
         self.assertEqual(self.lines(), [])
         self.store.update(PETS, pet, {"weight_above": 0.453592})  # and just over 0.453592, shown as typed
         (line,) = self.lines()
-        self.assertIn("above the 0.453592 kg you chose", line.words)
+        self.assertIn("above the target weight of 0.453592 kg", line.words)
         self.assertEqual(weight_watch.convert(1, "lb", "kg"), weight_watch.LB_IN_KG)
         self.assertEqual(weight_watch.convert(weight_watch.convert(7, "kg", "lb"), "lb", "kg"), 7)
 
