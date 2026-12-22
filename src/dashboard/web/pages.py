@@ -6,7 +6,7 @@ from flask import Blueprint, abort, current_app, jsonify, make_response, redirec
 from dashboard.core import actions, confirm, dates, calendars_corrections, evidence, fraud_guard, on_order, records, \
     schema, settings, suggest, takes_from, users
 from dashboard.core.units import unit_for
-from dashboard.web import display, record_page
+from dashboard.web import cell_links, display, record_page
 
 pages = Blueprint("pages", __name__)
 PAGE_SIZE = 50
@@ -86,7 +86,8 @@ def _rows(store, info, offset, sort, desc):
                               "label": display.column_label(info, c)})
                 continue
             cells.append({"text": text, "sensitive": False, "label": display.column_label(info, c),
-                          "note": unbacked[c.name][0] if c.name in unbacked and text else None})
+                          "note": unbacked[c.name][0] if c.name in unbacked and text else None,
+                          "href": cell_links.href(store, info, c, r.get(c.name))})
         if at is not None:
             cells.insert(at, {"text": ordered.get(r["id"], ""), "sensitive": False, "label": on_order_pages.COLUMN,
                               "note": None})
