@@ -69,9 +69,15 @@ answer said this means reusing pull requests #416 to #418, not merging them.
 - **Decision (User 1):** With the household Erase for good switch off, a person can still erase their own health,
   private or Money records.
 - **Decision (User 1):** Pull requests #416 to #418 are reused in the plan's stages, not merged.
+- **Decision (User 1):** The hub has a screen. The first hub is a Linux computer someone can open a browser on; a
+  version with no screen comes after.
+- **Decision (User 1):** Plan for a real phone and tablet app (stage 18 of the plan). It is planned, not started, and
+  has its own plan first.
+- **Decision (User 1):** Work on the consent redesign starts now, with the stages that need no further answer
+  (stages 1 to 4 of the plan).
 
-Not answered yet, so not decided: whether the hub has a screen (question 1); whether one encryption library may be
-added (question 9); phones (6); which lists belong to one person (7); what comes first after the Connections page
+Not answered yet, so not decided: whether one encryption library may be added (question 9; User 1 asked what it
+is, and the answer is that it protects what is sent between computers, which stage 11 needs); which lists belong to one person (7); what comes first after the Connections page
 (10); what a clearer view of data integrity should show; and the plan's stricter step of pausing an existing helper's
 health and access ticks until a person confirms each once with a password (section 6). Nothing here builds anything:
 building waits for the stages in the plan.

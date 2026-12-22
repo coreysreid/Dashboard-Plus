@@ -416,7 +416,8 @@ single-person households unchanged. "Q" is the question in section 11 that must 
 One line each is enough. "Use your picks" accepts them all.
 
 **Answered 22 December 2026 (Decision (User 1): use the picks):** questions 2, 3, 4, 5 and 8. They are recorded in
-decision 0334. Questions 1, 6, 7, 9 and 10 are still open.
+decision 0334. Question 1 (the hub has a screen) and question 6 (plan for a real app) were answered the same day.
+Questions 7, 9 and 10 are still open.
 
 1. **Will the Linux hub have a screen, or sit in a cupboard?** *Pick: start with a Linux computer you can open a
    browser on; the no-screen version after that.* Why: setting up a box with no screen needs a safe way in from
