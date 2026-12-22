@@ -4,7 +4,7 @@
 <p class="muted"><a href="/">Home</a> · <a href="/questions/{{ module }}">All questions</a> · {{ group }}</p>
 <h1>{{ q.prompt.question }}</h1>
 <p class="lead">{{ q.prompt.why }}</p>
-<p class="muted">Source: <a href="{{ q.prompt.source.url }}" rel="noopener noreferrer">{{ q.prompt.source.title }}</a>, checked {{ show_date(q.prompt.source.checked) }}.</p>
+<p class="muted">Source: <a href="{{ q.prompt.source.url }}" rel="noopener noreferrer">{{ q.prompt.source.title }}</a>, checked {{ show_date(q.prompt.source.checked) }}.{% if source_due(q.prompt.source.checked, today) %} <strong data-source-due>Due for a re-check.</strong>{% endif %}</p>
 
 {% if saved %}<p class="notice" role="status">Saved your answer. You can change it later.</p>{% endif %}
 {% if errors %}<p class="problem" role="alert">{% for field, message in errors.items() %}{{ message }} {% endfor %}Nothing was saved yet.</p>{% endif %}
