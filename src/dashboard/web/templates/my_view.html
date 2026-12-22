@@ -18,7 +18,7 @@
 {% if shown %}<p class="notice" role="status" tabindex="-1" data-focus-here>Private details are shown on this screen only. They are not printed, and closing or reloading the page hides them again.</p>{% endif %}
 <p class="print-only">Printed {{ view.name }}. Private details are never printed from a view.</p>
 {% if not cards %}
-<div class="card"><p style="margin-top:0">This view has no panels yet.</p>
+<div class="card"><p style="margin-top:0">Nothing in {{ view.name }} yet.</p>
   <a class="button" href="/views/{{ view.id }}/add">Add a panel</a></div>
 {% endif %}
 <div class="cards" id="view-cards">

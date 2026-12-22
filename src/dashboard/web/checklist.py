@@ -22,9 +22,11 @@ EMPTY_AFTER = {"today": " This does not mean every household task is done.",
 
 
 def empty_words(window: str, only_title: str | None = None) -> str:
-    """What a Things to do page says when nothing is in it: "Nothing due or late this week, from the dates you
-    recorded." With Show: one list chosen, it names that list: "Nothing due this month in Home care jobs, ..."."""
+    """What a Things to do page says when nothing is in it: "Nothing due or late today, from the dates you
+    recorded." An empty week says "Nothing due this week. Things to do shows later dates." With Show: one list chosen, it names that list: "Nothing due this month in Home care jobs, ..."."""
     where = f" in {only_title}" if only_title else ""
+    if window == "week" and not only_title:  # decision 0325: the empty week points to the page that shows later dates
+        return "Nothing due this week. Things to do shows later dates."
     if window == "undated":
         return f"Every task in {only_title} has a date recorded." if only_title else \
             "Every task in these lists has a date recorded."

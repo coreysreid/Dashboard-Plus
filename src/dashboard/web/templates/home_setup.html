@@ -74,7 +74,7 @@ Come back any time: this page is on Home and in Settings.</p>
         {% for c in s.connections %}<br><span class="muted">Connects to {{ c.other or "outside" }} ({{ c.how | lower }})</span>{% endfor %}</li>
       {% endfor %}
     </ul>
-    {% else %}<p class="muted" style="margin:0 0 .5rem">No storage spots yet.</p>{% endif %}
+    {% else %}<p class="muted" style="margin:0 0 .5rem">Nothing in storage spots in {{ r.name }} yet.</p>{% endif %}
 
     <h4>Connects to</h4>
     {% if room.connections %}
@@ -89,7 +89,7 @@ Come back any time: this page is on Home and in Settings.</p>
         </form></li>
       {% endfor %}
     </ul>
-    {% else %}<p class="muted" style="margin:0 0 .5rem">No connections yet.</p>{% endif %}
+    {% else %}<p class="muted" style="margin:0 0 .5rem">Nothing in connections from {{ r.name }} yet.</p>{% endif %}
 
     <details {% if typed.form == 'spot-' ~ r.id %}open{% endif %}>
       <summary>Add a storage spot in {{ r.name }}</summary>
@@ -158,7 +158,7 @@ Come back any time: this page is on Home and in Settings.</p>
 </div>
 {% if not few %}<script src="/static/place-change.js" defer></script>{% endif %}
 {% else %}
-<p class="muted">No rooms or areas yet. Add one above.</p>
+<p class="muted">Nothing in rooms and areas yet. Add one above.</p>
 {% endif %}
 
 <div class="card" id="way-out">
