@@ -310,12 +310,12 @@ class AcceptanceChecks(ChecklistTestCase):
         for path, key in (("/to-do", "today"), ("/to-do/week", "week"), ("/to-do/month", "month"),
                           ("/to-do/year", "year")):
             html = self.page(client, path)
-            self.assertIn(empty_words(key), html)
+            self.assertIn(empty_words(key).replace("Things to do", '<a href="/to-do">Things to do</a>')
+                          if key == "week" else empty_words(key), html)
             for claim in ("safe", "all done", "all caught up", "everything is done"):
                 self.assertNotIn(claim, html.lower())
         self.assertIn("This does not mean every household task is done.", empty_words("today"))
-        self.assertEqual(empty_words("week"), "Nothing due or late this week, from the dates you recorded. This does not "
-                                              "mean every household task is done.")
+        self.assertEqual(empty_words("week"), "Nothing due this week. Things to do shows later dates.")  # decision 0325
         undated = self.store.create(JOBS, {"name": "Service the heater", "kind": "heating_cooling"})
         self.assertNotIn((JOBS, undated), self.keys("year"))
         self.assertIn((JOBS, undated), self.keys("undated"))

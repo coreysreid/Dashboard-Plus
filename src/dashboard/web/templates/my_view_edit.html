@@ -26,7 +26,7 @@
     </li>
     {% endfor %}
   </ol>
-  {% else %}<p class="muted">No panels yet.</p>{% endif %}
+  {% else %}<p class="muted">Nothing in {{ view.name }} yet.</p>{% endif %}
   <div class="actions">
     {% if panels | length < max_panels %}<a class="button" href="/views/{{ view.id }}/add" id="add-panel">Add a panel</a>{% else %}<span class="muted">A view has at most {{ max_panels }} panels. Remove one to add another.</span>{% endif %}
     <a class="button quiet" href="/views/{{ view.id }}" id="open-view">Open the view</a>

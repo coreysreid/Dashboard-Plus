@@ -232,6 +232,7 @@ class OlderWeighInsSayKg(TempDirTestCase):
         (pets / "migrations" / "0003_tell_me_if_the_weight_crosses.sql").unlink()  # the older module had neither (0183)
         (pets / "migrations" / "0004_notes_on_charts.sql").unlink()  # nor notes on charts (0214)
         (pets / "migrations" / "0005_leave_days_out.sql").unlink()  # nor leaving their days out (0218)
+        (pets / "migrations" / "0006_target_weight_with_percent.sql").unlink()  # nor a target weight (0325)
         text = _without_notes((pets / "tables.toml").read_text(encoding="utf-8"))
         mark = text.index('# "Tell me if the weight goes below')
         text = text[:mark] + text[text.index("[tables.pets.watch]"):]
@@ -244,9 +245,9 @@ class OlderWeighInsSayKg(TempDirTestCase):
         (pets / "tables.toml").write_text(text, encoding="utf-8")
         labels = _without_notes((pets / "labels.toml").read_text(encoding="utf-8")).replace('"weight", "unit", "notes"',
                                                                             '"weight", "notes"')
-        labels = labels.replace(', "weight_below", "weight_above", "weight_watch_unit"', "")
+        labels = labels.replace(', "weight_below", "weight_above", "weight_target", "weight_percent", "weight_watch_unit"', "")
         labels = "\n".join(line for line in labels.splitlines() if not line.startswith(
-            ('columns.unit = { label = "Unit"', "columns.weight_below", "columns.weight_above", "columns.weight_watch_unit")))
+            ('columns.unit = { label = "Unit"', "columns.weight_below", "columns.weight_above", "columns.weight_target", "columns.weight_percent", "columns.weight_watch_unit")))
         (pets / "labels.toml").write_text(labels + "\n", encoding="utf-8")
         data = self.tmp / "data"
         report = startup.prepare(data, folder)
