@@ -19,7 +19,7 @@ anywhere in the app with <strong>Pin to a view</strong>. A view only shows recor
   <li class="card" data-view="{{ v.id }}">
     <h2 style="margin-top:0"><a href="/views/{{ v.id }}">{{ v.name }}</a></h2>
     {% if v.purpose %}<p style="margin:.2rem 0" data-view-purpose>{{ v.purpose }}</p>{% endif %}
-    <p class="muted" style="margin:.2rem 0">{% if v.titles %}{{ v.titles | join(" · ") }}{% else %}Nothing in {{ v.name }} yet.{% endif %}{% if v.on_home %} · On Home{% endif %}</p>
+    <p class="muted" style="margin:.2rem 0">{% if v.titles %}{{ v.titles | join(" · ") }}{% else %}Nothing in {{ v.name }} yet.{% endif %}{% if v.on_home %} · On Home{% endif %} · <span data-view-who>{{ "Only me" if v.who == "only_me" else "Household" }}</span></p>
     <div class="actions" style="margin:.4rem 0 0">
       <a class="button quiet" href="/views/{{ v.id }}" aria-label="Open {{ v.name }}">Open</a>
       <a class="button quiet" href="/views/{{ v.id }}/edit" aria-label="Change {{ v.name }}">Change</a>
@@ -45,6 +45,9 @@ anywhere in the app with <strong>Pin to a view</strong>. A view only shows recor
     <div><label for="view-purpose">What it is for (optional)</label>
       <input type="text" id="view-purpose" name="purpose" maxlength="{{ max_purpose }}" autocomplete="off" value="{{ typed_purpose }}" aria-describedby="view-purpose-help">
       <p class="help" id="view-purpose-help">One line, such as “What the family needs this week”.</p></div>
+    <fieldset class="who-choice" style="border:0;padding:0;margin:.4rem 0;min-width:0"><legend>Who sees it</legend>
+      {% for key, words in who_choices %}<div><label style="font-weight:400"><input type="radio" name="who" value="{{ key }}"{% if key == typed_who %} checked{% endif %}> {{ words }}</label></div>{% endfor %}
+      <p class="help" data-who-note>{{ who_note }}</p></fieldset>
     <div><label style="font-weight:400"><input type="checkbox" name="on_home" value="1"> Show a card for it on Home</label></div>
     <div class="actions" style="margin:0"><button type="submit" data-make-view>Make this view</button></div>
   </form>

@@ -34,7 +34,7 @@
 </section>
 
 <section class="card" aria-labelledby="name-heading">
-  <h2 id="name-heading" style="margin-top:0">Name, purpose and Home</h2>
+  <h2 id="name-heading" style="margin-top:0">Name, purpose, who sees it and Home</h2>
   <form method="post" action="/views/{{ view.id }}/edit" class="record">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div{% if problem %} class="has-error"{% endif %}><label for="view-name">Name</label>
@@ -43,6 +43,9 @@
     <div><label for="view-purpose">What it is for (optional)</label>
       <input type="text" id="view-purpose" name="purpose" maxlength="{{ max_purpose }}" autocomplete="off" value="{{ typed_purpose }}">
       <p class="help">{% if private_title %}Hidden here like the name. Leave blank to keep it, or type a new one.{% else %}One line, such as “What the family needs this week”.{% endif %}</p></div>
+    <fieldset class="who-choice" style="border:0;padding:0;margin:.4rem 0;min-width:0"><legend>Who sees it</legend>
+      {% for key, words in who_choices %}<div><label style="font-weight:400"><input type="radio" name="who" value="{{ key }}"{% if key == view.who %} checked{% endif %}> {{ words }}</label></div>{% endfor %}
+      <p class="help" data-who-note>{{ who_note }}</p></fieldset>
     <div><label style="font-weight:400"><input type="checkbox" name="on_home" value="1"{% if view.on_home %} checked{% endif %}> Show a card for it on Home</label></div>
     <div class="actions" style="margin:0"><button type="submit">Save</button></div>
   </form>

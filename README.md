@@ -228,7 +228,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   (the Money out you linked to it, by category, amounts after Show) or one table
   of everything **due this month** or next month across every list. A view can have a card on Home, which draws
   its first chart or bars small when nothing in the view is private (decision 0265). A view only shows
-  records, and every change can be undone. Private details stay behind **Show**
+  records, can be marked Household or Only me (a mark only until accounts exist), can have cards pinned to it from anywhere in the app with **Pin to a view**, and every change can be undone. Private details stay behind **Show**
   and are never printed from a view.
 - **What you paid and Spent per month:** when you save a bought Stock in, or
   later, you can type what you paid and say whether it is the total or the

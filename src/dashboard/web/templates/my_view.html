@@ -6,6 +6,7 @@
    by its source's own code with the same words and table. Nothing private is in the page until a pressed Show. #}
 <p class="muted view-tools"><a href="/">Home</a> · <a href="/views">My views</a></p>
 <h1 style="overflow-wrap:anywhere">{{ view.name }}</h1>
+<p class="muted" data-view-who style="margin:.2rem 0">Who sees it: {{ "Only me" if view.who == "only_me" else "Household" }}</p>
 {% if view.purpose %}<p class="lead" data-view-purpose style="overflow-wrap:anywhere">{{ view.purpose }}</p>{% endif %}
 {% if notice %}<div class="notice" role="status" tabindex="-1" data-focus-here>{{ notice.words }}{% if notice.undo %}
   <form method="post" action="{{ notice.undo.href }}" style="display:inline;margin-left:.5rem" data-once>

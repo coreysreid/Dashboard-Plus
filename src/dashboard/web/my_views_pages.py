@@ -128,7 +128,9 @@ def _index_page(store, **more):
     found.sort(key=lambda v: (v["name"].casefold(), v["id"]))
     return render_template("my_views.html", title="My views", views=found, max_panels=my_views.MAX_PANELS,
                            max_views=my_views.MAX_VIEWS, max_purpose=my_views.MAX_PURPOSE,
-                           **{"notice": None, "typed": "", "typed_purpose": "", "problem": None, **more})
+                           who_choices=my_views.WHO, who_note=my_views.WHO_NOTE,
+                           **{"notice": None, "typed": "", "typed_purpose": "", "typed_who": "household",
+                              "problem": None, **more})
 
 
 @my_views_pages.get("/views")
@@ -141,11 +143,13 @@ def new_view():
     store = _store()
     try:
         view_id = my_views.create(store.conn, request.form.get("name", ""), on_home=bool(request.form.get("on_home")),
-                                  purpose=request.form.get("purpose", ""))
+                                  purpose=request.form.get("purpose", ""),
+                                  who=request.form.get("who", "household"))
     except my_views.ViewProblem as problem:
         name = my_views.check_name(request.form.get("name", ""))[0]  # "" when refused: never echoed (0141)
         purpose = my_views.check_purpose(request.form.get("purpose", ""))[0]
-        return _index_page(store, typed=name, typed_purpose=purpose, problem=str(problem)), 400
+        return _index_page(store, typed=name, typed_purpose=purpose, typed_who=request.form.get("who", "household"),
+                           problem=str(problem)), 400
     return redirect(f"/views/{view_id}/add?made=1")
 
 
@@ -199,7 +203,8 @@ def _edit(view_id, problem=None, typed=None, status=200, typed_purpose=None):
                            notice=None if problem else _notice(view_id), problem=problem,
                            typed="" if private_title else view["name"] if typed is None else typed,
                            typed_purpose="" if private_title else view["purpose"] if typed_purpose is None
-                           else typed_purpose, max_purpose=my_views.MAX_PURPOSE, private_title=private_title, max_panels=my_views.MAX_PANELS), status
+                           else typed_purpose, max_purpose=my_views.MAX_PURPOSE, who_choices=my_views.WHO,
+                           who_note=my_views.WHO_NOTE, private_title=private_title, max_panels=my_views.MAX_PANELS), status
 
 
 @my_views_pages.get("/views/<int:view_id>/edit")
@@ -219,7 +224,7 @@ def save_view(view_id):
         if _private_title(view, store.registry) and not purpose.strip():
             purpose = None
         op = my_views.change(store.conn, view["id"], name=name, purpose=purpose,
-                             on_home=bool(request.form.get("on_home")))
+                             who=request.form.get("who") or None, on_home=bool(request.form.get("on_home")))
     except my_views.ViewProblem as problem:
         name = my_views.check_name(request.form.get("name", ""))[0]  # "" when refused: never echoed (0141)
         return _edit(view_id, problem=str(problem), typed=name, status=400,

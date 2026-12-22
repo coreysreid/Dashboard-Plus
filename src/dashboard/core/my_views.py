@@ -14,6 +14,9 @@ TABLE = "core__views"
 VERSION = 1  # the shape of a saved definition; a later program reads an older one or explains why it cannot
 MAX_PANELS = 12  # decision 0340: up to twelve tiles in a view (it was three in decision 0155)
 MAX_VIEWS = 20  # decision 0340: a sensible number of views for one household
+WHO = (("household", "Household"), ("only_me", "Only me"))  # decision 0342: a mark only, until accounts exist
+WHO_NOTE = ("Only me is a mark for now. Dashboard Plus has no sign-in yet, so everyone who uses this computer sees every "
+            "view the same way. It becomes real when accounts arrive.")
 MAX_PURPOSE = 100  # decision 0340: an optional one-line purpose
 MAX_COLUMNS = 6
 MAX_NAME = 60
@@ -78,7 +81,7 @@ def check_purpose(typed) -> tuple[str, str | None]:
 
 def _row(row) -> dict:
     return {"id": row["id"], "key": row["view_key"], "version": row["version"], "name": row["name"],
-            "purpose": row["purpose"], "on_home": bool(row["on_home"]), "panels": json.loads(row["panels"]), "updated_at": row["updated_at"],
+            "purpose": row["purpose"], "who": row["who"], "on_home": bool(row["on_home"]), "panels": json.loads(row["panels"]), "updated_at": row["updated_at"],
             "deleted_at": row["deleted_at"]}
 
 
@@ -101,13 +104,13 @@ def views(conn: sqlite3.Connection, home_only: bool = False) -> list[dict]:
 
 
 def _state(view: dict) -> dict:
-    return {"name": view["name"], "purpose": view.get("purpose", ""), "on_home": bool(view["on_home"]),
+    return {"name": view["name"], "purpose": view.get("purpose", ""), "who": view.get("who", "household"), "on_home": bool(view["on_home"]),
             "panels": view["panels"]}
 
 
 def _older(state: dict) -> dict:
     """A history line written before a field existed means the field's starting value, so Undo still works."""
-    return {"purpose": "", **state}
+    return {"purpose": "", "who": "household", **state}
 
 
 def _audit(conn, actor: str, action: str, view_id: int, before, after) -> int:
@@ -154,8 +157,15 @@ def _keep(part, keys: tuple) -> dict | None:
     return {k: part[k] for k in keys if k in part} if isinstance(part, dict) else None
 
 
+def check_who(typed) -> str:
+    """"household" or "only_me", nothing else."""
+    if typed not in dict(WHO):
+        raise ViewProblem("Choose who the view is for: Household or Only me.")
+    return typed
+
+
 def create(conn: sqlite3.Connection, name, on_home: bool = False, panels=(), actor: str = "person",
-           purpose="") -> int:
+           purpose="", who="household") -> int:
     """A new view with a random key (never made from its name), saved with one history line."""
     name, problem = check_name(name)
     if problem:
@@ -163,22 +173,23 @@ def create(conn: sqlite3.Connection, name, on_home: bool = False, panels=(), act
     purpose, problem = check_purpose(purpose)
     if problem:
         raise ViewProblem(problem)
+    who = check_who(who)
     if len(views(conn)) >= MAX_VIEWS:
         raise ViewProblem(f"You have {MAX_VIEWS} views, the most there can be. Delete one to make another.")
     kept = shape(list(panels))
     now = _now()
     with db.transaction(conn):
         view_id = conn.execute(
-            f"INSERT INTO {TABLE} (view_key, version, name, purpose, on_home, panels, created_at, updated_at) "
-            f"VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (uuid.uuid4().hex, VERSION, name, purpose, int(bool(on_home)),
-                                                 json.dumps(kept), now, now)).lastrowid
+            f"INSERT INTO {TABLE} (view_key, version, name, purpose, who, on_home, panels, created_at, updated_at) "
+            f"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (uuid.uuid4().hex, VERSION, name, purpose, who, int(bool(on_home)),
+                                                    json.dumps(kept), now, now)).lastrowid
         _audit(conn, actor, "create", view_id, None,
-               {"name": name, "purpose": purpose, "on_home": bool(on_home), "panels": kept})
+               {"name": name, "purpose": purpose, "who": who, "on_home": bool(on_home), "panels": kept})
     return view_id
 
 
 def change(conn: sqlite3.Connection, view_id: int, *, name=None, on_home: bool | None = None, panels=None,
-           actor: str = "person", action: str = "update", purpose=None) -> int | None:
+           actor: str = "person", action: str = "update", purpose=None, who=None) -> int | None:
     """Rename, give a purpose, pin or unpin on Home, or replace the panels. Returns the history line's number (for Undo), or None when
     nothing changed."""
     view = get(conn, view_id)
@@ -193,6 +204,8 @@ def change(conn: sqlite3.Connection, view_id: int, *, name=None, on_home: bool |
         after["purpose"], problem = check_purpose(purpose)
         if problem:
             raise ViewProblem(problem)
+    if who is not None:
+        after["who"] = check_who(who)
     if on_home is not None:
         after["on_home"] = bool(on_home)
     if panels is not None:
@@ -201,8 +214,8 @@ def change(conn: sqlite3.Connection, view_id: int, *, name=None, on_home: bool |
     if after == before:
         return None
     with db.transaction(conn):
-        conn.execute(f"UPDATE {TABLE} SET name = ?, purpose = ?, on_home = ?, panels = ?, version = ?, updated_at = ? "
-                     f"WHERE id = ?", (after["name"], after["purpose"], int(after["on_home"]),
+        conn.execute(f"UPDATE {TABLE} SET name = ?, purpose = ?, who = ?, on_home = ?, panels = ?, version = ?, "
+                     f"updated_at = ? WHERE id = ?", (after["name"], after["purpose"], after["who"], int(after["on_home"]),
                                        json.dumps(after["panels"]), VERSION, _now(), view["id"]))
         return _audit(conn, actor, action, view["id"], before, after)
 
@@ -245,7 +258,7 @@ def undo(conn: sqlite3.Connection, view_id: int, op, actor: str = "person") -> b
     if _older(json.loads(line["after"])) != _state(view):
         return False  # changed again since: Undo would throw that change away
     before = _older(json.loads(line["before"]))
-    return change(conn, view["id"], name=before["name"], purpose=before["purpose"], on_home=before["on_home"],
+    return change(conn, view["id"], name=before["name"], purpose=before["purpose"], who=before["who"], on_home=before["on_home"],
                   panels=before["panels"], actor=actor, action="undo") is not None
 
 

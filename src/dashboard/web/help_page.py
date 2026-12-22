@@ -91,7 +91,7 @@ TOPICS = (
           ("My views", "Make a new view", "Show a card for it on Home", "Make this view", "Add this panel",
            "Add a panel", "Show only", "Order", "Due this month", "Running costs", "Change this view", "Move earlier",
            "Move later", "Remove", "Change or remove this panel", "Print this view", "Delete this view", "Undo",
-           "Private view", "Show details", "Pin to a view", "Pin it", "New view", "Arrange this page", "Hide", "Arrange Home", "This week at a glance",
+           "Private view", "Show details", "Pin to a view", "Pin it", "New view", "Who sees it", "Household", "Only me", "Arrange this page", "Hide", "Arrange Home", "This week at a glance",
            "Hidden on these pages", "Hidden on Home", "Show", "Put back as it was", "Done")),
     Topic("month-by-month", "Month by month",
           "Counts for each month once you say every entry is in, taking it back, How worked out, printing, and one month with its wins.",

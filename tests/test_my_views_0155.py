@@ -26,7 +26,7 @@ class MigrationTests(unittest.TestCase):
                 conn.execute(statement)
         columns = [r["name"] for r in conn.execute("PRAGMA table_info(core__views)")]
         self.assertEqual(columns, ["id", "view_key", "version", "name", "on_home", "panels", "created_at",
-                                   "updated_at", "deleted_at", "purpose"])
+                                   "updated_at", "deleted_at", "purpose", "who"])
         conn.execute("INSERT INTO core__views (view_key, name, created_at, updated_at) VALUES ('a', 'Rex', 'n', 'n')")
         for bad in ("('b', '', 0, '[]')", "('c', 'x', 2, '[]')", "('d', 'x', 0, '{}')", "('e', 'x', 0, 'not json')",
                     "('a', 'x', 0, '[]')", f"('f', '{'x' * 61}', 0, '[]')"):
@@ -546,3 +546,49 @@ class ManyViewsTests(ViewsTestCase):
                 self.assertNotIn("views", name)
                 self.assertNotIn(b"Zebra", zipped.read(name), name)
         self.assertNotIn("core__views", self.registry, "no list a helper may be given is a view")
+
+
+class WhoSeesItTests(ViewsTestCase):
+    """Decision 0342: a Household or Only me mark; no sign-in exists, so both behave the same today."""
+
+    def test_the_mark_starts_as_household_and_is_chosen_on_make_and_change(self):
+        old = self.make("Made without a choice")
+        self.assertEqual(my_views.get(self.conn, old)["who"], "household")
+        response = self.post("/views/new", {"name": "Mine", "who": "only_me"})
+        mine = int(re.search(r"/views/(\d+)/add", response.headers["Location"]).group(1))
+        self.assertEqual(my_views.get(self.conn, mine)["who"], "only_me")
+        index = self.page("/views", self.web)
+        self.assertIn("Only me", index)
+        self.assertIn("Household", index)
+        self.assertIn("Who sees it: Only me", self.page(f"/views/{mine}", self.web))
+        saved = self.post(f"/views/{old}/edit", {"name": "Made without a choice", "who": "only_me"})
+        self.assertEqual(my_views.get(self.conn, old)["who"], "only_me")
+        self.post(f"/views/{old}/undo", {"op": self.op(saved)})
+        self.assertEqual(my_views.get(self.conn, old)["who"], "household")
+
+    def test_only_the_two_marks_are_kept_and_the_page_says_the_truth_about_them(self):
+        self.post("/views/new", {"name": "Odd", "who": "everyone"}, status=400)
+        self.assertEqual(my_views.views(self.conn), [])
+        page = self.page("/views", self.web)
+        self.assertIn("no sign-in yet", page)
+        self.assertIn("becomes real when accounts arrive", page)
+        view = self.make("Plain")
+        self.post(f"/views/{view}/edit", {"name": "Plain", "who": "nobody"}, status=400)
+        self.assertEqual(my_views.get(self.conn, view)["who"], "household")
+
+    def test_both_marks_show_the_same_content_on_this_computer(self):
+        a, b = self.make("Alpha"), self.make("Beta")
+        my_views.change(self.conn, b, who="only_me")
+        for view in (a, b):
+            my_views.change(self.conn, view, panels=[{"kind": "card", "table": "", "key": "things-to-do"}])
+        pages = [re.sub(r"Alpha|Beta|Household|Only me", "", self.page(f"/views/{v}", self.web)) for v in (a, b)]
+        self.assertEqual(re.sub(r"/views/\d+", "", pages[0]), re.sub(r"/views/\d+", "", pages[1]))
+
+    def test_the_mark_is_in_no_export(self):
+        import io
+        import zipfile
+        from dashboard.core import export
+        my_views.create(self.conn, "Zebra", who="only_me")
+        with zipfile.ZipFile(io.BytesIO(export.build(self.conn, self.registry, "0.0.0"))) as zipped:
+            for name in zipped.namelist():
+                self.assertNotIn(b"only_me", zipped.read(name), name)
