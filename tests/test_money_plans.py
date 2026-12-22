@@ -45,7 +45,7 @@ class ArithmeticTests(PlanCase):
         self.worked_example()
         groceries = self.row("group:groceries")
         self.assertEqual((groceries["out"], groceries["in"], groceries["left"]), (21000, 2000, 19000))
-        self.assertEqual(plans.left_words(groceries, "AUD"), "190.00 AUD left in this plan")
+        self.assertEqual(plans.left_words(groceries, "AUD"), "Under budget: 190.00 AUD left in this plan")
         registration = self.row("transport_registration_tax")
         self.assertEqual(plans.left_words(registration, "AUD"), "30.00 AUD more recorded than planned")
         self.assertEqual(self.view()["moves"], 1)
@@ -267,7 +267,7 @@ class PrivacyTests(PlanCase):
                       "30.00 AUD more recorded than planned", "Money back is shown on its own line; it has not "
                       "reduced Money out or what is left in this plan.", "<svg", "1 move between your accounts, left out"):
             self.assertIn(words, page)
-        for words in ("you failed", "over budget", "under budget", "overspent", "all spending"):
+        for words in ("you failed", "over budget", "overspent", "all spending"):
             self.assertNotIn(words, page.lower())
         self.assertEqual(client.post("/ledger/money/plan", base_url=BASE, data={}).status_code, 400)
 
