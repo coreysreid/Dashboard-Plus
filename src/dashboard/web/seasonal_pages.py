@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 
 from dashboard.core import dates, seasonal, settings
+from dashboard.core.country_packs import source_due
 
 seasonal_pages = Blueprint("seasonal_pages", __name__)
 PAGE = "/to-do/seasonal"
@@ -38,7 +39,8 @@ def _source(item: seasonal.Item, style: str) -> dict | None:
     if item.source is None:
         return None
     return {"title": item.source.title, "url": item.source.url,
-            "checked": dates.show(item.source.checked, style)}
+            "checked": dates.show(item.source.checked, style),
+            "due": source_due(item.source.checked, _today())}
 
 
 def month_section(conn, registry, today: date, style: str) -> dict:

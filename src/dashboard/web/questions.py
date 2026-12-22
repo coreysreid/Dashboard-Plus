@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
+from dashboard.core.country_packs import source_due
 from dashboard.core import dates, drills, questions, records, users
 from dashboard.core.records import ValidationError
 from dashboard.web import charts, display
@@ -165,6 +166,7 @@ def question_list(module):
     return render_template("questions.html", module=module, title=_title(module), groups=groups,
                            coverage=questions.coverage(found, prompt_set), filters=FILTERS, show=show,
                            counts=counts, answer_words=ANSWER_WORDS, style=style, show_date=dates.show,
+                           source_due=source_due, today=_today(),
                            kept=looked_at_view(current_app.config["CONNECT"](), module, _today(), style),
                            drills_link=url_for("drills.drill_list", module=module) if prompt_set.scenarios
                            and module in drills.drill_sets(_registry()) else None)
@@ -196,7 +198,7 @@ def _render_question(module: str, prompt_id: str, errors: dict | None = None, va
         suggested = dates.add_period(_today(), q.prompt.review_every, "months")
         default_review = dates.show(suggested, style)
     return render_template(
-        "question.html", module=module, title=_title(module), q=q, group=prompt_set.group_title(q.prompt.group),
+        "question.html", source_due=source_due, today=_today(), module=module, title=_title(module), q=q, group=prompt_set.group_title(q.prompt.group),
         candidates=candidate_view(store, q, formatter), write_in=write_in, errors=errors or {},
         water_places=water_places, water_place_note=questions.WATER_PLACE_NOTE,
         values=values or {}, review_value=default_review, date_hint=dates.HINTS[style],
