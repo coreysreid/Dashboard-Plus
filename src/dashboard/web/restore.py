@@ -5,7 +5,7 @@ from datetime import datetime
 
 from flask import Blueprint, current_app, g, has_app_context, redirect, render_template, request, url_for
 
-from dashboard.core import dates, records, restore
+from dashboard.core import backups, dates, records, restore
 from dashboard.web.daily_pages import clock_text
 from dashboard.web.display import table_title
 
@@ -15,6 +15,15 @@ restore_pages = Blueprint("restore", __name__)
 def _folders() -> dict:
     return restore.folders(current_app.config["DATA_DIR"], current_app.config["EXTRA_BACKUP_DIR"],
                            current_app.config["CONNECT"]())
+
+
+def _earlier() -> dict | None:
+    """What to say about a Mac's second copies in the earlier hidden folder (decision 0327), or None."""
+    found = restore.earlier_copies(current_app.config["EXTRA_BACKUP_DIR"], current_app.config["CONNECT"]())
+    if found is None:
+        return None
+    second = backups.status(current_app.config["DATA_DIR"]).get("second", {})
+    return dict(found, problem=second.get("reason") if second.get("state") == "failed" else None)
 
 
 def _tracks() -> dict:
@@ -74,7 +83,7 @@ def _copy_or_404(place: str, name: str):
 def backup_list():
     copies = [restore.check(c, _tracks()) for c in restore.find(_folders())]
     return render_template("restore_list.html", copies=copies, when=when, size=size, undo=_undo_offer(),
-                           kept=request.args.get("kept") == "1")
+                           earlier=_earlier(), kept=request.args.get("kept") == "1")
 
 
 def _preview(copy, problem: str | None = None, status: int = 200):

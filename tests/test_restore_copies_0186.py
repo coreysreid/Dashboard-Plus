@@ -1,7 +1,8 @@
 """Tests for the backup list and a copy's preview (decision 0186): the household's dates, newest first, read-only, private counts, refusals, no helper and no path."""
-import os
+import json
 import shutil
 import sqlite3
+from contextlib import closing
 from datetime import date, datetime
 
 from support import TempDirTestCase
@@ -15,9 +16,10 @@ LATER = "daily-2026-06-08.db"
 
 
 def made_at(path, moment: datetime) -> None:
-    """Give a copy a known 'made' time (its file time), so the words on the page can be checked exactly."""
-    stamp = moment.timestamp()
-    os.utime(path, (stamp, stamp))
+    """Give a copy a known 'made' time (kept inside it, decision 0327), so the words on the page can be checked."""
+    with closing(sqlite3.connect(path)) as conn:
+        conn.execute("UPDATE core__settings SET value = ? WHERE key = ?", (json.dumps(moment.astimezone().isoformat()), db.MADE_AT))
+        conn.commit()
 
 
 class BackupCopiesCase(RestoreTestCase):

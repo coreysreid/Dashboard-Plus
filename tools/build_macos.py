@@ -104,8 +104,9 @@ Your records are kept in your own Mac account, in
 Library/Application Support/Dashboard Plus (in your home folder), not inside
 the app. Replacing or deleting the app does not erase them. Someone with access
 to this Mac account or its backups may be able to read them. A second backup
-copy is kept in .local/share/dashboard-plus in your home folder (a hidden
-folder: in Finder press Command-Shift-. to see it).
+copy is kept in Library/Application Support/Dashboard Plus Backups (in your home
+folder). Second copies made before this version stay in .local/share/dashboard-plus
+(a hidden folder: in Finder press Command-Shift-. to see it).
 
 Dashboard Plus runs on this Mac and does not send your records to an online
 service by itself. If you connect an online helper, information you allow it to
