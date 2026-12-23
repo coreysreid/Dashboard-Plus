@@ -1186,7 +1186,8 @@ class Records:
         latest movement, because the batch's amount at that earlier day would have to be guessed."""
         if not isinstance(day, str) or not dates.is_stored(day):
             raise ValidationError({"day": "is not a day we can read. Pick a day from the calendar."})
-        if day > date.today().isoformat():
+        from dashboard.core import daily  # the household's own today, not this computer's (a Sydney morning is still last night here)
+        if day > daily.today(self.conn).isoformat():
             raise ValidationError({"day": "is after today. A count is for something you have already counted: "
                                           "pick today or an earlier day."})
         if date_col is None:

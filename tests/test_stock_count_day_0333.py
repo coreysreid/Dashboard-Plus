@@ -1,6 +1,7 @@
 """Tests for a day on Count this batch and the wording on Review (decision 0333): a count for an earlier day, a day after today refused, and "If you accept, it will say 6 tins" with Change then accept."""
 import shutil
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from unittest import mock
 
 from support import ROOT, TempDirTestCase, freeze_today
 from dashboard.core import db, helpers, proposals, records, settings, startup
@@ -147,3 +148,22 @@ class ReviewWordsTests(StockCase):
     def test_plain_accept_still_works(self):
         self.post(f"/review/{self.pending}/accept")
         self.assertEqual(self.total(), 6)
+
+
+class HouseholdTodayCase(StockCase):
+    def test_a_count_for_the_households_today_is_accepted_when_this_computer_is_a_day_behind(self):
+        """Late evening on this computer is already tomorrow in Sydney: the household's today is what counts."""
+        settings.put(self.conn, "household.timezone", "Australia/Sydney")
+        evening = datetime(TODAY.year, TODAY.month, TODAY.day, 23, 30, tzinfo=timezone.utc)
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return evening if tz is None else evening.astimezone(tz)
+
+        with mock.patch("dashboard.core.daily.datetime", Clock):
+            sydney_today = (TODAY + timedelta(days=1)).isoformat()
+            self.records.check_count_day("stock__lots", self.lot, sydney_today)  # not "after today"
+            with self.assertRaises(records.ValidationError):
+                self.records.check_count_day("stock__lots", self.lot, (TODAY + timedelta(days=2)).isoformat())
+
