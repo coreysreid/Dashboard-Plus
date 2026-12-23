@@ -20,6 +20,14 @@ DAY = date(2026, 11, 20)
 # is given may record it again: python tests/test_connection_answers_0351.py --record
 RECORDED = ROOT / "tests" / "connection_answers.json"
 
+# The one difference meant since that recording: prices and costs are private by default (User 1, decision 0351).
+# {list: (detail, its heading in the export)}. The recording itself is left as it was before.
+PRIVATE_SINCE = {"wine__bottles": ("price", "Price paid"), "pets__vet_visits": ("cost", "Cost")}
+
+
+def since(listed: str) -> set:
+    return {PRIVATE_SINCE[listed][0]} if listed in PRIVATE_SINCE else set()
+
 
 def keys_for(registry: dict) -> dict:
     """The kinds of key tried: (access, parts, lists, yeses)."""
@@ -115,6 +123,14 @@ class SameAnswersTests(TempDirTestCase):
         super().setUp()
         freeze_today(self, DAY)
 
+    def test_the_only_answers_meant_to_change_are_the_named_prices_and_costs(self):
+        """What was recorded gave each of these to some key and in some export, so none is named here for nothing."""
+        recorded = json.loads(RECORDED.read_text(encoding="utf-8"))
+        for listed, (detail, heading) in PRIVATE_SINCE.items():
+            self.assertIn(heading, recorded["headings"][f"{listed}.csv"])
+            self.assertTrue(any(listed in lists and detail not in lists[listed].split() for h in recorded["households"].values()
+                                for lists in h["keys"].values()), listed)
+
     def test_every_key_export_and_sheet_gives_each_example_household_what_it_gave_before(self):
         recorded = json.loads(RECORDED.read_text(encoding="utf-8"))
         known = {name: set(details.split()) for name, details in recorded["details"].items()}
@@ -126,12 +142,14 @@ class SameAnswersTests(TempDirTestCase):
                 for kind, lists in was["keys"].items():
                     self.assertEqual({n for n in now["keys"][kind] if n in known}, set(lists), kind)
                     for listed, held in lists.items():
-                        self.assertEqual(set(now["keys"][kind][listed].split()) & known[listed], set(held.split()),
+                        self.assertEqual(set(now["keys"][kind][listed].split()) & known[listed], set(held.split()) | since(listed),
                                          f"{kind}: {listed}")
                 for which, files in was["export"].items():
                     for file in files:
                         self.assertIn(file, now["export"][which], which)
-                        self.assertLessEqual(set(recorded["headings"][file]), set(now["export"][which][file]), file)
+                        private_now = {PRIVATE_SINCE[n][1] for n in PRIVATE_SINCE if file == f"{n}.csv"}
+                        self.assertLessEqual(set(recorded["headings"][file]) - private_now, set(now["export"][which][file]), file)
+                        self.assertFalse(private_now & set(now["export"][which][file]), file)
                     private = {f"{n}.csv" for n in known} - set(files)
                     self.assertFalse(private & set(now["export"][which]), which)
                 for sheet, details in was["sheets"].items():

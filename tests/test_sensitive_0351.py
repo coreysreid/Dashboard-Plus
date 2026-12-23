@@ -15,12 +15,6 @@ from dashboard.web.app import create_app
 PORT = 5352
 BASE = f"http://127.0.0.1:{PORT}"
 ITEMS, PLACES, MOVES = "stock__items", "stock__places", "stock__movements"
-# Details a helper given the list has always been sent, though they sound like money or a number (decision 0351 says
-# why they are still ordinary). A new one must be tagged, or named here with a reason in a decision record.
-STILL_ORDINARY = {
-    "wine__bottles.price",       # given to helpers since the Wine list was made
-    "pets__vet_visits.cost",     # inside a health list, so given only with the health yes
-}
 SOUNDS_SENSITIVE = re.compile(r"(^|_)(price|cost|paid|amount_paid|balance|salary|income|serial|registration|vin|"
                               r"account|policy|reference|microchip_number|diagnosis|last4|last_digits)(_|$)")
 
@@ -54,7 +48,8 @@ class TagTests(TempDirTestCase):
         tables = dict(shipped())
         for key, wanted in {"home_inventory__belongings.serial": "number", "vehicles__vehicles.registration": "number",
                             "money__accounts.last_digits": "number", "money__transactions.payee": "money",
-                            "stock__movements.price": "money", "stock__movements.currency": "money",
+                            "stock__movements.price": "money", "wine__bottles.price": "money",
+                            "pets__vet_visits.cost": "money", "stock__movements.currency": "money",
                             "people__important_info.detail": "medical", "medicine_doses__doses.amount": "medical",
                             "collections__items.notes": "personal"}.items():
             name, _, detail = key.partition(".")
@@ -66,17 +61,17 @@ class TagTests(TempDirTestCase):
         found = {f"{name}.{c.name}" for name, table in shipped() for c in table.columns.values()
                  if not c.sensitive and (c.type == "money" or SOUNDS_SENSITIVE.search(c.name))
                  and c.type not in ("link", "links", "boolean", "choice", "date")}
-        self.assertEqual(found, STILL_ORDINARY)
+        self.assertEqual(found, set())  # prices and costs are private by default (User 1, decision 0351)
 
     def test_a_tag_must_be_known_and_sit_on_something_private(self):
         folder = self.tmp / "wine"
         shutil.copytree(ROOT / "modules" / "wine", folder)
         text = (folder / "tables.toml").read_text(encoding="utf-8")
-        price = 'columns.price = { type = "money", min = 0 }'
-        self.assertIn(price, text)
-        for new, said in (('min = 0, sensitive = true, travels = "never", tag = "secret" }', "unknown tag 'secret'"),
-                          ('min = 0, tag = "money" }', "goes only on a private detail")):
-            (folder / "tables.toml").write_text(text.replace(price, price.replace("min = 0 }", new)),
+        ordinary = 'columns.vintage = { type = "integer", min = 1900, max = 2100 }'
+        self.assertIn(ordinary, text)
+        for new, said in (('max = 2100, sensitive = true, travels = "never", tag = "secret" }', "unknown tag 'secret'"),
+                          ('max = 2100, tag = "money" }', "goes only on a private detail")):
+            (folder / "tables.toml").write_text(text.replace(ordinary, ordinary.replace("max = 2100 }", new)),
                                                 encoding="utf-8")
             with self.assertRaises(modules.ModuleError) as caught:
                 modules.load_module(folder)

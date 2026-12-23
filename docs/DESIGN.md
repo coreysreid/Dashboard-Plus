@@ -1155,7 +1155,7 @@ number and the core can load both for a transition period.
 - **Pets** (declarative; shipped in M1, decision 0047). Tables: pets (kind,
   breed, birthday, microchip, vet and carer linked to People, vaccinations
   due), treatments and medicine (with how often and next due), treatments
-  given, weigh-ins and vet visits (with cost). Gaps ask for a missing vet or vet
+  given, weigh-ins and vet visits (with a private cost, decision 0351). Gaps ask for a missing vet or vet
   phone number; due dates appear under *Needs attention*; a pet details sheet
   prints for a sitter, kennel or evacuation; a pet's page links to its **Vet
   visits** per month or week as bars of the count, never why or the cost
@@ -1314,14 +1314,15 @@ number and the core can load both for a transition period.
 - **Wine collection** (declarative; requires nothing; shipped, decision 0095;
   kept compact on purpose). Tables: wines (name, producer, vintage, region,
   grape), bottles (a count the household types, a free-text "Where kept", bought
-  on, an ordinary Price paid) and tasting notes (a date and text). Behaviour:
+  on, a private Price paid) and tasting notes (a date and text). Behaviour:
   counts never change by themselves, and a tasting note does not take a bottle
   away; one gap asks where the bottles of a wine are kept; a wine with bottles
   or notes cannot be deleted; a wine's page links to its **Tasting notes** per
   month or week as bars of the count (decision 0283); a **Wine collection** sheet prints wine, count,
-  place and bought on, without price or notes. Price paid and tasting notes are
-  ordinary fields: a helper granted Wine reads them and the spreadsheet export
-  includes them, and the forms say so. No drinking, storage, buying, health or
+  place and bought on, without price or notes. Price paid is
+  private (decision 0351): behind Show, never given to a helper or put in the
+  spreadsheet export. Tasting notes are ordinary: a helper granted Wine reads
+  them and the export includes them, and the forms say so. No drinking, storage, buying, health or
   value advice is stored or worked out.
 - **Home inventory** (declarative; requires Household stock; shipped, decision 0175). One table, Belongings: name, a Stock place, how many, make or model, bought on, and private serial, paid, receipt place, photo place and notes (Only on this computer, never in the sheet, list, a helper's view or the ordinary export). The **Home inventory** sheet prints every belonging (no row cap), grouped by full place path with the heading repeated on each printed page, with a count and the printed date. A private printed version is a question for User 1.
 - **Grab list** (declarative; requires People and Household stock, Documents optionally; shipped, decision 0178). One table, Things to take: what, when (first, next, only if there is time), an order, a printed Place, a private place (a few words) and private notes (Only on this computer, never printed, shared or in the ordinary export), who carries it (People) and optional links to a Stock item and a Document. A deleted or switched-off record never breaks a row: the row keeps its own words. The **Grab list** sheet has three complete sections (no row cap) with counts. It claims nothing about being prepared and gives no instruction to leave or stay.

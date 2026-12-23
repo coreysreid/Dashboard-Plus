@@ -1,6 +1,7 @@
 # A small, manual wine list (decision 0095). Counts are typed by the household and never change by themselves;
-# "Where kept" is free text, not a Stock place; Price paid and Tasting notes are ordinary fields that enter
-# spreadsheet exports. Nothing here gives buying, storage, drinking, health or value advice.
+# "Where kept" is free text, not a Stock place; Tasting notes are ordinary and enter spreadsheet exports; Price paid
+# is private (decision 0351): behind Show, never in the export or given to a helper. Nothing here gives buying,
+# storage, drinking, health or value advice.
 
 [tables.wines]
 title = "Wines"
@@ -17,7 +18,7 @@ columns.wine = { type = "link", to = "wines", required = true }
 columns.quantity = { type = "integer", required = true, min = 0 }
 columns.place = { type = "text" }
 columns.bought_on = { type = "date" }
-columns.price = { type = "money", min = 0 }
+columns.price = { type = "money", min = 0, sensitive = true, travels = "never" }  # private since decision 0351
 
 [tables.bottles.watch]
 [[tables.bottles.watch.gaps]]
