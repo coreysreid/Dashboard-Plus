@@ -9,7 +9,7 @@ import time
 from datetime import date
 from unittest import mock
 
-from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase, share_as_before_0306
+from support import before_connections, EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase, share_as_before_0306
 from dashboard.core import actions, backups, db, migrations, modules, proposals, records, restore, settings, startup
 from dashboard.core import sync
 from dashboard.core.schema import table_name
@@ -44,6 +44,7 @@ def make_old(path):
     revisions, no sync tables, core at step 6. Used to test the upgrade of an existing household."""
     conn = sqlite3.connect(path)
     try:
+        before_connections(conn)
         for name in SYNC_TABLES + LATER_CORE_TABLES:
             conn.execute(f"DROP TABLE IF EXISTS {name}")
         for name, later in LATER_CORE_COLUMNS.items():

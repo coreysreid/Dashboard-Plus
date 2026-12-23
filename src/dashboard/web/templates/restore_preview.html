@@ -27,7 +27,7 @@
   <li>This backup is copied and checked again.{% if copy.pending %} It was made by an older version, so the copy is brought up to date.{% endif %} The backup itself is not changed.</li>
   <li>The copy replaces your records. Anything added or changed after {{ when(copy.made) }} is replaced.</li>
 </ol>
-<p class="muted">Helper keys are not part of a backup. A helper added after this backup was made will need a new key. A key you turned off stays off.</p>
+<p class="muted">Connection keys are not part of a backup. A connection added after this backup was made will need a new key. A key you turned off stays off.</p>
 <form method="post" action="/settings/backups/{{ copy.place }}/{{ copy.name | urlencode }}/restore" class="actions">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <input type="hidden" name="seen" value="{{ copy.stamp }}">

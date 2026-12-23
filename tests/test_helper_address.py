@@ -72,7 +72,7 @@ class AddressFileTests(TempDirTestCase):
             self.assertEqual((base, code), (None, "address_file_missing"))
             self.assertEqual(words, "I cannot find Dashboard Plus's current address file. Open Dashboard Plus on "
                                     "this computer. If you moved its folder or USB drive, copy the connection "
-                                    "settings again from Settings → Helpers. The key was not sent.")
+                                    "settings again from Settings → Connections. The key was not sent.")
 
     def test_a_wrong_file_is_refused_without_quoting_it(self):
         good = {"version": 1, "url": "http://127.0.0.1:5123/api/v1", "run_id": "a" * 32}
@@ -100,7 +100,7 @@ class AddressFileTests(TempDirTestCase):
                 base, code, words = helper_address.read(self.file)
                 self.assertEqual((base, code), (None, "address_file_wrong"))
                 self.assertEqual(words, "Dashboard Plus's address file does not look right. Open Dashboard Plus "
-                                        "and copy the connection settings again from Settings → Helpers. "
+                                        "and copy the connection settings again from Settings → Connections. "
                                         "The key was not sent.")
                 self.assertNotIn("SECRET", words)
         self.assertEqual(helper_address.read(self.file.with_name("other.json"))[1], "address_file_wrong")
@@ -277,26 +277,26 @@ class LiveAddressTests(TempDirTestCase):
         self.assertEqual(helper_address.read(a["file"])[0], f"http://127.0.0.1:{a['port']}/api/v1")
         error, words, code = me(connector_for(a["file"], a["key"]))
         self.assertEqual((error, code), (True, "not_dashboard"))
-        self.assertIn("this helper's key may have been turned off", words)
+        self.assertIn("this connection's key may have been turned off", words)
 
     def test_settings_block_points_at_this_folder_s_file_even_with_spaces_in_the_path(self):
         a = self.live("my data folder")
         page = a["app"].test_client()
         base = f"http://127.0.0.1:{a['port']}"
         page.get("/?key=session-key", base_url=base)
-        html = page.get("/settings/helpers", base_url=base).get_data(as_text=True)
+        html = page.get("/settings/connections", base_url=base).get_data(as_text=True)
         block = re.search(r'<pre id="assistant-settings"[^>]*>(.*?)</pre>', html, re.S).group(1)
         env = json.loads(block.replace("&#34;", '"'))["mcpServers"]["dashboard-plus"]["env"]
         self.assertEqual(env[config.ADDRESS_FILE_VARIABLE], str(a["file"].resolve()))
         self.assertNotIn(config.URL_VARIABLE, env)
         self.assertEqual(env[config.KEY_VARIABLE], "YOUR-KEY-HERE")
         self.assertIn("an ordinary restart needs no new copy", html)
-        self.assertIn("with the key you copied when you made this helper", html)
+        self.assertIn("with the key you copied when you made this connection", html)
         self.assertIn(f"Current local address: <code>http://127.0.0.1:{a['port']}/api/v1</code>", html)
         self.assertIn("Use current address instead", html)
         self.assertNotIn("could not write its address file", html)
         a["app"].config["HELPER_ADDRESS_RUN"] = None  # as if the run folder could not be written
-        html = page.get("/settings/helpers", base_url=base).get_data(as_text=True)
+        html = page.get("/settings/connections", base_url=base).get_data(as_text=True)
         self.assertIn("could not write its address file", html)
         self.assertNotIn("dph_", html)
 

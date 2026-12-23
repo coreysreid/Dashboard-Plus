@@ -8,8 +8,8 @@
   <input type="text" id="helper-key" value="{{ key }}" readonly autocomplete="off" spellcheck="false" style="font-family:monospace">
   <div class="actions"><button type="button" id="copy-key">Copy</button><span id="copied" class="muted" role="status"></span></div>
 </div>
-<p><strong>Keep it private.</strong> Anyone with this key can {% if can_suggest %}look at records and suggest new records for{% else %}look at{% endif %} {{ parts }} while Dashboard is open on this computer. If you give it to an online service, that service will see what the helper reads. You can turn it off in Settings → Helpers at any time.</p>
+<p><strong>Keep it private.</strong> Anyone with this key can {% if can_suggest %}look at records and suggest new records for{% else %}look at{% endif %} {{ parts }} while Dashboard is open on this computer. If you give it to an online service, that service will see what is read with it. You can turn it off in Settings → Connections at any time. Nothing is shared with a connection until you tick it.</p>
 {% include "helper_connect.html" %}
-<div class="actions"><a class="button" href="/settings/helpers">Done</a></div>
+<div class="actions"><a class="button" href="/settings/connections">Done</a></div>
 <script src="/static/copy-key.js" defer></script>
 {% endblock %}

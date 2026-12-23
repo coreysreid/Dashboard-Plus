@@ -109,8 +109,8 @@ folder). Second copies made before this version stay in .local/share/dashboard-p
 (a hidden folder: in Finder press Command-Shift-. to see it).
 
 Dashboard Plus runs on this Mac and does not send your records to an online
-service by itself. If you connect an online helper, information you allow it to
-read may be sent by that helper. Check Settings, Helpers before connecting one.
+service by itself. If you connect an online program or AI, information you allow
+it to read may be sent by it. Check Settings, Connections before connecting one.
 """
 
 

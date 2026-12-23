@@ -52,7 +52,7 @@
   }
 </style>
 <h1>Review</h1>
-<p class="lead">Helpers can suggest new records or changes to records you have, and you can <a href="/settings/import">import rows from a spreadsheet</a>. Nothing is added or changed in your records until you accept it.</p>
+<p class="lead">Programs and AI assistants you connected can suggest new records or changes to records you have, and you can <a href="/settings/import">import rows from a spreadsheet</a>. Nothing is added or changed in your records until you accept it.</p>
 {% if message %}<div class="{{ message[0] }}" role="status">{{ message[1] }}{% if undo %}{# one press takes it back (decision 0164) #}
   <form method="post" action="/review/undo" style="display:inline;margin-left:.5rem" data-once data-review-undo>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for i in undo.ids %}<input type="hidden" name="u" value="{{ i }}">{% endfor %}
@@ -62,7 +62,7 @@
 {% for h in limits %}
 <section class="card" aria-label="Today's limit for {{ h.name }}">
   <p style="margin:0">{{ h.name }} has used {{ h.used }} of its {{ h.limit }} suggestions for today{% if h.left %}, so it has {{ h.left }} left{% else %} and cannot send more today{% endif %}. If you expect more from it today, for example while moving your records in, you can allow more. Tomorrow its limit is back to {{ day_limit }}.</p>
-  <form method="post" action="/settings/helpers/{{ h.id }}/allow-more" class="actions" style="margin:.6rem 0 0">
+  <form method="post" action="/settings/connections/{{ h.id }}/allow-more" class="actions" style="margin:.6rem 0 0">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <input type="hidden" name="allow_token" value="{{ h.allow_token }}">
     <input type="hidden" name="back" value="review">
@@ -97,7 +97,7 @@
   </figure>
   {% endif %}
   {% if b.private %}<p class="problem" role="status" data-private-copy style="margin:.4rem 0">The reason above: {{ b.private }}</p>{% endif %}
-  {% if b.helper_off %}<p class="muted">This helper's access is off. Its earlier suggestions still need your decision.</p>{% endif %}
+  {% if b.helper_off %}<p class="muted">This connection's access is off. Its earlier suggestions still need your decision.</p>{% endif %}
   {% set r = b.repeat %}
   {% if r and r.level == "repeat" and not r.kept %}
   <div class="repeat-warning" role="alert" data-repeat>
@@ -193,7 +193,7 @@
       {% else %}
       <p>{% if b.typed %}Line {{ p.source_row }} would add to{% elif b.kind == "import" %}Row {{ p.source_row }} would add to{% else %}{{ b.helper }} suggests adding to{% endif %} <strong>{{ p.text.table }}</strong>: <span class="helper-text">{% for label, text in p.text.parts %}{% if label %}{{ label }}: {% endif %}<bdi>{{ text }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</span></p>
       {% endif %}
-      {% if p.text.notes or (p.source and p.source.line) %}{{ no_secrets() }}{% endif %}{# beside a helper's notes or other free text, once (decisions 0146, 0152) #}
+      {% if p.text.notes or (p.source and p.source.line) %}{{ no_secrets() }}{% endif %}{# beside a program's notes or other free text, once (decisions 0146, 0152) #}
       {% if p.source %}<p class="muted helper-text more">{% if b.from_list %}As on your shopping list:{% elif b.typed %}As you typed it:{% else %}From the receipt or paper, as {{ b.helper }} read it:{% endif %}{% if p.source.line %} <q><bdi>{{ p.source.line }}</bdi></q>{% endif %}{% if p.source.price %} · Price: <bdi>{{ p.source.price }}</bdi>{% endif %}. Shown for checking only; it is not saved in your records.</p>{% endif %}
       {% if p.price_offer %}{# a price only a person can type, saved with the press of Accept (decision 0133) #}
       <details class="price-offer" data-price-offer style="margin:.4rem 0"><summary>Save a price with this Stock in?</summary>

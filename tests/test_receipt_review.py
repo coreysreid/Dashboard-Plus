@@ -186,7 +186,7 @@ class UnmatchedLineTests(ReceiptTestCase):
         self.assertLess(page.index("Add 3 tins of Tinned tomatoes"), page.index("Could not match this receipt line"))
         self.assertIn("Example receipt helper read 2 goods. 1 row is ready to check; 1 line needs your choice. "
                       "Nothing has been added.", page)
-        self.assertIn("<bdi>Date on the paper: 20/11/26</bdi> · <bdi>Amount as the helper read it: 1 tin</bdi>", page)
+        self.assertIn("<bdi>Date on the paper: 20/11/26</bdi> · <bdi>Amount as read: 1 tin</bdi>", page)
         self.assertIn("No Stock amount will change until you choose an item and confirm the amount.", page)
         self.assertIn(">Choose item</a>", page)
         self.assertIn(">Skip line</button>", page)
@@ -317,7 +317,7 @@ class UnmatchedLineTests(ReceiptTestCase):
         result = self.send([self.line("RICE 0.820 KG", quantity_hint="12", unit_hint="PK")])
         form = self.page(f"/review/line/{self.line_id(result)}?item={self.rice}")
         self.assertIn('name="amount" value=""', form)
-        self.assertIn("The helper read the amount as 12 PK, but Rice is counted in kg.", form)
+        self.assertIn("Example receipt helper read the amount as 12 PK, but Rice is counted in kg.", form)
         self.assertEqual(self.count("stock__movements"), 0)
         self.assertTrue(receipts.units_fit("tin", "tins"))
         self.assertFalse(receipts.units_fit("12PK", "tins"))

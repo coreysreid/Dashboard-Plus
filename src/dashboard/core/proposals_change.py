@@ -15,9 +15,10 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from collections import Counter
 from decimal import Decimal
 
-from dashboard.core import confirm, db, helpers, proposals, proposals_undo
+from dashboard.core import confirm, connections_crossed, db, helpers, proposals, proposals_undo
 from dashboard.core.records import Records, ValidationError
 from dashboard.errors import PlainError
 
@@ -136,7 +137,7 @@ def _list_problem(store: Records, helper, info) -> str | None:
     columns = info.table.columns.values()
     if not info.table.suggestions:
         return helpers.NOT_SUGGESTED_MONEY if helpers.in_ledger(store.registry, info) else helpers.NOT_SUGGESTED
-    if any(c.sensitive and c.required for c in columns):
+    if helpers.needs_private(info, helper):
         return helpers.NEEDS_PRIVATE
     if any(c.type == "file" and c.required for c in columns):
         return helpers.NEEDS_FILE
@@ -199,8 +200,8 @@ def _dry_run(store: Records, helper, changes: list[dict]) -> list[dict]:
                 conn.execute("ROLLBACK TO check_change")
                 conn.execute("RELEASE check_change")
                 found += [{"entry": position, "table": info.name, "field": field[:60],
-                           "message": proposals._with_link_hint(store.registry, info.name, field, message, conn,
-                                                                change["set"].get(field))}
+                           "message": proposals.told(store.registry, helper, info.name, proposals._with_link_hint(
+                               store.registry, info.name, field, message, conn, change["set"].get(field)))}
                           for field, message in problems.items()]
     finally:
         conn.execute("ROLLBACK")
@@ -272,6 +273,8 @@ def submit_changes(conn: sqlite3.Connection, registry: dict, helper: helpers.Hel
                              "VALUES (?, ?, 'propose', 'core__proposals', ?, NULL, ?, ?)",
                              (at, helper.actor, proposal_id, json.dumps({"table": change["table"], "batch": batch_id,
                                                                          "change": change["id"]}), batch_id))
+            connections_crossed.note(conn, helper, connections_crossed.SUGGESTED,
+                                     Counter(change["table"] for change in changes))  # decision 0353
     except sqlite3.IntegrityError:  # two identical requests at once: the second gets the first's answer
         stored = conn.execute("SELECT id, body_hash FROM core__helper_batches WHERE helper_id = ? AND request_key = ?",
                               (helper.id, key)).fetchone()
@@ -337,7 +340,7 @@ def accept_change(conn: sqlite3.Connection, registry: dict, proposal_id: int, co
         with db.transaction(conn):
             kind = state(conn, registry, row)  # read under the write lock: compare and set in one step
             if kind != "ready":
-                raise ChangeStale(stale_words(kind, "the helper") or "This change can no longer be applied.")
+                raise ChangeStale(stale_words(kind, "the program") or "This change can no longer be applied.")
             if confirm.unconfirmed(checks(store, info, row), confirmed):
                 raise proposals.ConfirmHeld(proposals.CHECK_FIRST)
             since = proposals_undo.mark(conn)

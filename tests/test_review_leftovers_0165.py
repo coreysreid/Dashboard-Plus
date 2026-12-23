@@ -116,7 +116,7 @@ class RoutineHealthWords(LeftoversTestCase):
     def test_the_form_says_where_health_details_belong_and_never_blocks_saving(self):
         client = self.client()
         form = plain(self.page(client, f"/t/{ROUTINES}/new"))
-        self.assertIn("Routines show in lists, calendars, exports and to helpers you allow, so use general words for "
+        self.assertIn("Routines show in lists, calendars, exports and to connections you allow, so use general words for "
                       "a health task, like Morning tablets.", form)
         self.assertIn("Keep medicines and health details in People's Important details, where their sharing choice "
                       "protects them.", form)

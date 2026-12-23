@@ -61,7 +61,7 @@ class MacReadMeWordsTests(unittest.TestCase):
 
     def test_a_connected_helper_is_not_ignored(self):
         self.assertIn("does not send your records to an online service by itself", self.bundled)
-        self.assertIn("If you connect an online helper, information you allow it to read may be sent by that helper",
+        self.assertIn("If you connect an online program or AI, information you allow it to read may be sent by it",
                       self.bundled)
 
     def test_each_unsigned_build_may_warn_again_and_the_account_claim_is_narrow(self):

@@ -134,7 +134,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
             return 0
         try:
-            return connection().execute("SELECT COUNT(*) FROM core__helpers WHERE revoked_at IS NULL").fetchone()[0]
+            return connection().execute("SELECT COUNT(*) FROM core__connections WHERE kind = 'program' AND revoked_at IS NULL").fetchone()[0]
         except sqlite3.Error:
             return 0
 
@@ -232,6 +232,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         """What Home shows, and its cards in today's order (decision 0153); Arrange Home's presses read it too."""
         groups, attention, last_backup, asked, my_home, to_do = [], None, None, [], None, None
         week = None  # This week at a glance (decision 0179)
+        plan_count = None  # planned doses today, set when Home is drawn with records and the choice is on (decision 0348)
         my_views = []
         daily_cards = []  # food put out today, one line per pet (decision 0110)
         to_tidy = 0  # codes and full numbers saved before decision 0141, waiting on Tidy sensitive details
@@ -361,6 +362,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(usefulness_pages)
     from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)
     app.register_blueprint(who_uses_pages)
+    from dashboard.web.sensitive_page import sensitive_pages  # What is sensitive (decision 0351)
+    app.register_blueprint(sensitive_pages)
     app.register_blueprint(imports)
     app.register_blueprint(review_pages)
     app.register_blueprint(line_pages)

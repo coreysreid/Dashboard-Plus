@@ -402,7 +402,7 @@ class AllowanceTests(SpeedTestCase):
         self.fill(200)
         auth = {"Authorization": f"Bearer {self.key}"}
         for path in ("/api/v1/allow-more", f"/api/v1/helpers/{self.helper.id}/allow-more",
-                     f"/settings/helpers/{self.helper.id}/allow-more"):
+                     f"/settings/connections/{self.helper.id}/allow-more"):
             response = self.app.test_client().post(path, base_url=BASE, headers=auth, json={})
             self.assertIn(response.status_code, (302, 400, 403, 404, 405), path)
         self.assertEqual(proposals.limit_today(self.conn, self.helper), 200)
@@ -417,7 +417,7 @@ class AllowanceTests(SpeedTestCase):
         page = self.page()
         self.assertIn("Pantry helper has used 160 of its 200 suggestions for today, so it has 40 left.", page)
         self.assertIn('aria-label="Allow 200 more suggestions today for Pantry helper"', page)
-        page = self.follow(f"/settings/helpers/{self.helper.id}/allow-more",
+        page = self.follow(f"/settings/connections/{self.helper.id}/allow-more",
                            {"allow_token": self.allow_token(page), "back": "review"})
         self.assertIn("Pantry helper may now send 200 more suggestions today: 400 in all for today. "
                       "Tomorrow its limit is back to 200.", page)
@@ -426,12 +426,12 @@ class AllowanceTests(SpeedTestCase):
     def test_the_same_button_twice_allows_more_once_and_a_new_press_again(self):
         self.fill(200)
         token = self.allow_token(self.page())
-        self.follow(f"/settings/helpers/{self.helper.id}/allow-more", {"allow_token": token, "back": "review"})
-        again = self.follow(f"/settings/helpers/{self.helper.id}/allow-more", {"allow_token": token, "back": "review"})
+        self.follow(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": token, "back": "review"})
+        again = self.follow(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": token, "back": "review"})
         self.assertIn("That button was already pressed, so nothing more was allowed this time.", again)
         self.assertEqual(proposals.limit_today(self.conn, self.helper), 400)
         self.fill(200)
-        self.follow(f"/settings/helpers/{self.helper.id}/allow-more",
+        self.follow(f"/settings/connections/{self.helper.id}/allow-more",
                     {"allow_token": self.allow_token(self.page()), "back": "review"})
         self.assertEqual(proposals.limit_today(self.conn, self.helper), 600)
 
@@ -439,27 +439,27 @@ class AllowanceTests(SpeedTestCase):
         self.fill(200)
         other, _key = helpers.issue(self.conn, self.data, "Other helper", "suggest", ["stock"])
         token = self.allow_token(self.page())
-        self.assertEqual(self.post(f"/settings/helpers/{self.helper.id}/allow-more", {"allow_token": token},
+        self.assertEqual(self.post(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": token},
                                    token=False).status_code, 400)
-        page = self.follow(f"/settings/helpers/{other.id}/allow-more", {"allow_token": token})  # bound to the first
+        page = self.follow(f"/settings/connections/{other.id}/allow-more", {"allow_token": token})  # bound to the first
         self.assertIn("This page was out of date, so nothing more was allowed.", page)
-        page = self.follow(f"/settings/helpers/{self.helper.id}/allow-more", {"allow_token": "made-up"})
+        page = self.follow(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": "made-up"})
         self.assertIn("This page was out of date", page)
         self.assertEqual(proposals.limit_today(self.conn, self.helper), 200)
         self.assertEqual(proposals.limit_today(self.conn, other), 200)
 
     def test_settings_helpers_shows_today_and_offers_allow_more_beside_the_helper(self):
         self.fill(30)
-        page = self.page("/settings/helpers")
+        page = self.page("/settings/connections")
         self.assertIn("Today: 30 of 200 suggestions used.</p>", page)
         self.assertIn("Today: 30 of 200 suggestions used.", page)
         self.assertNotIn("Allow 200 more today", page)
         self.fill(140)
-        self.assertIn("Today: 170 of 200 suggestions used. It is near today's limit.", self.page("/settings/helpers"))
+        self.assertIn("Today: 170 of 200 suggestions used. It is near today's limit.", self.page("/settings/connections"))
         self.fill(30)
-        page = self.page("/settings/helpers")
+        page = self.page("/settings/connections")
         self.assertIn("Today: 200 of 200 suggestions used. It has used all of today's.", page)
-        page = self.follow(f"/settings/helpers/{self.helper.id}/allow-more", {"allow_token": self.allow_token(page)})
+        page = self.follow(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": self.allow_token(page)})
         self.assertIn("Pantry helper may now send 200 more suggestions today: 400 in all for today.", page)
         self.assertIn("Today: 200 of 400 suggestions used.", page)
 

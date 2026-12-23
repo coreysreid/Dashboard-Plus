@@ -168,17 +168,23 @@ class ShareTests(HealthTestCase):
     def test_share_them_on_an_ordinary_health_list_needs_no_confirmation(self):
         self.fill()
         client = self.client()
-        shared = self.post(client, "/settings/sharing/answer", answer=f"{VISITS}:shared")
+        shared = self.post(client, "/settings/sharing/answer", answer=f"{GIVEN}:shared")
         self.assertEqual(shared.status_code, 303)
-        self.assertEqual(sharing.current(self.conn, self.registry)[VISITS], "shared")
-        pet = self.store.create(PETS, {"name": "Pepper", "species": "cat"})
-        self.store.create(VISITS, {"pet": pet, "day": "2026-11-21", "reason": "Invented check-up"})
-        self.assertEqual(len(self.lines(VISITS)), 1)
-        self.assertEqual(len(self.copied(VISITS)), 2)  # the first full copy follows the choice now
+        self.assertEqual(sharing.current(self.conn, self.registry)[GIVEN], "shared")
+        treatment = self.conn.execute(f"SELECT id FROM {TREATMENTS}").fetchone()[0]
+        self.store.create(GIVEN, {"treatment": treatment, "given_on": "2026-11-21"})
+        self.assertEqual(len(self.lines(GIVEN)), 1)
+        self.assertEqual(len(self.copied(GIVEN)), 2)  # the first full copy follows the choice now
         (entry,) = sharing.history(self.conn)
         sharing.undo(self.conn, self.registry, entry["id"])
+        self.assertEqual(sharing.current(self.conn, self.registry)[GIVEN], sharing.ASK)
+        self.assertEqual((self.lines(GIVEN), self.copied(GIVEN)), ([], []))
+
+    def test_vet_visits_hold_a_private_cost_so_sharing_them_asks_first(self):
+        self.fill()  # decision 0351: like any list with a private detail
+        asked = self.post(self.client(), "/settings/sharing/answer", answer=f"{VISITS}:shared")
+        self.assertEqual(asked.status_code, 200)
         self.assertEqual(sharing.current(self.conn, self.registry)[VISITS], sharing.ASK)
-        self.assertEqual((self.lines(VISITS), self.copied(VISITS)), ([], []))
 
     def test_medical_details_shared_keep_their_kinds_rule(self):
         self.fill()

@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard.core import backups, db, erase, helpers, migrations, questions, records, startup, sync, sync_consent, users
-from dashboard.core import sync_sharing as sharing
+from dashboard.core import backups, connections, connections_crossed, db, erase, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
+from dashboard.core import sync_sharing as sharing, users
 from dashboard.errors import PlainError
 
 log = logging.getLogger("dashboard.restore")
@@ -40,8 +40,8 @@ _one_at_a_time = threading.Lock()
 KEPT_ACTOR = "system:restore"  # decision 0307: who history says kept an answer from just before a restore
 YES_SUFFIX = "_yes_at"  # a helper's own yes (decision 0305): a core__helpers column named like this, empty for no
 HELPER_FIELDS = ("id", "revoked_at", "access", "modules", "lists")
-ANSWERS_CHANGED = ("Your sharing choices, a helper, a pairing or the Erase for good choice changed while the backup was "
-                   "being prepared, so it was not put back. Try again.")
+ANSWERS_CHANGED = ("Your sharing choices, a connection, a pairing or the Erase for good choice changed while the backup "
+                   "was being prepared, so it was not put back. Try again.")
 
 
 class RestoreError(PlainError):
@@ -362,6 +362,7 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
             if _read_answers(current, registry, mark if kind == "before-undo" else None) != today:
                 raise RestoreError(ANSWERS_CHANGED)  # a yes taken back while the copy was prepared must hold (0307)
             before = _backup_current(current, data_dir / "backups", kind)
+            _keep_crossed(current, staged)
             _swap(staged, current)
     except PlainError as error:
         _remove(staged)
@@ -381,6 +382,24 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
             "from": {"place": fresh.place, "file": fresh.name, "made": fresh.made.isoformat(timespec="seconds")},
             "brought_up_to_date": fresh.pending, "before_restore" if kind == "before-restore" else "before_undo": before.name,
             "kept_as_today": kept, "people_kept_off": people_off, "answers_mark": answers_mark}
+
+
+def _keep_crossed(current: Path, staged: Path) -> None:
+    """Put what crossed until now into the prepared copy (decision 0353), read while nothing else uses the records, so
+    an older copy cannot make it look as if a helper read less."""
+    reader = open_read_only(current)
+    try:
+        today = connections_crossed.everything(reader)
+    finally:
+        reader.close()
+    conn = db.connect(staged)
+    try:
+        connections_crossed.keep(conn, today)
+    finally:
+        conn.close()
+    _flush(staged)
+    if _journal_of(staged).exists():
+        raise RestoreError("The prepared copy was not finished cleanly.")
 
 
 def _check_current(current: Path, tracks: dict) -> dict | None:
@@ -463,7 +482,8 @@ def _answers(conn, registry) -> dict:
     return {"choices": sharing.current(conn, registry),
             "pairings": sorted(_pairing_key(c) for c in sync_consent.consents(conn)), "helpers": found,
             "users": users.states(conn),  # decision 0309: who is turned off
-            "erase": erase.allowed(conn)}  # decision 0335: whether Erase for good is switched on
+            "erase": erase.allowed(conn),  # decision 0335: whether Erase for good is switched on
+            "marks": sorted(sensitive.marks(conn))}  # decision 0351: the details marked sensitive
 
 
 def _changed_since(conn, mark: int) -> dict:
@@ -487,7 +507,7 @@ def _changed_since(conn, mark: int) -> dict:
         elif r["action"] == erase.CHOICE_ACTION:
             erase_choice = True
     return {"keys": sorted(keys), "helpers": sorted(helper_ids), "pairings": pairings, "users": sorted(user_ids),
-            "erase": erase_choice}
+            "erase": erase_choice, "marks": sorted(sensitive.marked_since(conn, mark))}
 
 
 def _read_answers(path: Path, registry, mark: int | None = None) -> dict:
@@ -522,6 +542,9 @@ def _keep_answers(conn, registry, today: dict) -> int:
         kept += 1
     if changed is None or changed["pairings"]:
         kept += _drop_pairings(conn, set(today["pairings"]))
+    marks = {tuple(m) for m in today["marks"]}  # a detail marked sensitive stays marked (decision 0351)
+    kept += sensitive.keep_marks(conn, marks if changed is None else marks & {tuple(m) for m in changed["marks"]},
+                                 KEPT_ACTOR)
     watched = None if changed is None else {k for k, h in today["helpers"].items() if h["id"] in changed["helpers"]}
     return kept + _narrow_helpers(conn, today["helpers"], watched)
 
@@ -567,7 +590,7 @@ def _narrow_helpers(conn, today: dict, watched: set | None) -> int:
             now_row = today.get(row["key_id"])
             parts = sorted(set(json.loads(row["modules"])) & set(json.loads(now_row["modules"]))) if now_row else []
             if now_row is None or now_row["revoked_at"] is not None or not parts:
-                conn.execute("UPDATE core__helpers SET revoked_at = ? WHERE id = ?", (now, row["id"]))
+                conn.execute("UPDATE core__connections SET revoked_at = ? WHERE id = ?", (now, row["id"]))
                 conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
                              "VALUES (?, ?, 'helper_off', 'core__helpers', ?, NULL, NULL)", (now, KEPT_ACTOR, row["id"]))
                 changed += 1
@@ -584,10 +607,13 @@ def _narrow_helpers(conn, today: dict, watched: set | None) -> int:
             lists = _narrow_lists(row["lists"], now_row.get("lists"), parts)
             if lists != row["lists"]:
                 new["lists"] = lists
+                connections.write_lists(conn, row["id"], None if lists is None else json.loads(lists))
             if not new:
                 continue
-            conn.execute(f"UPDATE core__helpers SET {', '.join(f'{c} = ?' for c in new)} WHERE id = ?",
-                         (*new.values(), row["id"]))
+            columns = {c: v for c, v in new.items() if c != "lists"}
+            if columns:
+                conn.execute(f"UPDATE core__connections SET {', '.join(f'{c} = ?' for c in columns)} WHERE id = ?",
+                             (*columns.values(), row["id"]))
             conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
                          "VALUES (?, ?, 'helper_narrowed', 'core__helpers', ?, ?, ?)",
                          (now, KEPT_ACTOR, row["id"],
@@ -619,7 +645,7 @@ def _turn_off_lost_helpers(conn, data_dir: Path) -> None:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with db.transaction(conn):
         for helper_id in lost:
-            conn.execute("UPDATE core__helpers SET revoked_at = ? WHERE id = ?", (now, helper_id))
+            conn.execute("UPDATE core__connections SET revoked_at = ? WHERE id = ?", (now, helper_id))
             conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
                          "VALUES (?, 'system', 'helper_off', 'core__helpers', ?, NULL, NULL)", (now, helper_id))
 

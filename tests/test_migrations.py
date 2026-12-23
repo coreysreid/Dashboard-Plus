@@ -1,6 +1,9 @@
 """Tests for numbered migrations: tracks, checksums, newer databases, rollback and backups."""
-from support import TempDirTestCase
-from dashboard.core import db, migrations as m
+import sqlite3
+from unittest import mock
+
+from support import ROOT, TempDirTestCase
+from dashboard.core import db, migrations as m, startup
 
 
 class MigrationTests(TempDirTestCase):
@@ -21,6 +24,27 @@ class MigrationTests(TempDirTestCase):
         self.assertEqual(len(done), len(core))
         self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], len(core))
         self.assertEqual(m.migrate(conn, {m.CORE_TRACK: core}), [])  # nothing left to do
+
+    def test_a_sqlite_too_old_for_the_update_stops_it_in_plain_words_before_any_change(self):
+        """Decision 0352: core 0028 takes a column away, which SQLite can do from 3.35."""
+        core = m.load_track(m.CORE_TRACK, m.CORE_FOLDER)
+        first = next(x.number for x in core if m.DROP_COLUMN.search(x.sql))
+        conn = self.connect()
+        m.migrate(conn, {m.CORE_TRACK: core[:first - 2]})  # a file from before, with an earlier step waiting too
+        conn.commit()
+        before = list(conn.iterdump())
+        with mock.patch.object(sqlite3, "sqlite_version_info", (3, 34, 1)), \
+                mock.patch.object(sqlite3, "sqlite_version", "3.34.1"):
+            with self.assertRaises(m.MigrationError) as caught:
+                startup.prepare(self.tmp / "data", ROOT / "modules")
+            self.assertIn("SQLite is too old (3.34.1; it needs 3.35 or newer)", str(caught.exception))
+            self.assertIn("Update Python or SQLite", str(caught.exception))
+            self.assertEqual(list(conn.iterdump()), before)
+            self.assertFalse((self.tmp / "data" / "backups").exists())
+        with mock.patch.object(sqlite3, "sqlite_version_info", (3, 35, 0)):
+            startup.prepare(self.tmp / "data", ROOT / "modules")
+        with mock.patch.object(sqlite3, "sqlite_version_info", (3, 34, 1)):
+            self.assertEqual(m.plan(conn, {m.CORE_TRACK: core}), [])  # already updated: nothing left that needs it
 
     def test_badly_named_file_is_refused(self):
         with self.assertRaises(m.MigrationError):

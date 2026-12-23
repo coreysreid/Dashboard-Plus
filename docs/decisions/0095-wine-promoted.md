@@ -1,6 +1,6 @@
 # 0095. Wine collection is switched on, built from the second agent's draft
 
-- **Status:** Accepted
+- **Status:** Accepted (Price paid became private in decision 0351)
 - **Date:** 2026-11-20
 - **Decided by:** Claude (technical decision delegated by User 1)
 

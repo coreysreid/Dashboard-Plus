@@ -1,18 +1,18 @@
-"""Settings, Helpers: give an assistant a key, choose what it may do, give it a new key, and turn its access off."""
+"""Settings, Connections: give an assistant a key, choose what it may do, give it a new key, and turn its access off."""
 from __future__ import annotations
 
 import json
 import secrets
 import sys
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from flask import Blueprint, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
 import dashboard
 from dashboard.connector.config import ADDRESS_FILE_VARIABLE, KEY_VARIABLE, URL_VARIABLE
-from dashboard.core import helper_address, helpers, proposals, records, settings
+from dashboard.core import connections_crossed, dates, helper_address, helpers, proposals, records, settings
 from dashboard.errors import PlainError
 from dashboard.web import display, helper_guide
 
@@ -20,18 +20,19 @@ helper_settings = Blueprint("helper_settings", __name__)
 ACCESS_WORDS = {"read": "May look", "suggest": "May look and suggest new records"}
 KEY_PLACEHOLDER = "YOUR-KEY-HERE"  # the real key is never put into this block (decision 0083)
 ALREADY_MADE = ("A key was already made from this form. It cannot be shown again. "
-                "Return to Helpers if you want to make another.")
+                "Return to Connections if you want to make another.")
 OUT_OF_DATE = "This form is out of date, so no key was made. Please fill it in again."
+NO_LONGER_HERE = "A list this copy of Dashboard Plus no longer has"
 FORMS_KEPT = 50  # open Add a helper forms remembered at once; older ones must be filled in again
 NEW_KEY_FORMS_KEPT = 200  # open Make a new key buttons remembered at once (one per helper card shown)
 ALREADY_CHANGED = ("A new key was already made from this button. It cannot be shown again. "
-                   "Return to Helpers to make another new key if you did not copy it.")
-NEW_KEY_OUT_OF_DATE = "This page is out of date, so no key was changed. Open Helpers and try again."
+                   "Return to Connections to make another new key if you did not copy it.")
+NEW_KEY_OUT_OF_DATE = "This page is out of date, so no key was changed. Open Connections and try again."
 NOT_FINISHED = "Key change did not finish. Make a new key to reconnect."
 CONNECTED_WITHIN = timedelta(minutes=10)  # "Connected from this computer" only after a key was used this recently
 NO_ADDRESS_FILE = ("Dashboard Plus could not write its address file in this folder, so an assistant set up with "
                    "these settings cannot find it right now. Check the data folder, or use the current address "
-                   "under Connection details.")
+                   "under Settings for your assistant's app.")
 _forms_lock = threading.Lock()
 
 
@@ -97,7 +98,7 @@ def _spend_new_key_token(token: str, helper_id: int) -> str | None:
 
 
 ALLOW_FORMS_KEPT = 200  # open "Allow 200 more today" buttons remembered at once
-ALLOW_USED = ("That button was already pressed, so nothing more was allowed this time. If the helper needs still "
+ALLOW_USED = ("That button was already pressed, so nothing more was allowed this time. If the connection needs still "
               "more, press Allow 200 more today again.")
 ALLOW_OUT_OF_DATE = "This page was out of date, so nothing more was allowed. Press Allow 200 more today again."
 
@@ -278,6 +279,44 @@ def _today(conn, helper: helpers.Helper) -> dict | None:
     return {"used": used, "limit": limit, "near": near, "allow_token": allow_token(helper.id) if near else None}
 
 
+SPANS_SHOWN = 30  # days (then months) on one page of What crossed
+
+
+def _crossed_words(conn, helper: helpers.Helper) -> str:
+    """Today's line of What crossed on a helper's card (decision 0353)."""
+    found = connections_crossed.on(conn, helper.id, date.today().isoformat())
+    read, suggested = found[connections_crossed.READ], found[connections_crossed.SUGGESTED]
+    if not read and not suggested:
+        return "nothing read or suggested"
+    return f"{read} record{'' if read == 1 else 's'} read, {suggested} suggested"
+
+
+def _span_title(span: str, style: str) -> str:
+    if span == connections_crossed.EARLIER:
+        return "Before that"
+    if len(span) == 7:  # a month, once its days are over a year old
+        return f"{dates.MONTHS[int(span[5:]) - 1]} {span[:4]}"
+    return dates.long(span, style)
+
+
+@helper_settings.get("/settings/connections/<int:helper_id>/crossed")
+def crossed(helper_id: int):
+    """What crossed: how many records of each list this helper read or suggested, day by day (decision 0353)."""
+    conn = current_app.config["CONNECT"]()
+    helper = helpers.get(conn, helper_id)
+    if helper is None:
+        abort(404)
+    page = max(1, request.args.get("page", 1, type=int))
+    spans, lists = connections_crossed.spans(conn, helper_id), _all_lists()
+    style = dates.household_style(conn)
+    shown = spans[(page - 1) * SPANS_SHOWN:page * SPANS_SHOWN]
+    days = [{"title": _span_title(span, style), "lines": [
+        dict(line, title=display.table_title(lists[line["list"]]) if line["list"] in lists else NO_LONGER_HERE,
+             health=line["list"] in lists and lists[line["list"]].table.health)
+        for line in connections_crossed.lines(conn, helper_id, span)]} for span in shown]
+    return render_template("helper_crossed.html", helper=helper, days=days, page=page, more=len(spans) > page * SPANS_SHOWN)
+
+
 def _render(values: dict | None = None, error: str | None = None, status: int = 200,
             key_error: str | None = None):
     conn = current_app.config["CONNECT"]()
@@ -295,7 +334,7 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
              "key_changed": _when(h.rotated_at), "unfinished": h.key_unfinished,
              "connected": h.active and not h.key_unfinished and _recent(h.last_used_at),
              "new_key_token": _new_key_token(h.id) if h.active else None,
-             "today": _today(conn, h),
+             "today": _today(conn, h), "crossed": _crossed_words(conn, h),
              "starting_message": _starting_message(h) if h.active else None}
             for h in helpers.all_helpers(conn)]
     turned_off = helpers.get(conn, request.args.get("off", 0, type=int)) if request.args.get("off") else None
@@ -316,11 +355,23 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
                            not_finished=NOT_FINISHED, key_shown=False, **_connection()), status
 
 
-@helper_settings.get("/settings/helpers")
+@helper_settings.get("/settings/connections")
 def helpers_page():
     return _render()
 
 
+@helper_settings.get("/settings/helpers", defaults={"helper_id": None})
+@helper_settings.get("/settings/helpers/<int:helper_id>/crossed")
+def old_address(helper_id):
+    """The addresses from when connections were called helpers (decision 0354): a bookmark goes to the page's own
+    address, keeping what follows the "?". The buttons' old addresses still work above, for a page already open."""
+    to = (url_for("helper_settings.helpers_page") if helper_id is None
+          else url_for("helper_settings.crossed", helper_id=helper_id))
+    more = request.query_string.decode("ascii", "ignore")
+    return redirect(f"{to}?{more}" if more else to)
+
+
+@helper_settings.post("/settings/connections")
 @helper_settings.post("/settings/helpers")
 def make_key():
     conn = current_app.config["CONNECT"]()
@@ -357,6 +408,7 @@ def make_key():
                            key_shown=True, starting_message=_starting_message(helper), **_connection()), 201
 
 
+@helper_settings.post("/settings/connections/<int:helper_id>/new-key")
 @helper_settings.post("/settings/helpers/<int:helper_id>/new-key")
 def new_key(helper_id):
     """Make a new key for a helper, once per button (decision 0093). The old key stops; nothing else changes."""
@@ -380,6 +432,7 @@ def new_key(helper_id):
                            starting_message=_starting_message(helper), **_connection()), 201
 
 
+@helper_settings.post("/settings/connections/<int:helper_id>/turn-off")
 @helper_settings.post("/settings/helpers/<int:helper_id>/turn-off")
 def turn_off(helper_id):
     try:
@@ -389,6 +442,7 @@ def turn_off(helper_id):
     return redirect(url_for("helper_settings.helpers_page", off=helper_id))
 
 
+@helper_settings.post("/settings/connections/<int:helper_id>/consent")
 @helper_settings.post("/settings/helpers/<int:helper_id>/consent")
 def consent(helper_id):
     """Give or take back a helper's lists (decision 0308) and its yes for health lists and access hints (decision
@@ -413,6 +467,7 @@ def consent(helper_id):
 ALLOW_MESSAGES = {"used": ALLOW_USED, "stale": ALLOW_OUT_OF_DATE}  # fixed codes, never text from the address
 
 
+@helper_settings.post("/settings/connections/<int:helper_id>/allow-more")
 @helper_settings.post("/settings/helpers/<int:helper_id>/allow-more")
 def allow_more(helper_id):
     """Allow a helper 200 more suggestions today, once per button (decision 0101). Pressing again adds 200 more."""

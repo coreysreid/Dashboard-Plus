@@ -162,15 +162,15 @@ class TheWordsTests(HelperMoneyCase):
             guide = self.get("/api/v1/guide", self.keys[name]).get_json()["text"]
             self.assertIn("\nMONEY\n", guide)
             self.assertIn("Money plans show which group or category and which months, never how much.", guide)
-            self.assertIn("Helpers cannot add to Money; ask the household.", guide)
-            self.assertIn("Private, never for helpers: Amount", guide)
+            self.assertIn("Connections cannot add to Money; ask the household.", guide)
+            self.assertIn("Private, never given to a connection: Amount", guide)
 
     def test_every_helper_is_told_about_money_and_my_views_in_never_for_helpers(self):
         stock_only = helpers.issue(self.conn, self.data, "Pantry helper", "suggest", ["stock"])[1]
         guide = self.get("/api/v1/guide", stock_only).get_json()["text"]
         self.assertNotIn("\nMONEY\n", guide)
-        never = guide.split("NEVER FOR HELPERS", 1)[1]
-        self.assertIn("Helpers cannot add to Money; ask the household.", never)
+        never = guide.split("NEVER GIVEN TO A CONNECTION", 1)[1]
+        self.assertIn("Connections cannot add to Money; ask the household.", never)
         self.assertIn("Calendars, bars, timelines, My views and how Home is arranged are only ways for a person", never)
 
     def test_the_connector_and_the_published_description_carry_the_money_rule_word_for_word(self):
@@ -186,5 +186,5 @@ class TheWordsTests(HelperMoneyCase):
 
     def test_settings_helpers_says_what_a_helper_sees_of_money(self):
         self.client.get("/?key=k", base_url=BASE)
-        page = self.client.get("/settings/helpers", base_url=BASE).get_data(as_text=True)
-        self.assertIn("Money: a helper sees names, dates and categories only, never an amount", page)
+        page = self.client.get("/settings/connections", base_url=BASE).get_data(as_text=True)
+        self.assertIn("Money: a connection sees names, dates and categories only, never an amount", page)

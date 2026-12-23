@@ -189,7 +189,8 @@ class WineModuleTests(WineTestCase):
         self.assertNotIn("<b>sample</b>", self.page("/t/wine__tastings/new", client))
         self.assertIn("visible in the list and a spreadsheet export", self.page("/t/wine__tastings/new", client))
         module = modules.load_module(ROOT / "modules" / "wine")
-        self.assertFalse(any(c.sensitive for t in module.tables.values() for c in t.columns.values()))
+        self.assertEqual({f"{t.name}.{c.name}" for t in module.tables.values() for c in t.columns.values()
+                          if c.sensitive}, {"bottles.price"})  # prices are private by default (decision 0351)
         files = self.export()
         self.assertIn("Ordinary note", files["wine__tastings.csv"])
 
@@ -198,16 +199,18 @@ class WineModuleTests(WineTestCase):
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             return {n: archive.read(n).decode("utf-8-sig") for n in archive.namelist()}
 
-    def test_10_price_is_ordinary_in_the_export_and_a_granted_helper_read_but_not_on_the_sheet(self):
+    def test_10_price_is_private_in_the_export_a_granted_helper_read_and_the_sheet(self):
         self.bottle(2, place="Pantry shelf", price="12.00")
         self.records.create("wine__tastings", {"wine": self.wine, "tasted_on": "2026-11-20", "notes": "Softly fruity"})
         rows = list(csv.reader(io.StringIO(self.export()["wine__bottles.csv"])))
-        self.assertIn("Price paid", rows[0])
-        self.assertEqual(rows[1][rows[0].index("Price paid")], "12.00")
-        self.assertIn("is included in a spreadsheet export", self.page("/t/wine__bottles/new"))
-        labels = (ROOT / "modules" / "wine" / "labels.toml").read_text(encoding="utf-8").lower()
+        self.assertNotIn("Price paid", rows[0])  # private by default (User 1, decision 0351)
+        self.assertNotIn("12.00", rows[1])
+        self.assertIn("not in a spreadsheet export", self.page("/t/wine__bottles/new"))
+        labels = (ROOT / "modules" / "wine" / "labels.toml").read_text(encoding="utf-8")
+        price = next(line for line in labels.splitlines() if line.startswith("columns.price"))
+        others = labels.replace(price, "").lower()  # only the price is promised to be private
         for promise in ("secret", "private", "hidden", "confidential"):
-            self.assertNotIn(promise, labels)
+            self.assertNotIn(promise, others)
         sheet = self.page("/sheet/wine/collection")
         self.assertIn("Pantry shelf", sheet)
         for left_out in ("12.00", "Price paid", "Softly fruity", "Tasting"):
@@ -216,7 +219,10 @@ class WineModuleTests(WineTestCase):
         reply = self.client().get("/api/v1/tables/wine__bottles/records", base_url=BASE,
                                   headers={"Authorization": f"Bearer {granted}"})
         self.assertEqual(reply.status_code, 200)
-        self.assertIn("12", str(reply.get_json()))
+        self.assertIn("Pantry shelf", reply.get_data(as_text=True))
+        self.assertNotIn("price", reply.get_data(as_text=True))
+        self.assertNotIn("1200", reply.get_data(as_text=True))
+        self.assertNotIn("12.00", reply.get_data(as_text=True))
         notes = self.client().get("/api/v1/tables/wine__tastings/records", base_url=BASE,
                                   headers={"Authorization": f"Bearer {granted}"})
         self.assertIn("Softly fruity", notes.get_data(as_text=True))

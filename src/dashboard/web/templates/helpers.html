@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Helpers · Dashboard Plus{% endblock %}
+{% block title %}Connections · Dashboard Plus{% endblock %}
 {% block body %}
 <style>
-  /* Decision 0308: a part's own lists sit under it, and on Add a helper show only once the part is ticked. */
+  /* Decision 0308: a part's own lists sit under it, and on Add a connection show only once the part is ticked. */
   .part-lists { margin: .15rem 0 .35rem 1.6rem; }
   .part:has(> label > input[name="modules"]:not(:checked)) > .part-lists { display: none; }
 </style>
 <p class="muted"><a href="/settings">Settings</a></p>
-<h1>Helpers</h1>
-<p class="lead">A helper is a program, such as an AI assistant, that can look at parts of your records and suggest new ones. Nothing a helper suggests is added until you accept it on the <a href="/review">Review</a> page. Fields marked private are never shared with helpers. Ordinary names and notes in the parts you tick can be read.</p>
-<p>Helpers connect only from this computer, with no internet needed for that. But if the helper uses an online AI service, whatever you let it read (the parts you tick below) is sent to that service. Tick only what it needs. A helper that runs entirely on this computer sends nothing anywhere.</p>
-<p>Treat a helper's key like a password: don't paste it into chats or emails. If it was lost or might have been seen, press <strong>Make a new key</strong> on that helper.</p>
+<h1>Connections</h1>
+<p class="lead">The programs and AI assistants allowed to read parts of your records or suggest changes, each with its own permissions. Nothing is shared until you tick it. Nothing a connection suggests is added until you accept it on the <a href="/review">Review</a> page. Fields marked private are never shared with a connection. Ordinary names and notes in the parts you tick can be read.</p>
+<p>Programs connect only from this computer, with no internet needed for that. But if one uses an online AI service, whatever you let it read (the parts you tick below) is sent to that service. Tick only what it needs. A program that runs entirely on this computer sends nothing anywhere.</p>
+<p>Treat a connection's key like a password: don't paste it into chats or emails. If it was lost or might have been seen, press <strong>Make a new key</strong> on that connection.</p>
 {% if turned_off %}<p class="notice" role="status">{{ turned_off.name }} can no longer connect. Its suggestions and history are kept.</p>{% endif %}
 {% if changed %}<p class="notice" role="status">{{ changed.name }}'s key was changed on {{ changed_on }}. Its access and history are unchanged.</p>{% endif %}
 {% if key_error %}<p class="problem" role="alert">{{ key_error }}</p>{% endif %}
@@ -20,7 +20,7 @@
 
 {% include "helper_connect.html" %}
 
-<h2>Your helpers</h2>
+<h2>Your connections</h2>
 {% if rows %}
 {% for h in rows %}
 <div class="card helper-row">
@@ -30,39 +30,40 @@
   <p style="margin:.1rem 0" data-consent-line>{{ h.consent }}</p>
   <p class="muted" style="margin:.1rem 0">Private details: never shared · Made {{ h.made }}{% if h.key_changed %} · Key changed {{ h.key_changed }}{% endif %} · Last used {{ h.last_used }}{% if h.connected %} · Connected from this computer{% endif %}</p>
   {% if h.today %}<p class="muted" style="margin:.1rem 0">Today: {{ h.today.used }} of {{ h.today.limit }} suggestions used.{% if h.today.used >= h.today.limit %} It has used all of today's.{% elif h.today.near %} It is near today's limit.{% endif %}</p>{% endif %}
+  <p class="muted" style="margin:.1rem 0">Crossed today: {{ h.crossed }}. <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a></p>
   {% if h.unfinished %}<p class="problem" role="status" style="margin:.25rem 0">{{ not_finished }}</p>{% endif %}
   <div class="actions">
-    <form method="post" action="/settings/helpers/{{ h.id }}/new-key" style="display:inline">
+    <form method="post" action="/settings/connections/{{ h.id }}/new-key" style="display:inline">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input type="hidden" name="new_key_token" value="{{ h.new_key_token }}">
       <button type="submit" aria-label="Make a new key for {{ h.name }}" aria-describedby="new-key-help-{{ h.id }}">Make a new key</button>
     </form>
     {% if h.today and h.today.near %}
-    <form method="post" action="/settings/helpers/{{ h.id }}/allow-more" style="display:inline">
+    <form method="post" action="/settings/connections/{{ h.id }}/allow-more" style="display:inline">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input type="hidden" name="allow_token" value="{{ h.today.allow_token }}">
       <button type="submit" class="quiet" aria-label="Allow {{ allow_more }} more suggestions today for {{ h.name }}">Allow {{ allow_more }} more today</button>
     </form>
     {% endif %}
-    <form method="post" action="/settings/helpers/{{ h.id }}/turn-off" style="display:inline">
+    <form method="post" action="/settings/connections/{{ h.id }}/turn-off" style="display:inline">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <button type="submit" class="danger" aria-label="Turn off access for {{ h.name }}">Turn off access</button>
     </form>
   </div>
-  <p class="help" id="new-key-help-{{ h.id }}" style="margin:.25rem 0 0">Use this if the key was lost or may have been seen. Your helper keeps the same name, access and Review history. Its old key stops when the new one is made. You will need to replace the key in your assistant app.</p>
-  <form method="post" action="/settings/helpers/{{ h.id }}/consent" style="margin-top:.5rem" data-consent-form>
+  <p class="help" id="new-key-help-{{ h.id }}" style="margin:.25rem 0 0">Use this if the key was lost or may have been seen. The connection keeps the same name, access and Review history. Its old key stops when the new one is made. You will need to replace the key in your assistant app.</p>
+  <form method="post" action="/settings/connections/{{ h.id }}/consent" style="margin-top:.5rem" data-consent-form>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     {% if h.lists %}<input type="hidden" name="lists_shown" value="yes">
     <fieldset style="border:0;padding:0;margin:0 0 .5rem" data-list-ticks><legend style="font-weight:600">Which lists may {{ h.name }} use?</legend>
       {% for g in h.lists %}<div role="group" aria-label="{{ g.title }}"><p style="margin:.25rem 0 0">{{ g.title }}</p>
         <div class="choices part-lists">{% for l in g.lists %}<label style="font-weight:400"><input type="checkbox" name="lists" value="{{ l.name }}" {% if l.given %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
         {% endfor %}</div></div>
-      {% endfor %}<p class="help" style="margin:.25rem 0 0">Untick a list and save to take it back. It holds from the helper's next request.</p>
+      {% endfor %}<p class="help" style="margin:.25rem 0 0">Untick a list and save to take it back. It holds from its next request.</p>
     </fieldset>{% endif %}
     <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">What else may {{ h.name }} read?</legend>
       <div class="choices"><label style="font-weight:400"><input type="checkbox" name="health" value="yes" {% if h.health %}checked{% endif %}> Let it use health lists</label>
       {% if h.hints_shown %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints</label>{% endif %}</div>
-      <p class="help" style="margin:.25rem 0 0">Untick and save to take a yes back. It holds from the helper's next request.</p>
+      <p class="help" style="margin:.25rem 0 0">Untick and save to take a yes back. It holds from its next request.</p>
     </fieldset>
     <button type="submit" class="quiet" aria-label="Save what {{ h.name }} may read">Save what it may read</button>
   </form>
@@ -71,23 +72,23 @@
     {% with message=h.starting_message, box_id="starting-message-" ~ h.id, level=4 %}{% include "helper_start_message.html" %}{% endwith %}
   </details>
   {% else %}
-  <p class="muted" style="margin:.1rem 0">Access turned off on {{ h.off_at }}. Its history is kept.</p>
+  <p class="muted" style="margin:.1rem 0">Access turned off on {{ h.off_at }}. Its history is kept. <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a></p>
   {% endif %}
 </div>
 {% endfor %}
 {% else %}
-<p class="muted">Nothing in Helpers yet.</p>
+<p class="muted">Nothing in Connections yet.</p>
 {% endif %}
 
-<h2>Add a helper</h2>
+<h2>Add a connection</h2>
 {% if error %}<p class="problem" role="alert">{{ error }}</p>{% endif %}
 {% if parts %}
-<form class="record" method="post" action="/settings/helpers">
+<form class="record" method="post" action="/settings/connections">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <input type="hidden" name="form_token" value="{{ form_token }}">
   <div class="{% if error %}has-error{% endif %}"><label for="helper-name">Name</label>
     <input type="text" id="helper-name" name="name" maxlength="40" value="{{ values.name or '' }}">
-    <p class="help">For example "Pet diary helper".</p></div>
+    <p class="help">For a program or an AI assistant. For example "Pet diary app".</p></div>
   <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">What may it do?</legend>
     <div class="choices">
       <label style="font-weight:400"><input type="radio" name="access" value="read" {% if values.access == "read" %}checked{% endif %}> Look only</label>
@@ -101,15 +102,15 @@
         <label style="font-weight:400"><input type="checkbox" name="lists" value="{{ l.name }}" {% if "lists" not in values or l.name in values.lists %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
       {% endfor %}</div>{% endif %}</div>
     {% endfor %}</div>
-    <p class="help">Nothing is ticked until you choose. When you tick a part, its lists show under it, all ticked. Untick any list this helper does not need.</p>
+    <p class="help">Nothing is ticked until you choose. When you tick a part, its lists show under it, all ticked. Untick any list it does not need.</p>
     {% if health_boxes %}<p class="help">A health list is given only if you also tick Let it use health lists below.</p>{% endif %}
     <p class="help" data-leaves-computer>What you tick here can leave this computer: an AI assistant sends what it reads to the company that runs it, unless it runs entirely on this computer. Tick only what you are happy for that company to see.</p>
-    {% for p in parts if p.money %}<p class="help">{{ p.title }}: a helper sees names, dates and categories only, never an amount, a balance, who was paid or a note, and it can never add anything to {{ p.title }}.</p>{% endfor %}</fieldset>
+    {% for p in parts if p.money %}<p class="help">{{ p.title }}: a connection sees names, dates and categories only, never an amount, a balance, who was paid or a note, and it can never add anything to {{ p.title }}.</p>{% endfor %}</fieldset>
   <fieldset style="border:0;padding:0;margin:0" data-consent><legend style="font-weight:600">{% if any_hints %}Health lists and access hints{% else %}Health lists{% endif %}</legend>
     <label style="font-weight:400"><input type="checkbox" name="health" value="yes" aria-describedby="health-help" {% if values.health %}checked{% endif %}> Let it use health lists</label>
-    <p class="help" id="health-help">Off until you tick it. Ticked, this helper may read the health lists in the parts you tick, and suggest records there if it may suggest: pet treatments and when they were given, vet visits, food and weight notes, and which kinds of important details a person has. Private fields stay hidden, and medicine doses, medicine plans and doctor visits are never given. If the helper uses an online AI service, what it reads is sent there.</p>
+    <p class="help" id="health-help">Off until you tick it. Ticked, this connection may read the health lists in the parts you tick, and suggest records there if it may suggest: pet treatments and when they were given, vet visits, food and weight notes, and which kinds of important details a person has. Private fields stay hidden, and medicine doses, medicine plans and doctor visits are never given. If it uses an online AI service, what it reads is sent there.</p>
     {% if any_hints %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" aria-describedby="hints-help" {% if values.access_hints %}checked{% endif %}> Let it read access hints</label>
-    <p class="help" id="hints-help">Off until you tick it. Ticked, a helper given Home layout may read “Who to ask, or where the code is kept” for ways out, shut-offs, alarms and meters, and suggest it if it may suggest. Dashboard Plus never keeps the codes themselves.</p>{% endif %}</fieldset>
+    <p class="help" id="hints-help">Off until you tick it. Ticked, a connection given Home layout may read “Who to ask, or where the code is kept” for ways out, shut-offs, alarms and meters, and suggest it if it may suggest. Dashboard Plus never keeps the codes themselves.</p>{% endif %}</fieldset>
   <div class="actions"><button type="submit">Make a key</button></div>
 </form>
 {% else %}

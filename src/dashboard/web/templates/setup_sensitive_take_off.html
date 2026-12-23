@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Take off this mark? · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0351: the second question before a detail the household marked goes back to being ordinary. #}
+<p class="muted"><a href="/settings/sensitive">What is sensitive</a></p>
+<h1>Take off this mark?</h1>
+<p class="lead">{{ label }} in {{ title }} would be an ordinary detail again.</p>
+{% if names %}
+<p>{{ "This connection" if names | length == 1 else "These connections" }} would be sent it again, because you ticked this list for {{ "it" if names | length == 1 else "them" }}: <strong>{{ names | join(", ") }}</strong>. If a connected program uses an online AI service, what it reads is sent there.</p>
+{% else %}
+<p>No connection would be sent it now. A connection you give this list to later would be.</p>
+{% endif %}
+<form method="post" action="/settings/sensitive/take-off">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="detail" value="{{ key }}">
+  <input type="hidden" name="sure" value="yes">
+  <div class="actions"><button type="submit">Yes, take it off</button> <a href="/settings/sensitive">Keep it marked</a></div>
+</form>
+{% endblock %}

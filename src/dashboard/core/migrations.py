@@ -13,6 +13,8 @@ from dashboard.errors import PlainError
 
 FILENAME = re.compile(r"^(\d{4})_([a-z0-9_]+)\.sql$")
 CORE_TRACK = "core"
+DROP_COLUMN = re.compile(r"\bDROP\s+COLUMN\b", re.IGNORECASE)
+DROP_COLUMN_SQLITE = (3, 35, 0)  # the first SQLite that can take a column away (decision 0352)
 CORE_FOLDER = Path(__file__).resolve().parent / "migrations"
 BOOTSTRAP = """CREATE TABLE IF NOT EXISTS core__migrations (
     track TEXT NOT NULL,
@@ -100,6 +102,11 @@ def plan(conn: sqlite3.Connection, tracks: dict[str, list[Migration]]) -> list[M
                     "Released changes must never be edited; add a new numbered change instead."
                 )
         todo.extend(m for m in migrations if m.number not in done.get(track, {}))
+    if sqlite3.sqlite_version_info < DROP_COLUMN_SQLITE and any(
+            m.track == CORE_TRACK and DROP_COLUMN.search(m.sql) for m in todo):
+        raise MigrationError(  # before the backup and the first change, so an older version still opens the file
+            f"This computer's SQLite is too old ({sqlite3.sqlite_version}; it needs 3.35 or newer), so Dashboard Plus "
+            "did not update your records and nothing was changed. Update Python or SQLite, then open it again.")
     return todo
 
 

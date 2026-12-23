@@ -11,13 +11,13 @@ suggestions = false
 columns.name = { type = "text", required = true }
 columns.kind = { type = "choice", required = true, choices = [{ key = "everyday", label = "Everyday account" }, "savings", { key = "credit_card", label = "Credit card" }, "cash", "loan", "other"] }
 # Decision 0141: only the last 4 digits, so two accounts can be told apart; never a full card or account number.
-columns.last_digits = { type = "text", guard = "last_digits", sensitive = true, travels = "never" }
+columns.last_digits = { type = "text", guard = "last_digits", sensitive = true, tag = "number", travels = "never" }
 # A three-letter code, filled in from Settings when left blank (decision 0128's household currency); never guessed.
 columns.currency = { type = "text" }
 columns.starting_balance = { type = "money", sensitive = true, travels = "never" }
 columns.starting_on = { type = "date", required = true, default = "today" }
 columns.status = { type = "choice", required = true, default = "open", choices = ["open", "closed"] }
-columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+columns.notes = { type = "longtext", sensitive = true, tag = "money", travels = "never" }
 
 [tables.transactions]
 title = "Transactions"
@@ -28,11 +28,11 @@ columns.happened_on = { type = "date", required = true, default = "today" }
 columns.account = { type = "link", to = "accounts", required = true, on_delete = "restrict" }
 columns.direction = { type = "choice", required = true, choices = [{ key = "out", label = "Money out" }, { key = "in", label = "Money in" }] }
 columns.amount = { type = "money", required = true, min = 0.01, sensitive = true, travels = "never" }
-columns.payee = { type = "text", sensitive = true, travels = "never" }
+columns.payee = { type = "text", sensitive = true, tag = "money", travels = "never" }
 # A stable key from categories.csv (decision 0147), such as "groceries_produce"; blank means not sorted yet.
 columns.category = { type = "text" }
 columns.tags = { type = "links", to = "tags" }
-columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+columns.notes = { type = "longtext", sensitive = true, tag = "money", travels = "never" }
 # Decision 0166: optional, the vehicle this money was for, so it counts in that vehicle's running costs on My views.
 # Vehicles may be off (decision 0115): the link is then kept by its ID. Deleting a vehicle for good clears it.
 columns.vehicle = { type = "link", to = "vehicles.vehicles", on_delete = "clear" }
@@ -66,7 +66,7 @@ columns.happened_on = { type = "date", required = true, default = "today" }
 columns.from_account = { type = "link", to = "accounts", required = true, on_delete = "restrict" }
 columns.to_account = { type = "link", to = "accounts", required = true, on_delete = "restrict" }
 columns.amount = { type = "money", required = true, min = 0.01, sensitive = true, travels = "never" }
-columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+columns.notes = { type = "longtext", sensitive = true, tag = "money", travels = "never" }
 
 # Only the starter categories the household changed: a name of its own, or put away. The key never changes.
 [tables.categories]
@@ -116,7 +116,7 @@ columns.amount = { type = "money", required = true, min = 0, sensitive = true, t
 columns.starts_on = { type = "date", required = true, default = "today" }
 columns.ends_on = { type = "date", not_before = "starts_on" }
 columns.carry = { type = "choice", required = true, default = "no", choices = [{ key = "no", label = "No, start fresh each month" }, { key = "yes", label = "Yes, carry the unused amount into the next month" }] }
-columns.notes = { type = "longtext", sensitive = true, travels = "never" }
+columns.notes = { type = "longtext", sensitive = true, tag = "money", travels = "never" }
 
 # Linked money back (decision 0161): one Money in a person chose to link to the earlier Money out it came back for,
 # and, if they chose one, the Stock money back record (decision 0133) that describes the same money. Only permanent
@@ -129,9 +129,10 @@ description = "Money in you linked to the earlier Money out it came back for. A 
 travels = "never"
 suggestions = false
 private = true
+tag = "money"
 columns.money_in = { type = "link", to = "transactions", required = true, on_delete = "restrict" }
 columns.money_out = { type = "link", to = "transactions", required = true, on_delete = "restrict" }
 columns.stock_refund = { type = "link", to = "stock.refunds", on_delete = "restrict" }
 # "Yes, this is more than was paid": the person's own answer when the money back linked to one Money out adds up to
 # more than it. Separate from Stock's own over-paid tick, which never answers it.
-columns.more_than_paid = { type = "boolean", default = false, sensitive = true, travels = "never" }
+columns.more_than_paid = { type = "boolean", default = false, sensitive = true, tag = "money", travels = "never" }

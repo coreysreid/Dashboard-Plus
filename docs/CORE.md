@@ -8,7 +8,7 @@ module or waits.
 
 **A non-technical person can unzip a folder, click *Open Dashboard*, say who
 lives in the house and what they want to track, enter data by hand or approve
-what a helper entered, see it in charts, answer a few sensible questions that make
+what a connection entered, see it in charts, answer a few sensible questions that make
 the picture smarter, and see the difference it made (less waste, fewer shortages,
 problems caught early). Their data never leaves their computer, can always be
 exported, and survives updates, crashes and unplugged USB sticks.**
@@ -21,9 +21,9 @@ exported, and survives updates, crashes and unplugged USB sticks.**
 3. **Declared in files.** Tables are described in module files; the core builds
    the entry grid, forms, review screen and API from them.
 4. **A fast grid.** Large tables load a page of rows at a time.
-5. **Review and inbox.** Anything entered by a helper or imported waits as
+5. **Review and inbox.** Anything entered by a connection or imported waits as
    "needs review". Unsorted items (photos, notes) get a proposed destination.
-6. **Agent API.** Helpers propose rows over a small, token-protected API. They
+6. **Agent API.** Connections propose rows over a small, token-protected API. They
    never touch the database directly.
 7. **Annotations and the question loop.** Changes are noticed, explanations
    are searched for, the person is asked, and answers are remembered.
@@ -63,10 +63,10 @@ with no Python installed:
       on hand" without any setup beyond the wizard.
 - [ ] Typing in a weekly shopping receipt (or approving one from a photo)
       raises the right stock levels, all as reviewable proposals.
-- [ ] A helper can `POST /api/propose` twice with the same `request_key` and
+- [ ] A connection can `POST /api/propose` twice with the same `request_key` and
       only one set of rows appears, flagged "needs review".
-- [ ] A helper cannot change a row after the person has edited it.
-- [ ] A helper cannot write to a table it has not been allowed.
+- [ ] A connection cannot change a row after the person has edited it.
+- [ ] A connection cannot write to a table it has not been allowed.
 - [ ] Undoing a batch removes exactly that batch's unreviewed rows.
 - [ ] With 20+ days of data, a change in a number produces a question with
       *Yes / No / Not sure*; the answer appears on the chart afterwards.
@@ -93,8 +93,8 @@ with no Python installed:
       household is safe or prepared.
 - [ ] Any country note shows its source, the date it was gathered, and a line
       telling the household to check with their local authority.
-- [ ] Sensitive details (such as allergies) are hidden from helpers unless the
-      helper was explicitly given access.
+- [ ] Sensitive details (such as allergies) are hidden from connections unless the
+      connection was explicitly given access.
 - [ ] Pulling the USB stick out after *Save and exit* loses nothing.
 - [ ] A failing outside source shows "unavailable" and the app keeps running.
 - [ ] *Export everything* produces CSV and plain files that open without this

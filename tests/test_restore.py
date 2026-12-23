@@ -269,7 +269,7 @@ class RestorePageTests(RestoreTestCase):
         page = self.get("/settings/backups").get_data(as_text=True)
         self.assertIn("Data folder", page)
         self.assertIn("This computer", page)
-        self.assertIn("Helper keys are not part of a backup", page)
+        self.assertIn("Connection keys are not part of a backup", page)
         preview = self.get("/settings/backups/data/daily-2026-06-01.db")
         text = preview.get_data(as_text=True)
         self.assertEqual(preview.status_code, 200)

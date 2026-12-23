@@ -176,7 +176,7 @@ class NoHelpersOrImportsTests(DoseTestCase):
         guide = client.get("/api/v1/guide", base_url=BASE, headers=auth).get_data(as_text=True)
         self.assertNotIn("Medicine doses", guide)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__proposals").fetchone()[0], 0)
-        settings_page = self.page("/settings/helpers", client)
+        settings_page = self.page("/settings/connections", client)
         self.assertNotIn('value="medicine_doses"', settings_page)  # nothing a helper could use
 
     def test_a_spreadsheet_import_is_refused(self):

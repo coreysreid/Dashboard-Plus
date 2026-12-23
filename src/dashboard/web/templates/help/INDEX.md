@@ -21,5 +21,5 @@
 | my-views.html | My views, its panels and private views, Arrange this page and Arrange Home (0149, 0153, 0155) | changing My views or arranging |
 | month-by-month.html | Month by month: every entry is in, Take this back, How worked out and printing (0185, 0190) | changing Month by month |
 | money.html | Money: accounts, months, plans, a bank file, linked money back, a year in Money and Show (0147-0172) | changing a Money page |
-| helpers-and-review.html | Helpers and their keys, Review with Undo, suggested changes and what helpers never see | changing helpers or Review |
+| connections-and-review.html | Connections and their keys, Review with Undo, suggested changes and what a connection never sees | changing connections or Review |
 | backups.html | Backups, a copy's preview, Restore this backup and Undo restore (0079, 0186) | changing backups or restore |

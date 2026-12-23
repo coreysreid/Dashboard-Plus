@@ -8,7 +8,7 @@ Know what you have, where it is, and when it's running out.
 Most households already track things in notebooks, spreadsheets, phone photos
 and memory, and most of it is out of date when it is needed. Dashboard Plus is
 a single place on your own computer where you define what you want to track,
-enter it (or let a helper enter it for you), see it in charts, and get gentle
+enter it (or let a connected program suggest it for you), see it in charts, and get gentle
 questions that help you understand *why* numbers change.
 
 Think of it as Salesforce for a home: people and pets (CRM), household stock
@@ -202,7 +202,7 @@ before it happens both come from other people's work. We credit them in
    wrong, so any of them can be judged and reversed later.
 13. **Everything is consent based.** Decision (User 1), 18 December 2026.
    Nothing about the household is read, shared or sent unless someone in the
-   household has said yes to it. Another computer, a phone or a helper gets a
+   household has said yes to it. Another computer, a phone or a program gets a
    list or a detail only after that yes, anything not answered yet stays on
    this computer, and taking a yes back is always possible (decisions 0140,
    0145, 0301, 0302, 0305).
