@@ -185,7 +185,8 @@ class MarkTests(TempDirTestCase):
         page = self.client.get("/settings/sensitive", base_url=BASE).get_data(as_text=True)
         self.assertIn("a serial, registration or account number", page)
         self.assertIn("The whole list is sensitive (medical)", page)
-        self.assertNotIn("QZ", page)  # names of lists and details, never a record
+        for marker in ("QZITEM", "QZNOTE", "QZPLACE"):  # names of lists and details, never a record (whole words: a bare "QZ" can sit in a random token)
+            self.assertNotIn(marker, page)
         self.assertEqual(self.form("/settings/sensitive").status_code, 422)
         self.assertEqual(self.form("/settings/sensitive", detail=f"{ITEMS}.notes").status_code, 302)
         self.assertIn("marked by your household", self.client.get("/settings/sensitive", base_url=BASE).get_data(as_text=True))
