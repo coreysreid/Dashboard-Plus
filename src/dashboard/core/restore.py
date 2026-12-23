@@ -4,7 +4,8 @@ A restore puts records back, never a yes that was taken back since (decision 030
 the stricter of the backup's sharing answer and the one in use just before, and it does not bring back a pairing yes or
 a helper's access that the records in use no longer hold. Undo of a restore does the same for what was changed after
 the restore, so a yes taken back then stays taken back. A person turned off in Who uses Dashboard Plus stays turned off
-(decision 0309), and a copy from before that list gets its first owner as an upgrade would."""
+(decision 0309), and a copy from before that list gets its first owner as an upgrade would. Passwords are always
+today's (decision 0367)."""
 from __future__ import annotations
 
 import json
@@ -19,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard.core import backups, connections, connections_crossed, db, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
-from dashboard.core import sync_sharing as sharing, users
+from dashboard.core import sync_sharing as sharing, users, users_password
 from dashboard.errors import PlainError
 
 log = logging.getLogger("dashboard.restore")
@@ -361,7 +362,7 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
             if _read_answers(current, registry, mark if kind == "before-undo" else None) != today:
                 raise RestoreError(ANSWERS_CHANGED)  # a yes taken back while the copy was prepared must hold (0307)
             before = _backup_current(current, data_dir / "backups", kind)
-            _keep_crossed(current, staged)
+            _keep_todays_own(current, staged)
             _swap(staged, current)
     except PlainError as error:
         _remove(staged)
@@ -383,17 +384,19 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
             "kept_as_today": kept, "people_kept_off": people_off, "answers_mark": answers_mark}
 
 
-def _keep_crossed(current: Path, staged: Path) -> None:
+def _keep_todays_own(current: Path, staged: Path) -> None:
     """Put what crossed until now into the prepared copy (decision 0353), read while nothing else uses the records, so
-    an older copy cannot make it look as if a helper read less."""
+    an older copy cannot make it look as if a helper read less. Everyone's password is today's too (decision 0367):
+    an old copy never brings back an old password or takes away one set since."""
     reader = open_read_only(current)
     try:
-        today = connections_crossed.everything(reader)
+        today, passwords = connections_crossed.everything(reader), users_password.rows(reader)
     finally:
         reader.close()
     conn = db.connect(staged)
     try:
         connections_crossed.keep(conn, today)
+        users_password.put_rows(conn, passwords)
     finally:
         conn.close()
     _flush(staged)

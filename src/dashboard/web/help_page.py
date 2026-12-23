@@ -162,13 +162,15 @@ TOPICS = (
            "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again", "What crossed")),
     Topic("sharing", "What your other computers get",
           "Choosing, list by list, what is kept ready for your other computers and what stays on this one, and who "
-          "uses Dashboard Plus.",
+          "uses Dashboard Plus, each with an optional password.",
           ("What your other computers get", "Shared with your other computers", "Only on this computer",
            "Shared, but not the private details", "Shared, but not the amount", "Not answered yet",
            "Share them or keep them here?", "Share them", "Keep them here", "Share, but not the private details",
            "Share all of these", "Start sharing these private things?",
            "Undo", "Earlier sharing choices", "Held on this computer", "Replace this detail", "Keep it held",
-           "Who uses Dashboard Plus", "This is me in People", "Add this person", "Turn off")),
+           "Who uses Dashboard Plus", "This is me in People", "Add this person", "Turn off",
+           "Your password", "Set a password", "Change it", "Remove it", "Forgot it?", "Make a new recovery code",
+           "An owner can give a new password")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
 OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark is sent on (decision 0354)
@@ -286,6 +288,7 @@ PAGE_HELP: dict[str, str | None] = {
     "helper_settings.crossed": "connections-and-review#what-crossed",  # decision 0353
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
+    "password_pages.page": "sharing#your-password",  # decision 0367
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",
     "export_pages.export_page": "backups#where-the-copies-are",

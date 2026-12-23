@@ -159,6 +159,7 @@ class HelpLinksTest(TempDirTestCase):
             "export_pages.export_page": ("/settings/export", ok),
             "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
             "who_uses_pages.who_uses": ("/settings/who-uses", ok),  # decision 0309
+            "password_pages.page": ("/settings/password", ok),  # decision 0367
             "helper_settings.crossed": (f"/settings/connections/{helper}/crossed", ok),  # decision 0353
             "sensitive_pages.page": ("/settings/sensitive", ok),  # decision 0351
             "helper_settings.helpers_page": ("/settings/connections", ok),
