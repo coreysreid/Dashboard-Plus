@@ -37,6 +37,8 @@ class HelpGroupsTest(unittest.TestCase):
         for word in FEAR:
             self.assertNotIn(word, text.lower(), word)
         for place in SUBNATIONAL:
+            if place == "council":
+                continue  # the plain word names the optional council pick (decision 0363)
             self.assertIsNone(re.search(rf"\b{re.escape(place)}\b", text), place)
 
 

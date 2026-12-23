@@ -89,6 +89,8 @@ class ContentTests(TempDirTestCase):
         for path in SHIPPED:
             text = path.read_text(encoding="utf-8")
             for word in SUBNATIONAL:
+                if word in ("council", "county", "parish") and path.suffix != ".toml":
+                    continue  # the plain word is fine in code and pages (decision 0363); a data file never names one
                 self.assertFalse(_named(word, text), f"{path.name} names '{word}'")
 
     def test_no_hazard_is_listed(self):
