@@ -77,6 +77,7 @@ test_export_restore_consent_0307 = ["medical", "medicine_doses", "people", "pets
 test_food_from_stock_0182 = ["people", "pet_feeding", "pets", "stock"]
 test_fuel_economy_0322 = ["people", "stock", "vehicle_running", "vehicles"]
 test_gaps = []
+test_go_back_nudge_0350 = ["people", "person_visits"]
 test_grab_receipt_drafts_0210 = "*"
 test_grouped_suggestions = ["stock"]
 test_health_lists_ask_first_0145 = ["medical", "medicine_doses", "people", "pets", "stock"]

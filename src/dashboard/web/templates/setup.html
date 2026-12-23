@@ -149,6 +149,12 @@
     </select>
     {% if errors.plan_count %}<p class="error">{{ errors.plan_count }}</p>{% endif %}
     <p class="help">One line such as "3 planned doses today, not recorded yet" that opens the plan. It never names a person, a pet or a medicine, and shows nothing when no dose is planned. It is off until you choose it.</p></div>{% endif %}
+  {% if visits_loaded %}<div id="go-back-choice" class="{% if errors.go_back_days %}has-error{% endif %}"><label for="go_back_days">Remind me before Go back by</label>
+    <select id="go_back_days" name="go_back_days">
+      {% for key, label in go_back_choices %}<option value="{{ key }}" {% if values.go_back_days == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if errors.go_back_days %}<p class="error">{{ errors.go_back_days }}</p>{% endif %}
+    <p class="help">When a visit's Go back by date is close, or has passed, Needs attention shows one line such as "2 visits to go back to soon" that opens the Visits list. It never names a person, a clinic, a reason or a date, and you can dismiss it with Undo. It is off until you choose it.</p></div>{% endif %}
   <div id="currency" class="{% if errors.currency %}has-error{% endif %}"><label for="currency_choice">Prices you type are usually in</label>
     <select id="currency_choice" name="currency">
       {% if not values.currency %}<option value="" selected>Not chosen yet</option>{% endif %}

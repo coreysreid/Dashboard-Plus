@@ -137,6 +137,7 @@ def _current() -> dict:
             "review_keys": settings.household_choice(conn, "review_keys"),
             "landing_page": settings.landing_choice(conn),
             "plan_count": settings.household_choice(conn, "plan_count"),
+            "go_back_days": settings.household_choice(conn, "go_back_days"),
             "currency": settings.household_choice(conn, "currency"),
             "erase_for_good": settings.household_choice(conn, "erase_for_good"),
             "erase_for_good_was": settings.household_choice(conn, "erase_for_good")}
@@ -190,6 +191,8 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
                            review_key_choices=list(settings.HOUSEHOLD_CHOICES["review_keys"].items()),
                            landing_choices=list(settings.LANDING_PAGES.items()),
                            plan_count_choices=list(settings.HOUSEHOLD_CHOICES["plan_count"].items()),
+                           go_back_choices=list(settings.HOUSEHOLD_CHOICES["go_back_days"].items()),
+                           visits_loaded="person_visits__visits" in current_app.config["REGISTRY_FOR_REQUEST"](),
                            plans_loaded=any(i.table.plan for i in current_app.config["REGISTRY_FOR_REQUEST"]().values()),
                            fuel_economies=list(settings.HOUSEHOLD_CHOICES["fuel_economy"].items()),
                            fuel_table=_fuel_table(),
@@ -254,6 +257,9 @@ def _save(form, mode: str):
     plan_count = form.get("plan_count")
     if plan_count is not None and plan_count not in settings.HOUSEHOLD_CHOICES["plan_count"]:
         errors["plan_count"] = "Choose on or off."
+    go_back_days = form.get("go_back_days")
+    if go_back_days is not None and go_back_days not in settings.HOUSEHOLD_CHOICES["go_back_days"]:
+        errors["go_back_days"] = "Choose off, or 2, 3 or 7 days."
     currency = form.get("currency")
     if currency and currency not in settings.HOUSEHOLD_CHOICES["currency"]:
         errors["currency"] = "Choose one of the listed currencies."
@@ -307,6 +313,8 @@ def _save(form, mode: str):
         values["household.landing_page"] = landing_page
     if plan_count:  # only Settings asks, and only with a plan switched on; until then Home says nothing (decision 0348)
         values["household.plan_count"] = plan_count
+    if go_back_days:  # only Settings asks, and only with Visits switched on; until then nothing is said (decision 0350)
+        values["household.go_back_days"] = go_back_days
     if currency:  # only Settings asks; until then it follows the country (decision 0128)
         values["household.currency"] = currency
     if form.get("timezone"):
@@ -360,7 +368,8 @@ def _form_values(form) -> dict:
             "weight_unit": form.get("weight_unit", ""), "fuel_unit": form.get("fuel_unit", ""),
             "fuel_economy": form.get("fuel_economy", ""),
             "review_keys": form.get("review_keys", ""), "landing_page": form.get("landing_page", ""),
-            "plan_count": form.get("plan_count", ""), "currency": form.get("currency", ""),
+            "plan_count": form.get("plan_count", ""),
+            "go_back_days": form.get("go_back_days", ""), "currency": form.get("currency", ""),
             "erase_for_good": form.get("erase_for_good", "off"),
             "erase_for_good_was": form.get("erase_for_good_was", ""),
             "names": [form.get(f"name_{i}", "") for i in range(1, NAME_SLOTS + 1)],

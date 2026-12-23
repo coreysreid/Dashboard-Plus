@@ -6,6 +6,7 @@ import re
 import sqlite3
 import string
 from dataclasses import dataclass, field
+from typing import NamedTuple
 from datetime import date
 from urllib.parse import urlencode
 
@@ -516,3 +517,74 @@ def _message(info, registry, conn, rule, row) -> str:
     names = {f for _, f, _, _ in string.Formatter().parse(rule["message"]) if f}
     fields = {name: _show(info, registry, conn, name, row[name]) for name in names}
     return rule["message"].format(**fields)
+
+
+# The "Go back by" nudge (decision 0350): visits whose Go back by date is near or past, as a count only.
+GO_BACK_TABLE, GO_BACK_COLUMN = "person_visits__visits", "follow_up"
+GO_BACK_DISMISSED = "household.go_back_dismissed"  # {visit id: the Go back by date that was dismissed}
+
+
+class GoBack(NamedTuple):
+    """How many visits to go back to soon, and how many Go back by days have passed. Counts, never a name."""
+    soon: int
+    passed: int
+
+    @property
+    def total(self) -> int:
+        return self.soon + self.passed
+
+
+def go_back_open(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date,
+                 days: int) -> list[tuple[int, int]]:
+    """(visit id, days from today) for each visit not deleted whose Go back by date is today, past or within `days`,
+    leaving out one dismissed for that same date. Only the Needs attention page reads this (the list is private: no
+    helper, export, sheet, Home card or My views tile does); the caller shows counts only."""
+    if GO_BACK_TABLE not in registry or days < 0:
+        return []
+    dismissed = settings.get(conn, GO_BACK_DISMISSED, {}) or {}
+    found = []
+    for row in db.kept_rows(conn, f"SELECT id, {GO_BACK_COLUMN} FROM {GO_BACK_TABLE} WHERE deleted_at IS NULL "
+                                  f"AND {GO_BACK_COLUMN} IS NOT NULL AND {GO_BACK_COLUMN} != ''"):
+        try:
+            gap = (date.fromisoformat(row[GO_BACK_COLUMN]) - today).days
+        except ValueError:
+            continue
+        if gap <= days and dismissed.get(str(row["id"])) != row[GO_BACK_COLUMN]:
+            found.append((row["id"], gap))
+    return found
+
+
+def go_back_soon(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date, days: int) -> GoBack:
+    """Counts of visits to go back to within `days` days, and of Go back by days that have passed (decision 0350)."""
+    found = go_back_open(conn, registry, today, days)
+    return GoBack(sum(1 for _, gap in found if gap >= 0), sum(1 for _, gap in found if gap < 0))
+
+
+def go_back_words(counts: GoBack) -> str:
+    """The one calm line: no person, clinic, reason or date, and nothing for a count of zero."""
+    parts = []
+    if counts.soon:
+        parts.append(f"{counts.soon} visit{'' if counts.soon == 1 else 's'} to go back to soon")
+    if counts.passed:
+        parts.append("1 visit's Go back by day has passed" if counts.passed == 1
+                     else f"{counts.passed} visits' Go back by days have passed")
+    return ", and ".join(parts)
+
+
+def go_back_dismiss(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date, days: int) -> list[int]:
+    """Remember a dismissal for each visit now counted, by its present date; returns their ids (for Undo)."""
+    found = [i for i, _ in go_back_open(conn, registry, today, days)]
+    if found:
+        dismissed = dict(settings.get(conn, GO_BACK_DISMISSED, {}) or {})
+        for row in conn.execute(f"SELECT id, {GO_BACK_COLUMN} FROM {GO_BACK_TABLE} WHERE id IN "
+                                f"({','.join('?' * len(found))})", found):
+            dismissed[str(row["id"])] = row[GO_BACK_COLUMN]
+        settings.put(conn, GO_BACK_DISMISSED, dismissed)
+    return found
+
+
+def go_back_undo(conn: sqlite3.Connection, ids: list[int]) -> None:
+    """Take the dismissal back for these visits. A visit that is gone, or never dismissed, changes nothing."""
+    dismissed = dict(settings.get(conn, GO_BACK_DISMISSED, {}) or {})
+    if [dismissed.pop(str(i), None) for i in ids if str(i) in dismissed]:
+        settings.put(conn, GO_BACK_DISMISSED, dismissed)
