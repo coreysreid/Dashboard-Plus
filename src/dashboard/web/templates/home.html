@@ -209,6 +209,7 @@
   <p><strong>Nothing is switched on yet.</strong> Choose what to track in <a href="/settings">Settings</a>.</p>
 </div>
 {% endif %}
+{% if groups %}<p class="muted" id="recent-activity"><a href="/recent">Recent activity</a>: what was added, changed, marked done or removed in the last 30 days, by day.</p>{% endif %}
 {% if month_by_month %}<p class="muted" id="month-by-month"><a href="/outcomes">Month by month</a>: how many entries your lists hold each month, once you say every entry is in. <a href="/outcomes/month">What your records did</a>: last month on one page, with the times you said your records helped.</p>{% endif %}
 {% if compare %}<p class="muted" id="compare-two"><a href="/analysis">Compare two measures</a>: whether two things you record day by day tended to go up and down together. <a href="/analysis/noticed">Noticed in your records</a>: clear shifts in the last 3 months, and readings that tended to go up or down, asked about, never explained.</p>{% endif %}
 {% if last_backup %}<p class="muted">Last backup: {{ last_backup[1].strftime("%d %b %Y %H:%M") }}.</p>{% endif %}
