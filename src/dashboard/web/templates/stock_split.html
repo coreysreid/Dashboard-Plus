@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Use across batches · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ table }}">{{ title }}</a></p>
+<h1>Use this across batches?</h1>
+<div class="card">
+  <p>No one batch of <strong>{{ name }}</strong> holds this much, so it comes from more than one.</p>
+  <p>{{ words }}</p>
+  <p class="muted">Nothing is saved until you press Confirm and record. Each part is its own Stock out, and Undo takes them all back together.</p>
+  <form method="post" action="/t/{{ table }}/split" data-once>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="_split_op" value="{{ op }}">
+    <input type="hidden" name="_split_seen" value="{{ seen }}">
+    {% for key, value in fields %}<input type="hidden" name="{{ key }}" value="{{ value }}">
+    {% endfor %}
+    <div class="actions">
+      <button type="submit">Confirm and record</button>
+      <button type="submit" formaction="/t/{{ table }}/split/back" class="quiet" formnovalidate>Go back</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

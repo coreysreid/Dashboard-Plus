@@ -120,7 +120,8 @@ class CrossedTests(TempDirTestCase):
             self.assertIsInstance(requests, int)
         page = self.page(f"/settings/connections/{self.helper.id}/crossed")
         self.assertIn("Stock items", page)
-        self.assertNotIn("QZ", page)
+        for marker in ("QZITEM", "QZPLACE", "QZPET", "QZNEW", "QZNOTE", "QZWHY"):  # whole words: a bare "QZ" can sit in a random token
+            self.assertNotIn(marker, page)
 
     def test_only_a_lists_own_name_can_be_kept(self):
         for wrong in ("QZITEM beans", "stock items", "", "stock__items; x", "Stock__Items"):

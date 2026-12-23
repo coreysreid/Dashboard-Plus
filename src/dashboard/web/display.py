@@ -692,7 +692,8 @@ def operation_text(records: Records, info: TableInfo, entry: dict) -> str | None
     """A history line for an action that added a record: "used Mark done: added Clean the gutters, done
     19/11/26", or for its Undo "undid Mark done: removed ...". A one-step button (decision 0112) reads "used
     Mark returned" and "undid Mark returned". None for any other history entry."""
-    if entry["action"] in ("unit_change", "unit_change_undo", "on_order_received", "on_order_received_undo") \
+    if entry["action"] in ("unit_change", "unit_change_undo", "on_order_received", "on_order_received_undo",
+                          "stock_split", "stock_split_undo") \
             and isinstance(entry.get("after"), dict):
         return entry["after"].get("words")  # Change unit (decision 0163) and Received (decision 0324), and Undo
     if entry["action"] == "update" and isinstance(entry.get("after"), dict) and entry["after"].get("_words"):

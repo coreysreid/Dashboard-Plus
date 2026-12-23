@@ -262,6 +262,13 @@ for Windows, Mac (preview) and Linux (preview) are on the
   Undo. An order can be cancelled with Undo, a late one says how many days late,
   and a Stock in dated after today points you to On order instead. Its cost is
   private and stays on this computer (decision 0324).
+- **Use across batches:** a Stock out larger than the oldest batch is no longer
+  refused. A step says what comes from each batch ("This takes 2 from the batch
+  used by 01/05/27 and 1 from the batch used by 01/11/27. Use the oldest
+  first."), oldest use-by first and undated last; **Confirm and record** saves
+  one Stock out per batch, with one Undo for all, and **Go back** saves nothing.
+  A batch you choose is never split, and more than you have in all is still
+  refused (decision 0370).
 - **Running low by day:** Needs attention links to a page showing, for the last
   90 days, how many Stock items were below their **Keep at least** on each day
   the Running low list was saved, as dots and a table of the same days with how

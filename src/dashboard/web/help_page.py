@@ -39,11 +39,11 @@ TOPICS = (
           "Passwords, codes, full card and account numbers and ID are never kept, and what to write instead.",
           ("Tidy sensitive details", "Show what is saved")),
     Topic("stock-and-batches", "Stock and batches",
-          "Stock in and out, batches and use-by dates, On order, Count this batch, Change unit, running low, the "
+          "Stock in and out, batches and use-by dates, using more than one batch at once, On order, Count this batch, Change unit, running low, the "
           "Shopping list and bringing in a receipt.",
           ("Stock items", "Amount on hand", "Keep at least", "Where it is", "Batches", "Amount in this batch", "Use by",
            "Stock in and out", "Bought or added", "Thrown away", "Returned to the shop", "Amount to add or use",
-           "Which batch", "Where you put it", "Save and add another", "Count this batch", "You counted",
+           "Which batch", "Where you put it", "Save and add another", "Confirm and record", "Go back", "Count this batch", "You counted",
            "Review count", "Save correction", "Change unit", "New unit", "Change the unit", "Undo this unit change",
            "Running low", "Needs attention", "Shopping list", "Make a shopping list", "Add what is running low",
            "Add something", "One of your Stock items", "Or type it", "Add to the list", "Tick", "Got it", "Take off",
@@ -245,6 +245,7 @@ PAGE_HELP: dict[str, str | None] = {
     "plan_change.change_page": "records#changing-a-plan",  # decision 0349
     "clinic_pages.clinic_page": "records#visits-to-a-doctor-dentist-or-other-clinic",  # decision 0330
     "pages.count_batch": "stock-and-batches#count-this-batch",
+    "pages.split_done": "stock-and-batches#use-across-batches",
     "pages.received_form": "stock-and-batches#on-order",  # Received with a change (decision 0324)
     "pages.unit_change_form": "stock-and-batches#change-unit",
     "shopping.shopping_list": "stock-and-batches#shopping-list",
