@@ -209,7 +209,7 @@ class StaleTests(ChangeTestCase):
         self.assertIn(f'href="/t/{ITEMS}/{self.item}" data-look-again>Look again</a>', page)
         refused = self.press(client, f"/review/{proposal}/accept")
         self.assertIn("done=change_stale", refused.headers["Location"])
-        self.assertIn("Nothing was changed: the record changed since the helper read it.",
+        self.assertIn("Nothing was changed: the record changed since this was suggested.",
                       self.page(client, refused.headers["Location"].replace(BASE, "")))
         self.assertEqual(self.item_row()["minimum"], 5)
         self.assertIn("done=rejected", self.press(client, f"/review/{proposal}/reject").headers["Location"])
@@ -242,7 +242,7 @@ class StaleTests(ChangeTestCase):
         self.assertIn("changed=2", location)
         self.assertIn("skipped=1", location)
         said = self.page(client, location.replace(BASE, ""))
-        self.assertIn("Changed 2 records. 1 change was skipped because the record changed since the helper read it.",
+        self.assertIn("Changed 2 records. 1 change was skipped because the record changed since it was suggested.",
                       said)
         minimums = {r["id"]: r["minimum"] for r in self.conn.execute(f"SELECT id, minimum FROM {ITEMS}")}
         self.assertEqual((minimums[self.item], minimums[second], minimums[third]), (9, 2, 9))

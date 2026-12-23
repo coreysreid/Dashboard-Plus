@@ -212,7 +212,7 @@ class HelperDraftTests(TempDirTestCase):
         garage, shed = (p["id"] for p in first["proposals"])
         helpers.turn_off(self.conn, self.data, self.helper.id)
         review = self.client.get("/review", base_url=BASE).get_data(as_text=True)
-        self.assertIn("This helper's access is off. Its earlier suggestions still need your decision.", review)
+        self.assertIn("This connection's access is off. Its earlier suggestions still need your decision.", review)
         for path in ("/api/v1/me", f"/api/v1/batches/{first['batch_id']}", "/api/v1/batches"):
             self.assertEqual(self.api(path).status_code, 401, path)
         self.decide(garage, "accept")

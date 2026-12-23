@@ -113,7 +113,7 @@ def allow_more(conn: sqlite3.Connection, helper_id: int, now: datetime | None = 
     line in the history. Called only from a page's form with a one-use token, never from the helper API."""
     helper = helpers.get(conn, helper_id)
     if helper is None:
-        raise AllowanceRefused("That helper could not be found.")
+        raise AllowanceRefused("That connection could not be found.")
     if not helper.active:
         raise AllowanceRefused(f"{helper.name}'s access is off, so it cannot send suggestions.")
     if not helper.may_suggest:
@@ -781,7 +781,7 @@ def from_list(kind: str | None, source_name: str | None) -> bool:
     return kind == "import" and source_name == SHOPPING_LIST
 
 
-def author(kind: str | None, source_name: str | None, helper_name: str | None, fallback: str | None = "A helper"):
+def author(kind: str | None, source_name: str | None, helper_name: str | None, fallback: str | None = "A connected program"):
     """Who put a batch on Review, in plain words: a helper's name, "Import 'pantry.csv'" or "Your receipt"."""
     if from_list(kind, source_name):
         return "Your shopping list"
@@ -928,7 +928,7 @@ def _load(conn, proposal_id: int):
     if row["status"] != "pending":
         raise PlainError("That suggestion has already been decided.")
     if row["entry_kind"] == "receipt_line":
-        raise PlainError("That is a receipt line the helper could not match: choose an item for it or skip it.")
+        raise PlainError("That is a receipt line nothing could be matched to: choose an item for it or skip it.")
     return row
 
 
@@ -1123,7 +1123,7 @@ def _check_helper_links(conn, registry: dict, info, row, values: dict, proposal_
     if helper is None or set(values) & {c.name for c in helpers.hidden_links(info, helper, registry)}:
         # Refused when suggested since decision 0074; this catches anything kept from before, or a part since
         # switched off. The reason does not say which part, because the helper can read it.
-        _keep_reason(conn, proposal_id, "This suggestion sets a link to a part of your records the helper was not "
+        _keep_reason(conn, proposal_id, "This suggestion sets a link to a part of your records the program was not "
                                         "given, so it cannot be added. Reject it, or add the record yourself.")
 
 

@@ -120,9 +120,9 @@ class HelperKeyTests(TempDirTestCase):
         self.assertEqual(third.slug, "pet-diary-helper-3")  # a turned-off helper's label stays taken
 
     def test_a_helper_needs_a_name_a_level_and_at_least_one_part(self):
-        for args, words in ((("", "read", ["pets"]), "Give the helper a name."),
+        for args, words in ((("", "read", ["pets"]), "Give the connection a name."),
                             (("A" * 41, "read", ["pets"]), "40"),
-                            (("Ok", "admin", ["pets"]), "Choose what the helper may do."),
+                            (("Ok", "admin", ["pets"]), "Choose what it may do."),
                             (("Ok", "read", []), "Choose at least one part of your records.")):
             with self.subTest(words):
                 with self.assertRaises(PlainError) as caught:

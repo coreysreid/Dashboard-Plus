@@ -90,11 +90,11 @@ def issue(conn, data_dir: Path, name: str, access: str, modules: list[str],
     it is given inside its parts (decision 0308); None gives every list of its parts, as the program's own tests do."""
     name = " ".join((name or "").split())
     if not name:
-        raise PlainError("Give the helper a name.")
+        raise PlainError("Give the connection a name.")
     if len(name) > MAX_NAME:
-        raise PlainError(f"Keep the helper's name to {MAX_NAME} letters or fewer.")
+        raise PlainError(f"Keep the name to {MAX_NAME} letters or fewer.")
     if access not in ACCESS_LEVELS:
-        raise PlainError("Choose what the helper may do.")
+        raise PlainError("Choose what it may do.")
     modules = sorted(set(modules))
     if not modules:
         raise PlainError("Choose at least one part of your records.")
@@ -181,7 +181,7 @@ def turn_off(conn, data_dir: Path, helper_id: int) -> Helper:
     """Stop a helper's key working at once. Its suggestions and history are kept."""
     helper = get(conn, helper_id)
     if helper is None:
-        raise PlainError("That helper could not be found.")
+        raise PlainError("That connection could not be found.")
     if not helper.active:
         return helper
     with _lock:
@@ -203,9 +203,9 @@ class KeyNotChanged(PlainError):
     """The key file could not be written, or the last step failed: the helper is paused and no key is shown."""
 
 
-HELPER_OFF = "This helper's access is off. No key was made."
-NOT_CHANGED = ("The key could not be changed. This helper's access is paused so the old key cannot be used. "
-               "Check the data folder, then make a new key from Helpers.")
+HELPER_OFF = "This connection's access is off. No key was made."
+NOT_CHANGED = ("The key could not be changed. This connection's access is paused so the old key cannot be used. "
+               "Check the data folder, then make a new key from Connections.")
 
 
 def rotate(conn, data_dir: Path, helper_id: int) -> tuple[Helper, str]:
@@ -221,7 +221,7 @@ def rotate(conn, data_dir: Path, helper_id: int) -> tuple[Helper, str]:
     with _lock:
         helper = get(conn, helper_id)
         if helper is None:
-            raise PlainError("That helper could not be found.")
+            raise PlainError("That connection could not be found.")
         if not helper.active:
             raise HelperOff(HELPER_OFF)
         key = _new_key()
@@ -288,13 +288,13 @@ def touch(conn, helper: Helper) -> None:
 
 # The words a helper is given when a list takes no suggestions, the same in /tables, the guide and a refused send
 # (decision 0158). Money's own lists say who types them in, since a household asks "why can it not add this?".
-NOT_SUGGESTED = "A person fills this list in on its own screens, so helpers can look but cannot suggest records for it."
-NOT_SUGGESTED_MONEY = ("Helpers cannot add to Money: the household types in every account, amount and plan itself. "
+NOT_SUGGESTED = "A person fills this list in on its own screens, so connections can look but cannot suggest records for it."
+NOT_SUGGESTED_MONEY = ("Connections cannot add to Money: the household types in every account, amount and plan itself. "
                        "Ask the household.")
-NEEDS_PRIVATE = "Helpers cannot add to this list, because it needs a private detail."
-NEEDS_FILE = "Helpers cannot add to this list, because it needs a file."
-NEEDS_HIDDEN_LINK = ("This helper cannot add to this list, because it needs a link to a part of the records this "
-                     "helper was not given.")
+NEEDS_PRIVATE = "Connections cannot add to this list, because it needs a private detail."
+NEEDS_FILE = "Connections cannot add to this list, because it needs a file."
+NEEDS_HIDDEN_LINK = ("This connection cannot add to this list, because it needs a link to a part of the records this "
+                     "connection was not given.")
 # A look-only helper: one sentence for /tables' `reason` and a refused send alike (decision 0191). It used to say
 # "may look but not suggest changes" on a send, which read as if new records were still allowed.
 LOOK_ONLY = ("This helper may only look: it cannot suggest new records or changes. "
@@ -342,7 +342,7 @@ def set_lists(conn, helper_id: int, registry: dict, offered: set[str], ticked: s
     in the history (`helper_lists`), naming the lists before and after, never a key; it holds from the next request."""
     helper = get(conn, helper_id)
     if helper is None:
-        raise PlainError("That helper could not be found.")
+        raise PlainError("That connection could not be found.")
     possible = {n for part in helper.modules for n in part_lists(registry).get(part, [])}
     offered = offered & possible
     before = given_lists(registry, helper) if helper.lists is None else set(helper.lists)
@@ -350,7 +350,7 @@ def set_lists(conn, helper_id: int, registry: dict, offered: set[str], ticked: s
     if after == before:
         return helper
     if after - before and not helper.active:
-        raise HelperOff("This helper's access is off, so nothing was given.")
+        raise HelperOff("This connection's access is off, so nothing was given.")
     now = _now()
     with db.transaction(conn):
         connections.write_lists(conn, helper_id, sorted(after))
@@ -415,9 +415,9 @@ def set_yes(conn, helper_id: int, what: str, yes: bool) -> Helper:
     column, action = CONSENTS[what]
     helper = get(conn, helper_id)
     if helper is None:
-        raise PlainError("That helper could not be found.")
+        raise PlainError("That connection could not be found.")
     if yes and not helper.active:
-        raise HelperOff("This helper's access is off, so nothing was given.")
+        raise HelperOff("This connection's access is off, so nothing was given.")
     if (getattr(helper, column) is not None) == yes:
         return helper
     now = _now()

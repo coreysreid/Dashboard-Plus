@@ -45,7 +45,7 @@
 
   <div><label for="own_words">In your own words (optional)</label>
     <textarea id="own_words" aria-describedby="own_words-nosecrets" name="own_words" rows="3"></textarea>
-    <p class="help">Private: it stays on this computer. It is never exported, sent to your other computers or shown to a helper.</p>
+    <p class="help">Private: it stays on this computer. It is never exported, sent to your other computers or given to a connection.</p>
     {{ no_secrets("own_words-nosecrets") }}
     {% if saved and saved.has_words %}<p>Your words for this step are saved. {{ reveal_button("/t/"~steps_table~"/"~saved.id~"/reveal", "own_words", "Show your words for this step") }} Typing here replaces them.</p>{% endif %}
   </div>

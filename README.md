@@ -11,7 +11,7 @@ get gentle questions that help you understand *why* numbers change. The habit
 of looking after what you have is what makes a home resilient.
 
 Everything stays on your own computer. Nothing is sent anywhere unless you
-choose to: connect a helper (an AI assistant you give a key) or, later, pair
+choose to: make a connection (a program or AI assistant you give a key) or, later, pair
 another computer of your own.
 
 **See it first:** [`docs/EXAMPLES.md`](docs/EXAMPLES.md) shows three made-up
@@ -47,7 +47,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   receipts, Needs attention, Things to do and routines, calendars, records for
   people, pets and vehicles, the timeline, charts, My views, Month by month,
   prices, Money, bringing in an old tracker, getting ready for emergencies,
-  backups, helpers and Review, and sharing. They work without the internet and
+  backups, connections and Review, and sharing. They work without the internet and
   print cleanly.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
   internet. A second version also lists the medical details. It prints your
@@ -126,7 +126,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
 - **What our records did:** when your records help, such as noticing a pet
   eating less before a vet visit or using food before its use-by date, **Add
   a win** in a few words, with an amount only if you know it. Only you write
-  these, never a helper or the program, and Month by month counts them once
+  these, never a connection or Dashboard Plus, and Month by month counts them once
   you say every win is in. The list draws them per month or week as bars.
   **What your records did** shows one month on one
   page: its wins, amounts added up only when the unit is the same, and each
@@ -147,7 +147,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   recorded today", never that a pet was not fed. Days follow your household's
   own time zone. A **Pet feeding log** sheet prints every entry for the last 14
   days (or dates you choose) with each day's totals, or says the range is too
-  long and offers shorter ones. A helper may suggest feedings; one that looks
+  long and offers shorter ones. A connected program may suggest feedings; one that looks
   like an entry already there, or like another waiting, is marked **Possible
   repeat feeding entry** on Review with **Accept as another feeding** and
   **Reject this copy**. Off until you choose, **Food taken from Stock** says
@@ -233,12 +233,12 @@ for Windows, Mac (preview) and Linux (preview) are on the
 - **What you paid and Spent per month:** when you save a bought Stock in, or
   later, you can type what you paid and say whether it is the total or the
   price for each one, in your household's currency (chosen in Settings). A
-  receipt price a helper read stays on Review for checking and is never saved
+  receipt price a connected program read stays on Review for checking and is never saved
   by itself. **Spent per month** (on Household stock) counts your Stock ins;
   **Show** adds up the prices, overall and for each category, one currency at
   a time. A Stock in without a price is counted, never read as zero, and the
   page says it covers only prices that were typed in. Prices are never on
-  lists, sheets, the export or a helper's screen. They stay on this computer
+  lists, sheets or the export, or given to a connection. They stay on this computer
   unless you choose to share them with your other computers.
 - **Used per week:** each Stock item's page draws how much was marked **used**
   each week or month, in the unit saved on each Stock out, so you can see how
@@ -299,7 +299,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   shows each medicine and amount only after **Show details**. The same
   medicine for the same person within two hours asks first, with **Keep this
   as another dose**. Doses are never on Home, a printed sheet, the
-  spreadsheet export or visible to a helper, and Dashboard Plus never says by
+  spreadsheet export or given to a connection, and Dashboard Plus never says by
   itself that a dose was missed. People only: pets keep their treatments in Pets. A **Dose
   calendar** on the person's page shows the month with ● and how many doses
   on each day, never which medicine or how much; **Show** on the calendar
@@ -373,7 +373,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   category per month (decision 0261), moves left
   out and money back kept in Money in. You can tick categories to look through for tax time and take single
   entries off that list; it is never saved, never calls anything deductible,
-  and there is no download yet. A helper you tick Money for sees names, dates and categories only,
+  and there is no download yet. A connection you tick Money for sees names, dates and categories only,
   never an amount, a balance, who was paid, a note or a bank file layout, and
   it can never add anything to Money.
 - **Have you thought about…?** (Readiness) 49 calm questions about fire,
@@ -394,32 +394,34 @@ for Windows, Mac (preview) and Linux (preview) are on the
   are ticked in Settings). Each step shows the records that may help, such as
   your water shut-off and its place, or says exactly what is not recorded yet
   with a link to add it. Your own words stay private on this computer: never
-  exported, sent or shown to a helper. Stop part-way and continue later, or
+  exported, sent or given to a connection. Stop part-way and continue later, or
   save the practice with the date you choose to look again. Every drill first
   says to phone the emergency service if anyone is in danger (000, 111, 911 or 999
   by country, otherwise your local number) and lists its sources with the date
   each was checked; it never says your home is safe.
-- **Helpers (early):** give an assistant, such as an AI program, a key in
-  Settings so it can look at the parts of your records you choose, and only the
+- **Connections (early, called Helpers before):** the programs and AI
+  assistants allowed to read or suggest changes, each with its own permissions.
+  Nothing is shared until you tick it. Give one a key in Settings so it can
+  look at the parts of your records you choose, and only the
   lists you leave ticked inside each part (decision 0308), and suggest
   new ones, or changes to ones you have. Nothing is added or changed until you
   accept it on the Review page, where a change shows each field as it was and as
-  suggested, and can be accepted only while the record is still as the helper
-  read it. A helper can never delete a record. Private
-  details (the fields marked private) are never shared with helpers. Health
+  suggested, and can be accepted only while the record is still as it was
+  read. A connection can never delete a record. Private
+  details (the fields marked private) are never shared with a connection. Health
   lists (pet treatments, vet visits, food and weight notes, important details)
-  and Home layout's access hints are kept from a helper too, whichever parts you
+  and Home layout's access hints are kept from it too, whichever parts you
   tick, unless you tick **Let it use health lists** or **Let it read access
-  hints** for that helper; both start unticked, and unticking takes the yes back
+  hints** for that connection; both start unticked, and unticking takes the yes back
   at once (decisions 0301 and 0305). Medicine doses, medicine plans and doctor
   visits stay private and are never given. **Settings, What is sensitive** lists
   every private detail with its reason, and lets you mark more, such as where
-  something is kept, so no helper is sent it (decision 0351). Each helper
+  something is kept, so no connection is sent it (decision 0351). Each connection
   says how many records it read and suggested, and **What crossed** shows it by
-  day and list, counts only (decision 0353). What a helper reads can leave this
+  day and list, counts only (decision 0353). What a connection reads can leave this
   computer: an AI assistant sends what it reads to the company that runs it,
   unless it runs entirely on this computer. Do not type
-  codes or medicines into ordinary notes. A helper reading a receipt can show
+  codes or medicines into ordinary notes. A program reading a receipt can show
   the line and price each row came from (for checking only, never saved), and
   can send a new Stock item with its first Stock in as one group: accepting
   the Stock in adds the item too, rejecting the item rejects both. A new Stock
@@ -427,10 +429,10 @@ for Windows, Mac (preview) and Linux (preview) are on the
   date and place, just like your own Add form: accepting it adds the item and
   its first batch together. Review says each Stock in plainly ("Add 1 pack
   of Red lentils on 20/11/26") and, after Accept all, what was added. A
-  receipt line the helper could not match waits on Review with **Choose
+  receipt line it could not match waits on Review with **Choose
   item** (pick one of your Stock items or make a new one, then confirm the
   amount and date) and **Skip line**, which you can undo until **Finish
-  receipt review**. If a receipt looks like one already sent, by a helper or
+  receipt review**. If a receipt looks like one already sent, by a program or
   a spreadsheet import, Review says so and waits until you choose **Reject
   this copy** or **Keep this as another purchase**. After Accept, Accept all,
   Accept ticked or a Reject, one **Undo** takes off what that press added and
@@ -450,28 +452,28 @@ for Windows, Mac (preview) and Linux (preview) are on the
   changes Stock. **We're home: bring these in** sends the ticked lines to
   Review as one receipt, so Stock rises only when you accept, with Undo. The
   list stays on this computer and keeps no prices (decision 0177).
-- **Starting message for your assistant:** each helper in Settings, Helpers
+- **Starting message for your assistant:** each one in Settings, Connections
   has a message to copy into the assistant's chat. It lists the lists that
-  helper may use, their fields, what is private, how stock amounts work and
+  connection may use, their fields, what is private, how stock amounts work and
   today's limits. It gives one invented example for each list with its own ways
   of working (pet weigh-ins, feedings, odometer readings, a routine's times, Garden
-  jobs) and says what is never for a helper (medicines, health unless you said yes, prices, money back, codes:
+  jobs) and says what is never given to a connection (medicines, health unless you said yes, prices, money back, codes:
   you type those in yourself), and that units and times follow your own day. It
   holds no records, private details or key. The assistant
   can read the same guide itself (the `dashboard_how_to_help` tool). While
   moving records in, Review warns when a new item's amount and a Stock in for
   it would count twice, and when a suggestion's text holds a private detail
-  you already keep; a helper that names a place instead of picking it is told
+  you already keep; a program that names a place instead of picking it is told
   the exact matches and to ask you.
 - **Connect an AI assistant:** assistant apps that support MCP can use a
-  helper through the connector that comes with Dashboard Plus
-  (`python -m dashboard.connector`). Settings, Helpers shows the settings to
-  paste in. The key is a password, and an online assistant sees what the
-  helper reads. Before sending the key, the connector checks that the address
+  connection through the connector that comes with Dashboard Plus
+  (`python -m dashboard.connector`). Settings, Connections shows the settings to
+  paste in. The key is a password, and an online assistant sees what it
+  reads. Before sending the key, the connector checks that the address
   really is your Dashboard Plus, so an old address cannot catch it. The
   settings point to a small address file in the Dashboard Plus folder, so you
   paste them once and an ordinary restart needs no new copy. If a key was lost
-  or may have been seen, **Make a new key** replaces it and keeps the helper's
+  or may have been seen, **Make a new key** replaces it and keeps the connection's
   name, access and Review history.
 - **Import from a spreadsheet:** bring rows from a CSV file into any list
   (Settings). You see which rows are ready and what is wrong with the rest
@@ -498,7 +500,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   step towards each person having their own sign-in. Nothing is enforced yet:
   nobody signs in, and anyone at this computer still sees everything, as the
   page says. The list stays on this computer: never exported, shared or given
-  to a helper. Changes made before sign-in show in history as "You"
+  to a connection. Changes made before sign-in show in history as "You"
   while one person is listed, and as "Someone using this computer (before
   sign-in)" once there are two or more.
 - **Automatic backups**, every day and every time you close it safely, and
@@ -531,7 +533,7 @@ you do not have to type them again:
 5. Press **Bring in**. The next page has **Undo** if anything looks wrong.
 
 The file is read on this computer only. It is never saved and never sent
-anywhere, and helpers can never use this.
+anywhere, and connections can never use this.
 
 ## Using it on Windows
 
@@ -589,8 +591,8 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
   are kept.
 - To **go back to a backup**, open Settings, then *Restore from a backup*. Your
   records as they are now are copied first, so *Undo restore* can put them
-  back. Helper keys are not part of a backup, and a restore never brings back
-  a sharing, helper or pairing yes you took back since.
+  back. Connection keys are not part of a backup, and a restore never brings back
+  a sharing, connection or pairing yes you took back since.
 - *Export my records* in Settings makes spreadsheet files. Lists of health
   details are left out unless you tick *Also include my health lists*.
 - To **update**, close the dashboard, then replace everything in the

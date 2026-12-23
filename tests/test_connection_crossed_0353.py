@@ -118,7 +118,7 @@ class CrossedTests(TempDirTestCase):
             self.assertIn(what, (crossed.READ, crossed.SUGGESTED))
             self.assertIsInstance(count, int)
             self.assertIsInstance(requests, int)
-        page = self.page(f"/settings/helpers/{self.helper.id}/crossed")
+        page = self.page(f"/settings/connections/{self.helper.id}/crossed")
         self.assertIn("Stock items", page)
         self.assertNotIn("QZ", page)
 
@@ -136,7 +136,7 @@ class CrossedTests(TempDirTestCase):
         self.assertEqual(self.get(f"tables/{crossed.TABLE}/records").status_code, 404)
         self.assertNotIn(crossed.TABLE, self.get("tables").get_data(as_text=True))
         self.assertNotIn(b"crossings", export.build(self.conn, self.registry, "0"))
-        keyed = self.app.test_client().get(f"/settings/helpers/{self.helper.id}/crossed", base_url=BASE,
+        keyed = self.app.test_client().get(f"/settings/connections/{self.helper.id}/crossed", base_url=BASE,
                                            headers={"Authorization": f"Bearer {self.key}"})
         self.assertNotEqual(keyed.status_code, 200)
 
@@ -176,23 +176,23 @@ class CrossedTests(TempDirTestCase):
     # ----- where it is shown ------------------------------------------------------------------------------------
 
     def test_the_card_and_the_page_show_it_and_page_through_older_days(self):
-        self.assertIn("Crossed today: nothing read or suggested.", self.page("/settings/helpers"))
-        self.assertIn("Nothing has crossed yet.", self.page(f"/settings/helpers/{self.helper.id}/crossed"))
+        self.assertIn("Crossed today: nothing read or suggested.", self.page("/settings/connections"))
+        self.assertIn("Nothing has crossed yet.", self.page(f"/settings/connections/{self.helper.id}/crossed"))
         self.fill(date(2026, 9, 1), date(2026, 11, 19))
         self.get(f"tables/{ITEMS}/records")
         self.send("r1", {"table": ITEMS, "values": {"name": "QZNEW"}})
-        card = self.page("/settings/helpers")
+        card = self.page("/settings/connections")
         self.assertIn("Crossed today: 3 records read, 1 suggested.", card)
-        self.assertIn(f'href="/settings/helpers/{self.helper.id}/crossed"', card)
-        first = self.page(f"/settings/helpers/{self.helper.id}/crossed")
+        self.assertIn(f'href="/settings/connections/{self.helper.id}/crossed"', card)
+        first = self.page(f"/settings/connections/{self.helper.id}/crossed")
         self.assertIn("20 November 2026", first)
         self.assertRegex(first, r"Stock items</th><td>3</td><td>1</td>")
         self.assertIn("Older days", first)
         self.assertNotIn("Newer days", first)
-        last = self.page(f"/settings/helpers/{self.helper.id}/crossed?page=3")
+        last = self.page(f"/settings/connections/{self.helper.id}/crossed?page=3")
         self.assertIn("1 September 2026", last)
         self.assertNotIn("Older days", last)
-        self.assertEqual(self.client.get("/settings/helpers/999/crossed", base_url=BASE).status_code, 404)
+        self.assertEqual(self.client.get("/settings/connections/999/crossed", base_url=BASE).status_code, 404)
 
     def test_a_helper_turned_off_keeps_its_record_and_each_helper_has_its_own(self):
         other, _key = helpers.issue(self.conn, self.data, "Other helper", "read", ["stock"])
@@ -201,7 +201,7 @@ class CrossedTests(TempDirTestCase):
         self.assertEqual(self.get(f"tables/{ITEMS}/records").status_code, 401)
         self.assertEqual(self.today(), {ITEMS: (3, None)})
         self.assertEqual(self.today(other), {})
-        self.assertIn("off. This record is kept.", self.page(f"/settings/helpers/{self.helper.id}/crossed"))
+        self.assertIn("off. This record is kept.", self.page(f"/settings/connections/{self.helper.id}/crossed"))
 
     # ----- a restore --------------------------------------------------------------------------------------------
 

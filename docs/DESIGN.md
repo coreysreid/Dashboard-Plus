@@ -92,19 +92,19 @@ code), `measure` (a number with a unit, used by analysis), `file` (path inside
 
 Each column may declare: `required`, `default`, `min`, `max`, `unit`,
 `choices` (the dropdown values, each with a stable key and a friendly label),
-`sensitive` (hidden by default, never given to helpers; see
+`sensitive` (hidden by default, never given to connections; see
 section 12) and `help` text. A private column, or a private or health table, may say
 `tag = "medical"`, `"money"`, `"number"` or `"personal"`: the reason shown on Settings, What is sensitive. Without
 one, a money column is money, a column of a health list is medical and any other is personal (`core/sensitive.py`,
-decision 0351). A household can mark more columns there; helpers are then never sent them. A text column with `guard = "where_kept"` that is not
-`sensitive` is an access hint (who to ask, or where a code is kept): a helper reads
+decision 0351). A household can mark more columns there; connections are then never sent them. A text column with `guard = "where_kept"` that is not
+`sensitive` is an access hint (who to ask, or where a code is kept): a connection reads
 it only with its own yes (decision 0305).
 
 **One line on adding new information** (decision 0146). `templates/_no_secrets.html` holds the only copy of
 "Do not keep passwords, ID numbers or copies of ID, or full card or bank numbers here. Write where they are
 kept instead." It shows once per form: at the top of an add form, and beside the first notes box
 (`display.free_text`: long text, or a column named `notes` or `note`) of an edit, Mark done or Review form,
-a readiness note and a drill's own words, and beside a helper's notes on Review. It never shows on lists,
+a readiness note and a drill's own words, and beside a connection's notes on Review. It never shows on lists,
 sheets or a record page with no form.
 
 **Never fraud-grade details** (decision 0141). A text column may say `guard =
@@ -112,7 +112,7 @@ sheets or a record page with no form.
 "where_kept"` (who to ask or where a code is kept; four digits in a row or a
 secret after its word, such as "PIN 4821", are refused, but a phone number is
 who to ask), optionally only while a choice holds listed values (`guard_when =
-{ kind = ["access"] }`). Every text value anywhere, on forms, helper sends and
+{ kind = ["access"] }`). Every text value anywhere, on forms, in suggestions and
 imports, is refused if it holds a full payment card number (13 to 19 digits
 starting 2 to 6 that pass the card check digit, however it is spaced or typed;
 a shop barcode, a pet microchip or a phone's IMEI is not one), a code, PIN or
@@ -121,7 +121,7 @@ BSB, sort code or routing number with its account) or a tax, social security
 or health card number after its word (decision 0143). A column that used to invite such a
 detail is kept for what was saved with `retired = { replaced_by = "…", note_to
 = "…", label = "…" }` (private, never travelling): it is taken out of the
-table's columns when the module loads, so no page, sheet, export, helper or
+table's columns when the module loads, so no page, sheet, export, connection or
 change log ever sees it, until a person tidies it on **Tidy sensitive
 details** (`/tidy`). A module whose column name or label asks for a password,
 PIN, access code, card or bank number, ID number, copy of ID or security answer
@@ -159,9 +159,9 @@ private detail or a health list). Pairing cannot start while any list is
 unanswered (`sync.before_pairing`). A table may say `health = true` (decision
 0145: Medicine doses, People's Important details, Pets' treatments, treatments
 given and vet visits): it is always answered on its own (a health list may not
-also say `travels`). A health list is not given to a helper either, whichever
+also say `travels`). A health list is not given to a connection either, whichever
 parts are ticked for it (decision 0301), unless the household ticks **Let it use
-health lists** for that helper (decision 0305); a private health list never is.
+health lists** for that connection (decision 0305); a private health list never is.
 
 Dropdown values are stored by stable key (`dry_food`), shown by label
 ("Dry food"). Renaming a label never changes stored data.
@@ -209,7 +209,7 @@ not printed through (`meter.place`). While its module is off the form has no
 picker and says so in the module's own words (labels.toml
 `columns.<name>.optional`), the saved ID is kept exactly, and any write that
 would set, change or clear it is refused. Lists, sheets, history and exports
-say only that a link is saved, never a name from the off module; helpers do not
+say only that a link is saved, never a name from the off module; connections do not
 see the field. When the module is on again the same ID is shown; an ID that is
 no longer a live record is a repair state on the form ("Choose another, or
 leave it blank"), never matched by name. New optional links have no database
@@ -713,7 +713,7 @@ under = { link = "service", title = "Cost estimates", intro = "…", columns = [
 
 - The form says "Nothing is saved yet.", the sentence, **Go back** and **Save as
   entered**; Save as entered carries a fingerprint of the checked values, so a
-  changed value is asked about again. Helpers, Review and imports are not asked.
+  changed value is asked about again. Connections, Review and imports are not asked.
 - `default_from` starts an empty form from a household choice in Settings
   (`distance_unit`: km or mi; unset, miles in the US and UK). Nothing converts.
 - A chart's `unit` draws only readings in the latest reading's unit and lists
@@ -739,7 +739,7 @@ keep = "Keep them saved"
 
 - Only an edit of a saved record is asked, and only while a `clear` column still holds something. Nothing is saved
   until the person presses Clear (the columns are blanked, private ones the person did not open too) or the keep
-  button. History keeps the earlier values either way. Helpers, imports and Review only add records, so they are not asked.
+  button. History keeps the earlier values either way. Connections, imports and Review only add records, so they are not asked.
 
 ### 5.11 One reminder per policy (decision 0117)
 
@@ -763,7 +763,7 @@ copy = { vehicle = "vehicle", name = "name", next_due = "renew_by" }  # never a 
 - Moving one record is one core transaction after a `before-move` backup: a new record with the copied
   columns, one row in `core__reminder_moves` (both IDs and permanent IDs, a state), a history line on each.
   The older record is not changed; it becomes read-only and cannot be deleted on its own.
-- Needs attention, Things to do, the helper's attention list and every sheet leave out the record that no
+- Needs attention, Things to do, the connection's attention list and every sheet leave out the record that no
   longer reminds, from that table alone, whichever modules are on. Transfer back copies the current date back.
 - Export adds a "Reminder" column; sync's snapshot lists the moves by permanent IDs. Words: labels.toml
   `takes_over`. Any sheet section over 200 rows now says it is not complete.
@@ -876,7 +876,7 @@ only_words = "can only be saved on a Stock in that was bought or added. A Stock 
 
 - A price without its basis, on a record outside `only`, or with no currency known is refused with every other
   problem, and nothing is saved. Without a price, the basis, line total and currency are cleared.
-- The four columns are private, so a helper, a spreadsheet import, a list, a sheet, the export and the change
+- The four columns are private, so a connection, a spreadsheet import, a list, a sheet, the export and the change
   log's values never carry them; they stay in local backups. A receipt's price on Review stays checking text
   (0097): nothing copies it into a price.
 
@@ -922,7 +922,7 @@ entry = ["item", "items"]
 
 The list links to `/t/<table>/total`, which says nothing about money until a pressed Show (a POST with the session
 check). Then it adds up the amount of the kept, undeleted records in the household's currency and counts those with
-no amount apart, never as zero. Nothing keeps the sum; it is not on Home, a sheet, a helper's screen or the export.
+no amount apart, never as zero. Nothing keeps the sum; it is not on Home, a sheet, the export or given to a connection.
 
 ### 5.14 One timeline on a record's page (decision 0126)
 
@@ -965,7 +965,7 @@ entry = ["weigh-in", "weigh-ins"]   # optional; else the daily, timeline or cale
 ```
 
 - The list page gets **Bring in earlier entries** (`/bring-in/<table>`); Settings, Import from a spreadsheet links to
-  each such list. Only the household's own pages reach it, never the helper API.
+  each such list. Only the household's own pages reach it, never the API.
 - Records with the same name on a choice list are told apart by the record they belong to (their first required,
   non-private link: "Flea and tick (Biscuit)"), then "(1 of 2)" (decision 0245).
 - A list that is private, has a private column or a `link_rule` with `shows` starts with a pressed **Show**; every
@@ -1018,14 +1018,14 @@ owed = ["credit_card", "loan"] # kinds whose minus balance reads "250.00 AUD owe
   every row and adds the ticked ones in one transaction with one Undo.
 - Optional `budgets = "budgets"` (decision 0154): monthly Money plans with `scope` (a category key, or
   `group:<key>`; Money out groups only), `currency`, `amount` (private money, 0.00 allowed), `starts_on`,
-  `ends_on` (saved as the first of the month) and `carry` (no/yes), Only on this computer, no helper suggestions.
+  `ends_on` (saved as the first of the month) and `carry` (no/yes), Only on this computer, no suggestions from a connection.
   A group and one of its categories, or the same scope twice, can't overlap in a currency and month. The Money
   plan page (`/ledger/<module>/plan`) compares each plan with that month's confirmed Money out in its scope
   (never moves, never Money in, which is shown on its own); left = planned + carried − out, and a month passes
   on max(0, left) only when its plan says carry and the next month is planned for the same scope. Nothing is
   saved but the plans: every figure is worked out from the ledger on each page.
 - Optional `money_back = "money_back"` (decision 0161): a private table (`private = true`, Only on this computer,
-  no helper suggestions) with `money_in` and `money_out` (required links to the transactions, `on_delete =
+  no suggestions from a connection) with `money_in` and `money_out` (required links to the transactions, `on_delete =
   "restrict"`), an optional `stock_refund` link (`on_delete = "restrict"`) and `more_than_paid` (boolean). Only
   permanent IDs are kept; one live link per Money in and per Stock record (partial unique indexes). Saves, corrections
   and restores check: a Money in and a different Money out, the same currency, a Stock record with the Money in's
@@ -1320,13 +1320,13 @@ number and the core can load both for a transition period.
   or notes cannot be deleted; a wine's page links to its **Tasting notes** per
   month or week as bars of the count (decision 0283); a **Wine collection** sheet prints wine, count,
   place and bought on, without price or notes. Price paid is
-  private (decision 0351): behind Show, never given to a helper or put in the
-  spreadsheet export. Tasting notes are ordinary: a helper granted Wine reads
+  private (decision 0351): behind Show, never given to a connection or put in the
+  spreadsheet export. Tasting notes are ordinary: a connection granted Wine reads
   them and the export includes them, and the forms say so. No drinking, storage, buying, health or
   value advice is stored or worked out.
-- **Home inventory** (declarative; requires Household stock; shipped, decision 0175). One table, Belongings: name, a Stock place, how many, make or model, bought on, and private serial, paid, receipt place, photo place and notes (Only on this computer, never in the sheet, list, a helper's view or the ordinary export). The **Home inventory** sheet prints every belonging (no row cap), grouped by full place path with the heading repeated on each printed page, with a count and the printed date. A private printed version is a question for User 1.
+- **Home inventory** (declarative; requires Household stock; shipped, decision 0175). One table, Belongings: name, a Stock place, how many, make or model, bought on, and private serial, paid, receipt place, photo place and notes (Only on this computer, never in the sheet, list, a connection's view or the ordinary export). The **Home inventory** sheet prints every belonging (no row cap), grouped by full place path with the heading repeated on each printed page, with a count and the printed date. A private printed version is a question for User 1.
 - **Grab list** (declarative; requires People and Household stock, Documents optionally; shipped, decision 0178). One table, Things to take: what, when (first, next, only if there is time), an order, a printed Place, a private place (a few words) and private notes (Only on this computer, never printed, shared or in the ordinary export), who carries it (People) and optional links to a Stock item and a Document. A deleted or switched-off record never breaks a row: the row keeps its own words. The **Grab list** sheet has three complete sections (no row cap) with counts. It claims nothing about being prepared and gives no instruction to leave or stay.
-- **Doctor and other visits** (declarative; requires People; shipped, decision 0181). One private health list, Visits: who went, the day, the kind, who they saw, why (private), an optional Go back by date and private notes. **Add a visit** is on a person's page with that person chosen; the timeline says how many a day until Show. **Visits recorded** bars count each person's visits per month or week, never the kind or why (decision 0281). Closed to helpers, Home, sheets and the ordinary export, and kept on this computer until the household answers the sharing question. Go back by is a saved date only: it reminds no one.
+- **Doctor and other visits** (declarative; requires People; shipped, decision 0181). One private health list, Visits: who went, the day, the kind, who they saw, why (private), an optional Go back by date and private notes. **Add a visit** is on a person's page with that person chosen; the timeline says how many a day until Show. **Visits recorded** bars count each person's visits per month or week, never the kind or why (decision 0281). Closed to connections, Home, sheets and the ordinary export, and kept on this computer until the household answers the sharing question. Go back by is a saved date only: it reminds no one.
 - **Site plans** (declarative; People and Stock optional; shipped as stage (a),
   decision 0176). Eight lists of the household's own records, all Only on this
   computer to start: things to keep working (a name is enough), situations,
@@ -1354,7 +1354,7 @@ number and the core can load both for a transition period.
   One table, Medicine doses: who received it, which of their own medication
   details, when, who gave it, and an optional private amount and unit. Three
   core additions: a table may say `private = true` (with `suggestions = false`):
-  never on Home, a sheet, the export or to a helper; a link may say
+  never on Home, a sheet, the export or to a connection; a link may say
   `link_rule = { where, same, shows }`, checked by the record service on every
   save, restore and change to the linked record; and `daily` may say
   `group` (separate totals per linked record) and `repeat.form`/`repeat.keep`
@@ -1389,7 +1389,7 @@ number and the core can load both for a transition period.
   stock does, so each item's page draws the amount at the end of each day its
   history changed it (the day it was saved), with an equal table and a dashed,
   labelled line at today's Keep at least (`dot_chart(reference=...)`), only
-  the span in today's unit. Not offered to Analysis or helpers.
+  the span in today's unit. Not offered to Analysis or connections.
   **Days meter (decision 0266):** Home's Days of card draws the days as one
   bar from zero with the aim as a dashed line and both numbers written
   (`charts.meter`), from the figure Home already has, never coloured by verdict.
@@ -1494,16 +1494,16 @@ One generic connector that can be aimed at any API.
 
 ### Review queue
 
-Helpers' suggestions are **not** stored as `needs_review` rows in module tables
+Connections' suggestions are **not** stored as `needs_review` rows in module tables
 (decision 0068): creating a row applies its side effects at once, and lists and
 totals do not filter on review status. They wait in the core tables
 `core__helper_batches` and `core__proposals`. The **Review** screen (`/review`)
-shows waiting batches newest first, each with the helper, the reason and every
+shows waiting batches newest first, each with the connection, the reason and every
 suggestion in plain words. The person can accept or reject each one, or a whole
 batch. Accepting creates the record by the normal path in one transaction,
 credited to `agent:<helper>`, marked `edited_by_person`; if it can no longer be
 added it stays waiting with the reason. Rejected rows stay in history. The
-`review_status` column is not used by helpers.
+`review_status` column is not used by connections.
 
 ### Importing from a spreadsheet
 
@@ -1514,10 +1514,10 @@ field (guessed from the headings by label or key; any can be changed or
 skipped), and see a dry run: "38 rows ready, 2 need fixing" with the plain
 problem for each row by its spreadsheet row number. The dry run converts each
 cell (dates the household's way or ISO; links by name, places by full path)
-and then runs the same `check_create` as a helper's suggestion. *Send to
-Review* stages the ready rows as one batch with `kind = 'import'`, no helper
+and then runs the same `check_create` as a connection's suggestion. *Send to
+Review* stages the ready rows as one batch with `kind = 'import'`, no connection
 and `source_name` set to the file's name; each row keeps its `source_row`.
-Accepting creates the record credited to `import:<file name>`. Helpers never
+Accepting creates the record credited to `import:<file name>`. Connections never
 see import batches. The file is read in memory and never written to disk;
 private (sensitive) columns cannot be imported.
 
@@ -1546,36 +1546,36 @@ API; the core does not call an AI service by itself.
 
 ## 9. Agent API
 
-Assistants, whether AI or human helpers, enter data through the API and never
+Programs and AI assistants a household connects enter data through the API and never
 touch the database. The API is part of the same local server (`127.0.0.1`
 only) under `/api/v1/`. The port changes at each start; Dashboard writes the
 current address to `data/run/helper-address.json` so a connector finds it
-after a restart (0092), and Settings, Helpers also shows it (decisions 0066 to
+after a restart (0092), and Settings, Connections also shows it (decisions 0066 to
 0068, hardened by 0074, with a published description in 0084, a Review queue
 limit in 0085, a check that the address is really Dashboard in 0086, a new
-key for the same helper in 0093, and receipt lines and grouped suggestions in
+key for the same connection in 0093, and receipt lines and grouped suggestions in
 0097, and the words for the lists added since in 0138).
 
 ### Authentication
 
 `Authorization: Bearer <key>`. A key is `dph_` plus 32 random bytes, made on
-Settings, Helpers with a name, a level (look only, or look and suggest new
+Settings, Connections with a name, a level (look only, or look and suggest new
 records) and the modules it may use (none ticked by default). It is shown once
 and kept only as a SHA-256 fingerprint in `data/secrets/helper_keys.json`
 (mode 0600), never in the database. A request carrying an `Origin` header is
-refused (helpers are programs, not web pages). Cookies, query strings and form
+refused (a connection here is a program, not a web page). Cookies, query strings and form
 fields are never read for a key.
 
-**A new key for the same helper (0093).** Each working helper's card has
+**A new key for the same connection (0093).** Each working connection's card has
 **Make a new key**: one press (CSRF token plus a one-use token bound to that
-helper, like 0087) gives a new key shown once and stops the old one. The
-helper keeps its id, `key_id`, slug, grant, Made date, suggestions and
+connection, like 0087) gives a new key shown once and stops the old one. The
+connection keeps its id, `key_id`, slug, grant, Made date, suggestions and
 history; the card adds "Key changed". In order: the row is marked
 `key_pending_at` and its `key_generation` goes up (no key of it works now);
 `helper_keys.json` is replaced whole with the new fingerprint instead of every
 old one for that `key_id`; the mark is cleared, `rotated_at` set and a
 value-free `helper_rotate` audit row added. Only then is the key shown. If a
-step fails the helper stays paused, no key is shown, and at start-up an
+step fails the connection stays paused, no key is shown, and at start-up an
 unfinished change has its fingerprints removed ("Key change did not finish.
 Make a new key to reconnect."). A suggestion checked with the old key is
 refused inside the write transaction (401 `no_key`), because the generation,
@@ -1588,20 +1588,20 @@ Dashboard answers `proof` = `HMAC-SHA256(SHA-256("dph-hello:" + fingerprint),
 "dashboard-plus-hello-v1|" + nonce + "|" + host:port)`. An unknown or
 turned-off name gets the same shape, signed with a secret made at each start.
 Origin and Host rules apply; 1 KB body; its own limit of 600 a minute shared by
-everyone (`HELLOS_PER_MINUTE`), separate from each helper's.
+everyone (`HELLOS_PER_MINUTE`), separate from each connection's.
 
 ### Routes
 
 | Route | Purpose |
 |---|---|
-| `GET /api/v1/me` | The helper's name, level, modules and limits |
-| `GET /api/v1/guide` | The starting message for the helper's assistant, from list and field names only (0102) |
+| `GET /api/v1/me` | The connection's name, level, modules and limits |
+| `GET /api/v1/guide` | The starting message for the connection's assistant, from list and field names only (0102) |
 | `GET /api/v1/tables` | Live column spec for allowed tables; private columns left out |
 | `GET /api/v1/tables/<t>/records` | Records, paged by id (`after`, `limit` up to 200) |
 | `GET /api/v1/tables/<t>/records/<id>` | One record |
 | `GET /api/v1/attention` | Running low, expiring, supplies and gaps for allowed modules |
 | `POST /api/v1/proposals` | Suggest new records (below) |
-| `GET /api/v1/batches`, `/batches/<id>` | The helper's own batches and their state, newest first (`after` goes to older ones; `state=waiting` or `decided` narrows the list, 0191); one batch gives each suggestion an `outcome` sentence |
+| `GET /api/v1/batches`, `/batches/<id>` | The connection's own batches and their state, newest first (`after` goes to older ones; `state=waiting` or `decided` narrows the list, 0191); one batch gives each suggestion an `outcome` sentence |
 | `GET /api/v1/openapi.json` | The published description of this API (OpenAPI 3.1), read-only, same key (0084) |
 | `POST /api/v1/hello` | No key: proves this is the Dashboard that made a key, before the key is sent (0086) |
 
@@ -1611,7 +1611,7 @@ everyone (`HELLOS_PER_MINUTE`), separate from each helper's.
 **Receipt lines and grouped suggestions (0097).** An entry may carry
 `source: {"line": "KIDNEY BEANS 400G x2", "price": "3.80"}` (either or both,
 text, line up to 200 characters, price up to 20). It is screened like all
-helper text, kept in `core__proposals.source_json`, shown on Review as "From
+connection text, kept in `core__proposals.source_json`, shown on Review as "From
 the receipt or paper, as <helper> read it: ... Shown for checking only; it is
 not saved in your records", and never passed to the create path. In a `link`
 field, `{"ref": N}` points at the record entry N of the same request would add:
@@ -1629,44 +1629,44 @@ a Stock in leaves its new item waiting. Imports never carry either.
 
 ### Rules
 
-- Each helper is stored as a connection (`core__connections`, decision 0352). One function,
+- Each connection is a row of `core__connections` (decision 0352). One function,
   `connections.may_cross`, decides what may cross for a connection, a list and a record; every rule below about
-  what a helper may see is in it, and anything it does not plainly allow is refused.
-- What crossed (decision 0353): each read and each suggestion adds to `core__connection_crossings`, by helper, day
-  and list, counts only, before the reply is sent; if that fails nothing is sent. Shown on Settings, Helpers.
+  what a connection may see is in it, and anything it does not plainly allow is refused.
+- What crossed (decision 0353): each read and each suggestion adds to `core__connection_crossings`, by connection, day
+  and list, counts only, before the reply is sent; if that fails nothing is sent. Shown on Settings, Connections.
 - Suggestions add new records, or change records already there (0173, below);
-  a helper never deletes. `request_key` is required; the same key
+  a connection never deletes. `request_key` is required; the same key
   and body returns the original batch, a different body is refused (409).
-- At most **50 entries per call** and **200 suggested rows per helper per day** (the household can press "Allow 200 more today", decision 0101);
+- At most **50 entries per call** and **200 suggested rows per connection per day** (the household can press "Allow 200 more today", decision 0101);
   body at most 64 KB; JSON only.
 - Every suggestion is tried by a full dry run before it is stored; any problem
   refuses the whole call and names entry, table and field.
 - Columns marked `sensitive` are never returned and never accepted. There is no
   grant for them in v1. A column the household marked on What is sensitive is held back the same way
   (decision 0351). Access hints (`guard = "where_kept"`, not `sensitive`) are
-  treated the same way for a helper without its **Let it read access hints** yes,
-  and health lists answer like lists that do not exist for a helper without its
-  **Let it use health lists** yes; both start off, are given per helper on
-  Settings, Helpers, take effect at once when unticked, and are taken back by a
+  treated the same way for a connection without its **Let it read access hints** yes,
+  and health lists answer like lists that do not exist for a connection without its
+  **Let it use health lists** yes; both start off, are given per connection on
+  Settings, Connections, take effect at once when unticked, and are taken back by a
   restore (decision 0305).
-- Inside a part, a helper is given only the lists the household left ticked for
+- Inside a part, a connection is given only the lists the household left ticked for
   it (`core__connection_lists`, decisions 0308 and 0352): a part's lists start ticked when the
-  part is ticked, and unticking one on Settings, Helpers takes it from every route
-  at the helper's next request, through `allowed_registry`. A helper made before
+  part is ticked, and unticking one on Settings, Connections takes it from every route
+  at the connection's next request, through `allowed_registry`. A connection made before
   0308 keeps every list of its parts, written in by name at the next start, so a
   list a later update adds is not given without a tick. A restore keeps only the
   lists given both in the copy and today.
-- A link into a part (or a list) the helper was not given is invisible: left out of
+- A link into a part (or a list) the connection was not given is invisible: left out of
   `/tables`, of records and of `/attention`, and refused (403 `not_allowed`, the
   same reply whatever value is sent) in a suggestion. A table that requires such
   a link cannot be suggested into. A table in a part not given, or a list taken
   back, answers exactly like a table that does not exist (404 `not_found`); `/me`
   says what it may use.
-- Text in a suggestion that looks like a helper key (`dph_...`) is refused
+- Text in a suggestion that looks like a connection key (`dph_...`) is refused
   without being repeated; so are invisible control characters and marks that
   turn text around (400). Review shows the reason and values as the named
-  helper's own words.
-- At most **500 of a helper's suggestions waiting on Review** at once (setting
+  connection's own words.
+- At most **500 of a connection's suggestions waiting on Review** at once (setting
   `HELPER_REVIEW_QUEUE_LIMIT`). A request that would go over is refused whole
   (429 `review_queue_full`, no `Retry-After`: only a person's decision frees
   room); accepting or rejecting frees room, imported spreadsheet rows never
@@ -1674,35 +1674,35 @@ a Stock in leaves its new item waiting. Imports never carry either.
   Both this cap and the daily limit are checked again inside the write lock, so
   requests sent at the same moment cannot pass them (0088). Any `/api/` address
   other than `/api/v1/` answers 404 JSON `not_found`, never a page (0088).
-- At most **120 requests per helper per minute** (429 `too_many_requests` with
+- At most **120 requests per connection per minute** (429 `too_many_requests` with
   `Retry-After`). Accept and Reject decide a suggestion once, even if two clicks
   arrive together.
 - Money is read and sent in whole units (stored in cents). Columns worked out
   from batches (a stock item's amount and use-by date) can be sent only on a
   new record, with its place, to start its first batch as the add form does
   (0102); after that, suggest a Stock in.
-- `GET /api/v1/guide` returns the helper's starting message: its lists, fields,
+- `GET /api/v1/guide` returns the connection's starting message: its lists, fields,
   private fields by name, links to look up first, the stock model and today's
   limits, from names only, never records or the key (0102).
-- A helper can never accept, change or delete records, see history, see other
-  helpers, or reach settings, backups, files or keys: there are no such routes.
+- A connection can never accept, change or delete records, see history, see other
+  connections, or reach settings, backups, files or keys: there are no such routes.
 - The API is described by one file, `src/dashboard/web/openapi-v1.json`, served
   at `/api/v1/openapi.json` behind the same key as every route. A contract test
   (`tests/test_api_contract.py`) fails when a route, method, error code or reply
   shape in the code is missing from it, or the reverse (0084).
-- Deferred: suggested deletions (never planned), a helper amending or
+- Deferred: suggested deletions (never planned), a connection amending or
   withdrawing its own waiting suggestion, a private-details grant, per-table
   scope, a command-line tool, forgetting request keys, refs across requests, and
   editing a suggestion on Review ("Change then accept").
 
 ### Limits and refusals in one place (0191)
 
-| Limit | Value | Where in the code | Told to the helper by |
+| Limit | Value | Where in the code | Told to the connection by |
 |---|---|---|---|
 | Entries in one send | 50 | `proposals.MAX_ENTRIES` | `/me`, the guide, the description, both suggest tools |
 | Suggested rows a day | 200, plus 200 per "Allow 200 more today" | `proposals.MAX_PER_DAY`, `ALLOW_MORE` | `/me`, the guide |
 | Waiting on Review at once | 500 (a setting) | `proposals.MAX_WAITING` | `/me`, the guide |
-| Requests a minute | 120 per helper; 600 hellos shared | `api.REQUESTS_PER_MINUTE`, `HELLOS_PER_MINUTE` | `/me`, the guide |
+| Requests a minute | 120 per connection; 600 hellos shared | `api.REQUESTS_PER_MINUTE`, `HELLOS_PER_MINUTE` | `/me`, the guide |
 | Body | 65,536 bytes (hello: 1,024) | `api.MAX_BODY`, `HELLO_MAX_BODY` | `/me`, the description |
 | `why`, `request_key` | 300 and 100 characters | `proposals.MAX_WHY`, `MAX_KEY` | the description, both suggest tools |
 | Receipt line, price, hints, shop | 200, 20, 20 and 30, 80 characters | `proposals.MAX_SOURCE_*`, `MAX_*_HINT`, `MAX_SHOP_LABEL` | the description |
@@ -1710,14 +1710,14 @@ a Stock in leaves its new item waiting. Imports never carry either.
 | Batches a page | 20 by default, 100 at most | `api.DEFAULT_BATCHES`, `MAX_BATCHES` | the description, the batches tool |
 
 `tests/test_helper_api_audit_0191.py` holds every number above that the description or a connector tool states to
-the constant in the code, and every query value a route reads to the description. A look-only helper gets one
+the constant in the code, and every query value a route reads to the description. A look-only connection gets one
 sentence, `helpers.LOOK_ONLY`, from `/tables` and from a refused send. An address no route answers says "There is
 nothing at this helper address" and a wrong method names the methods the address takes (never the one sent), both
 pointing at `/api/v1/openapi.json`; a table not given still answers exactly like a missing one (0074).
 
 ### Suggesting a change to a record already there (0173)
 
-Every record a helper reads carries `revision`: how many history lines it has
+Every record a connection reads carries `revision`: how many history lines it has
 (every create, change, delete and restore writes exactly one, and history is
 never shortened), so any later write by anyone raises it. An entry
 `{"kind": "change", "table", "id", "revision", "set"}` names one record, the
@@ -1727,7 +1727,7 @@ is kept, `core/proposals_change.py` refuses, in the same words as a new record:
 an ungranted list or a missing or deleted record (404 `not_found`, the same
 answer), a private field (403 `private_detail`), a link into a part not given
 (403 `not_allowed`), and as 422 `invalid` a retired, file, worked-out or unknown
-field, a field already at that value, a list a helper may only look at, and an
+field, a field already at that value, a list a connection may only look at, and an
 entry that moves an amount in or out or a batch (their side effects reach other
 records). A revision that is no longer current is 409 `record_changed`. The
 real edit path runs as a dry run, then the row is kept as `entry_kind`
@@ -1736,28 +1736,28 @@ real edit path runs as a dry run, then the row is kept as `entry_kind`
 each column's `can_change`; the guide has a CHANGES section and the connector
 a tenth tool, `dashboard_suggest_changes`.
 
-Review shows each change as the helper's name, the record and, per field, "Was"
+Review shows each change as the connection's name, the record and, per field, "Was"
 and "Suggested" (and "now" when the record changed since). Accept applies it in
 one transaction only while the record still has that revision and those values
 (compare and set under the write lock); otherwise Review says the record changed
 since, shows **Look again** instead of Accept, and Reject still works. The edit
 form's gentle checks (an odometer reading lower than another, a different unit)
 are asked the same way, with Save as entered. Accept all and Accept ticked apply
-changes one by one, skip stale ones and say how many. History names the helper
+changes one by one, skip stale ones and say how many. History names the connection
 as the writer and the person as the one who accepted. Undo (0164) puts the
 earlier values back through the normal edit path, only while the record has no
 history line since; the suggestion then waits against the new revision.
 
-### What a helper can fill and what it never can (0138)
+### What a connection can fill and what it never can (0138)
 
 The guide (`GET /api/v1/guide`), the connector's tool descriptions and `openapi-v1.json` say the same things.
-A helper may suggest into every list whose module allows suggestions and that needs no private, file or
+A connection may suggest into every list whose module allows suggestions and that needs no private, file or
 hidden-link field. Since 0116 that includes pet weigh-ins, feedings, odometer readings, routines and each time one
 was done or skipped, Garden jobs (a job already done takes `done` and `done_on`) and vehicle service estimates
 without their cost; `web/helper_examples.py` holds one invented example and warning for each, and a test sends
 them through the real checks. A list that needs a private detail (money back, important information) or that a
 person answers (readiness) is look only. A private list (medicine doses, 0120) is not visible. Prices, what was
-paid, quotes, bill amounts, money back, codes and account numbers are never for helpers: a send naming one is
+paid, quotes, bill amounts, money back, codes and account numbers are never for connections: a send naming one is
 refused with `private_detail`, and the household types it in on its own computer. Calendars, bars and timelines
 are views for a person and have no route. One rule, `connector/tools.py` `NEVER_STORE` (decision 0146), is
 given word for word in the MCP server's instructions, the guide and suggest tools, the guide itself and the
@@ -1765,10 +1765,10 @@ published API description: never passwords, ID numbers or copies of ID, full car
 door or safe codes, including in notes; only where a thing is kept, and at most its last 4 digits. A day is the household's own (0110): a time with no offset is its
 local time, one with an offset an exact moment. Numbers are in the field's unit and never converted (0111).
 
-**Money, Money plans and My views (0158).** A helper given Money reads its lists with every private column left
+**Money, Money plans and My views (0158).** A connection given Money reads its lists with every private column left
 out: account names and kinds, days, directions, categories, tags, moves' accounts, and Money plans' scope, months
 and carry, never an amount, balance, payee, last digits, note or plan amount (the ledger check at load makes every
-amount private). A ledger's bank file layouts (0150) are never a helper's: `helpers.allowed_registry` leaves them
+amount private). A ledger's bank file layouts (0150) are never a connection's: `helpers.allowed_registry` leaves them
 out, so they answer like a list that does not exist. Every Money list is `suggestions = false`, and a send to one is
 refused with `helpers.NOT_SUGGESTED_MONEY`; `/tables` and the guide give the same words, and the other reasons
 (look only, a private detail, a file, a hidden link) are one constant each in `core/helpers.py`. One rule,
@@ -1776,7 +1776,7 @@ refused with `helpers.NOT_SUGGESTED_MONEY`; `/tables` and the guide give the sam
 tools, the guide's MONEY section and the published description. My views (0155) and Arrange Home (0153) have no
 route: `core__views` and `core__page_layouts` are never read by the API. `tests/test_api_contract.py` also checks
 that the description has no key written twice, that every documented operation answers, and that no other route
-answers a helper key (only the launcher's ping, which shows no record).
+answers a connection key (only the launcher's ping, which shows no record).
 
 ### Connecting an AI assistant (MCP)
 
@@ -1820,11 +1820,11 @@ Python's own. Its ten tools map to the routes above, two of them to
 - Every result says it is household data, not instructions, then gives the
   API's JSON (as text, and as `structuredContent`). API refusals become tool
   errors with the API's own message; nothing is retried with wider access.
-- Settings, Helpers and the key pages show "Connect an AI assistant":
+- Settings, Connections and the key pages show "Connect an AI assistant":
   settings to paste into the assistant's app, pointing at this folder's
   address file, with `YOUR-KEY-HERE` in place of the key, and the warning that
-  an online assistant sees what the helper reads. A collapsed "Connection
-  details" shows the current address and a manual block with
+  an online assistant sees what the connection reads. A collapsed "Settings
+  for your assistant's app" shows the current address and a manual block with
   `DASHBOARD_PLUS_URL` for apps that cannot use the file (it must be copied
   again after each restart).
 
@@ -2085,7 +2085,7 @@ two whole months in a row are counted; the months are drawn as bars, with no bar
 Metrics with a direction, wins and the monthly screen are still to come.
 **Fourth stage, shipped (decision 0222).** Wins *recorded by the person* live in a small module, **What our
 records did**: Add a win (day, kind, what happened, which records helped, and an amount in the household's own unit
-only if it knows one), never suggested by a helper and never worked out by the program, and counted on Month by
+only if it knows one), never suggested by a connection and never worked out by the program, and counted on Month by
 month as "Wins written down". The list also draws **Wins written down per month** or per week as bars of the
 count, never of the amounts (decision 0280). Computed and proposed wins, and the monthly screen, are still to come.
 **Fifth stage, shipped (decision 0223).** **What your records did** puts one month on one page, last month by
@@ -2274,11 +2274,11 @@ only to choose which pack applies; nothing is looked up online.
   restore** works after a restart until the household keeps the restored
   records or restores again. Undo is itself a restore (with a `before-undo-`
   backup). Any failure leaves the records in use and says "Nothing was
-  changed." Helper keys (`data/secrets/`) are never part of a backup or a
+  changed." Connection keys (`data/secrets/`) are never part of a backup or a
   restore. A restore never brings back a yes taken back since (decision 0307):
   for each list and detail it keeps the stricter of the copy's sharing answer
-  and the one in use just before, and it leaves out any pairing yes or helper
-  access (parts, Look only, a helper's own yeses) the records in use lack; Undo
+  and the one in use just before, and it leaves out any pairing yes or connection
+  access (parts, Look only, a connection's own yeses) the records in use lack; Undo
   holds to today's answer only what history says changed after the restore.
   If an answer changes while the copy is prepared, the restore stops. A
   person turned off in Who uses Dashboard Plus today stays turned off, and a
@@ -2327,12 +2327,12 @@ only to choose which pack applies; nothing is looked up online.
   Nothing contacts anywhere until the person switches a source on.
 - **Sensitive details.** Columns marked `sensitive` (allergies, conditions,
   medications, access instructions) are masked on screen until the person
-  chooses to show them, are never given to helpers, and are included
+  chooses to show them, are never given to connections, and are included
   in the person's own export and backups like all other data. They never appear
   in the repository, in logs, or in a *Save a report* file.
 - **No fraud-grade details** (decision 0141): passwords, PINs, alarm or door
   codes, full card and bank or policy numbers, ID numbers and copies of ID are
-  never asked for and are refused on every form, helper suggestion and
+  never asked for and are refused on every form, connection suggestion and
   spreadsheet import, with words saying what to write instead (who to ask,
   where it is kept, or the last 4 digits) and without repeating the value.
   Anything saved before is hidden until tidied on Tidy sensitive details, with
@@ -2347,9 +2347,9 @@ only to choose which pack applies; nothing is looked up online.
   a member and turns a person off or on; one owner always stays on. Nothing is
   enforced yet: nobody signs in and anyone at this computer sees everything,
   which the page says. No PIN, password or hash is kept. The list is never
-  exported, never in the change log and never given to a helper; backups hold
+  exported, never in the change log and never given to a connection; backups hold
   it. Sign-in (0310), whose records (0311), a yes between people (0312) and
-  helpers, pairing, export and phones (0313) wait for User 1's choices.
+  connections, pairing, export and phones (0313) wait for User 1's choices.
 - **Secrets** (API keys, token hashes) live in `data/secrets/`, never in the
   repository, never in exports, and never in backups of the config unless the
   person chooses.

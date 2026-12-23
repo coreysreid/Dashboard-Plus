@@ -55,6 +55,7 @@ test_compare_fuel_distance_0197 = "*"
 test_completion_evidence_0163 = ["home_care", "home_layout", "medical", "people", "pets", "routines", "stock"]
 test_connection_answers_0351 = "*"
 test_connection_crossed_0353 = "*"
+test_connection_words_0354 = "*"
 test_connections_0352 = "*"
 test_csp_0139 = ["people"]
 test_csv_import = ["stock"]

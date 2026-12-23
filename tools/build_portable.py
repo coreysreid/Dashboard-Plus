@@ -43,8 +43,8 @@ To stop:    click "Save and exit" on the page (or double-click "Save and exit Da
 
 Your records are kept in the "data" folder next to these files. Dashboard Plus
 does not send them to an online service by itself. If you connect an online
-helper, what you allow it to read may be sent by that helper: check Settings,
-Helpers first.
+program or AI, what you allow it to read may be sent by it: check Settings,
+Connections first.
 
 To update, click Save and exit, then replace everything except the "data"
 folder. The next start backs up your records first. Backups are in data\backups

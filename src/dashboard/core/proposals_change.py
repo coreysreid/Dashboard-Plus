@@ -340,7 +340,7 @@ def accept_change(conn: sqlite3.Connection, registry: dict, proposal_id: int, co
         with db.transaction(conn):
             kind = state(conn, registry, row)  # read under the write lock: compare and set in one step
             if kind != "ready":
-                raise ChangeStale(stale_words(kind, "the helper") or "This change can no longer be applied.")
+                raise ChangeStale(stale_words(kind, "the program") or "This change can no longer be applied.")
             if confirm.unconfirmed(checks(store, info, row), confirmed):
                 raise proposals.ConfirmHeld(proposals.CHECK_FIRST)
             since = proposals_undo.mark(conn)

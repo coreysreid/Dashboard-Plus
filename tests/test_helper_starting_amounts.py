@@ -170,10 +170,10 @@ class GuideTests(StartingTestCase):
                       "quantity: Amount on hand", "Links to stock__places", "send ONE entry to stock__items",
                       "the record and its first batch are added together", "Do not also send a Stock in and out",
                       "At most 50 entries in one send", "200 suggestions today", "200 are left today",
-                      "they can allow more on the Review page", "At most 500 of this helper's suggestions",
+                      "they can allow more on the Review page", "At most 500 of this connection's suggestions",
                       "waits on the Review page", '"source"', '{"ref": N}', "Send small batches",
                       "Never ask for the access key", "what you could not fit",
-                      "Private, never for helpers: Registration or plate number"):
+                      "Private, never given to a connection: Registration or plate number"):
             self.assertIn(words, text)
         self.assertNotIn("people__", text)  # People was not given, so even the link to it is left out
         self.send([self.rice()])
@@ -211,7 +211,7 @@ class GuideTests(StartingTestCase):
 
 class SettingsPageTests(StartingTestCase):
     def test_each_helper_on_the_helpers_page_has_its_starting_message_and_no_key(self):
-        page = self.page("/settings/helpers")
+        page = self.page("/settings/connections")
         self.assertIn("Starting message for your assistant", page)
         self.assertIn('id="starting-message-%d"' % self.helper.id, page)
         self.assertIn("Copy starting message", page)
@@ -222,13 +222,13 @@ class SettingsPageTests(StartingTestCase):
 
     def test_a_turned_off_helper_has_no_starting_message(self):
         helpers.turn_off(self.conn, self.data, self.pets_only.id)
-        page = self.page("/settings/helpers")
+        page = self.page("/settings/connections")
         self.assertNotIn('id="starting-message-%d"' % self.pets_only.id, page)
 
     def test_the_new_key_page_shows_the_message_beside_the_settings_and_the_key_only_once(self):
-        page = self.page("/settings/helpers")
+        page = self.page("/settings/connections")
         token = re.search(r'name="form_token" value="([^"]+)"', page).group(1)
-        response = self.client.post("/settings/helpers", base_url=BASE, data={
+        response = self.client.post("/settings/connections", base_url=BASE, data={
             "_csrf": self.csrf, "form_token": token, "name": "Pantry counter", "access": "suggest",
             "modules": ["stock"]})
         self.assertEqual(response.status_code, 201)

@@ -102,7 +102,7 @@ class ReadMeWordsTests(unittest.TestCase):
     def test_the_windows_read_me_no_longer_overpromises_and_says_how_to_unblock_update_and_move(self):
         self.assertNotIn("Nothing is sent anywhere", self.windows)
         self.assertIn("does not send them to an online service by itself", self.windows)
-        self.assertIn("If you connect an online helper, what you allow it to read may be sent by that helper", self.windows)
+        self.assertIn("If you connect an online program or AI, what you allow it to read may be sent by it", self.windows)
         self.assertIn("tick Unblock and click OK", self.windows)
         self.assertIn("The next start backs up your records first", self.windows)
         self.assertIn("Moving to a new computer?", self.windows)
@@ -115,7 +115,7 @@ class ReadMeWordsTests(unittest.TestCase):
         self.assertIn("stay in .local/share/dashboard-plus", self.mac)  # decision 0327
 
     def test_the_readme_opening_status_prices_charts_calendar_and_helper_words(self):
-        for words in ("connect a helper (an AI assistant you give a key) or, later, pair another computer of your own",
+        for words in ("make a connection (a program or AI assistant you give a key) or, later, pair another computer of your own",
                       "Status: beta.**",
                       "unless you choose to share them with your other computers",
                       "**Charts:**", "**Things to do → Calendar** shows every dated list together",

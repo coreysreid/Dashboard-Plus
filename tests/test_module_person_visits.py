@@ -178,7 +178,7 @@ class ClosedUntilShowTests(VisitsCase):
         guide = client.get("/api/v1/guide", base_url=BASE, headers=auth).get_data(as_text=True)
         for words in (TABLE, "Visits", "visits"):
             self.assertNotIn(words, guide)
-        self.assertNotIn('value="person_visits"', self.page("/settings/helpers", client))
+        self.assertNotIn('value="person_visits"', self.page("/settings/connections", client))
 
     def test_the_ordinary_export_leaves_visits_out_and_says_so(self):
         text = self.export_text()

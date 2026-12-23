@@ -1,4 +1,4 @@
-"""Tests for the screens: Settings, Helpers (making and turning off keys) and Review (accepting and rejecting)."""
+"""Tests for the screens: Settings, Connections (making and turning off keys) and Review (accepting and rejecting)."""
 import re
 import shutil
 
@@ -37,12 +37,12 @@ class ReviewScreenTests(TempDirTestCase):
 
     def form_token(self):
         """The one-use token of a freshly opened Add a helper form (decision 0087)."""
-        page = self.client.get("/settings/helpers", base_url=BASE).get_data(as_text=True)
+        page = self.client.get("/settings/connections", base_url=BASE).get_data(as_text=True)
         return re.search(r'name="form_token" value="([^"]+)"', page).group(1)
 
     def post(self, path, data=None, token=True, form_token=None):
         data = dict(data or {}, **({"_csrf": self.csrf} if token else {}))
-        if path == "/settings/helpers" and "form_token" not in data:
+        if path == "/settings/connections" and "form_token" not in data:
             data["form_token"] = form_token or self.form_token()
         return self.client.post(path, data=data, base_url=BASE)
 
@@ -60,12 +60,12 @@ class ReviewScreenTests(TempDirTestCase):
     # ----- Settings -> Helpers ---------------------------------------------------------------------
     def test_settings_links_to_helpers(self):
         page = self.text("/settings")
-        self.assertIn('href="/settings/helpers"', page)
-        self.assertIn("Helpers: let an assistant look at or suggest records", page)
+        self.assertIn('href="/settings/connections"', page)
+        self.assertIn("Connections: let a program or an AI assistant look at or suggest records", page)
 
     def test_the_helpers_page_explains_and_shows_the_address(self):
-        page = self.text("/settings/helpers")
-        self.assertIn("Nothing a helper suggests is added until you accept it", page)
+        page = self.text("/settings/connections")
+        self.assertIn("Nothing a connection suggests is added until you accept it", page)
         self.assertIn(f"http://127.0.0.1:{PORT}/api/v1", page)
         self.assertIn("an ordinary restart needs no new copy", page)
         self.assertIn("Current local address:", page)
@@ -76,14 +76,14 @@ class ReviewScreenTests(TempDirTestCase):
         self.assertRegex(page, r'name="modules" value="stock"(?! checked)')  # nothing ticked by default
 
     def test_making_a_key_shows_it_once_and_never_again(self):
-        response = self.post("/settings/helpers", {"name": "Pet diary helper", "access": "read", "modules": ["stock"]})
+        response = self.post("/settings/connections", {"name": "Pet diary helper", "access": "read", "modules": ["stock"]})
         self.assertEqual(response.status_code, 201)
         page = response.get_data(as_text=True)
         key = re.search(r'value="(dph_[A-Za-z0-9_-]+)"', page).group(1)
         self.assertIn("Copy it now: it will not be shown again.", page)
         self.assertIn("can look at Household stock while Dashboard is open on this computer", page)
         self.assertIn("you can turn it off in Settings", page.replace("You can", "you can"))
-        self.assertNotIn(key, self.text("/settings/helpers"))
+        self.assertNotIn(key, self.text("/settings/connections"))
         self.assertNotIn(key, self.text("/settings"))
         self.assertNotIn(key.encode(), (self.data / "dashboard.db").read_bytes())
         self.assertEqual(self.client.get("/api/v1/me", base_url=BASE, headers={"Authorization": f"Bearer {key}"}).status_code, 200)
@@ -94,19 +94,19 @@ class ReviewScreenTests(TempDirTestCase):
         """Lane B's UX check: a resent form must not make a second working key (decision 0087)."""
         form_token = self.form_token()
         data = {"name": "Repeat helper", "access": "read", "modules": ["stock"]}
-        first = self.post("/settings/helpers", data, form_token=form_token)
+        first = self.post("/settings/connections", data, form_token=form_token)
         self.assertEqual(first.status_code, 201)
-        again = self.post("/settings/helpers", data, form_token=form_token)
+        again = self.post("/settings/connections", data, form_token=form_token)
         self.assertEqual(again.status_code, 409)
         page = again.get_data(as_text=True)
         self.assertIn("A key was already made from this form. It cannot be shown again.", page)
         self.assertNotIn("dph_", page)
         self.assertEqual([h.name for h in helpers.all_helpers(self.conn)].count("Repeat helper"), 1)
-        self.assertEqual(self.post("/settings/helpers", data).status_code, 201)  # a fresh form, on purpose
+        self.assertEqual(self.post("/settings/connections", data).status_code, 201)  # a fresh form, on purpose
         self.assertEqual([h.name for h in helpers.all_helpers(self.conn)].count("Repeat helper"), 2)
 
     def test_a_form_from_before_a_restart_makes_no_key_and_keeps_what_was_typed(self):
-        response = self.post("/settings/helpers", {"name": "Old form", "access": "read", "modules": ["stock"]},
+        response = self.post("/settings/connections", {"name": "Old form", "access": "read", "modules": ["stock"]},
                              form_token="not-a-form-this-dashboard-showed")
         self.assertEqual(response.status_code, 409)
         page = response.get_data(as_text=True)
@@ -116,36 +116,36 @@ class ReviewScreenTests(TempDirTestCase):
 
     def test_a_refused_form_can_be_corrected_and_sent_again(self):
         form_token = self.form_token()
-        self.assertEqual(self.post("/settings/helpers", {"name": "", "access": "read", "modules": ["stock"]},
+        self.assertEqual(self.post("/settings/connections", {"name": "", "access": "read", "modules": ["stock"]},
                                    form_token=form_token).status_code, 422)
-        self.assertEqual(self.post("/settings/helpers", {"name": "Fixed", "access": "read", "modules": ["stock"]},
+        self.assertEqual(self.post("/settings/connections", {"name": "Fixed", "access": "read", "modules": ["stock"]},
                                    form_token=form_token).status_code, 201)
 
     def test_making_a_key_needs_the_pages_own_token(self):
-        response = self.post("/settings/helpers", {"name": "X", "access": "read", "modules": ["stock"]}, token=False)
+        response = self.post("/settings/connections", {"name": "X", "access": "read", "modules": ["stock"]}, token=False)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(len(helpers.all_helpers(self.conn)), 1)
 
     def test_a_key_needs_a_name_and_a_part(self):
-        response = self.post("/settings/helpers", {"name": "", "access": "read", "modules": ["stock"]})
+        response = self.post("/settings/connections", {"name": "", "access": "read", "modules": ["stock"]})
         self.assertEqual(response.status_code, 422)
-        self.assertIn("Give the helper a name.", response.get_data(as_text=True))
-        response = self.post("/settings/helpers", {"name": "Ok", "access": "read"})
+        self.assertIn("Give the connection a name.", response.get_data(as_text=True))
+        response = self.post("/settings/connections", {"name": "Ok", "access": "read"})
         self.assertIn("Choose at least one part of your records.", response.get_data(as_text=True))
-        response = self.post("/settings/helpers", {"name": "Ok", "access": "read", "modules": ["not_a_module"]})
+        response = self.post("/settings/connections", {"name": "Ok", "access": "read", "modules": ["not_a_module"]})
         self.assertIn("Choose at least one part of your records.", response.get_data(as_text=True))
         self.assertEqual(len(helpers.all_helpers(self.conn)), 1)
 
     def test_turning_off_access_works_at_once_and_keeps_the_history(self):
         self.suggest([self.place()])
-        response = self.post(f"/settings/helpers/{self.helper.id}/turn-off")
+        response = self.post(f"/settings/connections/{self.helper.id}/turn-off")
         self.assertEqual(response.status_code, 302)
         page = self.text(response.headers["Location"])
         self.assertIn("Receipt helper can no longer connect. Its suggestions and history are kept.", page)
         self.assertIn("Access turned off on", page)
         self.assertIn("Its history is kept.", page)
         self.assertEqual(self.client.get("/api/v1/me", base_url=BASE, headers={"Authorization": f"Bearer {self.key}"}).status_code, 401)
-        self.assertIn("This helper's access is off. Its earlier suggestions still need your decision.", self.text("/review"))
+        self.assertIn("This connection's access is off. Its earlier suggestions still need your decision.", self.text("/review"))
 
     # ----- Review ------------------------------------------------------------------------------------
     def test_an_empty_review_page(self):

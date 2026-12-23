@@ -3,7 +3,7 @@ home = "main"
 empty = "Add a task you repeat, such as watering the pot plants or putting the bins out."
 form = ["name", "place", "who", "first_due", "next_due", "repeat_count", "repeat_unit", "paused", "last_done", "notes"]
 list = ["name", "place", "who", "next_due", "repeat_count", "repeat_unit", "last_done"]
-columns.name = { label = "Task", help = "For example, Water the pot plants or Put the bins out. Jobs already in Home care or the Vegetable garden stay there and show on Things to do by themselves. Routines show in lists, calendars, exports and to helpers you allow, so use general words for a health task, like Morning tablets. Keep medicines and health details in People's Important details, where their sharing choice protects them." }
+columns.name = { label = "Task", help = "For example, Water the pot plants or Put the bins out. Jobs already in Home care or the Vegetable garden stay there and show on Things to do by themselves. Routines show in lists, calendars, exports and to connections you allow, so use general words for a health task, like Morning tablets. Keep medicines and health details in People's Important details, where their sharing choice protects them." }
 columns.place = { label = "Where", help = "Optional. Choose one of your Places, or leave it blank." }
 columns.who = { label = "Who usually does it", help = "Optional. Choose one of your People, or leave it blank." }
 columns.repeat_count = { label = "Repeat every", help = "Optional, and only if you want one: a number from 1 to 99, then days, weeks, months or years below. When you mark it done or skip it, we offer the next date. You can change it, or choose No date yet." }

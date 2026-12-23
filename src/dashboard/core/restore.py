@@ -39,7 +39,7 @@ _one_at_a_time = threading.Lock()
 KEPT_ACTOR = "system:restore"  # decision 0307: who history says kept an answer from just before a restore
 YES_SUFFIX = "_yes_at"  # a helper's own yes (decision 0305): a core__helpers column named like this, empty for no
 HELPER_FIELDS = ("id", "revoked_at", "access", "modules", "lists")
-ANSWERS_CHANGED = ("Your sharing choices, a helper or a pairing changed while the backup was being prepared, so it "
+ANSWERS_CHANGED = ("Your sharing choices, a connection or a pairing changed while the backup was being prepared, so it "
                    "was not put back. Try again.")
 
 

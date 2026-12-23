@@ -18,7 +18,7 @@ On Saturday the bags come in. Sam opens *Stock in*, types the first letters of
 each item, the quantity, and presses Enter to add the next. Expiry dates are
 optional and remembered from last time. The *Running low* list shrinks.
 **Feels like:** faster than writing a list on the fridge.
-In M2, Sam can type the receipt as one purchase, or a helper can propose the
+In M2, Sam can type the receipt as one purchase, or a connected program can propose the
 lines for Sam to approve.
 
 ## J3. The power has been out since last night (M1)

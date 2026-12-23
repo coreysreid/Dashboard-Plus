@@ -156,7 +156,7 @@ class PagesStayStrictTests(ApiTestCase):
     """The helper API is the only exemption from the page rules; every page is exactly as strict as before."""
 
     def test_a_helper_key_does_not_open_a_page(self):
-        for path in ("/", "/t/demo__items", "/settings", "/settings/helpers", "/review", "/attention"):
+        for path in ("/", "/t/demo__items", "/settings", "/settings/connections", "/review", "/attention"):
             with self.subTest(path):
                 response = self.client.get(path, base_url=BASE, headers=self.auth())
                 self.assertEqual(response.status_code, 302)
@@ -172,13 +172,13 @@ class PagesStayStrictTests(ApiTestCase):
         self.client.get("/?key=session-key", base_url=BASE)
         response = self.client.post("/t/demo__items/new", data={"name": "Sneaky"}, base_url=BASE, headers=self.auth())
         self.assertEqual(response.status_code, 400)
-        response = self.client.post("/settings/helpers", data={"name": "Sneaky", "access": "read", "modules": ["demo"]},
+        response = self.client.post("/settings/connections", data={"name": "Sneaky", "access": "read", "modules": ["demo"]},
                                     base_url=BASE, headers=self.auth())
         self.assertEqual(response.status_code, 400)
         self.assertEqual(len(helpers.all_helpers(self.conn)), 3)
 
     def test_a_page_write_without_a_cookie_is_still_sent_to_the_start_page(self):
-        response = self.client.post("/settings/helpers", data={"name": "X", "_csrf": self.app.config["CSRF_TOKEN"]},
+        response = self.client.post("/settings/connections", data={"name": "X", "_csrf": self.app.config["CSRF_TOKEN"]},
                                     base_url=BASE, headers=self.auth())
         self.assertEqual(response.status_code, 302)
         self.assertEqual(len(helpers.all_helpers(self.conn)), 3)
@@ -186,7 +186,7 @@ class PagesStayStrictTests(ApiTestCase):
     def test_pages_still_refuse_another_host_and_a_foreign_origin(self):
         self.client.get("/?key=session-key", base_url=BASE)
         self.assertEqual(self.client.get("/", base_url="http://evil.example:5123").status_code, 403)
-        response = self.client.post("/settings/helpers/1/turn-off", data={"_csrf": self.app.config["CSRF_TOKEN"]},
+        response = self.client.post("/settings/connections/1/turn-off", data={"_csrf": self.app.config["CSRF_TOKEN"]},
                                     base_url=BASE, headers={"Origin": "http://evil.example"})
         self.assertEqual(response.status_code, 403)
         self.assertTrue(helpers.get(self.conn, 1).active)
@@ -590,8 +590,8 @@ class HiddenLinksTests(TempDirTestCase):
     def test_a_table_that_needs_a_hidden_link_cannot_be_suggested_into(self):
         loans = {t["table"]: t for t in self.get("/api/v1/tables").get_json()["tables"]}["lent_out__loans"]
         self.assertFalse(loans["can_suggest"])
-        self.assertEqual(loans["reason"], "This helper cannot add to this list, because it needs a link to a part of "
-                                          "the records this helper was not given.")
+        self.assertEqual(loans["reason"], "This connection cannot add to this list, because it needs a link to a part of "
+                                          "the records this connection was not given.")
         self.assertNotIn("borrower", [c["name"] for c in loans["columns"]])
         response = self.post({"request_key": "loan-1", "why": "Lent the ladder", "entries": [
             {"table": "lent_out__loans", "values": {"name": "Ladder", "due_back": "2026-12-01"}}]})
@@ -615,7 +615,7 @@ class HiddenLinksTests(TempDirTestCase):
         self.conn.commit()
         with self.assertRaises(PlainError) as caught:
             proposals.accept(self.conn, self.registry, pid)
-        self.assertIn("a part of your records the helper was not given", str(caught.exception))
+        self.assertIn("a part of your records the program was not given", str(caught.exception))
         self.assertEqual(self.store.count("vehicles__vehicles"), 2)
         batch = self.get(f"/api/v1/batches/{response.get_json()['batch_id']}")
         self.assertEqual(batch.get_json()["proposals"][0]["status"], "pending")
@@ -651,7 +651,7 @@ class OtherPartsStayHiddenTests(TempDirTestCase):
 
 
 class ModeBadgeTests(ApiTestCase):
-    """Every page says the records are on this computer only, and how many helpers can look (decision 0082)."""
+    """Every page says the records are on this computer only, and how many connections can look (decision 0082)."""
 
     def signed_in_page(self, path="/"):
         self.client.get("/?key=session-key", base_url=BASE)
@@ -659,9 +659,9 @@ class ModeBadgeTests(ApiTestCase):
 
     def test_every_page_says_on_this_computer_only_and_counts_helpers(self):
         page = self.signed_in_page("/settings")
-        self.assertIn("On this computer only · 3 helpers can look", page)
+        self.assertIn("On this computer only · 3 connections can look", page)
         helpers.turn_off(self.conn, self.data, self.reader.id)
-        self.assertIn("On this computer only · 2 helpers can look", self.signed_in_page("/attention"))
+        self.assertIn("On this computer only · 2 connections can look", self.signed_in_page("/attention"))
 
     def test_with_no_helpers_it_says_only_on_this_computer(self):
         self.conn.execute("UPDATE core__helpers SET revoked_at = '2026-01-01'")

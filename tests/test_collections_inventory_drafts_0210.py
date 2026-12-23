@@ -278,9 +278,9 @@ class HomeInventoryDraftTests(HomeInventoryTestCase):
 
     def test_the_form_says_names_and_places_reach_helpers_and_the_private_fields_do_not(self):
         form = self.page(f"/t/{BELONGINGS}/new")
-        self.assertIn("Names can appear on ordinary lists and to helpers you allow to read this module.", form)
-        self.assertIn("Places can appear on ordinary lists and to helpers you allow to read this module.", form)
-        self.assertIn("left off the Home inventory sheet, a helper&#39;s view and the spreadsheet export", form)
+        self.assertIn("Names can appear on ordinary lists and to connections you allow to read this module.", form)
+        self.assertIn("Places can appear on ordinary lists and to connections you allow to read this module.", form)
+        self.assertIn("left off the Home inventory sheet and the spreadsheet export, and never given to a connection", form)
         laptop = self.private(self.place("Study"))
         _, key = helpers.issue(self.conn, self.data, "Inventory reader", "read", ["home_inventory", "stock"])
         client, auth = self.client(), {"Authorization": f"Bearer {key}"}

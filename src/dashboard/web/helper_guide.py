@@ -15,13 +15,13 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
     """The plain-text guide for one helper (decision 0102), built from its grant and the household's lists.
 
     It names lists, fields, choices and limits only. It never holds a record, a private value or the key, so it
-    is safe to paste into a chat. The same words are shown on Settings, Helpers and returned by /api/v1/guide."""
+    is safe to paste into a chat. The same words are shown on Settings, Connections and returned by /api/v1/guide."""
     store = records.Records(conn, full_registry)
     allowed = helpers.allowed_registry(full_registry, helper)
     limits = api.limits_for(conn, helper)
     lines = [
         "You are helping a household keep its records in Dashboard Plus, a record keeper that runs on their own "
-        "computer. You reach it through the \"dashboard-plus\" tools (the helper API).",
+        "computer. You reach it through a connection the household made for you: the \"dashboard-plus\" tools.",
         "This message holds only the names of lists and fields, never the household's records or its key.",
         "",
         "HOW IT WORKS",
@@ -45,7 +45,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
         lines += _never_lines(helper)
         return "\n".join(lines)
     takes = any(_takes(info, store, helper) for info in allowed.values())
-    lines.append("WHAT THIS HELPER MAY DO")
+    lines.append("WHAT THIS CONNECTION MAY DO")
     if not helper.may_suggest:
         lines.append("- Look at the lists below only. It cannot suggest anything; ask the person if you need that.")
     elif takes:
@@ -75,10 +75,10 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
                 links_to[column["to"]] = display.table_title(allowed[column["to"]])
         private = [display.column_label(info, c) for c in info.table.columns.values() if c.name in private_names]
         if private and spec["can_suggest"]:
-            lines.append(f"- Private, never for helpers: {', '.join(private)}. Leave it out; the person types it in "
+            lines.append(f"- Private, never given to a connection: {', '.join(private)}. Leave it out; the person types it in "
                          f"after accepting. Tell them which records still need it.")
         elif private:
-            lines.append(f"- Private, never for helpers: {', '.join(private)}.")
+            lines.append(f"- Private, never given to a connection: {', '.join(private)}.")
     if links_to and helper.may_suggest:
         lines += ["", "LINKS TO OTHER LISTS",
                   "- A link field takes the id of a record already in the linked list. Before suggesting, read "
@@ -133,10 +133,10 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
                   *_change_lines(store, allowed, helper),
                   "",
                   "LIMITS",
-                  f"- This helper may send {limits['suggestions_per_day']} suggestions today (the household's own "
+                  f"- This connection may send {limits['suggestions_per_day']} suggestions today (the household's own "
                   f"calendar day); {limits['suggestions_left_today']} are left today. If you reach it, stop and tell the "
                   "person: they can allow more on the Review page.",
-                  f"- At most {limits['review_queue_limit']} of this helper's suggestions can wait on Review at once; "
+                  f"- At most {limits['review_queue_limit']} of this connection's suggestions can wait on Review at once; "
                   f"{limits['suggestions_waiting']} are waiting now. If it is full, ask the person to review them "
                   "first.",
                   f"- At most {limits['requests_per_minute']} requests a minute."]
@@ -163,15 +163,15 @@ def _nothing_to_use(full_registry: dict, helper: helpers.Helper) -> str:
     or given parts that have no list a helper may use (or whose lists were all unticked, decision 0308). It names no
     part, so it tells nothing about what is kept."""
     if not helper.modules:
-        return ("This helper has not been given any part of the records yet. Ask the person to tick the parts it may "
-                "use in Settings, Helpers.")
+        return ("This connection has not been given any part of the records yet. Ask the person to tick the parts it may "
+                "use in Settings, Connections.")
     switched_on = {info.module.name for info in full_registry.values()}
     if not set(helper.modules) & switched_on:
-        return ("The parts of the records this helper was given are switched off at the moment, so it has no lists to "
+        return ("The parts of the records this connection was given are switched off at the moment, so it has no lists to "
                 "use. Ask the person: they can switch a part back on in Settings, or tick other parts in Settings, "
-                "Helpers.")
-    return ("The parts of the records this helper was given have no lists a helper may use. Ask the person if they "
-            "want to tick other parts or lists in Settings, Helpers.")
+                "Connections.")
+    return ("The parts of the records this connection was given have no lists a connection may use. Ask the person if they "
+            "want to tick other parts or lists in Settings, Connections.")
 
 
 def _date_order_line(conn) -> str:
@@ -226,7 +226,7 @@ def _change_lines(store: records.Records, allowed: dict, helper: helpers.Helper)
             "- If the record changed since you read it, the send is refused with record_changed: read it again and "
             "check the change still fits before sending it again.",
             "- Review shows each field as it was and as you suggest it. Nothing changes until a person accepts, and "
-            "only while the record is still as you read it. Helpers never delete records: to remove one, tell the "
+            "only while the record is still as you read it. Connections never delete records: to remove one, tell the "
             "person."]
 
 
@@ -234,13 +234,13 @@ def _change_lines(store: records.Records, allowed: dict, helper: helpers.Helper)
 # that it may use the health lists in its parts. Neither names a list, so neither tells what a household keeps, and
 # neither says "visits" (decision 0181's test keeps that word out of the guide).
 HEALTH_NOT_GIVEN = ("- Anything about health: medical details, treatments, appointments with a vet or doctor, and notes "
-                    "on why a weight changed. Health lists are never given to helpers, whichever parts the household "
+                    "on why a weight changed. Health lists are never given to a connection, whichever parts the household "
                     "ticks, so leave health out of every name, note and why, and tell the person to type it in "
                     "themselves.")
-HEALTH_GIVEN = ("- Health: the household has said yes to this helper reading the health lists in the parts it was given, "
+HEALTH_GIVEN = ("- Health: the household has said yes to this connection reading the health lists in the parts it was given, "
                 "so those lists are shown above and you may read them and suggest records there. Use them only for "
                 "what the person asks, and never copy a health detail into another list's name, note or why. "
-                "Medicines taken or given, and anything marked Private, are still never for helpers.")
+                "Medicines taken or given, and anything marked Private, are still never given to a connection.")
 
 
 def _never_lines(helper: helpers.Helper | None = None) -> list[str]:
@@ -248,7 +248,7 @@ def _never_lines(helper: helpers.Helper | None = None) -> list[str]:
 
     Plain words only: it names no list that is private, so it tells a helper nothing about what a household keeps.
     The health line follows this helper's yes (decision 0305)."""
-    return ["", "NEVER FOR HELPERS (the household types these in Dashboard Plus on its own computer)",
+    return ["", "NEVER GIVEN TO A CONNECTION (the household types these in Dashboard Plus on its own computer)",
             "- Anything about medicines taken or given, and private medical details. A list like that is not shown "
             "to you at all, so do not look for it or put it in a note.",
             HEALTH_GIVEN if helper is not None and helper.reads_health else HEALTH_NOT_GIVEN,
@@ -262,7 +262,7 @@ def _never_lines(helper: helpers.Helper | None = None) -> list[str]:
             "(alarm code 4321), a full bank account or an ID number with never_kept. "
             "Write who to ask or where it is kept, or only the last 4 digits (like ••••1234).",
             "- Answers to the readiness questions and what happens in a practice drill: a person answers those.",
-            "- Money: amounts, balances, who was paid, notes, bank files and the amounts of Money plans. Helpers "
+            "- Money: amounts, balances, who was paid, notes, bank files and the amounts of Money plans. Connections "
             "cannot add to Money; ask the household. They type every account, amount and plan in themselves.",
             "- Calendars, bars, timelines, My views and how Home is arranged are only ways for a person to look at the "
             "lists above. Read the lists themselves; there is nothing to send to a calendar or a view.",
@@ -278,7 +278,7 @@ def _money_lines(full_registry: dict, allowed: dict) -> list[str]:
             f"- You may read {', '.join(display.table_title(i) for i in money)} without their amounts: never a "
             "balance, an amount, who was paid or a note. Money plans show which group or category and which months, "
             "never how much.",
-            "- Helpers cannot add to Money; ask the household. Do not work out a balance or a total from what you "
+            "- Connections cannot add to Money; ask the household. Do not work out a balance or a total from what you "
             "read: the amounts are not there, so any figure would be wrong.",
             "- If the person wants a receipt or a bill in Money, tell them what you read so they can type it in "
             "Dashboard Plus themselves."]
@@ -295,7 +295,7 @@ def _home_lines(allowed: dict, helper: helpers.Helper) -> list[str]:
             f"- {display.table_title(nested[0])} nest: a shelf inside a cupboard inside a room. "
             f"{display.table_title(joins[0])} say which rooms lead into which, through a door, an opening or stairs. "
             "A storage spot inside a room is not a way between rooms.",
-            "- Never invent a connection or a door to outside from a room's name. Leave unknown connections for "
+            "- Never invent a way between rooms or a door to outside from a room's name. Leave unknown ones for "
             "the household to add in Set up my home."]
 
 

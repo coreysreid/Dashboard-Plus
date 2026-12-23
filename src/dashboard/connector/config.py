@@ -14,7 +14,7 @@ KEY_VARIABLE = "DASHBOARD_PLUS_KEY"
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 API_PATHS = {"", "/", "/api/v1", "/api/v1/"}
 KEY_SHAPE = re.compile(r"^dph_[A-Za-z0-9_-]{8,100}$")
-WHERE = "Copy it from Settings, Helpers in Dashboard Plus."
+WHERE = "Copy it from Settings, Connections in Dashboard Plus."
 
 
 @dataclass(frozen=True)
@@ -50,11 +50,11 @@ def check_url(text: str | None) -> tuple[str | None, str | None]:
 def check_key(text: str | None) -> tuple[str | None, str | None]:
     """Return (the key, None) if it has the shape of a helper key, or (None, the reason). Never repeats it."""
     if not text or not text.strip():
-        return None, f"The helper key is missing ({KEY_VARIABLE}). Make one in Settings, Helpers in Dashboard Plus."
+        return None, f"The connection key is missing ({KEY_VARIABLE}). Make one in Settings, Connections in Dashboard Plus."
     key = text.strip()
     if not KEY_SHAPE.match(key):
-        return None, ("The helper key does not look right: it should start with dph_. "
-                      "Copy it again, or make a new one in Settings, Helpers.")
+        return None, ("The connection key does not look right: it should start with dph_. "
+                      "Copy it again, or make a new one in Settings, Connections.")
     return key, None
 
 

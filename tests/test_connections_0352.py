@@ -175,7 +175,7 @@ class DecideTests(TempDirTestCase):
         for kind in connections.KINDS[1:]:
             self.conn.execute("UPDATE core__connections SET kind = ? WHERE id = ?", (kind, helper.id))
             self.conn.commit()
-            self.assertIsNone(helpers.get(self.conn, helper.id))  # nor on Settings, Helpers or behind a key
+            self.assertIsNone(helpers.get(self.conn, helper.id))  # nor on Settings, Connections or behind a key
             self.assertIsNone(helpers.verify(self.conn, self.data, f"Bearer {_key}"))
             link = connections.Connection(1, "k", "s", "N", "suggest", self.parts, "x", None, None, kind=kind)
             self.assertEqual(connections.lists_crossing(link, self.registry), {})

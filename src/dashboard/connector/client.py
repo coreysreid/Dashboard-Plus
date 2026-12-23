@@ -14,12 +14,12 @@ TIMEOUT = 15  # seconds
 MAX_ANSWER = 4 * 1024 * 1024  # bytes; a full page of records is far smaller
 MAX_HELLO_ANSWER = 1024  # bytes; Dashboard's answer to the check is about 120
 WHERE_ADDRESS = ("This assistant uses the copied address. Dashboard Plus chooses a new one each time it opens; "
-                 "copy the current address again from Settings → Helpers.")  # manual address mode (0092)
+                 "copy the current address again from Settings → Connections.")  # manual address mode (0092)
 NOT_REACHED = "Dashboard Plus could not be reached. Is it open on this computer? " + WHERE_ADDRESS
 NOT_ANSWERING = ("Dashboard Plus is not answering at the address in its connection file. Open it again and try "
                  "once more. The key was not sent.")
 NOT_DASHBOARD = ("This address is not Dashboard Plus, or it is an old address. Open Dashboard Plus and copy the "
-                 "address again from Settings → Helpers. If the address is right, this helper's key may have been "
+                 "address again from Settings → Connections. If the address is right, this connection's key may have been "
                  "turned off: make a new one there. The key was not sent.")
 
 
@@ -119,7 +119,7 @@ def _send(connection: http.client.HTTPConnection, key: str, method: str, path: s
     response = connection.getresponse()
     if 300 <= response.status < 400:
         return _plain(response.status, "Dashboard Plus answered with a redirect, which the connector never "
-                                        "follows. Check the address in Settings, Helpers.", "redirect_refused")
+                                        "follows. Check the address in Settings, Connections.", "redirect_refused")
     return _read(response.status, response)
 
 
@@ -133,6 +133,6 @@ def _read(status: int, response) -> Answer:
     except (UnicodeDecodeError, ValueError):
         body = None
     if not isinstance(body, dict):
-        return _plain(status if status >= 400 else 0, "The answer was not from Dashboard Plus's helper API. "
+        return _plain(status if status >= 400 else 0, "The answer was not from Dashboard Plus's API. "
                                                      + WHERE_ADDRESS, "not_dashboard")
     return Answer(status, body)

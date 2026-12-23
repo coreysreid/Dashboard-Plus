@@ -9,7 +9,7 @@ from dashboard.web import display
 sensitive_pages = Blueprint("sensitive_pages", __name__)
 NOTHING_TICKED = "Nothing was ticked, so nothing was marked."
 GONE = "That detail is not marked any more. Nothing was changed."
-DONE = {"marked": "Marked. No helper is sent it from its next request.", "off": "Taken off.",
+DONE = {"marked": "Marked. No connection is sent it from its next request.", "off": "Taken off.",
         "same": "Nothing was changed: it was already like that."}
 
 

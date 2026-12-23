@@ -2101,7 +2101,7 @@ def _check_compare(file: str, module: str, table: Table, tables: dict[str, Table
                             f"is not private: any day of the {period} that was checked.")
         if holder.suggestions or holder.private:
             problems.append(f"{where}: '{holder.name}' must say suggestions = false and not be private: only a "
-                            f"person can say a {period} is complete, never a helper or a spreadsheet.")
+                            f"person can say a {period} is complete, never a connection or a spreadsheet.")
     ask = _check_compare_ask(where, module, table, tables, rule, raw.get("ask"), problems) \
         if "ask" in raw and not monthly else None
     for key in COMPARE_WORDS:
@@ -2159,7 +2159,7 @@ def _check_compare_ask(where: str, module: str, table: Table, tables: dict[str, 
             problems.append(f"{where}: ask '{key}' must name a text column of '{holder.name}' that is not private.")
     if holder.suggestions or holder.private:
         problems.append(f"{where}: '{holder.name}' must say suggestions = false and not be private: only a person "
-                        f"answers, never a helper or a spreadsheet.")
+                        f"answers, never a connection or a spreadsheet.")
     return dict(raw) if len(problems) == before else None
 
 
@@ -2721,7 +2721,7 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
             elif raw["private"]:
                 tables[tname].private = True
                 if tables[tname].suggestions:
-                    problems.append(f"{where}: a private table must also say suggestions = false, so no helper or "
+                    problems.append(f"{where}: a private table must also say suggestions = false, so no connection or "
                                     f"spreadsheet import can add to it.")
                 for key in ("watch", "chart", "actions", "takes_over"):
                     if key in raw:

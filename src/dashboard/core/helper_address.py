@@ -61,9 +61,9 @@ def remove(data_dir: Path, run_id: str) -> bool:
 
 
 MISSING = ("I cannot find Dashboard Plus's current address file. Open Dashboard Plus on this computer. If you moved "
-           "its folder or USB drive, copy the connection settings again from Settings → Helpers. The key was not sent.")
+           "its folder or USB drive, copy the connection settings again from Settings → Connections. The key was not sent.")
 WRONG = ("Dashboard Plus's address file does not look right. Open Dashboard Plus and copy the connection settings "
-         "again from Settings → Helpers. The key was not sent.")
+         "again from Settings → Connections. The key was not sent.")
 
 
 def read(file: str | Path) -> tuple[str | None, str | None, str | None]:

@@ -87,7 +87,7 @@ def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, dail
     if start:
         found.append(card("start-here", "start", "start-here", "Start here", start))
     if suggestions:
-        found.append(card("helpers", "helpers", "helpers", "Helpers", suggestions))
+        found.append(card("helpers", "helpers", "helpers", "Waiting on Review", suggestions))
     if asked:
         found.append(card("questions", "questions", "asked", "Have you thought about…?", asked))
     if to_do:
