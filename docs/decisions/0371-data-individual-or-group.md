@@ -1,4 +1,4 @@
-# 0371. Data is individual or shared, and earlier health and access ticks are turned off
+# 0371. Data is individual or group, earlier ticks are turned off, encryption follows 1Password, and logins come before sync and phones
 
 - **Status:** Accepted (direction); the design below is Proposed until the first stage is built
 - **Date:** 2026-12-23
@@ -48,6 +48,22 @@ Some connections were given ticks to read health lists or access hints before pa
 
 So every such tick is cleared, and each person ticks again from scratch, now behind the second approval with a password (0368). Proposed way to build it (not built yet): one step at the next start that clears the health-list ticks and the access-hint ticks of every connection, writes one line in History saying so, and tells the household on the Connections page that these ticks need to be given again. Ticks for other lists, and any tick given after passwords exist, are left alone. This changes what connections can read, so it is described to the household before and after, and is not repeated on later starts.
 
-## Not decided yet (still open with User 1)
-- Whether to add one well-known encryption library.
-- What comes first after Connections (the plan suggests per-person logins, then sync, then phones).
+## Encryption: TLS in transit, 1Password's standard for what is stored
+**Decision (User 1), 23 December 2026**, after a short survey of how several well-known services handle encryption: "Okay I would like TLS for data in transit. And I would like to copy 1Passwords standard".
+
+What this means, from 1Password's published security design (as relayed to User 1; to be checked against their white paper before building): authenticated encryption with AES-GCM using 256-bit keys, keys derived from the password with PBKDF2-HMAC-SHA256, and a 128-bit random Secret Key combined with the password, so the service holding the data cannot read it without both.
+
+User 1 did not name a library. Python's standard library has PBKDF2 and TLS (`hashlib.pbkdf2_hmac`, `ssl`) but no AES-GCM, so meeting this standard needs one well-known, widely reviewed library (the usual choice for Python is `cryptography`). Under the repository's rule, adding a dependency needs User 1's OK for the named library, so **no library is added by this decision** and nothing is built. The password step (0367) stays on the standard library's scrypt until then.
+
+Questions that follow, still to put to User 1 before building: whether the data at rest on each computer is encrypted with the Secret Key (so losing the Secret Key and the password loses the data, with a printed Emergency Kit like 1Password's), or only what travels between computers; and how TLS gets a certificate on a home network (a local certificate the household trusts, or an address the household already owns).
+
+## Order of work: logins, then sync, then phones
+**Decision (User 1), 23 December 2026:** "Logins, then sync, then phones".
+
+So the next stages are: per-person logins and the individual or group choice (this record), then safe sync between computers (encrypted as above), then the phone and tablet apps. Stage order follows the consent plan; the earlier health and access ticks are cleared first (above).
+
+## All four consent questions of 23 December are now answered
+1. Which lists belong to one person: chosen, individual or group (above).
+2. Earlier health and access ticks: all turned off (above).
+3. Encryption: TLS in transit and 1Password's standard (above); the specific library awaits User 1's OK.
+4. Order: logins, then sync, then phones (above).
