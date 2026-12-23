@@ -276,6 +276,7 @@ PAGE_HELP: dict[str, str | None] = {
     "moves.review": None,  # moving a reminder between lists has no help topic yet
     "review.review": "helpers-and-review#checking-what-a-helper-sent",
     "review.earlier": "helpers-and-review#checking-what-a-helper-sent",
+    "review.change_form": "helpers-and-review#checking-what-a-helper-sent",
     "helper_settings.helpers_page": "helpers-and-review#add-a-helper-and-its-key",
     "sharing_pages.sharing_page": "sharing",
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309

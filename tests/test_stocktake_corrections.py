@@ -194,8 +194,8 @@ class StocktakeTests(TempDirTestCase):
     def test_a_correction_keeps_the_batchs_own_use_by_date(self):  # check 11
         self.count(5)
         self.assertEqual(self.records.get("stock__lots", self.first)["expires"], day(30))
-        self.records.count_batch("stock__lots", self.first, 6, 5, happened_on="2026-11-18")
-        self.assertEqual(self.corrections()[-1]["happened_on"], "2026-11-18")
+        self.records.count_batch("stock__lots", self.first, 6, 5, happened_on=day(0))
+        self.assertEqual(self.corrections()[-1]["happened_on"], day(0))
 
     def test_a_direct_batch_edit_is_not_turned_into_a_correction(self):  # check 12
         self.records.update("stock__lots", self.first, {"quantity": 4})

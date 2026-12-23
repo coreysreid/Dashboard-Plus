@@ -1172,6 +1172,34 @@ class Records:
                 "owner_after": None if owner_before is None else owner_before + difference,
                 "batches_holding": len(others) + (1 if counted_now > 0 else 0)}
 
+    def check_count_day(self, batch_table: str, batch_id: int, day) -> None:
+        """Refuse a count dated after today, or before the batch's latest stock in or out (decision 0333)."""
+        movements = self.count_table(batch_table)
+        if movements is None:
+            raise RecordNotFound("These records cannot be counted.")
+        date_col = next((c.name for c in movements.table.columns.values()
+                         if c.type == "date" and c.default == "today"), None)
+        self._check_count_day(movements, movements.table.adjusts, batch_id, date_col, day)
+
+    def _check_count_day(self, movements, rule, batch_id: int, date_col: str | None, day) -> None:
+        """A count is saved as a correction on its day. A day after today is refused; so is a day before the batch's
+        latest movement, because the batch's amount at that earlier day would have to be guessed."""
+        if not isinstance(day, str) or not dates.is_stored(day):
+            raise ValidationError({"day": "is not a day we can read. Pick a day from the calendar."})
+        from dashboard.core import daily  # the household's own today, not this computer's (a Sydney morning is still last night here)
+        if day > daily.today(self.conn).isoformat():
+            raise ValidationError({"day": "is after today. A count is for something you have already counted: "
+                                          "pick today or an earlier day."})
+        if date_col is None:
+            return
+        latest = self.conn.execute(
+            f"SELECT MAX({date_col}) FROM {movements.name} WHERE deleted_at IS NULL AND {rule['link']} = ?",
+            (batch_id,)).fetchone()[0]
+        if latest and day < latest:
+            shown = dates.show(latest, dates.household_style(self.conn))
+            raise ValidationError({"day": f"is before {shown}, the last time stock came in or went out of this "
+                                          f"batch. Pick {shown} or a later day."})
+
     def count_batch(self, batch_table: str, batch_id: int, counted, recorded, actor: str = "person",
                     happened_on: str | None = None) -> dict:
         """Save a stocktake count of one batch as one stock correction (decision 0070).
@@ -1205,6 +1233,7 @@ class Records:
             if happened_on:
                 date_col = next((c.name for c in movements.table.columns.values()
                                  if c.type == "date" and c.default == "today"), None)
+                self._check_count_day(movements, rule, batch_id, date_col, happened_on)
                 if date_col:
                     values[date_col] = happened_on
             movement = self._create(movements, values, actor)

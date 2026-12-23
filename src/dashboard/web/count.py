@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from flask import abort, redirect, render_template, request, url_for
 
-from dashboard.core import dates, records, schema
+from dashboard.core import daily, dates, records, schema
 from dashboard.web import display
 from dashboard.core.units import unit_for
 from dashboard.web.pages import _info, _store, pages
@@ -62,7 +62,21 @@ def _across(held: int) -> str:
     return f"across {held} batches" if held != 1 else "in 1 batch"
 
 
+def _day(store, typed) -> str:
+    """The day a count is for: what was typed, else today (decision 0333)."""
+    typed = (typed or "").strip()[:20]
+    if not typed:
+        return daily.today(store.conn).isoformat()
+    try:
+        return dates.parse(typed, dates.household_style(store.conn))
+    except ValueError:
+        return typed  # said back as "not a day we can read" by the check
+
+
 def _render(ctx, step="count", status=200, **extra):
+    extra.setdefault("day", daily.today(_store().conn).isoformat())
+    extra["day_text"] = dates.show(extra["day"], dates.household_style(_store().conn)) \
+        if dates.is_stored(str(extra["day"])) else str(extra["day"])
     return render_template("count.html", title=display.table_title(ctx["info"]), step=step, **ctx, **extra), status
 
 
@@ -76,7 +90,7 @@ def count_batch(table, record_id):
     done = request.args.get("done", "")
     if done.isdecimal() and done.isascii():
         return _render(ctx, step="done", done=_done_words(store, ctx, int(done)))
-    return _render(ctx, counted=request.args.get("counted", "")[:20])
+    return _render(ctx, counted=request.args.get("counted", "")[:20], day=_day(store, request.args.get("day")))
 
 
 def _done_words(store, ctx, movement_id: int) -> str | None:
@@ -110,30 +124,34 @@ def review_or_save_count(table, record_id):
     if ctx["batch"].get("deleted_at"):
         return _render(ctx, error="This batch was deleted, so it cannot be counted. Restore it first.", status=409)
     counted = request.form.get("counted", "")[:40]
+    day = _day(store, request.form.get("day"))
     try:
         if request.form.get("step") == "save":
-            result = store.count_batch(table, record_id, counted, request.form.get("recorded", ""))
+            result = store.count_batch(table, record_id, counted, request.form.get("recorded", ""), happened_on=day)
             if result["status"] == "same":
                 return _render(_context(store, info, record_id), same=True)
             return redirect(url_for("pages.count_batch", table=table, record_id=record_id, done=result["movement"]))
         plan = store.check_count(table, record_id, counted)
+        store.check_count_day(table, record_id, day)
         seen = request.form.get("recorded", "")
         if seen and _changed(seen, plan["recorded"]):
             raise records.CountOutOfDate({}, plan["recorded"])  # it changed while the count form was open
     except records.CountOutOfDate:
         fresh = _context(store, info, record_id)
-        return _render(fresh, counted=counted, status=409,
+        return _render(fresh, counted=counted, day=day, status=409,
                        error=f"This batch now shows {fresh['recorded']}, so the count you reviewed is out of "
                              f"date. Check it again before saving.")
     except records.ValidationError as error:
+        if "day" in error.problems and "counted" not in error.problems:
+            return _render(ctx, counted=counted, day=day, status=422, day_error=f"The day {error.problems['day']}")
         message = error.problems.get("counted") or " ".join(error.problems.values())
-        return _render(ctx, counted=counted, status=422,
+        return _render(ctx, counted=counted, day=day, status=422,
                        field_error=message if message[:1].isupper() else f"The number you counted {message}")
     if not plan["difference"]:
-        return _render(ctx, same=True)
+        return _render(ctx, same=True, day=day)
     unit, name = ctx["unit"], display.display_name(ctx["owner_info"], ctx["owner"], store)
     after = f"{name} will show {_amount(plan['owner_after'], unit)} {_across(plan['batches_holding'])}." \
         if plan["owner_after"] is not None else ""
-    return _render(ctx, step="review", counted=counted, plan=plan, after=after,
+    return _render(ctx, step="review", counted=counted, day=day, plan=plan, after=after,
                    counted_text=_amount(plan["counted"], unit),
                    difference_text=_amount(abs(plan["difference"]), unit))
