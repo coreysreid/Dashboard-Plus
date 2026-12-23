@@ -163,6 +163,12 @@ def _row(conn, uid: str) -> dict | None:
     return dict(row) if row else None
 
 
+def kept_hash(conn: sqlite3.Connection, uid) -> str | None:
+    """The kept hash of a person's password, for sign-in to notice that it changed (decision 0369); never shown."""
+    row = _row(conn, uid) if isinstance(uid, str) and _ready(conn) else None
+    return row["password_hash"] if row else None
+
+
 def history(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:
     """The latest changes to anyone's password, newest first; never a password, code or hash."""
     return [dict(r) for r in conn.execute(f"SELECT id, at, actor, action, user_uid FROM {LOG} ORDER BY id DESC LIMIT ?",
@@ -171,7 +177,8 @@ def history(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:
 
 # ----- writing ------------------------------------------------------------------------------------------------
 
-def _note(conn, actor: str, action: str, uid: str | None) -> None:
+def note(conn, actor: str, action: str, uid: str | None) -> None:
+    """A line in the history of passwords and sign-in, inside a transaction: who did what, for whom; never a secret."""
     conn.execute(f"INSERT INTO {LOG} (at, actor, action, user_uid) VALUES (?, ?, ?, ?)", (_stamp(), actor, action, uid))
 
 
@@ -207,7 +214,7 @@ def set_first(conn: sqlite3.Connection, uid: str, password, again) -> str:
             raise PasswordError(ASK_AN_OWNER.format(owner=others[0]["name"], name=user["name"]))
         code = _new_code()
         _keep(conn, uid, password, code=code)
-        _note(conn, users.ACTOR_PREFIX + uid, "set", uid)
+        note(conn, users.ACTOR_PREFIX + uid, "set", uid)
     return code
 
 
@@ -244,7 +251,7 @@ def _try(conn, uid: str, secret: str, column: str = "password_hash", wrong: str 
     until = _stamp(moment + timedelta(seconds=seconds)) if seconds else None
     conn.execute(f"UPDATE {TABLE} SET wrong_tries = ?, wait_until = ? WHERE user_uid = ?", (tries, until, uid))
     if tries == TRIES_BEFORE_WAIT:
-        _note(conn, "system", "wait_started", uid)
+        note(conn, "system", "wait_started", uid)
     conn.execute("COMMIT")  # the count is kept although the try is refused
     conn.execute("BEGIN IMMEDIATE")
     message = wrong.format(name=user["name"])
@@ -271,7 +278,7 @@ def change(conn: sqlite3.Connection, uid: str, current, password, again) -> str 
         _try(conn, uid, typed(current))
         code = None if _row(conn, uid)["recovery_hash"] else _new_code()
         _keep(conn, uid, password, code=code, keep_code=code is None)
-        _note(conn, users.ACTOR_PREFIX + uid, "changed", uid)
+        note(conn, users.ACTOR_PREFIX + uid, "changed", uid)
     return code
 
 
@@ -280,7 +287,7 @@ def remove(conn: sqlite3.Connection, uid: str, current) -> None:
     with db.transaction(conn):
         _try(conn, uid, typed(current))
         conn.execute(f"DELETE FROM {TABLE} WHERE user_uid = ?", (uid,))
-        _note(conn, users.ACTOR_PREFIX + uid, "removed", uid)
+        note(conn, users.ACTOR_PREFIX + uid, "removed", uid)
 
 
 def use_code(conn: sqlite3.Connection, uid, code, password, again) -> str:
@@ -294,7 +301,7 @@ def use_code(conn: sqlite3.Connection, uid, code, password, again) -> str:
         _try(conn, uid, _code_text(code), "recovery_hash", CODE_WRONG)
         fresh = _new_code()
         _keep(conn, uid, password, code=fresh)
-        _note(conn, users.ACTOR_PREFIX + uid, "code_used", uid)
+        note(conn, users.ACTOR_PREFIX + uid, "code_used", uid)
     return fresh
 
 
@@ -304,7 +311,7 @@ def new_recovery_code(conn: sqlite3.Connection, uid: str, current) -> str:
         _try(conn, uid, typed(current))
         code = _new_code()
         conn.execute(f"UPDATE {TABLE} SET recovery_hash = ? WHERE user_uid = ?", (hash_secret(_code_text(code)), uid))
-        _note(conn, users.ACTOR_PREFIX + uid, "new_code", uid)
+        note(conn, users.ACTOR_PREFIX + uid, "new_code", uid)
     return code
 
 
@@ -322,7 +329,7 @@ def give_first(conn: sqlite3.Connection, by: str, by_password, uid: str, passwor
         _person(conn, uid)
         had = _row(conn, uid) is not None
         _keep(conn, uid, password, first=True)
-        _note(conn, users.ACTOR_PREFIX + by, "reset" if had else "given", uid)
+        note(conn, users.ACTOR_PREFIX + by, "reset" if had else "given", uid)
     return had
 
 
@@ -334,7 +341,7 @@ def clear_from_file(conn: sqlite3.Connection, data_dir: Path) -> bool:
         return False
     with db.transaction(conn):
         conn.execute(f"DELETE FROM {TABLE}")
-        _note(conn, "system", "reset_file", None)
+        note(conn, "system", "reset_file", None)
     try:
         path.unlink()
     except OSError:

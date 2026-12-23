@@ -16,7 +16,7 @@ from werkzeug.exceptions import HTTPException
 from dashboard import __version__
 from dashboard.core import backups, db, proposals, questions, records, watch, weight_watch
 from dashboard.core.startup import database_path
-from dashboard.web import display
+from dashboard.web import display, users_sign_in_page
 from dashboard.web.api import QUEUE_LIMIT_KEY, REQUESTS_PER_MINUTE, api_error
 from dashboard.web.questions import REVIEW_WORDS
 
@@ -64,6 +64,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.config["LOADED"] = report.loaded if report else []
     app.config["HELPER_REQUESTS_PER_MINUTE"] = REQUESTS_PER_MINUTE  # tests may lower it (decision 0074)
     app.config[QUEUE_LIMIT_KEY] = proposals.MAX_WAITING  # suggestions per helper waiting on Review (decision 0085)
+    from dashboard.core import users_sign_in
+    app.config["SIGNED_IN"] = users_sign_in.Sessions()  # who is signed in, in memory only (decision 0369)
     app.config["TODAY"] = date.today  # what day it is for questions coming back; tests may set another day
 
     def allowed_hosts() -> set[str]:
@@ -108,6 +110,10 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             supplied = request.form.get("_csrf", "")
             if not hmac.compare_digest(supplied, app.config["CSRF_TOKEN"]):
                 abort(400)
+        if app.config["DATA_DIR"] is not None:  # sign-in, off unless an owner turned it on (decision 0369)
+            stopped = users_sign_in_page.gate()
+            if stopped is not None:
+                return stopped
         # Until the first-run questions are answered, the home page leads to them.
         if request.path == "/" and app.config["DATA_DIR"] is not None:
             from dashboard.core import settings
@@ -121,6 +127,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             return 0
         if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
             return 0  # not signed in (for example the "how to get in" page): show nothing about the household
+        if not users_sign_in_page.shown():
+            return 0
         try:
             conn = connection()
             return db.kept_read(conn, ("pending_count",), lambda: proposals.pending_count(conn))
@@ -131,7 +139,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         """How many helpers can connect now, shown in the mode badge on every page (decision 0082)."""
         if app.config["DATA_DIR"] is None:
             return 0
-        if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
+        if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]) or not users_sign_in_page.shown():
             return 0
         try:
             return connection().execute("SELECT COUNT(*) FROM core__connections WHERE kind = 'program' AND revoked_at IS NULL").fetchone()[0]
@@ -141,7 +149,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     @app.context_processor
     def shared_values():
         return {"csrf_token": app.config["CSRF_TOKEN"], "version": __version__, "review_count": waiting_suggestions(),
-                "helper_count": helpers_with_access()}
+                "helper_count": helpers_with_access(), "signed_in": g.get("signed_in")}
 
     def connection():
         if "db" not in g:
@@ -156,6 +164,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 gate.leave()
                 raise
             g.db_gate = gate
+            users_sign_in_page.name_in_history(g.db)  # a connection opened again in the same request too (0369)
             if request.method in ("GET", "HEAD"):  # a page that only shows reads a setting or record once (0199)
                 db.keep_reads(g.db)
         return g.db
@@ -336,6 +345,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(who_uses_pages)
     from dashboard.web.users_password_page import password_pages  # one password per person (decision 0367)
     app.register_blueprint(password_pages)
+    app.register_blueprint(users_sign_in_page.sign_in_pages)  # sign-in on a shared device (decision 0369)
     from dashboard.web.users_approval_page import approval_pages  # the second approval (decision 0368)
     app.register_blueprint(approval_pages)
     from dashboard.web.sensitive_page import sensitive_pages  # What is sensitive (decision 0351)

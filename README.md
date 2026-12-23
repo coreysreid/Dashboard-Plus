@@ -408,7 +408,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   accept it on the Review page, where a change shows each field as it was and as
   suggested, and can be accepted only while the record is still as it was
   read. A connection can never delete a record. Private
-  details (the fields marked private) are never shared with a connection. Health
+  details (the fields marked private) are not shared with a connection, unless an
+  owner says yes to them for it on a second page, with their password (decision 0368). Health
   lists (pet treatments, vet visits, food and weight notes, important details)
   and Home layout's access hints are kept from it too, whichever parts you
   tick, unless you tick **Let it use health lists** or **Let it read access
@@ -496,13 +497,17 @@ for Windows, Mac (preview) and Linux (preview) are on the
 - **Who uses Dashboard Plus:** in Settings, the people who use the program on
   this computer, each an owner or a member (decision 0309). Rename a person,
   link them to their own People record with **This is me in People**, add a
-  person or turn one off; at least one owner always stays on. It is the first
-  step towards each person having their own sign-in. Nothing is enforced yet:
-  nobody signs in, and anyone at this computer still sees everything, as the
-  page says. The list stays on this computer: never exported, shared or given
+  person or turn one off; at least one owner always stays on. The list stays on this computer: never exported, shared or given
   to a connection. Changes made before sign-in show in history as "You"
   while one person is listed, and as "Someone using this computer (before
   sign-in)" once there are two or more.
+- **Your password and Sign-in**, both optional: in Settings, each person can
+  have one password. It is asked for before a connection is given something
+  sensitive. When two or more people use this computer, an owner can turn on
+  **Sign-in**, so everyone opens Dashboard Plus with their name and password,
+  or a PIN for this computer. History then says who did what. Everyone who
+  signs in still sees everything. Only a scrambled check of a password or PIN
+  is kept, never the password itself, and it is never exported or shared.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.

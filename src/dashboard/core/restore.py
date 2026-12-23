@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard.core import backups, connections, connections_crossed, db, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
-from dashboard.core import sync_sharing as sharing, users, users_password
+from dashboard.core import sync_sharing as sharing, users, users_password, users_sign_in
 from dashboard.errors import PlainError
 
 log = logging.getLogger("dashboard.restore")
@@ -364,6 +364,7 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
             before = _backup_current(current, data_dir / "backups", kind)
             _keep_todays_own(current, staged)
             _swap(staged, current)
+            _nobody_locked_out(current, data_dir)
     except PlainError as error:
         _remove(staged)
         log.warning("A restore was refused: %s", error)
@@ -382,6 +383,22 @@ def _put_back_alone(data_dir: Path, source: Copy, loaded, seen: str | None, kind
             "from": {"place": fresh.place, "file": fresh.name, "made": fresh.made.isoformat(timespec="seconds")},
             "brought_up_to_date": fresh.pending, "before_restore" if kind == "before-restore" else "before_undo": before.name,
             "kept_as_today": kept, "people_kept_off": people_off, "answers_mark": answers_mark}
+
+
+def _nobody_locked_out(current: Path, data_dir: Path) -> None:
+    """Sign-in is this device's own, so a restore leaves it on; but it turns off when no owner in the list of people
+    that came back has a password (decision 0369). The restore is done by now, so a fault here only waits for the next
+    start, which looks again."""
+    if not users_sign_in.is_on(data_dir):
+        return
+    try:
+        conn = db.connect(current)
+        try:
+            users_sign_in.settle(conn, data_dir)
+        finally:
+            conn.close()
+    except (sqlite3.Error, OSError):
+        log.exception("Sign-in could not be checked after a restore; it is checked at the next start")
 
 
 def _keep_todays_own(current: Path, staged: Path) -> None:

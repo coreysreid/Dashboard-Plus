@@ -16,7 +16,7 @@
 <p>Connections (programs and AI assistants you gave a key) have their own permissions, in Settings, Connections.</p>
 <h2 id="who-uses-dashboard-plus">Who uses Dashboard Plus</h2>
 <p>In Settings, <strong>Who uses Dashboard Plus</strong> lists the people who use the program on this computer, each an owner or a member. It is not People: People holds everyone your household keeps details about. Rename a person there, choose <strong>This is me in People</strong> to link them to their People record, <strong>Add this person</strong> for someone new, and <strong>Turn off</strong> for someone who no longer uses it. At least one owner always stays on.</p>
-<p>Sign-in comes in a later step. Until then nobody signs in, and anyone at this computer sees everything, as now. Changes made before sign-in show in history as "You" while one person is listed, and as "Someone using this computer (before sign-in)" once there are two or more. The list is in your backups, but not in an export, not kept ready for your other computers and never given to a connection. Restoring an older backup never turns a person back on that you had turned off since.</p>
+<p>Nobody signs in unless an owner turns on <a href="#signing-in">sign-in</a>. Until then anyone at this computer sees everything. Changes made before sign-in show in history as "You" while one person is listed, and as "Someone using this computer (before sign-in)" once there are two or more. The list is in your backups, but not in an export, not kept ready for your other computers and never given to a connection. Restoring an older backup never turns a person back on that you had turned off since.</p>
 <h2 id="your-password">Your password</h2>
 <p>In Settings, <strong>Your password</strong> gives each person one password for Dashboard Plus. You do not need one: until somebody sets one, everything works as before. It does not lock the program. It is asked for before a connection is given something sensitive, such as a price or a health list.</p>
 <ul>
@@ -25,4 +25,14 @@
   <li><strong>Forgot it?</strong> takes the recovery code. Without one, <strong>An owner can give a new password</strong>, which you then change. If nobody can get in, an empty file named <code>remove-passwords.txt</code> in the data folder clears every password the next time Dashboard Plus opens.</li>
 </ul>
 <p>The password itself is kept nowhere. Dashboard Plus keeps a scrambled check of it, in this computer's data file and its backups, never in an export and never given to a connection. Restoring an older backup keeps today's passwords.</p>
+
+<h2 id="signing-in">Signing in on a shared computer</h2>
+<p>When two or more people use this computer, an owner can turn on sign-in in Settings, <strong>Sign-in</strong>. Everyone needs a password first. It is off until you turn it on, and one person alone never needs it.</p>
+<ul>
+  <li>Choose your name, type your password and press <strong>Sign in</strong>. You are signed out after 30 minutes without use, when you press <strong>Sign out</strong>, and when Dashboard Plus closes. Something half typed is not saved then.</li>
+  <li>History then says who did what. Signing in does not hide records yet: everyone who signs in sees everything.</li>
+  <li><strong>Set this PIN</strong> gives you a short PIN for this computer only. After five wrong tries it stops until you use your password. It never says yes to sharing something sensitive.</li>
+  <li><strong>Forgotten password</strong> on the sign-in page takes your recovery code. An owner can also give you a new password. If nobody can sign in, the file named above clears every password and turns sign-in off.</li>
+  <li>While it is on, only an owner changes who uses Dashboard Plus. <strong>Turn sign-in off</strong> needs an owner's password and removes every PIN.</li>
+</ul>
 {% endblock %}

@@ -172,7 +172,8 @@ TOPICS = (
            "Undo", "Earlier sharing choices", "Held on this computer", "Replace this detail", "Keep it held",
            "Who uses Dashboard Plus", "This is me in People", "Add this person", "Turn off",
            "Your password", "Set a password", "Change it", "Remove it", "Forgot it?", "Make a new recovery code",
-           "An owner can give a new password")),
+           "An owner can give a new password", "Sign-in", "Sign in", "Sign out", "Set this PIN",
+           "Forgotten password", "Turn sign-in off")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
 OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark is sent on (decision 0354)
@@ -291,6 +292,9 @@ PAGE_HELP: dict[str, str | None] = {
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "approval_pages.page": "connections-and-review#sensitive-details",  # decision 0368
+    "sign_in_pages.page": "sharing#signing-in",  # decision 0369
+    "sign_in_pages.forgotten": "sharing#signing-in",
+    "sign_in_pages.settings_page": "sharing#signing-in",
     "password_pages.page": "sharing#your-password",  # decision 0367
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",

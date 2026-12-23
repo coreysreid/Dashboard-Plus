@@ -293,6 +293,7 @@
     <a href="/review">Review{% if review_count %} <span aria-label="{{ review_count }} waiting">({{ review_count }})</span>{% endif %}</a>
     <a href="/settings">Settings</a>
     <a href="/help">Help</a>
+    {% if signed_in %}<a href="/sign-out">Sign out {{ signed_in.name }}</a>{% endif %}
     <a href="/close">Save and exit</a>
   </nav></header>
   <main>
