@@ -1,7 +1,7 @@
 {# Decision 0307: a restore never brings back a yes taken back since; say so when it kept one. Decision 0309: nor a
    person turned on again whom the records just before had turned off. #}
 {% if n %}
-<p role="status">{{ n }} {{ "yes was" if n == 1 else "yeses were" }} not brought back. This backup said yes to more than your records did just before, so your answer from just before was kept: sharing with your other computers, a helper's access, or a pairing with another computer that you took back stays taken back. See <a href="/settings/sharing">What your other computers get</a> and <a href="/settings/helpers">Helpers</a>.</p>
+<p role="status">{{ n }} {{ "yes was" if n == 1 else "yeses were" }} not brought back. This backup said yes to more than your records did just before, so your answer from just before was kept: sharing with your other computers, a helper's access, or a pairing with another computer that you took back stays taken back, and Erase for good stays off if you had it switched off. See <a href="/settings/sharing">What your other computers get</a> and <a href="/settings/helpers">Helpers</a>.</p>
 {% endif %}
 {% if m %}
 <p role="status">{{ m }} {{ "person you had turned off stays" if m == 1 else "people you had turned off stay" }} turned off in <a href="/settings/who-uses">Who uses Dashboard Plus</a>.</p>

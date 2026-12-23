@@ -192,6 +192,13 @@
   {% endif %}
 
   {% if mode == "settings" %}
+  <div id="erase-for-good" class="{% if errors.erase_for_good %}has-error{% endif %}"><label for="erase_for_good">Allow Erase for good</label>
+    <input type="hidden" name="erase_for_good_was" value="{{ values.erase_for_good_was }}" autocomplete="off">
+    <select id="erase_for_good" name="erase_for_good" autocomplete="off">
+      {% for key, label in erase_choices %}<option value="{{ key }}" {% if values.erase_for_good == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if errors.erase_for_good %}<p class="error">{{ errors.erase_for_good }}</p>{% endif %}
+    <p class="help">This is for the whole household. Off keeps every deleted record, so it can always be brought back and the history of changes stays complete. On adds a separate Erase for good step to a deleted record's page. It wipes that record's details and their history, and cannot be undone.</p></div>
   <h2>5. Helpers</h2>
   <p style="margin-top:0"><a href="/settings/helpers">Helpers: let an assistant look at or suggest records</a></p>
   <h2>6. Export my records</h2>

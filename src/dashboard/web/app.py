@@ -429,6 +429,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(all_modules_pages)
     from dashboard.web.tidy_pages import tidy_pages  # Tidy sensitive details (decision 0141)
     app.register_blueprint(tidy_pages)
+    from dashboard.web.erase_page import erase_pages  # Erase for good, one deleted record at a time (decision 0335)
+    app.register_blueprint(erase_pages)
     from dashboard.web.arrange_pages import arrange_pages  # Arrange this page (decision 0149)
     app.register_blueprint(arrange_pages)
     from dashboard.web.my_views_pages import my_views_pages  # My views (decision 0155)

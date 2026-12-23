@@ -149,6 +149,8 @@ def path_name(info: TableInfo, rows_by_id: dict, row: dict) -> str:
 def display_name(info: TableInfo, row: dict, records: Records | None = None) -> str:
     """A short human name for a record, used wherever another record links to it. A record of a private table is
     only its list and number, "Medicine doses #4", so its name never carries what it holds (decision 0121)."""
+    if records is not None and row.get("deleted_at") and naming.erased_at(records.conn, info.name, row["id"]):
+        return naming.ERASED  # decision 0335
     if info.table.private:
         return f"{table_title(info)} #{row['id']}"
     if info.table.record_name and records is not None:
@@ -224,7 +226,8 @@ class Formatter:
                     name = path_name(target, {r["id"]: r for r in chain}, chain[-1]) if chain else display_name(target, row)
                 else:
                     name = display_name(target, row, self.records)
-                self._names[key] = name + (" (deleted)" if row.get("deleted_at") else "")
+                self._names[key] = name + (" (deleted)" if row.get("deleted_at") and not name.endswith(naming.ERASED)
+                                           else "")
             except Exception:  # noqa: BLE001 - a missing link should never break a page
                 self._names[key] = "(missing)"
         return self._names[key]
@@ -675,6 +678,7 @@ ACTION_TEXT = {"create": "added this", "update": "changed", "delete": "deleted t
                "action": "used a button", "undo": "undid a button",
                # one reminder per policy (decision 0117)
                "reminder_moved": "moved this reminder between lists", "reminder_returned": "moved this reminder back",
+               naming.ERASED_ACTION: "erased this for good",  # decision 0335
                "reminder_kept": "chose to keep this reminder here", "reminder_later": "chose to decide later"}
 
 
