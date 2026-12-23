@@ -1018,8 +1018,8 @@ class _GroupHeld(Exception):
         self.row = row
 
 
-CHECK_FIRST = ("Check the note on this row first. If it is right, decide on this row on its own (Save as entered, "
-               "Mark it Received instead or Keep it as a separate purchase); otherwise reject it.")
+CHECK_FIRST = ("Check the warning on this row first. If it is right, accept it on its own with Save as entered; "
+               "otherwise reject it.")
 
 
 def _unanswered(store: Records, plan: list, made: dict, confirmed=None) -> list:

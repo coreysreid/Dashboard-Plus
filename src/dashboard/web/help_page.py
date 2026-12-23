@@ -46,7 +46,7 @@ TOPICS = (
            "Running low", "Needs attention", "Shopping list", "Make a shopping list", "Add what is running low",
            "Add something", "One of your Stock items", "Or type it", "Add to the list", "Tick", "Got it", "Take off",
            "Put it back", "Print the list", "We're home: bring these in", "Day you shopped", "Send to Review",
-           "Review", "Accept", "Undo", "Bring in a receipt", "Receipt lines", "Date on the receipt",
+           "Review", "Accept", "Undo", "Mark it Received instead", "Keep it as a separate purchase", "Bring in a receipt", "Receipt lines", "Date on the receipt",
            "Shop (optional)", "Check the lines", "What is it?", "Decide on Review (Choose item there)",
            "Leave this line out", "How much you brought home", "On order", "Add to On order", "Received today",
            "Change amount or day", "Undo Received", "Cancel")),

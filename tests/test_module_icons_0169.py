@@ -91,7 +91,7 @@ class OutlinesOnHome(unittest.TestCase):
         self.assertFalse(re.search(r"<a [^>]*>[^<]*<svg class=\"area-icon\"", page))
         self.assertFalse(re.search(r"<button[^>]*>[^<]*<svg class=\"area-icon\"", page))
         header = page.split("<header", 1)[1].split("</header>", 1)[0]
-        self.assertNotIn("<svg", header)
+        self.assertNotIn('<svg class="area-icon"', header)  # the All modules link (decision 0337) has its own plain grid icon
 
     def test_the_policy_still_holds_and_nothing_is_fetched_for_the_outlines(self):
         response, page = self.home()
