@@ -137,7 +137,7 @@ class LargeHouseholdTests(TempDirTestCase):
         item = self.one("SELECT id FROM stock__items WHERE name = 'Example supply 0150'")
         place = self.one("SELECT id FROM stock__places WHERE name = 'Level 5 place 150'")
         return [
-            ("Home", "/", 62),  # 61 since On order is one more Stock list on Home (decision 0324)
+            ("Home", "/", 64),  # 61 since On order is one more Stock list on Home (decision 0324); 62 to 64: the menu lists views on every page (0340) and Home reads the planned-dose choice (0348)
             ("Needs attention", "/attention", 30),
             ("Stock list", "/t/stock__items", 12),
             ("Stock list sorted by name, last first", "/t/stock__items?sort=name&desc=1", 12),

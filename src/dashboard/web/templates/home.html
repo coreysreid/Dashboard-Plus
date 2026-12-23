@@ -70,7 +70,7 @@
   </figure>{% endif %}
   {% if v.panels %}<ul style="margin:.2rem 0;padding-left:1.2rem">{% for t in v.panels %}<li style="overflow-wrap:anywhere">{{ t }}</li>{% endfor %}</ul>{% else %}<p class="muted" style="margin:.2rem 0">No panels yet.</p>{% endif %}
   <p style="margin:.4rem 0 0" data-home-view><a href="{{ v.href }}" aria-label="Open view: {{ v.name }}">Open view</a> · <a href="{{ v.href }}/edit" aria-label="Change {{ v.name }}">Change</a></p>
-{% elif card.kind in ("to_do", "my_home", "supplies", "attention", "week", "noticed", "last_month", "area") %}{% with card=card, item=item, name_id=name_id %}{% include "_home_tile.html" %}{% endwith %}
+{% elif card.kind in ("to_do", "my_home", "supplies", "attention", "week", "noticed", "last_month", "plan_count", "area") %}{% with card=card, item=item, name_id=name_id %}{% include "_home_tile.html" %}{% endwith %}
 {% if not arranging %}<p class="pin-tools" style="margin:.4rem 0 0"><a href="/pin?tile=card:{{ card.key | urlencode }}&amp;back=/" aria-label="Pin {{ card.title }} to a view">Pin to a view</a></p>{% endif %}
 {% endif %}
 </section>
