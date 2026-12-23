@@ -23,6 +23,7 @@ NOT_A_PAGE = {
     "help_pages.help_index": "already help: the header's Help link is the way here",
     "help_pages.help_topic": "already help: each topic lists the other topics",
     "pages.more_rows": "a few more table rows added into the list page, not a page of its own",
+    "sign_in_pages.leave": "signs out and forwards to Sign in, not a page",  # decision 0369
     "pages.suggest_names": "names suggested while typing, not a page",
 }
 NOT_A_PAGE_PREFIXES = {"helper_api.": "the helper API answers programs, not people"}
@@ -172,6 +173,10 @@ class HelpLinksTest(TempDirTestCase):
             "export_pages.export_page": ("/settings/export", ok),
             "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
             "who_uses_pages.who_uses": ("/settings/who-uses", ok),  # decision 0309
+            "approval_pages.page": ("/settings/connections/approve/none", 409),  # decision 0368
+            "sign_in_pages.page": ("/sign-in", ok), "sign_in_pages.forgotten": ("/sign-in/forgotten", ok),  # 0369
+            "sign_in_pages.settings_page": ("/settings/sign-in", ok),
+            "password_pages.page": ("/settings/password", ok),  # decision 0367
             "helper_settings.crossed": (f"/settings/connections/{helper}/crossed", ok),  # decision 0353
             "sensitive_pages.page": ("/settings/sensitive", ok),  # decision 0351
             "helper_settings.helpers_page": ("/settings/connections", ok),

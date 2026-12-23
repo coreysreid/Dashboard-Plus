@@ -6,10 +6,11 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Mapping
 
-from dashboard.core import schema, sensitive
+from dashboard.core import schema, sensitive, sync_sharing
 
 TABLE = "core__connections"
 LISTS = "core__connection_lists"
+SENSITIVE = "core__connection_sensitive"  # each sensitive detail an owner gave it with a password (decision 0368)
 PROGRAM = "program"
 KINDS = (PROGRAM, "device", "person")  # only programs can be made today; the others are given nothing
 
@@ -34,6 +35,7 @@ class Connection:
     lists: list[str] | None = None     # the lists it was given in its parts (decision 0308); None = all of them (older)
     marked: frozenset = frozenset()    # the (list, detail) pairs the household marked sensitive (0351): never sent
     kind: str = PROGRAM
+    sensitive_yes: frozenset = frozenset()  # the (list, detail) pairs an owner said yes to with a password (0368)
 
     @property
     def actor(self) -> str:
@@ -74,10 +76,14 @@ def load(conn: sqlite3.Connection, where: str = "", params: tuple = (), order: s
     marked, given = sensitive.marks(conn), {}
     for link, name in conn.execute(f"SELECT connection_id, list_name FROM {LISTS} ORDER BY list_name"):
         given.setdefault(link, []).append(name)
+    said_yes: dict[int, set] = {}
+    for link, name, detail in conn.execute(f"SELECT connection_id, list_name, detail FROM {SENSITIVE}"):
+        said_yes.setdefault(link, set()).add((name, detail))
     return [Connection(r["id"], r["key_id"], r["slug"], r["name"], r["access"], list(json.loads(r["modules"])),
                        r["created_at"], r["last_used_at"], r["revoked_at"], r["rotated_at"], r["key_pending_at"],
                        int(r["key_generation"]), r["health_yes_at"], r["access_hints_yes_at"],
-                       None if r["every_list"] else given.get(r["id"], []), marked, r["kind"]) for r in rows]
+                       None if r["every_list"] else given.get(r["id"], []), marked, r["kind"],
+                       frozenset(said_yes.get(r["id"], ()))) for r in rows]
 
 
 def write_lists(conn: sqlite3.Connection, connection_id: int, lists: list[str] | None) -> None:
@@ -87,6 +93,9 @@ def write_lists(conn: sqlite3.Connection, connection_id: int, lists: list[str] |
     conn.executemany(f"INSERT INTO {LISTS} (connection_id, list_name) VALUES (?, ?)",
                      [(connection_id, name) for name in sorted(set(lists or []))])
     conn.execute(f"UPDATE {TABLE} SET every_list = ? WHERE id = ?", (1 if lists is None else 0, connection_id))
+    if lists is not None:  # a list taken back takes its sensitive details with it, so ticking it again gives none (0368)
+        conn.execute(f"DELETE FROM {SENSITIVE} WHERE connection_id = ? AND list_name NOT IN "
+                     f"(SELECT list_name FROM {LISTS} WHERE connection_id = ?)", (connection_id, connection_id))
 
 
 # ----- what may cross ------------------------------------------------------------------------------------------
@@ -98,12 +107,14 @@ class Crossing:
     details: tuple[str, ...] = ()      # the details that may cross, in the list's own order
     kept: frozenset = frozenset()      # left out as private: the connection is told only how many
     hidden: frozenset = frozenset()    # links into a list it was not given: left out without a word
+    sensitive: frozenset = frozenset()  # of `details`, the sensitive ones an owner said yes to (decision 0368)
 
 
 NOTHING = Crossing()
 
 
-def may_cross(link: Connection, registry: dict, name: str, record: Mapping | None = None) -> Crossing:
+def may_cross(link: Connection, registry: dict, name: str, record: Mapping | None = None,
+              include_sensitive: bool = False) -> Crossing:
     """What may cross to `link` from the list `name`, and from `record` in it. This is the one place that decides, for
     reading and for suggesting alike; helpers.allowed_registry, private_columns and hidden_links only repeat it.
 
@@ -112,15 +123,31 @@ def may_cross(link: Connection, registry: dict, name: str, record: Mapping | Non
     history (0120) nor a bank file layout (0158); if it is a health list, the connection has that yes (0301, 0305);
     and the record is not deleted. Of a list that may cross, the private details never do, nor access hints without
     their yes (0305), nor a detail the household marked sensitive (0351), nor a link into a list it was not given.
+    With `include_sensitive`, which a program has to ask for, the details an owner said yes to with their password for
+    this connection and list do cross as well (decision 0368). Suggesting never asks for it.
     Whether the connection is still on is asked where its key is checked, and again as a suggestion is saved."""
     info = registry.get(name)
     if info is None or not _list_crosses(link, info, machinery(registry)):
         return NOTHING
     if record is not None and record["deleted_at"] is not None:
         return NOTHING
-    kept, hidden = kept_back(info, link), frozenset(c.name for c in links_hidden(info, link, registry))
+    ordinary, hidden = kept_back(info, link), frozenset(c.name for c in links_hidden(info, link, registry))
+    kept = ordinary - sensitive_given(info, link) if include_sensitive else ordinary
     return Crossing(True, tuple(c for c in info.table.columns if c not in kept and c not in hidden),
-                    frozenset(kept), hidden)
+                    frozenset(kept), hidden, frozenset(ordinary - kept - hidden))
+
+
+def sensitive_given(info, link: Connection) -> set[str]:
+    """The sensitive details of a list an owner said yes to for `link` (decision 0368), and that are still ones it may be
+    given: never one the program says stays on this computer, nor an access hint without that yes."""
+    hints = set() if link.reads_access_hints else {c.name for c in access_hints(info.table)}
+    return {c.name for c in info.table.columns.values() if (info.name, c.name) in link.sensitive_yes
+            and not never_leaves(c) and c.name not in hints}
+
+
+def never_leaves(column) -> bool:
+    """Whether the program itself says a detail may never leave this computer (decision 0140), such as an old code."""
+    return sync_sharing.fixed_reason(column) is not None
 
 
 def lists_crossing(link: Connection, registry: dict) -> dict:

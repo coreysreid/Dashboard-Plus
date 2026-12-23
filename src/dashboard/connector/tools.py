@@ -35,6 +35,10 @@ EMPTY_GUIDE = ("A connection with no list to use still gets this guide: it says 
                "parts it was given are switched off, and it still lists what is never given to a connection.")
 TABLE = {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-z][a-z0-9_]*$",
          "description": "A table name exactly as dashboard_tables lists it, such as pets__weigh_ins."}
+INCLUDE = {"type": "string", "enum": ["sensitive"],
+           "description": "Leave out unless the person's question needs a sensitive detail (a price, an amount, a serial "
+                          "number, a medical detail). \"sensitive\" also asks for those an owner said yes to for this "
+                          "connection; the rest stay left out. Never suggest, copy or repeat them more than needed."}
 NOTHING = {"type": "object", "properties": {}, "additionalProperties": False}
 SOURCE = {"type": "object", "additionalProperties": False,
           "description": "Optional: the line this entry was read from and its price, shown on Review only and never "
@@ -124,23 +128,26 @@ TOOLS = [
     Tool("dashboard_tables", "List tables",
          "List the tables this connection may use, with each field's name, type, unit and choices, and whether new "
          "records may be suggested there. Only the lists the household ticked for this connection are listed. Private "
-         "details are left out and are never shared.",
-         NOTHING, "GET", lambda a: "/tables"),
+         "details are left out unless an owner said yes to them for this connection and `include` asks for them.",
+         {"type": "object", "properties": {"include": INCLUDE}, "additionalProperties": False},
+         "GET", lambda a: "/tables" + _query(a, "include")),
     Tool("dashboard_list_records", "List records",
          "Read a page of current records from one table this connection may use, oldest first. Private details are "
-         "left out. To read the next page, pass the next_after value from this answer as `after`. " + NO_MONEY,
+         "left out, except those an owner said yes to, when `include` asks for them. To read the next page, pass the next_after value from this answer as `after`. " + NO_MONEY,
          {"type": "object", "properties": {
              "table": TABLE,
              "after": {"type": "integer", "minimum": 0, "description": "Start after this record id."},
-             "limit": {"type": "integer", "minimum": 1, "maximum": 200, "description": "How many (default 50)."}},
+             "limit": {"type": "integer", "minimum": 1, "maximum": 200, "description": "How many (default 50)."},
+             "include": INCLUDE},
           "required": ["table"], "additionalProperties": False},
-         "GET", lambda a: f"/tables/{_seg(a['table'])}/records" + _query(a, "after", "limit")),
+         "GET", lambda a: f"/tables/{_seg(a['table'])}/records" + _query(a, "after", "limit", "include")),
     Tool("dashboard_get_record", "Get one record",
-         "Read one current record by its id from a table this connection may use. Private details are left out. "
-         + NO_MONEY,
-         {"type": "object", "properties": {"table": TABLE, "record_id": {"type": "integer", "minimum": 1}},
+         "Read one current record by its id from a table this connection may use. Private details are left out, "
+         "except those an owner said yes to, when `include` asks for them. " + NO_MONEY,
+         {"type": "object", "properties": {"table": TABLE, "record_id": {"type": "integer", "minimum": 1},
+                                           "include": INCLUDE},
           "required": ["table", "record_id"], "additionalProperties": False},
-         "GET", lambda a: f"/tables/{_seg(a['table'])}/records/{_seg(a['record_id'])}"),
+         "GET", lambda a: f"/tables/{_seg(a['table'])}/records/{_seg(a['record_id'])}" + _query(a, "include")),
     Tool("dashboard_attention", "What needs attention",
          "Read what Dashboard Plus shows under Needs attention, for the parts this connection may use: things running "
          "low, expiring soon, days of supplies, and details worth filling in. These are the household's records, "

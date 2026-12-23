@@ -10,6 +10,7 @@ from dashboard.core import db
 from dashboard.core.connections import TABLE as CONNECTIONS, Connection
 
 TABLE = "core__connection_crossings"
+SENSITIVE = "core__connection_crossings_sensitive"  # of the records read, how many had a sensitive detail (0368)
 READ, SUGGESTED = "read", "suggested"
 EARLIER = "earlier"      # the one line that everything older than the kept months is added to
 MONTHS_BY_DAY = 12       # a line a day for this many whole months before this one, then a line a month
@@ -32,11 +33,24 @@ def note(conn: sqlite3.Connection, link: Connection, what: str, counts: Mapping[
         _add(conn, link.id, today.isoformat(), name, what, records, 1)
 
 
-def note_read(conn: sqlite3.Connection, link: Connection, counts: Mapping[str, int]) -> None:
-    """Keep that these records are about to be sent. If it cannot be kept, this fails and nothing is sent."""
+def note_read(conn: sqlite3.Connection, link: Connection, counts: Mapping[str, int],
+              sensitive: Mapping[str, int] | None = None) -> None:
+    """Keep that these records are about to be sent, and how many of them hold a sensitive detail (decision 0368). If it
+    cannot be kept, this fails and nothing is sent."""
     if counts:
         with db.transaction(conn):
             note(conn, link, READ, counts)
+            for name, records in (sensitive or {}).items():
+                if name not in counts:
+                    raise ValueError("Only a list that was read can have sensitive details read.")
+                if records:
+                    _add_sensitive(conn, link.id, date.today().isoformat(), name, records)
+
+
+def _add_sensitive(conn, link_id: int, span: str, name: str, records: int) -> None:
+    conn.execute(f"INSERT INTO {SENSITIVE} (connection_id, span, list_name, records) VALUES (?, ?, ?, ?) "
+                 "ON CONFLICT (connection_id, span, list_name) DO UPDATE SET records = records + excluded.records",
+                 (link_id, span, name, records))
 
 
 def _add(conn, link_id: int, span: str, name: str, what: str, records: int, requests: int) -> None:
@@ -61,6 +75,12 @@ def _move(conn, link_id: int, which: str, before: str, into: str) -> None:
         conn.execute(f"DELETE FROM {TABLE} WHERE connection_id = ? AND {which}", (link_id, before))
         for span, name, what, records, requests in old:
             _add(conn, link_id, span, name, what, records, requests)
+    old = conn.execute(f"SELECT {into}, list_name, SUM(records) FROM {SENSITIVE} WHERE connection_id = ? AND {which} "
+                       "GROUP BY 1, 2", (link_id, before)).fetchall()
+    if old:
+        conn.execute(f"DELETE FROM {SENSITIVE} WHERE connection_id = ? AND {which}", (link_id, before))
+        for span, name, records in old:
+            _add_sensitive(conn, link_id, span, name, records)
 
 
 # ----- reading it, for the household only ----------------------------------------------------------------------
@@ -80,12 +100,15 @@ def spans(conn: sqlite3.Connection, link_id: int) -> list[str]:
 
 
 def lines(conn: sqlite3.Connection, link_id: int, span: str) -> list[dict]:
-    """One line per list: {list, read, suggested, requests}, in the lists' own name order."""
+    """One line per list: {list, read, suggested, requests, sensitive}, in the lists' own name order."""
+    held = dict(tuple(r) for r in conn.execute(f"SELECT list_name, records FROM {SENSITIVE} WHERE connection_id = ? "
+                                               "AND span = ?", (link_id, span)))
     found: dict[str, dict] = {}
     for name, what, records, requests in conn.execute(
             f"SELECT list_name, what, records, requests FROM {TABLE} WHERE connection_id = ? AND span = ? "
             "ORDER BY list_name", (link_id, span)):
-        line = found.setdefault(name, {"list": name, READ: None, SUGGESTED: None, "requests": 0})
+        line = found.setdefault(name, {"list": name, READ: None, SUGGESTED: None, "requests": 0,
+                                       "sensitive": held.get(name, 0)})
         line[what] = records
         line["requests"] += requests
     return list(found.values())
@@ -104,12 +127,27 @@ def everything(conn: sqlite3.Connection) -> dict[str, list[tuple]]:
     return found
 
 
-def keep(conn: sqlite3.Connection, today: Mapping[str, list[tuple]]) -> None:
+def sensitive_everything(conn: sqlite3.Connection) -> dict[str, list[tuple]]:
+    """{key_id: every line of sensitive details read}, for a restore to keep beside `everything`."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (SENSITIVE,)).fetchone():
+        return {}
+    found: dict[str, list[tuple]] = {}
+    for row in conn.execute(f"SELECT c.key_id, x.span, x.list_name, x.records FROM {SENSITIVE} x "
+                            f"JOIN {CONNECTIONS} c ON c.id = x.connection_id"):
+        found.setdefault(row[0], []).append(tuple(row)[1:])
+    return found
+
+
+def keep(conn: sqlite3.Connection, today: Mapping[str, list[tuple]],
+         sensitive: Mapping[str, list[tuple]] | None = None) -> None:
     """In a restored copy, put back today's record for every connection today's records know: an older copy cannot
     make it look as if less was read. A connection only the copy knows keeps the copy's lines."""
     with db.transaction(conn):
         for link_id, key_id in conn.execute(f"SELECT id, key_id FROM {CONNECTIONS}").fetchall():
             if key_id in today:
                 conn.execute(f"DELETE FROM {TABLE} WHERE connection_id = ?", (link_id,))
+                conn.execute(f"DELETE FROM {SENSITIVE} WHERE connection_id = ?", (link_id,))
                 for line in today[key_id]:
                     _add(conn, link_id, *line)
+                for line in (sensitive or {}).get(key_id, []):
+                    _add_sensitive(conn, link_id, *line)

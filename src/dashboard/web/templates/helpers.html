@@ -8,7 +8,7 @@
 </style>
 <p class="muted"><a href="/settings">Settings</a></p>
 <h1>Connections</h1>
-<p class="lead">The programs and AI assistants allowed to read parts of your records or suggest changes, each with its own permissions. Nothing is shared until you tick it. Nothing a connection suggests is added until you accept it on the <a href="/review">Review</a> page. Fields marked private are never shared with a connection. Ordinary names and notes in the parts you tick can be read.</p>
+<p class="lead">The programs and AI assistants allowed to read parts of your records or suggest changes, each with its own permissions. Nothing is shared until you tick it. Nothing a connection suggests is added until you accept it on the <a href="/review">Review</a> page. Fields marked private are never shared with a connection unless an owner says yes to them for it, with their password. Ordinary names and notes in the parts you tick can be read.</p>
 <p>Programs connect only from this computer, with no internet needed for that. But if one uses an online AI service, whatever you let it read (the parts you tick below) is sent to that service. Tick only what it needs. A program that runs entirely on this computer sends nothing anywhere.</p>
 <p>Treat a connection's key like a password: don't paste it into chats or emails. If it was lost or might have been seen, press <strong>Make a new key</strong> on that connection.</p>
 {% if turned_off %}<p class="notice" role="status">{{ turned_off.name }} can no longer connect. Its suggestions and history are kept.</p>{% endif %}
@@ -16,7 +16,7 @@
 {% if key_error %}<p class="problem" role="alert">{{ key_error }}</p>{% endif %}
 {% if allowed %}<p class="notice" role="status">{{ allowed.name }} may now send {{ allow_more }} more suggestions today: {{ allowed_limit }} in all for today. Tomorrow its limit is back to 200.</p>{% endif %}
 {% if allow_error %}<p class="problem" role="alert">{{ allow_error }}</p>{% endif %}
-{% if saved %}<p class="notice" role="status">Saved for {{ saved.name }}. {{ saved_words }}. This holds from its next request.</p>{% endif %}
+{% if saved %}<p class="notice" role="status">Saved for {{ saved.name }}. {{ saved_words }}. This holds from its next request.{% if health_needed %} The sensitive details of a health list were not given: tick <strong>Let it use health lists</strong> as well.{% endif %}</p>{% endif %}
 
 {% include "helper_connect.html" %}
 
@@ -28,7 +28,7 @@
   {% if h.active %}
   <p style="margin:.1rem 0">{{ h.access }} · Parts: {{ h.parts }}</p>
   <p style="margin:.1rem 0" data-consent-line>{{ h.consent }}</p>
-  <p class="muted" style="margin:.1rem 0">Private details: never shared · Made {{ h.made }}{% if h.key_changed %} · Key changed {{ h.key_changed }}{% endif %} · Last used {{ h.last_used }}{% if h.connected %} · Connected from this computer{% endif %}</p>
+  <p class="muted" style="margin:.1rem 0">{% if h.sensitive_words == "not given" %}Private details: never shared{% else %}Sensitive details: {{ h.sensitive_words }}{% endif %} · Made {{ h.made }}{% if h.key_changed %} · Key changed {{ h.key_changed }}{% endif %} · Last used {{ h.last_used }}{% if h.connected %} · Connected from this computer{% endif %}</p>
   {% if h.today %}<p class="muted" style="margin:.1rem 0">Today: {{ h.today.used }} of {{ h.today.limit }} suggestions used.{% if h.today.used >= h.today.limit %} It has used all of today's.{% elif h.today.near %} It is near today's limit.{% endif %}</p>{% endif %}
   <p class="muted" style="margin:.1rem 0">Crossed today: {{ h.crossed }}. <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a></p>
   {% if h.unfinished %}<p class="problem" role="status" style="margin:.25rem 0">{{ not_finished }}</p>{% endif %}
@@ -65,6 +65,16 @@
       {% if h.hints_shown %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints</label>{% endif %}</div>
       <p class="help" style="margin:.25rem 0 0">Untick and save to take a yes back. It holds from its next request.</p>
     </fieldset>
+    {% if h.sensitive %}<fieldset style="border:0;padding:0;margin:.5rem 0 0" data-sensitive-ticks><legend style="font-weight:600">Include sensitive details?</legend>
+      <div class="choices">{% for l in h.sensitive %}<input type="hidden" name="sensitive_shown" value="{{ l.name }}">
+        <label style="font-weight:400"><input type="checkbox" name="sensitive" value="{{ l.name }}" {% if l.given %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list, needs the tick above too){% endif %}: {{ l.details | join(", ") }}</label>{% if l.given and l.new %}
+        <p class="help" style="margin:0">Not included yet: {{ l.new | join(", ") }}, which became sensitive after the yes. Saving asks an owner about it.</p>{% endif %}
+      {% endfor %}</div>
+      <p class="help" style="margin:.25rem 0 0">Off until you tick it. An owner then says yes with their password on the next page. The program can read these details but never suggest them.</p>
+    </fieldset>
+    <details style="margin:.5rem 0"><summary>Give it everything</summary>
+      <label style="font-weight:400"><input type="checkbox" name="everything" value="yes"> Give {{ h.name }} everything in its parts</label>
+      <p class="help" style="margin:.25rem 0 0">Every list in the parts it has, with their sensitive details. Only do this if the program runs entirely on this computer and sends nothing over the internet. Dashboard Plus cannot check that for you. Medicine doses, medicine plans and doctor visits are still never given.</p></details>{% endif %}
     <button type="submit" class="quiet" aria-label="Save what {{ h.name }} may read">Save what it may read</button>
   </form>
   <details style="margin-top:.5rem">

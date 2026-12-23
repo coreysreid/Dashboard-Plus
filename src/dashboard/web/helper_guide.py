@@ -5,7 +5,7 @@ import json
 
 from dashboard.connector import tools
 from dashboard.connector.tools import NEVER_STORE
-from dashboard.core import dates, helpers, receipts, records, schema
+from dashboard.core import connections, dates, helpers, receipts, records, schema
 from dashboard.web import api, display, helper_examples
 
 GUIDE_ROUTE = "GET /api/v1/guide (the dashboard_how_to_help tool)"
@@ -52,6 +52,8 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
         lines.append(f"- Look at the lists below. {tools.SUGGEST_WHERE}")
     else:
         lines.append(f"- Look at the lists below only. {tools.NONE_TAKE_SUGGESTIONS}")
+    if any(connections.sensitive_given(info, helper) for info in allowed.values()):
+        lines.append(SENSITIVE_GIVEN)
     lines.append("")
     lines.append("LISTS YOU MAY USE (send values by the field name before the colon)")
     links_to: dict[str, str] = {}
@@ -73,7 +75,12 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
             lines.append("- " + _field_line(column, spec["worked_out"]))
             if column["type"] in ("link", "links") and column.get("to") in allowed:
                 links_to[column["to"]] = display.table_title(allowed[column["to"]])
-        private = [display.column_label(info, c) for c in info.table.columns.values() if c.name in private_names]
+        readable = connections.sensitive_given(info, helper)
+        if readable:
+            lines.append(f"- Sensitive, to read only when asked for: "
+                         f"{', '.join(f'{display.column_label(info, info.table.columns[c])} ({c})' for c in sorted(readable))}.")
+        private = [display.column_label(info, c) for c in info.table.columns.values()
+                   if c.name in private_names and c.name not in readable]
         if private and spec["can_suggest"]:
             lines.append(f"- Private, never given to a connection: {', '.join(private)}. Leave it out; the person types it in "
                          f"after accepting. Tell them which records still need it.")
@@ -151,6 +158,13 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
                      "rejection on Review: the suggestion is then waiting again, and an undone acceptance's record is "
                      "deleted, so read the status again before you report.")
     return "\n".join(lines)
+
+
+# What a connection reads once an owner has said yes to some sensitive details with their password (decision 0368).
+SENSITIVE_GIVEN = ("- The household let this connection read some sensitive details, named under each list as Sensitive. "
+                   "They are left out unless you ask with include=sensitive on a read (`include` in the tools). Ask only "
+                   "when the person's question needs them, and never put them in a suggestion, a name, a note or a why. For "
+                   "those details this comes before what the rest of this guide says is never given.")
 
 
 def _takes(info, store: records.Records, helper: helpers.Helper) -> bool:

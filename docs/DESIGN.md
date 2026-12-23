@@ -92,7 +92,7 @@ code), `measure` (a number with a unit, used by analysis), `file` (path inside
 
 Each column may declare: `required`, `default`, `min`, `max`, `unit`,
 `choices` (the dropdown values, each with a stable key and a friendly label),
-`sensitive` (hidden by default, never given to connections; see
+`sensitive` (hidden by default, given to a connection only by a yes with a password; see
 section 12) and `help` text. A private column, or a private or health table, may say
 `tag = "medical"`, `"money"`, `"number"` or `"personal"`: the reason shown on Settings, What is sensitive. Without
 one, a money column is money, a column of a health list is medical and any other is personal (`core/sensitive.py`,
@@ -1320,7 +1320,7 @@ number and the core can load both for a transition period.
   or notes cannot be deleted; a wine's page links to its **Tasting notes** per
   month or week as bars of the count (decision 0283); a **Wine collection** sheet prints wine, count,
   place and bought on, without price or notes. Price paid is
-  private (decision 0351): behind Show, never given to a connection or put in the
+  private (decision 0351): behind Show, not given to a connection without a yes with a password or put in the
   spreadsheet export. Tasting notes are ordinary: a connection granted Wine reads
   them and the export includes them, and the forms say so. No drinking, storage, buying, health or
   value advice is stored or worked out.
@@ -2232,7 +2232,7 @@ only to choose which pack applies; nothing is looked up online.
 - **Audit.** `core__audit(id, at, actor, action, table, record_id, before,
   after, batch_id)`. The actor is `person`, `agent:<name>`, `import:<file>`,
   `module:<name>`, `system` or `user:<uid>` (one person in Who uses Dashboard
-  Plus, decision 0309; nothing writes it until sign-in exists). A `person` line
+  Plus, decision 0309; written while they are signed in, decision 0369, and for a yes given with a password). A `person` line
   was made before anyone could sign in and is never relabelled: history shows it
   as "You" while one person is listed and as "Someone using this computer (before sign-in)" once there are more. Every write goes through core services, so every write is audited.
   A history panel on each record shows what changed.
@@ -2327,7 +2327,8 @@ only to choose which pack applies; nothing is looked up online.
   Nothing contacts anywhere until the person switches a source on.
 - **Sensitive details.** Columns marked `sensitive` (allergies, conditions,
   medications, access instructions) are masked on screen until the person
-  chooses to show them, are never given to connections, and are included
+  chooses to show them, are given to a connection only by an owner's yes with
+  their password (decision 0368), and are included
   in the person's own export and backups like all other data. They never appear
   in the repository, in logs, or in a *Save a report* file.
 - **No fraud-grade details** (decision 0141): passwords, PINs, alarm or door
@@ -2344,12 +2345,25 @@ only to choose which pack applies; nothing is looked up online.
   permanent ID, turned off), apart from People. An upgrade makes one owner
   once at start-up and Finish setup does the same: the only person who lives
   here, otherwise "Me". Settings, Who uses Dashboard Plus renames, links, adds
-  a member and turns a person off or on; one owner always stays on. Nothing is
-  enforced yet: nobody signs in and anyone at this computer sees everything,
-  which the page says. No PIN, password or hash is kept. The list is never
-  exported, never in the change log and never given to a connection; backups hold
-  it. Sign-in (0310), whose records (0311), a yes between people (0312) and
-  connections, pairing, export and phones (0313) wait for User 1's choices.
+  a member and turns a person off or on; one owner always stays on. The list is
+  never exported, never in the change log and never given to a connection;
+  backups hold it. Whose records are whose waits for User 1's choices.
+- **Passwords** (decision 0367). `core__passwords` keeps, for a person who set
+  one, a salted scrypt hash of their password and recovery code, the count of
+  wrong tries (a growing wait from the fifth) and nothing else. No export,
+  sync, connection or log reads it; a restore keeps today's. A household with
+  none is never asked. `remove-passwords.txt` in the data folder clears them.
+- **The second approval** (decision 0368). `connections.may_cross` lets a
+  sensitive detail cross only with a row in `core__connection_sensitive`, one
+  for each detail, which only an owner's password on `/settings/connections/
+  approve/<token>` writes, and only when the request says `include=sensitive`.
+  It can be read, never suggested. Once anyone has a password, new health and
+  access hint yeses ask too. Taking back asks nobody.
+- **Sign-in** (decision 0369), off until an owner turns it on. Its state and
+  each PIN's hash are in `data/secrets/sign-in.json`, on this device only; who
+  is signed in is in memory only. While on, every page but Sign in, Help and
+  Save and exit needs a person (`web/users_sign_in_page.gate`). It hides no
+  records between people yet.
 - **Secrets** (API keys, token hashes) live in `data/secrets/`, never in the
   repository, never in exports, and never in backups of the config unless the
   person chooses.

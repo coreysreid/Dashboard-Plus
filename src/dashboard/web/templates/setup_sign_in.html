@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Sign-in · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0369. #}
+<p class="muted"><a href="/settings">Settings</a> · <a href="/settings/who-uses">Who uses Dashboard Plus</a> · <a href="/settings/password">Your password</a></p>
+<h1>Sign-in</h1>
+<p class="lead">For a computer two or more people use. {% if on %}<strong>Sign-in is on{% if since %} since {{ since }}{% endif %}.</strong>{% else %}<strong>Sign-in is off.</strong> Anyone at this computer can open Dashboard Plus.{% endif %}</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+<div class="notice" role="note">
+  <p style="margin-top:0"><strong>Signing in does not hide records yet.</strong> Everyone who signs in sees everything. It keeps out people who do not have a password here, and history says who did what.</p>
+  <p style="margin-bottom:0">Each person signs in with their name and password, and is signed out after {{ idle }} minutes without use or when Dashboard Plus closes. Connections keep working. Somebody with this computer's own administrator login can still open its files.</p>
+</div>
+
+{% macro owner_form(answer, button) %}
+<form method="post" action="/settings/sign-in/{{ answer }}" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="turn-by">Owner</label>
+    <select id="turn-by" name="by">{% for a in approvers %}<option value="{{ a.uid }}"{% if me and a.uid == me.uid %} selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
+  <div><label for="turn-password">The owner's own password</label>
+    <input type="password" class="secret-box" id="turn-password" name="password" autocomplete="current-password" required></div>
+  <div class="actions"><button type="submit">{{ button }}</button></div>
+</form>
+{% endmacro %}
+
+{% if on %}
+{% if me %}
+<h2>A PIN for this computer</h2>
+<p>A PIN is quicker to type when you come back. It is optional, only for you, and works on this computer only. It never says yes to sharing something sensitive: that always asks for your password.{% if pin %} <strong>You have one.</strong>{% endif %}</p>
+<form method="post" action="/settings/sign-in/pin" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="text" name="username" value="{{ me.name }}" autocomplete="username" readonly hidden>
+  <div><label for="pin-password">Your password</label>
+    <input type="password" class="secret-box" id="pin-password" name="password" autocomplete="current-password" required></div>
+  <div><label for="pin-new">New PIN</label>
+    <input type="password" class="secret-box" id="pin-new" name="pin" inputmode="numeric" autocomplete="off" required aria-describedby="pin-help">
+    <p class="help" id="pin-help">{{ least }} to {{ most }} digits. After {{ tries }} wrong tries in a row it stops until you sign in with your password. A new password removes it.</p></div>
+  <div><label for="pin-again">The PIN again</label>
+    <input type="password" class="secret-box" id="pin-again" name="again" inputmode="numeric" autocomplete="off" required></div>
+  <div class="actions"><button type="submit">Set this PIN</button></div>
+</form>
+{% if pin %}<form method="post" action="/settings/sign-in/pin"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" name="answer" value="remove">Remove my PIN</button></form>{% endif %}
+{% endif %}
+<h2>Turn sign-in off</h2>
+<p>Anyone at this computer can then open Dashboard Plus. Passwords stay; every PIN is removed.</p>
+{{ owner_form("off", "Turn sign-in off") }}
+{% elif not offered %}
+<p>Nothing to do here while one person uses Dashboard Plus. Add somebody in <a href="/settings/who-uses">Who uses Dashboard Plus</a> first.</p>
+{% elif missing %}
+<h2>Before you turn it on</h2>
+<p>Everyone needs a password first, so nobody is locked out. Still without one: <strong>{{ missing | join(", ") }}</strong>. See <a href="/settings/password">Your password</a>.</p>
+{% elif not approvers %}
+<h2>Before you turn it on</h2>
+<p>An owner needs a password of their own first. See <a href="/settings/password">Your password</a>.</p>
+{% else %}
+<h2>Turn sign-in on</h2>
+<p>Check that everyone knows their password and has kept their recovery code. If nobody can sign in, an empty file named <code>{{ reset_file }}</code> in the data folder clears every password and turns sign-in off the next time Dashboard Plus opens.</p>
+{{ owner_form("on", "Turn sign-in on") }}
+{% endif %}
+{% endblock %}
