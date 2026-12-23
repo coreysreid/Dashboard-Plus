@@ -1025,13 +1025,19 @@ CHECK_FIRST = ("Check the warning on this row first. If it is right, accept it o
 def _unanswered(store: Records, plan: list, made: dict, confirmed=None) -> list:
     """The rows of a plan whose gentle checks (tables.toml `confirm`, decision 0111) are not answered yet: the same
     sentences the person's own form shows, asked on Review too (decision 0162). Nothing is refused for good."""
+    from dashboard.core import on_order
     held = []
+    said = {token for value in (confirmed or ()) for token in str(value).split()}
     for needed, info, values, _actor in plan:
-        if info is None or not info.table.confirm:
+        if info is None:
             continue
         resolved = dict(values, **{f: made[ref] for f, ref in refs_in(values).items() if ref in made})
-        if confirm.unconfirmed(confirm.for_suggestion(store, info, resolved), confirmed):
+        if info.table.confirm and confirm.unconfirmed(confirm.for_suggestion(store, info, resolved), confirmed):
             held.append(needed)
+        elif not refs_in(values):  # a bought Stock in for goods still on order waits for the person (0345)
+            match = on_order.receipt_match(store, info, resolved)
+            if match is not None and match["token"] not in said:
+                held.append(needed)
     return held
 
 

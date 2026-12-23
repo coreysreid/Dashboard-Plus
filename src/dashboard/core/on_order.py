@@ -140,11 +140,15 @@ def _find(store: Records, op: str, kind: str = RECEIVED, info: TableInfo | None 
 
 
 def receive(store: Records, name: str, record_id: int, seen_revision: int, op: str, amount=None,
-            day: str | None = None, actor: str = "person", today: date | None = None) -> dict:
+            day: str | None = None, actor: str = "person", today: date | None = None, expires: str | None = None,
+            price: dict | None = None, inside=None) -> dict:
     """Received: save a Stock in of `amount` (the order's own amount when not given) dated `day` (today when not
     given) and mark the order received, linked to it, as one named operation. Sent again with the same `op`, the
     first result comes back with repeated=True. Refused, saving nothing, if the order changed since `seen_revision`,
-    is no longer on order, was ordered in another unit than its item has now, or the day is after today."""
+    is no longer on order, was ordered in another unit than its item has now, or the day is after today.
+    `expires` (a stored use-by date) and `price` ({price, price_basis, currency} as typed, a private Stock in price,
+    decision 0128) are optional and go onto the Stock in only when given (decision 0343). `inside(added_id)`, if
+    given, runs in the same transaction once the Stock in is saved (Review's "mark it Received instead", 0345)."""
     store._check_actor(actor)
     info = store.info(name)
     rule = rule_of(info)
@@ -185,7 +189,16 @@ def receive(store: Records, name: str, record_id: int, seen_revision: int, op: s
             raise ValidationError({"day": "The day it came can't be after today."})
         values = {adjusts["belongs_to"]: current[rule["item"]], adjusts["direction"]: rule["reason"],
                   adjusts["amount"]: str(number), adjusts["dated_by"]: when}
+        if expires:
+            column = adjusts["new_batch"]["expires"]
+            try:
+                values[column] = date.fromisoformat(str(expires)[:10]).isoformat()
+            except ValueError:
+                raise ValidationError({column: dates.problem(dates.household_style(store.conn))}) from None
+        values.update({k: v for k, v in (price or {}).items() if v not in (None, "")})
         added = store._create(into, values, actor)
+        if inside is not None:
+            inside(added)
         sets = {rule["status"]: "received", rule["received_on"]: when, rule["stock_in"]: added}
         before = {k: current.get(k) for k in sets}
         store.receiving = True
@@ -197,9 +210,10 @@ def receive(store: Records, name: str, record_id: int, seen_revision: int, op: s
         unit = current.get(rule["unit"])
         style = dates.household_style(store.conn)
         words = (f"marked received: added a Stock in of {amount_words(number, unit)} dated "
-                 f"{dates.show(when, style)}")
+                 f"{dates.show(when, style)}")  # never the price (decision 0128)
         result = {"key": "received", "operation": op, "added_table": into.name, "added": added,
-                  "added_revision": actions.revision(store, into, added), "before": before,
+                  "added_revision": actions.revision(store, into, added), "before": before, "expires": values.get(
+                      adjusts["new_batch"]["expires"]) if expires else None,
                   "after": {k: saved.get(k) for k in sets}, "amount": str(number), "unit": unit, "day": when,
                   "words": words}
         store._audit(actor, RECEIVED, info, record_id, before, result)
@@ -337,3 +351,92 @@ def order_href(store: Records, info: TableInfo, values: dict) -> str | None:
     if dates.is_stored(day[:10]):
         parts.append(f"{order['expected']}={day[:10]}")
     return f"/t/{found.name}/new" + (f"?{'&'.join(parts)}" if parts else "")
+
+
+# ----- a receipt for goods still on order (decision 0345) ----------------------------------------------------------
+
+THIS_LOOKS = "This looks like the order from {when}: {order}."
+
+
+def items_on_order(store: Records) -> dict[str, set[int]]:
+    """For each table of Stock in, the items that have an order still on order: one read per order list, so Review
+    asks about a receipt row only when its item is in here (decision 0345)."""
+    found: dict[str, set[int]] = {}
+    for orders in store.registry.values():
+        rule = orders.table.on_order
+        if not rule:
+            continue
+        rows = store.conn.execute(f"SELECT DISTINCT {rule['item']} FROM {orders.name} WHERE deleted_at IS NULL AND "
+                                  f"{rule['status']} = 'ordered'").fetchall()
+        found.setdefault(table_name(orders.module.name, rule["into"]), set()).update(r[0] for r in rows)
+    return found
+
+
+def receipt_match(store: Records, info: TableInfo, values: dict, ordered: dict | None = None) -> dict | None:
+    """The order still on order that a suggested bought Stock in (a receipt row) looks like, or None.
+
+    Only a suggestion for an item already in Stock counts, bought, with an order for that item still on order in the
+    same unit the item is counted in now. With several, the one for the same amount comes first, else the soonest
+    expected. Read only: nothing is chosen or saved, the person decides on Review (no automatic choice)."""
+    rule = info.table.adjusts
+    found = next((o for o in store.registry.values() if o.table.on_order and o.module.name == info.module.name
+                  and o.table.on_order["into"] == info.table.name), None)
+    if not rule or found is None:
+        return None
+    order_rule = found.table.on_order
+    reason = values.get(rule["direction"]) or info.table.columns[rule["direction"]].default
+    item = str(values.get(rule["belongs_to"]) or "")
+    if reason != order_rule["reason"] or not (item.isdecimal() and item.isascii()):
+        return None
+    if ordered is not None and int(item) not in ordered.get(info.name, ()):
+        return None
+    try:
+        amount = Decimal(str(values.get(rule["amount"])).replace(",", ""))
+    except InvalidOperation:
+        return None
+    orders = [o for o in open_orders(store, found, int(item)) if unit_problem(store, found, o) is None]
+    if not orders:
+        return None
+    order = next((o for o in orders if Decimal(str(o[order_rule["amount"]])) == amount), orders[0])
+    style = dates.household_style(store.conn)
+    when = dates.show(str(order["created_at"])[:10], style)
+    revision = actions.revision(store, found, order["id"])
+    return {"order": order["id"], "table": found.name, "token": f"order-{order['id']}-{revision}",
+            "words": THIS_LOOKS.format(when=when, order=order_words(order, order_rule, style, date.today())),
+            "amount": str(amount)}
+
+
+def receive_for_suggestion(conn, registry: dict, proposal_id: int, order_id: int, token: str) -> dict:
+    """"Mark it Received instead": the order is marked received with a Stock in of the receipt row's amount and day,
+    and the row is accepted as that Stock in, all in one transaction, so the goods are counted once. Refused, with
+    nothing changed, if the row or the order changed since the page was read (the token names the order and its
+    revision) or the row was decided already."""
+    from dashboard.core import proposals, receipts
+    from dashboard.errors import PlainError
+    row = proposals._load(conn, proposal_id)
+    info = registry.get(row["table_name"])
+    store = Records(conn, registry)
+    values = json.loads(row["values_json"])
+    match = receipt_match(store, info, values) if info is not None else None
+    if match is None or match["order"] != int(order_id) or match["token"] != token:
+        raise PlainError("The order changed since this page was opened. Nothing was saved. Look at Review again.")
+    receipts.guard(conn, registry, row["batch_id"])  # a possible repeat receipt waits for the person first (0105)
+    rule = info.table.adjusts
+    when = receipts.date_column(info)
+    day = values.get(when) if when else None
+
+    def decided(added: int) -> None:
+        proposals._claim(conn, proposal_id, "accepted")  # first: a second press finds it already decided
+        conn.execute("UPDATE core__proposals SET record_id = ?, reason = NULL WHERE id = ?", (added, proposal_id))
+        proposals._audit(conn, "accept", proposal_id, {"table": info.name, "record_id": added, "order": order_id,
+                                                      "words": "marked an order received instead"},
+                         row["batch_id"])
+
+    seen = int(token.rsplit("-", 1)[1])
+    try:
+        return receive(store, match["table"], int(order_id), seen, actions.new_operation(), amount=values[rule["amount"]],
+                       day=day if day and dates.is_stored(str(day)) else None, today=date.today(), inside=decided)
+    except ActionNotAvailable as error:
+        raise PlainError(str(error)) from None
+    except ValidationError as error:
+        raise PlainError(" ".join(error.problems.values())) from None

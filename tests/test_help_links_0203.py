@@ -110,14 +110,18 @@ class HelpLinksTest(TempDirTestCase):
         ok = 200
         return {
             "home": ("/", ok), "start": ("/start", 403), "attention_page": ("/attention", ok),
+            "all_modules.page": ("/all-modules", ok),  # decision 0337
             "close_page": ("/close", ok), "setup.setup_page": ("/setup", ok), "setup.settings_page": ("/settings", ok),
             "analysis_pages.page": ("/analysis", ok),
             "analysis_pages.week_page": ("/analysis/days-of-the-week", ok),
             "analysis_pages.month_page": ("/analysis/months-of-the-year", ok),
             "analysis_pages.change_page": ("/analysis/when-it-changed", ok),
             "analysis_pages.trend_page": ("/analysis/up-or-down", ok),
+            "analysis_pages.scatter_page": ("/analysis/scatter-plot", ok),
+            "analysis_pages.smooth_page": ("/analysis/smoothed", ok),
             "noticed_pages.page": ("/analysis/noticed", ok),
             "outcome_month.page": ("/outcomes/month", ok),
+            "recent_pages.recent_page": ("/recent", ok),  # decision 0338
             "bar_pages.bars_page": ("/bars/garden__jobs/done", ok),
             "bring_in.start": ("/bring-in/pet_feeding__servings", ok),
             "calendar_pages.calendar_page": (f"/calendar/pet_feeding__servings?subject={pet}", ok),

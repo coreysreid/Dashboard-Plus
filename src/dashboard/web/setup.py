@@ -135,6 +135,7 @@ def _current() -> dict:
             "fuel_unit": settings.household_choice(conn, "fuel_unit"),
             "fuel_economy": settings.household_choice(conn, "fuel_economy"),
             "review_keys": settings.household_choice(conn, "review_keys"),
+            "landing_page": settings.landing_choice(conn),
             "currency": settings.household_choice(conn, "currency")}
 
 
@@ -184,6 +185,7 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
                            weight_units=list(settings.HOUSEHOLD_CHOICES["weight_unit"].items()),
                            fuel_units=list(settings.HOUSEHOLD_CHOICES["fuel_unit"].items()),
                            review_key_choices=list(settings.HOUSEHOLD_CHOICES["review_keys"].items()),
+                           landing_choices=list(settings.LANDING_PAGES.items()),
                            fuel_economies=list(settings.HOUSEHOLD_CHOICES["fuel_economy"].items()),
                            fuel_table=_fuel_table(),
                            currencies=list(settings.HOUSEHOLD_CHOICES["currency"].items()),
@@ -240,6 +242,9 @@ def _save(form, mode: str):
     review_keys = form.get("review_keys")
     if review_keys is not None and review_keys not in settings.HOUSEHOLD_CHOICES["review_keys"]:
         errors["review_keys"] = "Choose on or off."
+    landing_page = form.get("landing_page")
+    if landing_page is not None and landing_page not in settings.LANDING_PAGES:
+        errors["landing_page"] = "Choose one of the listed pages."
     currency = form.get("currency")
     if currency and currency not in settings.HOUSEHOLD_CHOICES["currency"]:
         errors["currency"] = "Choose one of the listed currencies."
@@ -282,6 +287,8 @@ def _save(form, mode: str):
         values["household.fuel_economy"] = fuel_economy
     if review_keys:  # only Settings asks; until then the keys are on (decision 0325)
         values["household.review_keys"] = review_keys
+    if landing_page:  # only Settings asks; until then the program opens on Home (decision 0336)
+        values["household.landing_page"] = landing_page
     if currency:  # only Settings asks; until then it follows the country (decision 0128)
         values["household.currency"] = currency
     if form.get("timezone"):
@@ -332,7 +339,8 @@ def _form_values(form) -> dict:
             "week_starts": form.get("week_starts", ""), "distance_unit": form.get("distance_unit", ""),
             "weight_unit": form.get("weight_unit", ""), "fuel_unit": form.get("fuel_unit", ""),
             "fuel_economy": form.get("fuel_economy", ""),
-            "review_keys": form.get("review_keys", ""), "currency": form.get("currency", ""),
+            "review_keys": form.get("review_keys", ""), "landing_page": form.get("landing_page", ""),
+            "currency": form.get("currency", ""),
             "names": [form.get(f"name_{i}", "") for i in range(1, NAME_SLOTS + 1)],
             "pet_names": [form.get(f"pet_{i}", "") for i in range(1, PET_SLOTS + 1)],
             "pet_kinds": [form.get(f"pet_kind_{i}", "") for i in range(1, PET_SLOTS + 1)]}

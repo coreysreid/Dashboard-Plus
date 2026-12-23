@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{# Recent activity (decision 0338): one plain sentence a change, by day, newest first, an equal table of the day and what happened; no value is ever shown; private, health and money lists only after a pressed Show #}
+{% macro move(href, words, show, csrf_token) %}
+{% if href %}{% if show %}<form method="post" action="{{ href }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">{{ words }}</button></form>{% else %}<a class="button quiet" href="{{ href }}">{{ words }}</a>{% endif %}{% endif %}
+{% endmacro %}
+{% macro pager(paging, show, csrf_token) %}
+<div class="actions" data-recent-pages>
+  {{ move(paging.newer, "Newer", show, csrf_token) }}
+  <span class="muted">Changes {{ paging.words }}</span>
+  {{ move(paging.older, "Older", show, csrf_token) }}
+</div>
+{% endmacro %}
+{% block title %}{{ title }} · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a></p>
+<h1>Recent activity</h1>
+<p class="lead">What was added, changed, marked done or removed in the last 30 days, newest first. Only what happened is listed, never what was written; open a line to see the record.</p>
+{% if view.empty %}
+<p class="chart-empty" role="status" data-empty-list><strong>{{ view.empty }}</strong></p>
+{% else %}
+{% if view.held %}
+<div class="card" data-private-words>
+  {% if view.show %}
+  <p class="muted">{{ view.private_words }}</p>
+  <p><a class="button quiet" href="{{ view.paging.here }}" data-hide-details>Hide details</a></p>
+  {% else %}
+  <p>{{ view.held_words }}</p>
+  <p class="muted">{{ view.private_words }}</p>
+  <form method="post" action="{{ view.paging.here }}" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="quiet" data-show-recent>Show</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% if view.none_listed %}
+<p class="muted" role="status">Nothing else has happened in the last 30 days.</p>
+{% else %}
+{% if view.paging.pages > 1 %}{{ pager(view.paging, view.show, csrf_token) }}{% else %}<p class="muted">Changes {{ view.paging.words }}</p>{% endif %}
+{% for d in view.days %}
+<h2 id="day-{{ d.day.isoformat() }}">{{ d.heading }}</h2>
+<div class="scroll">
+<table class="grid chart-table" style="table-layout: fixed">
+  <thead><tr><th scope="col" style="width: 50%">What happened</th><th scope="col" style="width: 50%">Open or undo</th></tr></thead>
+  <tbody>
+  {% for l in d.lines %}<tr>
+    <td data-label="What happened">{{ l.words }}{% if l.removed %} <span class="muted">(removed)</span>{% endif %}</td>
+    <td data-label="Open or undo"><a href="{{ l.href }}" aria-label="Open: {{ l.label }}">Open</a>{% if l.removed %}
+      <form method="post" action="/t/{{ l.table }}/{{ l.id }}/restore" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Undo: {{ l.label }}">Undo</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
+{% if view.paging.pages > 1 %}{{ pager(view.paging, view.show, csrf_token) }}{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

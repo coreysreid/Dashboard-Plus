@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Scatter plot · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="top">Scatter plot</h1>
+<p class="lead">Pick two things you record day by day, one for across and one for up, and see each day that has both as a dot. For whether they tended to go up and down together, use <a href="/analysis">Compare two measures</a>.</p>
+<form method="get" action="/analysis/scatter-plot" class="card analysis-choose">
+  {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
+  {% if not page.choices %}
+  <p>Nothing to look at yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to look at; switch them on in <a href="/settings">Settings</a>.</p>
+  {% else %}
+  <p><label for="scatter-x">Across</label><br>
+  <select id="scatter-x" name="first"{% if page.error %} aria-describedby="analysis-error"{% endif %}>
+    <option value="">Choose…</option>
+    {% for c in page.choices %}<option value="{{ c.value }}"{% if c.value == page.first %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+  </select></p>
+  <p><label for="scatter-y">Up</label><br>
+  <select id="scatter-y" name="second"{% if page.error %} aria-describedby="analysis-error"{% endif %}>
+    <option value="">Choose…</option>
+    {% for c in page.choices %}<option value="{{ c.value }}"{% if c.value == page.second %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+  </select></p>
+  <fieldset><legend>Dates</legend>
+    {% for key, r in page.ranges.items() %}<label class="choice"><input type="radio" name="range" value="{{ key }}"{% if key == page.range %} checked{% endif %}> {{ r[0] }}</label> {% endfor %}
+  </fieldset>
+  <p><button type="submit">Show scatter plot</button></p>
+  {% endif %}
+</form>
+{% if page.chosen %}
+<section class="card analysis-result" aria-labelledby="analysis-headline">
+  <p class="chart-headline" id="analysis-headline" role="status"><strong>{{ page.days }}</strong></p>
+  <ul class="analysis-facts">
+    <li>{{ page.period }}: {{ page.across }} across, {{ page.up }} up.</li>
+    <li>A day with nothing written down is left out, unless you said every entry is in on <a href="{{ page.compare }}">Compare two measures</a>.</li>
+    {% for words in page.left_out %}<li>Left out: {{ words }}.</li>{% endfor %}
+  </ul>
+  <p class="muted">{{ page.caveat }}</p>
+  {% if page.chart %}
+  <figure class="chart">
+    {{ page.chart }}
+    <figcaption class="muted">{{ page.description }} Each dot goes to its row in the table.</figcaption>
+  </figure>
+  <h2>Each day with both</h2>
+  <table class="grid chart-table analysis-scatter">{# a card per row on a phone, like every chart table #}
+    <caption class="vh">The {{ page.count }} day{{ "" if page.count == 1 else "s" }} with both, with each measure's value</caption>
+    <thead><tr><th scope="col">Day</th><th scope="col">{{ page.across }}</th><th scope="col">{{ page.up }}</th></tr></thead>
+    <tbody>
+    {% for r in page.rows %}
+    <tr id="{{ r.id }}">
+      <td data-label="Day">{{ r.day }}</td>
+      <td data-label="{{ page.across }}">{{ r.x }}</td>
+      <td data-label="{{ page.up }}">{{ r.y }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>There are no days to draw: no day in these dates has a value for both.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

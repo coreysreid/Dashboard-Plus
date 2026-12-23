@@ -28,6 +28,24 @@
     {% if errors.day %}<p class="error" id="f-day-error">{{ errors.day }}</p>{% endif %}
     <p class="help">{{ hint }}. Today is filled in; it can't be after today.</p>
   </div>
+  <div class="field{% if errors.expires %} has-error{% endif %}">
+    <label for="f-expires">Use by (optional)</label>
+    <input type="text" id="f-expires" name="expires" value="{{ values.expires }}" inputmode="numeric" autocomplete="off" size="12"{% if errors.expires %} aria-invalid="true" aria-describedby="f-expires-error"{% endif %}>
+    {% if errors.expires %}<p class="error" id="f-expires-error">{{ errors.expires }}</p>{% endif %}
+    <p class="help">{{ hint }}. Leave it blank if it has none. It goes on the new batch.</p>
+  </div>
+  {% if price_offer %}
+  <fieldset class="field" data-received-price>
+    <legend>What you paid (optional)</legend>
+    <p class="help">Saved with the Stock in as its price. It stays on this computer and is shown only after Show. Leave it blank to save no price.</p>
+    <p style="margin:.3rem 0"><label for="f-price">What you paid</label> <input type="text" id="f-price" name="price" value="{{ values.price }}" inputmode="decimal" autocomplete="off" size="8"></p>
+    {% if errors.price %}<p class="error">{{ errors.price }}</p>{% endif %}
+    <p style="margin:.3rem 0"><label for="f-price_basis">That price is</label> <select id="f-price_basis" name="price_basis"><option value="">Choose one</option>{% for key, label in price_offer.basis %}<option value="{{ key }}"{% if values.price_basis == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></p>
+    {% if errors.price_basis %}<p class="error">{{ errors.price_basis }}</p>{% endif %}
+    <p style="margin:.3rem 0"><label for="f-currency">Currency (optional)</label> <input type="text" id="f-currency" name="currency" value="{{ values.currency }}" autocomplete="off" size="4" maxlength="3"> <span class="muted">{% if price_offer.currency %}Blank means {{ price_offer.currency }}.{% else %}Blank uses the usual currency in Settings.{% endif %}</span></p>
+    {% if errors.currency %}<p class="error">{{ errors.currency }}</p>{% endif %}
+  </fieldset>
+  {% endif %}
   <div class="actions">
     <button type="submit" data-received>Save as received</button>
     <a href="{{ record_href }}">Go back</a>

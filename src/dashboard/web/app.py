@@ -201,7 +201,12 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
 
     @app.get("/")
     def home():
-        from dashboard.web import arrange_pages
+        from dashboard.web import arrange_pages, landing
+        if app.config["DATA_DIR"] is not None and landing.should_leave_home(request):  # decision 0336
+            from dashboard.core import settings
+            where = landing.address(settings.landing_choice(connection()), registry())
+            if where is not None:
+                return redirect(where)
         context = home_context()
         arranging = request.args.get("mode") == "arrange" and bool(context["cards"])  # Arrange Home (0153)
         return render_template("home.html", layout=arrange_pages.lay_out_home(connection(), context["cards"])
@@ -358,6 +363,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     from dashboard.web.bar_pages import bar_pages  # bars over time (decision 0124)
     app.register_blueprint(bar_pages)
     from dashboard.web.chart_analysis import analysis_pages  # Compare two measures (decision 0215)
+    import dashboard.web.chart_smooth  # noqa: F401  (before registering) Smoothed over N days, a page on the same blueprint (decision 0355)
     app.register_blueprint(analysis_pages)
     from dashboard.web.chart_noticed import noticed_pages  # Noticed in your records (decision 0221)
     app.register_blueprint(noticed_pages)
@@ -369,6 +375,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(question_pages)
     from dashboard.web.timeline_pages import timeline_pages  # one record's timeline (decision 0126)
     app.register_blueprint(timeline_pages)
+    from dashboard.web.recent_pages import recent_pages  # Recent activity (decision 0338)
+    app.register_blueprint(recent_pages)
     from dashboard.web.timeline_clinic import clinic_pages  # a page for each clinic or doctor (decision 0330)
     app.register_blueprint(clinic_pages)
     from dashboard.web.help_page import help_pages  # Help, short pages one task each (decision 0189)
@@ -393,6 +401,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(drill_pages)
     from dashboard.web.exit_sketch import exit_pages
     app.register_blueprint(exit_pages)
+    from dashboard.web.all_modules_pages import all_modules_pages  # All modules, the header's grid button (decision 0337)
+    app.register_blueprint(all_modules_pages)
     from dashboard.web.tidy_pages import tidy_pages  # Tidy sensitive details (decision 0141)
     app.register_blueprint(tidy_pages)
     from dashboard.web.arrange_pages import arrange_pages  # Arrange this page (decision 0149)

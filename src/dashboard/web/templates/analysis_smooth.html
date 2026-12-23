@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Smoothed over N days · Dashboard Plus{% endblock %}
+{% block body %}
+<h1 id="top">Smoothed over N days</h1>
+<p class="lead">Pick one thing you record day by day and see it with a thick line over the dots that evens out the ups and downs. For which way it tended to go, use <a href="/analysis/up-or-down">Going up or down</a>; to line two things up, use <a href="/analysis">Compare two measures</a>.</p>
+<form method="get" action="/analysis/smoothed" class="card analysis-choose">
+  {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
+  {% if not page.choices %}
+  <p>Nothing to look at yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to look at; switch them on in <a href="/settings">Settings</a>.</p>
+  {% else %}
+  <p><label for="analysis-first">Measure</label><br>
+  <select id="analysis-first" name="first"{% if page.error %} aria-describedby="analysis-error"{% endif %}>
+    <option value="">Choose…</option>
+    {% for c in page.choices %}<option value="{{ c.value }}"{% if c.value == page.first %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+  </select></p>
+  <p><label for="analysis-days">Smooth over</label><br>
+  <select id="analysis-days" name="days">
+    {% for n in page.windows %}<option value="{{ n }}"{% if n == page.days %} selected{% endif %}>{{ n }} days</option>{% endfor %}
+  </select></p>
+  <fieldset><legend>Dates</legend>
+    {% for key, r in page.ranges.items() %}<label class="choice"><input type="radio" name="range" value="{{ key }}"{% if key == page.range %} checked{% endif %}> {{ r[0] }}</label> {% endfor %}
+  </fieldset>
+  <p><button type="submit">Show the smoothed line</button></p>
+  {% endif %}
+</form>
+{% if page.chosen %}
+<section class="card analysis-result" aria-labelledby="analysis-headline">
+  <p class="chart-headline" id="analysis-headline" role="status"><strong>{{ page.headline }}</strong></p>
+  <ul class="analysis-facts">
+    <li>{{ page.period }}: {{ page.name }} on {{ page.count }} day{{ "" if page.count == 1 else "s" }}.</li>
+    <li>{{ page.words }}</li>
+    <li>{{ page.rule }}</li>
+    {% for words in page.left_out %}<li>Left out: {{ words }}.</li>{% endfor %}
+  </ul>
+  {% if page.chart %}
+  <figure class="chart">
+    {{ page.chart }}
+    <figcaption class="muted">Each dot is one day's value. The thick line, named “{{ page.label }}” on the chart, is the average. Each dot goes to its row in the table.</figcaption>
+  </figure>
+  <table class="grid chart-table analysis-smooth">{# a card per row on a phone, like every chart table #}
+    <caption class="vh">Each day with a value and its {{ page.label|lower }}</caption>
+    <thead><tr><th scope="col">Day</th><th scope="col">Value</th><th scope="col">{{ page.label }}</th></tr></thead>
+    <tbody>
+    {% for r in page.rows %}
+    <tr id="{{ r.id }}">
+      <td data-label="Day">{{ r.day }}</td>
+      <td data-label="Value">{{ r.value }}</td>
+      <td data-label="{{ page.label }}">{{ r.average if r.average is not none else "No point: fewer than half the days have a value" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if page.unit %}<p class="muted">Values are in {{ page.unit }}.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

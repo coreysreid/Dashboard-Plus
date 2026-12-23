@@ -1,0 +1,38 @@
+"""All modules (decision 0337): one plain page, reached from the grid button in every page's header, that links to everything the household has switched on."""
+from __future__ import annotations
+
+from flask import Blueprint, current_app, render_template
+
+from dashboard.web.home import home_groups
+
+all_modules_pages = Blueprint("all_modules", __name__)
+
+# The pages that are always there, in the order a household reaches for them. Helpers sits third: it is where an
+# app, such as an assistant, is connected, and it keeps its own address and its own label (decision 0337).
+EVERYDAY = (("Home", "/", "What needs you today, by area."),
+            ("Things to do", "/to-do", "Reminders and jobs by day."),
+            ("Helpers", "/settings/helpers", "Connect an app or assistant and choose what it may see."),
+            ("Needs attention", "/attention", "Running low, running out, gaps and weights."),
+            ("My views", "/views", "Your own pages of up to three panels."),
+            ("Review", "/review", "Suggestions from helpers and imported rows, waiting for you."),
+            ("Shopping list", "/shopping", "What to buy, ticked off in the shop."))
+ALWAYS_AT_THE_END = (("Settings", "/settings"), ("Help", "/help"), ("Save and exit", "/close"))
+
+
+def modules() -> list[dict]:
+    """One entry per switched-on module: its name, where its main list is and its other lists."""
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    found = []
+    for group in home_groups(registry, lambda _table: 0, []):
+        lists = group["main"] + group["more"]
+        if lists:
+            found.append({"title": group["title"], "href": f"/t/{lists[0]['name']}",
+                          "others": [{"title": entry["title"], "href": f"/t/{entry['name']}"} for entry in lists[1:]]})
+    return found
+
+
+@all_modules_pages.get("/all-modules")
+def page():
+    stock_on = "stock__items" in current_app.config["REGISTRY_FOR_REQUEST"]()
+    everyday = [row for row in EVERYDAY if stock_on or row[1] != "/shopping"]  # the list belongs to Stock
+    return render_template("all_modules.html", everyday=everyday, modules=modules(), at_the_end=ALWAYS_AT_THE_END)

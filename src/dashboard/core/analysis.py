@@ -678,3 +678,17 @@ def trend(part: Series) -> Trend | None:
     span = (days[-1] - days[0]).days
     slope, intercept = theil_sen([((d - days[0]).days, part.values[d]) for d in days])
     return Trend(len(days), span + 1, slope, found[1], intercept, intercept + slope * span)
+
+
+SMOOTH_CHOICES = (7, 14, 30)  # "Smooth over N days" (decision 0355): a short fixed list
+
+
+def moving_average(values: dict[date, float], days: int) -> dict[date, float]:
+    """The average over each day with a value and the days before it, `days` days in all (decision 0355). A day with
+    no value is skipped, never counted as 0; a window with fewer than half its days present gives no point."""
+    found = {}
+    for day in sorted(values):
+        window = [values[d] for d in (day - timedelta(days=i) for i in range(days)) if d in values]
+        if len(window) * 2 >= days:
+            found[day] = sum(window) / len(window)
+    return found
