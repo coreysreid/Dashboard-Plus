@@ -32,12 +32,14 @@
     <li>A day with nothing written down is left out, unless you said every entry is in on <a href="{{ page.compare }}">Compare two measures</a>.</li>
     {% for words in page.left_out %}<li>Left out: {{ words }}.</li>{% endfor %}
   </ul>
-  <p class="muted">{{ page.caveat }}</p>
   {% if page.chart %}
   <figure class="chart">
     {{ page.chart }}
     <figcaption class="muted">{{ page.description }} Each dot goes to its row in the table.</figcaption>
   </figure>
+  <h2>How closely they move together</h2>
+  <p id="scatter-close"><strong>{{ page.close }}</strong>{% if page.line %} The line on the picture is a plain straight line through the dots.{% endif %}</p>
+  <p class="muted">{{ page.caveat }}</p>
   <h2>Each day with both</h2>
   <table class="grid chart-table analysis-scatter">{# a card per row on a phone, like every chart table #}
     <caption class="vh">The {{ page.count }} day{{ "" if page.count == 1 else "s" }} with both, with each measure's value</caption>
@@ -53,6 +55,7 @@
     </tbody>
   </table>
   {% else %}
+  <p class="muted">{{ page.caveat }}</p>
   <p>There are no days to draw: no day in these dates has a value for both.</p>
   {% endif %}
 </section>
