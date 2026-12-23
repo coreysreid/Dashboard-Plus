@@ -64,6 +64,18 @@ COUNTRY_CURRENCY = {"Australia": "AUD", "Canada": "CAD", "Ireland": "EUR", "New 
                     "South Africa": "ZAR", "United Kingdom": "GBP", "United States": "USD"}
 
 
+# The page the program opens on at its root address (decision 0336): each choice is a real page that is always there
+# except Stock, which needs the Stock module switched on. Home until Settings says; per person comes with accounts.
+LANDING_PAGES = {"home": "Home", "to_do": "Things to do", "attention": "Needs attention", "stock": "Stock",
+                 "views": "My views", "month": "What your records did"}
+
+
+def landing_choice(conn: sqlite3.Connection) -> str:
+    """The key of the page the household chose to open on, or "home" when none, or one no longer offered, is saved."""
+    chosen = get(conn, "household.landing_page")
+    return chosen if isinstance(chosen, str) and chosen in LANDING_PAGES else "home"
+
+
 def household_choice(conn: sqlite3.Connection, name: str) -> str:
     """The household's chosen value for one of HOUSEHOLD_CHOICES, or the country's usual one ("" for the currency
     of a country the program does not know)."""

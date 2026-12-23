@@ -135,6 +135,12 @@
     </select>
     {% if errors.review_keys %}<p class="error">{{ errors.review_keys }}</p>{% endif %}
     <p class="help">With keys on, A accepts, R rejects, J and K or the arrows move, and Space ticks while you are on Review. Off turns them all off and hides the line that lists them. The buttons always work.</p></div>
+  <div id="landing-choice" class="{% if errors.landing_page %}has-error{% endif %}"><label for="landing_page">The page Dashboard Plus opens on</label>
+    <select id="landing_page" name="landing_page">
+      {% for key, label in landing_choices %}<option value="{{ key }}" {% if values.landing_page == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if errors.landing_page %}<p class="error">{{ errors.landing_page }}</p>{% endif %}
+    <p class="help">This is the page you see when you open the program. The Dashboard Plus name and Home links in the pages keep working as before. This choice is for the whole household for now; each person's own choice comes later.</p></div>
   <div id="currency" class="{% if errors.currency %}has-error{% endif %}"><label for="currency_choice">Prices you type are usually in</label>
     <select id="currency_choice" name="currency">
       {% if not values.currency %}<option value="" selected>Not chosen yet</option>{% endif %}

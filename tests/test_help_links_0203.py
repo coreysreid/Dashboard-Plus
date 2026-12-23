@@ -110,6 +110,7 @@ class HelpLinksTest(TempDirTestCase):
         ok = 200
         return {
             "home": ("/", ok), "start": ("/start", 403), "attention_page": ("/attention", ok),
+            "all_modules.page": ("/all-modules", ok),  # decision 0337
             "close_page": ("/close", ok), "setup.setup_page": ("/setup", ok), "setup.settings_page": ("/settings", ok),
             "analysis_pages.page": ("/analysis", ok),
             "analysis_pages.week_page": ("/analysis/days-of-the-week", ok),
