@@ -52,7 +52,7 @@ one place where a mistake about sharing could be made. Your helpers keep their k
 - The view is one more thing to remove then. Its trigger lets old statements still change a helper.
 - An older version of the program cannot open the moved data file; the backup made at the update is the way back.
 - The migration drops a column, which needs SQLite 3.35 or newer. Every packaged build has it. Someone running the
-  source with a very old system SQLite would see the update refused, with their file unchanged.
+  source with an older SQLite is told so in plain words before the backup or any change, and their file stays as it was.
 - Three stored kinds with one in use is a small guess about later stages.
 
 ## How hard it is to undo
