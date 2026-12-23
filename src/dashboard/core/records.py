@@ -46,6 +46,15 @@ class ActionStale(ActionNotAvailable):
     """The record changed while an action's form was open (or since the operation to undo); nothing changed."""
 
 
+class NeedsSplit(ValidationError):
+    """A Stock out larger than the oldest batch but not than every batch it may use (decision 0370). It is refused
+    exactly as before everywhere; the reviewed page reads `parts`, [(batch row, amount)] oldest use-by first."""
+
+    def __init__(self, problems: dict[str, str], parts: list):
+        super().__init__(problems)
+        self.parts = parts
+
+
 class CountOutOfDate(ValidationError):
     """A batch changed after its count was reviewed; `current` is the amount it holds now (decision 0070)."""
 
@@ -1119,9 +1128,15 @@ class Records:
         if amount is not None and Decimal(str(amount)) > Decimal(str(found[rule["quantity"]])):
             when = f", use by {dates.show(found[oldest], dates.household_style(self.conn))}" \
                 if oldest and found[oldest] else ""
-            raise ValidationError({rule["amount"]: f"is more than the batch to use first holds "
-                                   f"({_plain_number(found[rule['quantity']])}{when}). Record that batch first, "
-                                   f"then the rest from the next one, or choose a batch."})
+            problems = {rule["amount"]: f"is more than the batch to use first holds "
+                        f"({_plain_number(found[rule['quantity']])}{when}). Record that batch first, "
+                        f"then the rest from the next one, or choose a batch."}
+            left, parts = Decimal(str(amount)), []  # oldest first, undated last: the same order as one batch
+            for batch in eligible:
+                take = min(left, Decimal(str(batch[rule["quantity"]])))
+                parts.append((dict(batch), take))
+                left -= take
+            raise NeedsSplit(problems, parts)
         cleaned[link] = found["id"]
 
     # ----- stocktake: counting one batch (decision 0070, DESIGN.md 5.7) ------------------------

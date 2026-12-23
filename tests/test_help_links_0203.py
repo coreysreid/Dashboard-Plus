@@ -6,7 +6,7 @@ from pathlib import Path
 import load_example
 from flask import render_template, request
 from support import TempDirTestCase
-from dashboard.core import backups, db, helpers, settings, startup
+from dashboard.core import backups, db, helpers, records, settings, startup, stock_split
 from dashboard.web.app import create_app
 from dashboard.web.help_page import BY_SLUG, LIST_HELP, PAGE_HELP, SHEET_DEFAULT, SHEET_HELP, help_href, help_target
 
@@ -55,6 +55,7 @@ class HelpLinksTest(TempDirTestCase):
         report = startup.prepare(self.data, ROOT / "modules")
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
+        self.registry = records.build_registry(report.loaded)
         settings.put(self.conn, "setup.done", True)
         self.conn.execute("UPDATE core__modules SET enabled = 1")
         self.conn.commit()
@@ -81,6 +82,21 @@ class HelpLinksTest(TempDirTestCase):
         self.client.post("/views/new", data={"name": "Help check", "_csrf": self.app.config["CSRF_TOKEN"]},
                          base_url=BASE)
         return self.first("SELECT id FROM core__views ORDER BY id DESC")
+
+    def split_op(self) -> str:
+        """A use across batches already saved (decision 0370): two batches of a new item, 3 used from 2 and 2."""
+        store = records.Records(self.conn, self.registry)
+        item = store.create("stock__items", {"name": "Help check beans", "unit": "tins"})
+        for use_by in ("2027-05-01", "2027-11-01"):
+            store.create("stock__movements", {"item": item, "reason": "bought", "amount": 2, "expires": use_by,
+                                              "happened_on": "2026-05-01"})
+        values = {"item": item, "reason": "used", "amount": "3", "happened_on": "2026-05-20"}
+        try:
+            store.create("stock__movements", values)
+        except records.NeedsSplit as split:
+            return stock_split.save(store, "stock__movements", store.clean(store.info("stock__movements"), values,
+                                    True), stock_split.fingerprint(split.parts), "helpcheck-0370-aaaa-bbbb")["operation"]
+        raise AssertionError("a use of 3 from two batches of 2 should ask for a split")
 
     def samples(self) -> dict[str, tuple[str, int]]:
         """One real address for every full page, and the status it answers with."""
@@ -188,6 +204,7 @@ class HelpLinksTest(TempDirTestCase):
             "pages.grid": ("/t/stock__items", ok), "pages.estimate_total": ("/t/collections__items/total", ok),
             "pages.edit_record": (f"/t/pets__pets/{pet}", ok),
             "pages.count_batch": (f"/t/stock__lots/{lot}/count", ok),
+            "pages.split_done": (f"/t/stock__movements/split/{self.split_op()}", ok),  # decision 0370
             "pages.open_action_form": (f"/t/home_care__jobs/{job}/do/done", ok),
             "pages.unit_change_form": (f"/t/stock__items/{item}/unit", ok),
             "pages.received_form": (f"/t/stock__orders/{order}/received", ok),

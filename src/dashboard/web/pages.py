@@ -762,6 +762,8 @@ def create_record(table):
                 return redirect(url_for("pages.edit_record", table=table, record_id=record_id, taken=stock["op"]))
         else:
             record_id = store.create(table, values)
+    except records.NeedsSplit as error:  # larger than the oldest batch: shown in parts first (decision 0370)
+        return stock_split_pages.review(info, store, error)
     except records.ValidationError as error:
         return _render_form(info, store, fraud_guard.unechoed(_raw_form(info), error.problems), error.problems, True,
                             status=422, back=back)
@@ -926,3 +928,4 @@ from dashboard.web import erase_page  # noqa: E402 - Erase for good (decision 03
 from dashboard.web import held_detail_page  # noqa: E402 - Replace this detail (decision 0303)
 from dashboard.web import ledger_set_aside  # noqa: E402 - Set aside on a yearly cost (decision 0326)
 from dashboard.web import on_order_pages  # noqa: E402 - On order and Received (decision 0324)
+from dashboard.web import stock_split_pages  # noqa: E402 - Use across batches (decision 0370)

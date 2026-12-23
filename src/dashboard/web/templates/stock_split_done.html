@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Use across batches · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a></p>
+<h1>{% if found.undone %}Undone{% else %}Saved{% endif %}</h1>
+{% if error %}<p class="problem" role="alert">{{ error }}</p>{% endif %}
+{% if found.undone %}
+<p class="notice" role="status">Undone. Every part was taken back, so each batch holds what it did before.</p>
+{% else %}
+<p class="notice" role="status">{{ words }}</p>
+{% if found.can_undo %}
+<form method="post" action="/t/{{ info.name }}/split/{{ op }}/undo" data-once>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="actions"><button type="submit">Undo</button></div>
+</form>
+{% else %}
+<p class="muted">Undo is no longer offered, because one of these Stock outs has changed since.</p>
+{% endif %}
+{% endif %}
+<div class="actions"><a class="button" href="/t/{{ info.name }}">Back to {{ title }}</a></div>
+{% endblock %}
