@@ -147,6 +147,20 @@ def _private(info) -> set[str]:
     return helpers.private_columns(info, g.helper)
 
 
+def _asks_sensitive() -> bool:
+    """Whether this request asks for sensitive details too (`?include=sensitive`, decision 0368). A program that does
+    not ask is answered exactly as before; one that asks is sent only what an owner said yes to for it. Only a route
+    that keeps the word in `g.include` can be asked, so no other route can ever send them."""
+    return g.get("include") == "sensitive"
+
+
+def _sensitive(info) -> set[str]:
+    """The sensitive details this request may be sent from a list: none unless it asks and an owner said yes."""
+    if not _asks_sensitive():
+        return set()
+    return set(connections.may_cross(g.helper, _full(), info.name, include_sensitive=True).sensitive)
+
+
 def _grant_refusal(name: str) -> Response | None:
     """The refusal for a table this helper may not use, or None if it may.
 
@@ -170,7 +184,7 @@ def _out(column, value):
 
 def record_out(info: records.TableInfo, row: dict, hidden: set[str], revision: int | None = None,
                private: set[str] | None = None) -> dict:
-    """One record for a helper: its ordinary fields, never private ones (`private`: by default the `sensitive` ones and
+    """One record for a helper: its ordinary fields, never those in `private` (`private`: by default the `sensitive` ones and
     access hints; a helper with that yes is sent its access hints, decision 0305), links it may not follow, or the
     program's own bookkeeping. `revision` is what a suggested change sends back to say which version it read
     (decision 0173): how many history lines the record has, so it says nothing a helper could not count itself."""
@@ -184,16 +198,17 @@ def record_out(info: records.TableInfo, row: dict, hidden: set[str], revision: i
 
 
 def table_spec(info: records.TableInfo, store: records.Records, may_suggest: bool, hidden: set[str],
-               private: set[str] | None = None) -> dict:
+               private: set[str] | None = None, readable: set[str] = frozenset()) -> dict:
     """What a helper needs to know to read or suggest into one table. Private columns are left out and only
     counted (`private`: by default the `sensitive` ones and access hints; a helper with that yes sees its access
-    hints, decision 0305), and so are links into parts it was not given (`hidden`), without saying where they lead."""
+    hints, decision 0305), and so are links into parts it was not given (`hidden`), without saying where they lead. `readable` are private
+    columns an owner let this helper read (decision 0368): listed as sensitive, and never to be suggested."""
     worked_out = sorted(store._derived(info))
     starts = starting_fields(store, info)
     private = helpers.private_columns(info, None) if private is None else private
     columns, left_out = [], 0
     for column in info.table.columns.values():
-        if column.name in private:
+        if column.name in private and column.name not in readable:
             left_out += 1
             continue
         if column.name in hidden:
@@ -213,6 +228,8 @@ def table_spec(info: records.TableInfo, store: records.Records, may_suggest: boo
             item["note"] = (f"Only when suggesting a new record: it starts the record's first entry in "
                             f"{display.table_title(starts[column.name])}, as the household's own add form does. "
                             f"After that it changes only through that list.")
+        if column.name in readable:
+            item.update({"sensitive": True, "can_suggest": False, "can_change": False})
         columns.append(item)
     spec = {"table": info.name, "module": info.module.name, "title": display.table_title(info),
             "can_suggest": may_suggest, "columns": columns, "worked_out": worked_out,
@@ -255,13 +272,15 @@ def limits_for(conn, helper) -> dict:
 
 @helper_api.get("/me")
 def me():
+    g.include = request.args.get("include")
     helper, conn = g.helper, current_app.config["CONNECT"]()
     titles = {i.module.name: i.module.title for i in _allowed().values()}
     words = ", ".join(titles[n] for n in sorted(titles, key=titles.get)) or "nothing yet"
+    readable = any(_sensitive(info) for info in _allowed().values())  # only when it asks (decision 0368)
     return reply({"name": helper.name, "access": helper.access,
                   "modules": [{"name": n, "title": titles[n]} for n in sorted(titles)],
                   "message": f"{helper.name} may use: {words}. Ask the household to change its access in Settings.",
-                  "private_details": False, "limits": limits_for(conn, helper),
+                  "private_details": readable, "limits": limits_for(conn, helper),
                   "api_version": "1", "program_version": __version__})
 
 
@@ -278,8 +297,9 @@ def guide():
 
 @helper_api.get("/tables")
 def tables():
+    g.include = request.args.get("include")
     store = _store()
-    return reply({"tables": [table_spec(info, store, g.helper.may_suggest, _hidden(info), _private(info))
+    return reply({"tables": [table_spec(info, store, g.helper.may_suggest, _hidden(info), _private(info), _sensitive(info))
                              for info in _allowed().values()]})
 
 
@@ -292,6 +312,7 @@ def _int_arg(name: str, default: int, low: int, high: int) -> int:
 
 @helper_api.get("/tables/<table>/records")
 def table_records(table):
+    g.include = request.args.get("include")
     refusal = _grant_refusal(table)
     if refusal:
         return refusal
@@ -302,13 +323,14 @@ def table_records(table):
     revisions = proposals_change.revisions(store.conn, table, [r["id"] for r in rows])
     sent = [_crossing(info, r, revisions[r["id"]]) for r in rows]
     sent = [r for r in sent if r is not None]
-    _note_read({table: len(sent)})
+    _note_read({table: len(sent)}, {table: _with_sensitive(info, sent)})
     return reply({"table": table, "records": sent,
                   "next_after": rows[-1]["id"] if len(rows) == limit else None})
 
 
 @helper_api.get("/tables/<table>/records/<int:record_id>")
 def one_record(table, record_id):
+    g.include = request.args.get("include")
     refusal = _grant_refusal(table)
     if refusal:
         return refusal
@@ -317,22 +339,29 @@ def one_record(table, record_id):
         row = store.get(table, record_id)
     except records.RecordNotFound:
         return api_error(404, "not_found", NOT_FOUND)
-    record = _crossing(_full()[table], row, proposals_change.revision(store.conn, table, record_id))
+    info = _full()[table]
+    record = _crossing(info, row, proposals_change.revision(store.conn, table, record_id))
     if record is None:
         return api_error(404, "not_found", NOT_FOUND)
-    _note_read({table: 1})
+    _note_read({table: 1}, {table: _with_sensitive(info, [record])})
     return reply({"table": table, "record": record})
 
 
 def _crossing(info, row: dict, revision: int) -> dict | None:
     """One record as it may cross to this helper, decided for this record (decision 0352), or None if it may not."""
-    crossing = connections.may_cross(g.helper, _full(), info.name, row)
+    crossing = connections.may_cross(g.helper, _full(), info.name, row, include_sensitive=_asks_sensitive())
     return record_out(info, row, set(crossing.hidden), revision, set(crossing.kept)) if crossing.yes else None
 
 
-def _note_read(counts: dict[str, int]) -> None:
+def _with_sensitive(info, sent: list[dict]) -> int:
+    """How many of these records hold something in a sensitive detail that is being sent (decision 0368)."""
+    names = _sensitive(info)
+    return sum(any(r["values"].get(n) not in (None, "", []) for n in names) for r in sent)
+
+
+def _note_read(counts: dict[str, int], sensitive: dict[str, int] | None = None) -> None:
     """What crossed (decision 0353), kept before the reply is sent: if it cannot be kept, nothing is sent."""
-    connections_crossed.note_read(current_app.config["CONNECT"](), g.helper, counts)
+    connections_crossed.note_read(current_app.config["CONNECT"](), g.helper, counts, sensitive)
 
 
 def _plain(items) -> list[dict]:

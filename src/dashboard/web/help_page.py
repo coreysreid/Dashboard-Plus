@@ -159,7 +159,9 @@ TOPICS = (
            "Which parts of your records?", "Let it use health lists", "Let it read access hints",
            "Save what it may read", "Make a key", "Connect an AI assistant",
            "Starting message for your assistant", "Make a new key", "Turn off access", "Accept", "Reject",
-           "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again", "What crossed")),
+           "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again", "What crossed",
+           "Include sensitive details?", "Yes, let it read this", "No, give nothing", "Give it everything",
+           "Set a password", "Who gave it what, and when")),
     Topic("sharing", "What your other computers get",
           "Choosing, list by list, what is kept ready for your other computers and what stays on this one, and who "
           "uses Dashboard Plus, each with an optional password.",
@@ -288,6 +290,7 @@ PAGE_HELP: dict[str, str | None] = {
     "helper_settings.crossed": "connections-and-review#what-crossed",  # decision 0353
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
+    "approval_pages.page": "connections-and-review#sensitive-details",  # decision 0368
     "password_pages.page": "sharing#your-password",  # decision 0367
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",

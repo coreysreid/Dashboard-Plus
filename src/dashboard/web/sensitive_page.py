@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import helpers, sensitive
+from dashboard.core import helpers, sensitive, users, users_password as passwords
 from dashboard.web import display
 
 sensitive_pages = Blueprint("sensitive_pages", __name__)
@@ -91,8 +91,20 @@ def take_off():
     info = registry.get(name)
     if (name, detail) not in sensitive.marks(conn) or info is None or detail not in info.table.columns:
         return _page(GONE, 409)
-    if request.form.get("sure") != "yes":
-        return render_template("setup_sensitive_take_off.html", key=f"{name}.{detail}", title=display.table_title(info),
-                               label=display.column_label(info, info.table.columns[detail]),
-                               names=_would_get(conn, registry, name, detail))
-    return redirect(url_for("sensitive_pages.page", done="off" if sensitive.take_off(conn, name, detail) else "same"))
+    asks, actor, problem = passwords.any_set(conn), "person", None  # giving more needs a password (decision 0368)
+    if request.form.get("sure") == "yes":
+        try:
+            if asks:
+                by = request.form.get("by", "")[:64]
+                if by not in [p["uid"] for p in passwords.approvers(conn)]:
+                    raise passwords.PasswordError(passwords.OWNERS_ONLY)
+                passwords.check(conn, by, request.form.get("password", "")[:passwords.MOST + 50])
+                actor = users.ACTOR_PREFIX + by
+            taken = sensitive.take_off(conn, name, detail, actor)
+            return redirect(url_for("sensitive_pages.page", done="off" if taken else "same"))
+        except passwords.PasswordError as error:
+            problem = str(error)
+    return render_template("setup_sensitive_take_off.html", key=f"{name}.{detail}", title=display.table_title(info),
+                           label=display.column_label(info, info.table.columns[detail]), asks=asks, problem=problem,
+                           approvers=passwords.approvers(conn), names=_would_get(conn, registry, name, detail)
+                           ), 422 if problem else 200

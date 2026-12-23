@@ -336,6 +336,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(who_uses_pages)
     from dashboard.web.users_password_page import password_pages  # one password per person (decision 0367)
     app.register_blueprint(password_pages)
+    from dashboard.web.users_approval_page import approval_pages  # the second approval (decision 0368)
+    app.register_blueprint(approval_pages)
     from dashboard.web.sensitive_page import sensitive_pages  # What is sensitive (decision 0351)
     app.register_blueprint(sensitive_pages)
     app.register_blueprint(imports)

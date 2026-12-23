@@ -4,6 +4,7 @@
 {# Decision 0351: the second question before a detail the household marked goes back to being ordinary. #}
 <p class="muted"><a href="/settings/sensitive">What is sensitive</a></p>
 <h1>Take off this mark?</h1>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 <p class="lead">{{ label }} in {{ title }} would be an ordinary detail again.</p>
 {% if names %}
 <p>{{ "This connection" if names | length == 1 else "These connections" }} would be sent it again, because you ticked this list for {{ "it" if names | length == 1 else "them" }}: <strong>{{ names | join(", ") }}</strong>. If a connected program uses an online AI service, what it reads is sent there.</p>
@@ -14,6 +15,12 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <input type="hidden" name="detail" value="{{ key }}">
   <input type="hidden" name="sure" value="yes">
+  {% if asks and approvers %}<div class="record"><div><label for="take-off-by">Who is saying yes?</label>
+    <select id="take-off-by" name="by">{% for a in approvers %}<option value="{{ a.uid }}">{{ a.name }}</option>{% endfor %}</select></div>
+  <div><label for="take-off-password">Password</label>
+    <input type="password" class="secret-box" id="take-off-password" name="password" autocomplete="current-password">
+    <p class="help">Your own password for Dashboard Plus, because this can share more.</p></div></div>
+  {% elif asks %}<p class="notice">An owner says yes to this with their password. No owner has one yet: <a href="/settings/password">set a password</a> first.</p>{% endif %}
   <div class="actions"><button type="submit">Yes, take it off</button> <a href="/settings/sensitive">Keep it marked</a></div>
 </form>
 {% endblock %}

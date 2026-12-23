@@ -391,11 +391,12 @@ def _keep_todays_own(current: Path, staged: Path) -> None:
     reader = open_read_only(current)
     try:
         today, passwords = connections_crossed.everything(reader), users_password.rows(reader)
+        sensitive_read = connections_crossed.sensitive_everything(reader)
     finally:
         reader.close()
     conn = db.connect(staged)
     try:
-        connections_crossed.keep(conn, today)
+        connections_crossed.keep(conn, today, sensitive_read)
         users_password.put_rows(conn, passwords)
     finally:
         conn.close()
