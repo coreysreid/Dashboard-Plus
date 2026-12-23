@@ -188,12 +188,15 @@ def _note_marks(notes: list[NoteMark], x_of, top: float, base: float, low: float
 
 def dot_chart(chart_id: str, title: str, description: str, dots: list[Dot], axis_label: str, unit: str,
               show_date, line: bool = False, gap_days: int | None = None, fitted: bool = False,
-              notes: list[NoteMark] | None = None, reference: tuple[float, str] | None = None) -> Markup:
+              notes: list[NoteMark] | None = None, reference: tuple[float, str] | None = None,
+              average: tuple[list[tuple[date, float]], str, int] | None = None) -> Markup:
     """Dots by date from the first reading to the last; the value axis starts at zero.
     Readings on the same day sit side by side so each one can be seen and chosen. Only when the declaration allows
     (decision 0119): a thin line between readings next to each other in time, broken where they are more than
     `gap_days` apart, and a fitted scale whose start is written on the chart. A `reference` (value, words) is drawn
-    as a dashed level line with its words above it, such as Keep at least (decision 0320); the scale includes it."""
+    as a dashed level line with its words above it, such as Keep at least (decision 0320); the scale includes it.
+    An `average` (points, its name, the most days a gap may span) is a thick line over the readings with its name
+    written at its end, so it never depends on colour (decision 0355)."""
     left, right, top_pad, bottom = 46, 18, 26, 52
     height = 240
     plot_w, plot_h = WIDTH - left - right, height - top_pad - bottom
@@ -274,6 +277,22 @@ def dot_chart(chart_id: str, title: str, description: str, dots: list[Dot], axis
                  + " ".join(f"{x:.1f},{y:.1f}" for _, x, y in r) + '"/>' for r in runs if len(r) > 1]
         first_mark = next(i for i, part in enumerate(body) if part.startswith("<a "))
         body[first_mark:first_mark] = lines
+    if average and average[0]:  # the smoothed line, over the dots, broken where days are missing (decision 0355)
+        ordered = sorted(average[0])
+        runs, run = [], [ordered[0]]
+        for before, after in zip(ordered, ordered[1:]):
+            if (after[0] - before[0]).days > average[2]:
+                runs.append(run)
+                run = []
+            run.append(after)
+        runs.append(run)
+        body += [f'<polyline class="chart-smoothed" aria-hidden="true" fill="none" stroke-width="3" points="'
+                 + " ".join(f"{x_of(d):.1f},{y_of(v):.1f}" for d, v in r) + '"/>' for r in runs if len(r) > 1]
+        end_day, end_value = ordered[-1]
+        ey = y_of(end_value)
+        label_y = ey - 9 if ey - 9 > top_pad + 2 else ey + SMALL + 6
+        body.append(f'<text x="{left + plot_w}" y="{label_y:.1f}" font-size="{SMALL}" text-anchor="end" '
+                    f'class="chart-label chart-smoothed-label">{escape(average[1])}</text>')
     return _svg(chart_id, height, title, description, body)
 
 

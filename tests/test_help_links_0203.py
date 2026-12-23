@@ -118,6 +118,7 @@ class HelpLinksTest(TempDirTestCase):
             "analysis_pages.change_page": ("/analysis/when-it-changed", ok),
             "analysis_pages.trend_page": ("/analysis/up-or-down", ok),
             "analysis_pages.scatter_page": ("/analysis/scatter-plot", ok),
+            "analysis_pages.smooth_page": ("/analysis/smoothed", ok),
             "noticed_pages.page": ("/analysis/noticed", ok),
             "outcome_month.page": ("/outcomes/month", ok),
             "recent_pages.recent_page": ("/recent", ok),  # decision 0338

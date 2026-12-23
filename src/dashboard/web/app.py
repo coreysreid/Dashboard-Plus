@@ -363,6 +363,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     from dashboard.web.bar_pages import bar_pages  # bars over time (decision 0124)
     app.register_blueprint(bar_pages)
     from dashboard.web.chart_analysis import analysis_pages  # Compare two measures (decision 0215)
+    import dashboard.web.chart_smooth  # noqa: F401  (before registering) Smoothed over N days, a page on the same blueprint (decision 0355)
     app.register_blueprint(analysis_pages)
     from dashboard.web.chart_noticed import noticed_pages  # Noticed in your records (decision 0221)
     app.register_blueprint(noticed_pages)

@@ -91,6 +91,8 @@
     .chart-svg .chart-axis { stroke: var(--fg); }
     .chart-svg .chart-grid { stroke: var(--line); }
     .chart-svg .chart-line { stroke: var(--muted); stroke-width: 1.5; }  /* only where a chart allows it (0119) */
+    .chart-svg .chart-smoothed { stroke: var(--fg); stroke-linejoin: round; }  /* the smoothed line (0355); also named in words on the chart */
+    .chart-svg .chart-smoothed-label { font-weight: bold; }
     .chart-svg .chart-note { stroke: var(--fg); stroke-width: 1.5; }  /* a household's note on one day (0214) */
     .chart-svg .chart-note-band { fill: var(--line); fill-opacity: .45; stroke: var(--muted); stroke-dasharray: 4 3; }
     .chart-svg .chart-note-number { fill: var(--card); stroke: var(--fg); stroke-width: 1.25; }
@@ -134,7 +136,7 @@
     }
     @media (forced-colors: active) {
       .chart-svg text { fill: CanvasText; } .chart-svg .chart-axis { stroke: CanvasText; }
-      .chart-svg .chart-bar, .chart-svg .chart-dot { fill: CanvasText; stroke: Canvas; } .chart-svg .chart-line { stroke: CanvasText; }
+      .chart-svg .chart-bar, .chart-svg .chart-dot { fill: CanvasText; stroke: Canvas; } .chart-svg .chart-line, .chart-svg .chart-smoothed { stroke: CanvasText; }
       .chart-svg .chart-bar-so-far { stroke: CanvasText; } .chart-svg .chart-bar-so-far-bg { fill: Canvas; }
       .chart-svg .chart-aim { stroke: CanvasText; }
       .chart-svg .chart-bar-so-far-line, .chart-svg .chart-none { stroke: CanvasText; } .chart-svg .chart-none-text { fill: CanvasText; }
