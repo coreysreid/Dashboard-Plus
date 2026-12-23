@@ -1463,6 +1463,9 @@ class Records:
             row = self._row(info, record_id, include_deleted=True)
             if not row["deleted_at"]:
                 return
+            from dashboard.core import erase  # erased for good: nothing is left to bring back (decision 0335)
+            if problem := erase.restore_problem(self, info, row):
+                raise ValidationError({"restore": problem})
             from dashboard.core import takes_from  # a Stock out taken for food put out comes back with it (0182)
             if info.table.adjusts and takes_from.ever_owned(self, info, record_id):
                 raise ValidationError({"restore": takes_from.OWNED_RESTORE})
@@ -1488,14 +1491,8 @@ class Records:
                                                   "record. Change that one instead."})
             self._restore_one(info, record_id, actor)
             key = f"{info.name}:{record_id}"
-            for entry in self.conn.execute(
-                    "SELECT table_name, record_id FROM core__audit WHERE action = 'delete' AND id IN ("
-                    "SELECT MAX(id) FROM core__audit WHERE action = 'delete' GROUP BY table_name, record_id) "
-                    "AND json_extract(after, '$.with') = ? AND NOT (table_name = ? AND record_id = ?)",
-                    (key, info.name, record_id)).fetchall():
-                other = self.registry.get(entry["table_name"])
-                if other is not None and not self._pair_taken(other, entry["record_id"]):
-                    self._restore_one(other, entry["record_id"], actor)
+            for other, other_id in self._coming_back(info, record_id, key):
+                self._restore_one(other, other_id, actor)
             for entry in self.conn.execute(
                     "SELECT table_name, record_id, before FROM core__audit WHERE action = 'update' "
                     "AND json_extract(after, '$._cleared_with') = ?", (key,)).fetchall():
@@ -1503,9 +1500,50 @@ class Records:
                 if other is None:
                     continue
                 for column, value in json.loads(entry["before"]).items():
+                    if self._link_gone(other, column, value):  # what it linked to did not come back (0335)
+                        continue
                     self.conn.execute(f"UPDATE {other.name} SET {column} = ?, updated_at = ? "
                                       f"WHERE id = ? AND {column} IS NULL", (value, self.clock(), entry["record_id"]))
                     self._audit(actor, "update", other, entry["record_id"], {column: None}, {column: value})
+
+    def _coming_back(self, info: TableInfo, record_id: int, root: str) -> list[tuple[TableInfo, int]]:
+        """The records deleted along with `root` (just restored) that come back with it.
+
+        One that was erased for good stays out, and so does any whose link points at a record that is not live once
+        this restore is done, at any depth: nothing comes back attached to an erased or deleted record (0335)."""
+        from dashboard.core import erase
+        coming: dict[tuple[str, int], dict] = {}
+        for entry in self.conn.execute(
+                "SELECT table_name, record_id FROM core__audit WHERE action = 'delete' AND id IN ("
+                "SELECT MAX(id) FROM core__audit WHERE action = 'delete' GROUP BY table_name, record_id) "
+                "AND json_extract(after, '$.with') = ? AND NOT (table_name = ? AND record_id = ?)",
+                (root, info.name, record_id)).fetchall():
+            other = self.registry.get(entry["table_name"])
+            if other is None or self._pair_taken(other, entry["record_id"]):
+                continue
+            row = self.conn.execute(f"SELECT * FROM {other.name} WHERE id = ?", (entry["record_id"],)).fetchone()
+            if row is not None and row["deleted_at"] and not erase.restore_problem(self, other, dict(row)):
+                coming[(other.name, row["id"])] = dict(row)
+        left_out = True
+        while left_out:  # leaving one out can leave out what links to it, until nothing more changes
+            left_out = [key for key, row in coming.items() if any(
+                column.type == "link" and self._link_gone(self.registry[key[0]], column.name, row.get(column.name),
+                                                          coming)
+                for column in self.registry[key[0]].table.columns.values())]
+            for key in left_out:
+                del coming[key]
+        return [(self.registry[name], number) for name, number in coming]
+
+    def _link_gone(self, info: TableInfo, column: str, value, coming=()) -> bool:
+        """True if this link's value is a deleted record that is not among those `coming` back."""
+        declared = info.table.columns.get(column)
+        if value is None or declared is None or declared.type != "link":
+            return False
+        target = self.registry.get(target_table(info.module.name, declared))
+        if target is None or (target.name, value) in coming:
+            return False
+        row = self.conn.execute(f"SELECT deleted_at FROM {target.name} WHERE id = ?", (value,)).fetchone()
+        return row is not None and bool(row["deleted_at"])
 
     def _pair_taken(self, info: TableInfo, record_id: int) -> bool:
         """True if bringing back this joining record would join a pair that is joined again already."""

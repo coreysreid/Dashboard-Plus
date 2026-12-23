@@ -4,7 +4,8 @@ A restore puts records back, never a yes that was taken back since (decision 030
 the stricter of the backup's sharing answer and the one in use just before, and it does not bring back a pairing yes or
 a helper's access that the records in use no longer hold. Undo of a restore does the same for what was changed after
 the restore, so a yes taken back then stays taken back. A person turned off in Who uses Dashboard Plus stays turned off
-(decision 0309), and a copy from before that list gets its first owner as an upgrade would."""
+(decision 0309), and a copy from before that list gets its first owner as an upgrade would. Erase for good stays
+switched off if it is off in the records in use (decision 0335)."""
 from __future__ import annotations
 
 import json
@@ -18,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard.core import backups, db, helpers, migrations, questions, records, startup, sync, sync_consent, users
+from dashboard.core import backups, db, erase, helpers, migrations, questions, records, startup, sync, sync_consent, users
 from dashboard.core import sync_sharing as sharing
 from dashboard.errors import PlainError
 
@@ -39,8 +40,8 @@ _one_at_a_time = threading.Lock()
 KEPT_ACTOR = "system:restore"  # decision 0307: who history says kept an answer from just before a restore
 YES_SUFFIX = "_yes_at"  # a helper's own yes (decision 0305): a core__helpers column named like this, empty for no
 HELPER_FIELDS = ("id", "revoked_at", "access", "modules", "lists")
-ANSWERS_CHANGED = ("Your sharing choices, a helper or a pairing changed while the backup was being prepared, so it "
-                   "was not put back. Try again.")
+ANSWERS_CHANGED = ("Your sharing choices, a helper, a pairing or the Erase for good choice changed while the backup was "
+                   "being prepared, so it was not put back. Try again.")
 
 
 class RestoreError(PlainError):
@@ -461,13 +462,14 @@ def _answers(conn, registry) -> dict:
         found[row["key_id"]] = {k: row[k] for k in row.keys() if k in HELPER_FIELDS or k.endswith(YES_SUFFIX)}
     return {"choices": sharing.current(conn, registry),
             "pairings": sorted(_pairing_key(c) for c in sync_consent.consents(conn)), "helpers": found,
-            "users": users.states(conn)}  # decision 0309: who is turned off
+            "users": users.states(conn),  # decision 0309: who is turned off
+            "erase": erase.allowed(conn)}  # decision 0335: whether Erase for good is switched on
 
 
 def _changed_since(conn, mark: int) -> dict:
     """What history says changed after a restore's last line (`mark`): the sharing choices named, the helpers (by
     their number here) and whether any pairing yes changed. Undo of the restore holds these to today's answer."""
-    keys, helper_ids, user_ids, pairings = set(), set(), set(), False
+    keys, helper_ids, user_ids, pairings, erase_choice = set(), set(), set(), False, False
     for r in conn.execute("SELECT action, table_name, record_id, before, after FROM core__audit WHERE id > ?",
                           (mark,)).fetchall():
         if r["table_name"] == sharing.HISTORY:
@@ -482,7 +484,10 @@ def _changed_since(conn, mark: int) -> dict:
             pairings = True
         elif r["table_name"] == users.TABLE:
             user_ids.add(r["record_id"])
-    return {"keys": sorted(keys), "helpers": sorted(helper_ids), "pairings": pairings, "users": sorted(user_ids)}
+        elif r["action"] == erase.CHOICE_ACTION:
+            erase_choice = True
+    return {"keys": sorted(keys), "helpers": sorted(helper_ids), "pairings": pairings, "users": sorted(user_ids),
+            "erase": erase_choice}
 
 
 def _read_answers(path: Path, registry, mark: int | None = None) -> dict:
@@ -512,6 +517,9 @@ def _keep_answers(conn, registry, today: dict) -> int:
     if wanted:
         sharing.apply(conn, registry, wanted, actor=KEPT_ACTOR)
     kept = len(wanted)
+    if not today["erase"] and erase.allowed(conn) and (changed is None or changed["erase"]):  # decision 0335
+        erase.set_allowed(conn, "off", actor=KEPT_ACTOR)
+        kept += 1
     if changed is None or changed["pairings"]:
         kept += _drop_pairings(conn, set(today["pairings"]))
     watched = None if changed is None else {k for k, h in today["helpers"].items() if h["id"] in changed["helpers"]}

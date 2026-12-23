@@ -20,14 +20,22 @@ def _read(conn: sqlite3.Connection, key: str) -> str | None:
     return row["value"] if row else None
 
 
+def now() -> str:
+    """The time as settings and history keep it: UTC, to the second."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
 def put(conn: sqlite3.Connection, key: str, value) -> None:
     """Save a setting (any value that can be written as JSON)."""
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with db.transaction(conn):
-        conn.execute(
-            "INSERT INTO core__settings (key, value, updated_at) VALUES (?, ?, ?) "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-            (key, json.dumps(value), now))
+        write(conn, key, value)
+
+
+def write(conn: sqlite3.Connection, key: str, value) -> None:
+    """Save a setting inside the caller's own transaction, together with whatever else it changes."""
+    conn.execute("INSERT INTO core__settings (key, value, updated_at) VALUES (?, ?, ?) "
+                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                 (key, json.dumps(value), now()))
 
 
 def enabled_modules(conn: sqlite3.Connection) -> set[str]:
@@ -43,6 +51,7 @@ def enabled_modules(conn: sqlite3.Connection) -> set[str]:
 # The unit fuel is put in (decision 0197): US gallons in the United States, litres elsewhere, until Settings says.
 # Review's one-letter keys (decision 0325): on until Settings says off; the buttons always work.
 # How fuel economy is said (decision 0322): miles per US gallon in the United States, L per 100 km elsewhere.
+# Whether a deleted record may be erased for good (decision 0335): off until someone in the household switches it on.
 HOUSEHOLD_CHOICES = {"distance_unit": {"km": "Kilometres (km)", "mi": "Miles (mi)"},
                      "weight_unit": {"kg": "Kilograms (kg)", "lb": "Pounds (lb)"},
                      "fuel_unit": {"litres": "Litres (L)", "us_gallons": "US gallons", "uk_gallons": "UK gallons"},
@@ -52,6 +61,7 @@ HOUSEHOLD_CHOICES = {"distance_unit": {"km": "Kilometres (km)", "mi": "Miles (mi
                      "fuel_economy": {"l_per_100km": "Litres per 100 km (L/100 km)",
                                       "km_per_l": "Kilometres per litre (km/L)",
                                       "mpg_us": "Miles per US gallon", "mpg_uk": "Miles per UK gallon"},
+                     "erase_for_good": {"off": "Off: keep every deleted record", "on": "On: offer Erase for good"},
                      "currency": {"AUD": "Australian dollars (AUD)", "CAD": "Canadian dollars (CAD)",
                                   "EUR": "Euros (EUR)", "GBP": "Pounds sterling (GBP)",
                                   "NZD": "New Zealand dollars (NZD)", "USD": "US dollars (USD)",
@@ -86,6 +96,8 @@ def household_choice(conn: sqlite3.Connection, name: str) -> str:
         return chosen
     if name == "currency":
         return COUNTRY_CURRENCY.get(get(conn, "household.country"), "")
+    if name == "erase_for_good":
+        return "off"
     if name == "weight_unit":
         return "lb" if get(conn, "household.country") in POUNDS_COUNTRIES else "kg"
     if name == "review_keys":

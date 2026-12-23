@@ -70,7 +70,7 @@ TOPICS = (
            "Not a done day — remove from the calendar", "Undo")),
     Topic("records", "Records for people, pets and vehicles",
           "A person's, pet's or car's own page: Edit, what is coming up, the timeline, Food and weight, visits, a "
-          "medicine plan, and private parts behind Show.",
+          "medicine plan, deleting and restoring, and private parts behind Show.",
           ("People", "Pets", "Vehicles", "Summary", "Coming up", "Details", "History", "Edit", "Save changes",
            "Add a reading", "Arrange this page", "What happened, newest first", "Tell me if the weight goes below",
            "Tell me if the weight goes above", "Food and weight", "Check as complete", "Add a visit",
@@ -79,7 +79,7 @@ TOPICS = (
            "Not recorded yet", "Show details", "Not needed this time", "Mark as missed", "Undo",
            "Hours either side a dose counts", "Hide details", "Treatments and medicine", "Pet treatment plans",
            "Record a treatment", "Treatment calendar", "Treatments given", "Give again by", "Marked as missed",
-           "Change the dose or times from a day on", "Undo this change")),
+           "Change the dose or times from a day on", "Undo this change", "Delete", "Restore it", "Erase for good", "Allow Erase for good")),
     Topic("timeline", "What happened: one list for a pet or a person",
           "Everything recorded for one pet, person, car, job or routine, newest first.",
           ("What happened, newest first", "Show", "Earlier")),
@@ -290,6 +290,7 @@ PAGE_HELP: dict[str, str | None] = {
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",
+    "erase.confirm": "records#deleting-a-record",  # decision 0335
     "export_pages.export_page": "backups#where-the-copies-are",
     "usefulness_pages.usefulness_page": "backups#where-the-copies-are",
     "restore.backup_list": "backups#where-the-copies-are",

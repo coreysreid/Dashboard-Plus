@@ -495,6 +495,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            actions=display.actions_for(info, record), done=done, notice=notice, held_here=held_here,
                            on_order_tools=on_order_pages.tools(store, info, record) if reading else None,
                            on_order_href=_on_order_href(store, info, values, errors),
+                           erase_href=erase_page.href(store, info, record) if record else None,
                            ledger_tools=_ledger_tools(store, info, record) if reading else [],
                            unit_href=f"/t/{info.name}/{record['id']}/unit" if reading and info.table.unit_change
                            and not record.get("deleted_at") else None), status
@@ -779,13 +780,16 @@ def edit_record(table, record_id):
         record = store.get(table, record_id, include_deleted=True)
     except records.RecordNotFound:
         abort(404)
+    if record["deleted_at"] and (gone := erase_page.erased_page(store, info, record)):  # decision 0335
+        return gone
     led = guided(store, info, record) if request.args.get("mode") == record_page.EDIT else None
     if led:  # Edit opens the question's own page (decision 0162)
         return redirect(led["href"])
     if info.table.private:  # decision 0121: nothing of a private record is in the page until a pressed Show
         return render_template("private_record.html", info=info, title=display.table_title(info), record=record,
                                words=PRIVATE_WORDS, saved=request.args.get("saved"),
-                               plan_link=plan_change_link(store, info, record)), 200
+                               plan_link=plan_change_link(store, info, record),
+                               erase_href=erase_page.href(store, info, record)), 200
     return _render_form(info, store, record, {}, False, record=record, saved=request.args.get("saved"),
                         editing=request.args.get("mode") == record_page.EDIT,
                         arranging=request.args.get("mode") == record_page.ARRANGE,
@@ -807,6 +811,8 @@ def show_private_record(table, record_id):
         record = store.get(table, record_id, include_deleted=True)
     except records.RecordNotFound:
         abort(404)
+    if record["deleted_at"] and (gone := erase_page.erased_page(store, info, record)):  # decision 0335
+        return gone
     return _render_form(info, store, record, {}, False, record=record, editing=True,
                         notice=_reworded_notice(store, info, record))
 
@@ -904,6 +910,8 @@ def restore_record(table, record_id):
         abort(404)
     except records.ValidationError as error:  # e.g. a feeding whose Stock out can't be taken again (decision 0182)
         record = store.get(table, record_id, include_deleted=True)
+        if gone := erase_page.erased_page(store, info, record, 409):  # decision 0335
+            return gone
         message = " ".join(m if m[:1].isupper() or k in ("restore", "delete", "_stock") else f"{k.capitalize()} {m}"
                            for k, m in error.problems.items())
         return _render_form(info, store, record, {"_form": f"Nothing was restored. {message}"}, False, record=record,
@@ -914,6 +922,7 @@ def restore_record(table, record_id):
 from dashboard.web import action_form, count  # noqa: E402,F401 - adds action forms and "Count this batch" to these pages
 from dashboard.web import unit_change_page  # noqa: E402,F401 - Change unit (decision 0163)
 from dashboard.web import takes_from_form  # noqa: E402 - taken from Stock on the feeding form (decision 0182)
+from dashboard.web import erase_page  # noqa: E402 - Erase for good (decision 0335)
 from dashboard.web import held_detail_page  # noqa: E402 - Replace this detail (decision 0303)
 from dashboard.web import ledger_set_aside  # noqa: E402 - Set aside on a yearly cost (decision 0326)
 from dashboard.web import on_order_pages  # noqa: E402 - On order and Received (decision 0324)

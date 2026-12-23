@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Erase for good · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a></p>
+{% if refused %}
+<h1>Erase for good</h1>
+<p class="problem" role="alert">{{ refused }}</p>
+<p><a href="{{ back }}">Back to the record</a></p>
+{% else %}
+<h1>Erase {{ name }} for good?</h1>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<p class="lead"><strong>This cannot be undone.</strong> There is no Undo and no Restore afterwards.</p>
+<div class="card">
+  <h2 style="margin-top:0">What goes</h2>
+  <ul>
+    <li>Every detail saved in this record.</li>
+    <li>The details in {{ plan.entries }} history {{ "entry" if plan.entries == 1 else "entries" }} of this record.</li>
+    <li>The suggestion or imported row it came from, if there was one.</li>
+  </ul>
+  <h2>What stays</h2>
+  <ul>
+    <li>That a record was here, and when it was added, changed, deleted and erased, and by whom. No details.</li>
+    {% if plan.links %}<li>{{ plan.links }} {{ "link from another record, which" if plan.links == 1 else "links from other records, which" }} will say "Erased record".</li>{% endif %}
+    <li>Other records keep their own details and history, even where they mention this one or their amounts were changed by it. So do notes, and a reason sent with a whole group of suggestions.</li>
+    {% if plan.on_the_list %}<li>The name in Settings, <a href="/settings/who-uses">Who uses Dashboard Plus</a>. That list is kept apart.</li>{% endif %}
+  </ul>
+  {% if with_it %}
+  <h2>Deleted with it</h2>
+  <p>These were deleted along with this record. They keep their details, but can't be brought back once this record is erased. Erase each one on its own page if you want its details gone too.</p>
+  <ul>{% for r in with_it %}<li><a href="{{ r.href }}">{{ r.list }}: {{ r.name }}</a></li>{% endfor %}{% if more %}<li>and {{ more }} more</li>{% endif %}</ul>
+  {% endif %}
+  <h2>Older backups may still hold it</h2>
+  <p>Backups and exports made before now are not changed. Restoring one of those backups brings this record's details back. To remove them, open {{ "this folder" if folders | length == 1 else "these folders" }} on your computer and delete the copies made before you erased it, once you are sure you don't need them for anything else. Any copy you moved somewhere else is yours to delete.</p>
+  <ul>{% for folder in folders %}<li><code>{{ folder }}</code></li>{% endfor %}</ul>
+  <p class="muted"><a href="/settings/backups">See your backups</a> and the day each was made.</p>
+</div>
+<form class="record" method="post" autocomplete="off">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="{% if problem %}has-error{% endif %}"><label for="typed">Type {{ word }} to go ahead</label>
+    <input type="text" id="typed" name="typed" value="" autocapitalize="characters" spellcheck="false" required></div>
+  <div class="actions">
+    <button type="submit" class="danger">Erase for good</button>
+    <a href="{{ back }}">Cancel, keep it as it is</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

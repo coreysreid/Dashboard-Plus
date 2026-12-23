@@ -39,7 +39,7 @@
 | start.html | Shown to a browser that was not opened by the shortcut | changing that message |
 | report.html | Shown after saving a report | changing that message |
 | [ac][lal][lo]*.html | Two parts: "All modules (decision 0337): every page and switched-on area as links" (all_modules) and "The 'Save and exit' page, and the page shown after a safe close" (close*.html) | changing the All modules page or how closing works |
-| error.html | Plain-language error page with "Save a report" | changing error wording |
+| er*.html | Three pages: the plain-language error page with "Save a report" (error), Erase for good with what goes, what stays, older backups and the box for ERASE (erase, decision 0335), and what an erased record's page still shows (erased) | changing error wording or the Erase for good wording |
 | helpers.html | Settings, Helpers: the helper list with Make a new key and Turn off access, and the form that makes a key | changing the Helpers settings page |
 | helper*_key.html | The one page that shows a key: helper_key for a new helper, helper_new_key for a new key for one already made; each with Copy and a warning | changing the key pages |
 | helper_[cs]*.html | Two pages: "Connect an AI assistant": settings to paste into an assistant's app (pointing at the address file), with a placeholder for the key, and Connection details (helper_connect) and "Starting message for your assistant": the guide for one helper to paste into its chat, with a Copy button (helper_start_message) | changing the assistant set-up words, or changing the starting message box |
