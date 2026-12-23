@@ -113,6 +113,26 @@ def _words(raw: dict, keys: tuple[str, ...]) -> bool:
     return all(isinstance(raw.get(k), str) and raw[k].strip() for k in keys)
 
 
+def read_items(raw: dict, where: str, numbers: list, bodies: list, problems: list[str]) -> None:
+    """Read and check the [[number]] and [[body]] entries of a pack or a layer file (decision 0363), adding the
+    good ones to `numbers` and `bodies` and every mistake to `problems` in plain words."""
+    for at, entry in enumerate(raw.get("number") or [], 1):
+        if not (isinstance(entry, dict) and set(entry) == {"number", "service", "source"} and _words(entry, ("service",))
+                and isinstance(entry.get("number"), str) and re.fullmatch(r"\d{2,4}", entry["number"])):
+            problems.append(f"{where}, number {at}: give number (digits in quotes), service and source.")
+            continue
+        source = _source(f"{where}, number {at}", entry["source"], problems)
+        if source:
+            numbers.append(Number(entry["number"], entry["service"].strip(), source))
+    for at, entry in enumerate(raw.get("body") or [], 1):
+        if not (isinstance(entry, dict) and set(entry) == {"name", "about", "source"} and _words(entry, ("name", "about"))):
+            problems.append(f"{where}, body {at}: give name, about and source.")
+            continue
+        source = _source(f"{where}, body {at}", entry["source"], problems)
+        if source:
+            bodies.append(Body(entry["name"].strip(), entry["about"].strip(), source))
+
+
 def load_file(path: Path, problems: list[str]) -> Pack | None:
     """Read and check one pack file. Every mistake is added to `problems` in plain words; a pack with any
     mistake is left out whole, so nothing half-checked is ever shown."""
@@ -136,21 +156,7 @@ def load_file(path: Path, problems: list[str]) -> Pack | None:
         problems.append(f"{where}: local_question must be a question.")
     local = _source(f"{where}, local_question", raw.get("local_source"), problems)
     pack = Pack(raw["country"], raw["review_by"], raw["local_question"].strip(), local, raw["reuse"].strip())
-    for at, entry in enumerate(raw.get("number") or [], 1):
-        if not (isinstance(entry, dict) and set(entry) == {"number", "service", "source"} and _words(entry, ("service",))
-                and isinstance(entry.get("number"), str) and re.fullmatch(r"\d{2,4}", entry["number"])):
-            problems.append(f"{where}, number {at}: give number (digits in quotes), service and source.")
-            continue
-        source = _source(f"{where}, number {at}", entry["source"], problems)
-        if source:
-            pack.numbers.append(Number(entry["number"], entry["service"].strip(), source))
-    for at, entry in enumerate(raw.get("body") or [], 1):
-        if not (isinstance(entry, dict) and set(entry) == {"name", "about", "source"} and _words(entry, ("name", "about"))):
-            problems.append(f"{where}, body {at}: give name, about and source.")
-            continue
-        source = _source(f"{where}, body {at}", entry["source"], problems)
-        if source:
-            pack.bodies.append(Body(entry["name"].strip(), entry["about"].strip(), source))
+    read_items(raw, where, pack.numbers, pack.bodies, problems)
     water = raw.get("water")
     if water is not None:
         amount = water.get("amount") if isinstance(water, dict) else None

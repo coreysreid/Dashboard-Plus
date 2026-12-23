@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Download detailed records · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/settings/export">Export my records</a></p>
+<h1>Download the detailed records?</h1>
+<div class="card" data-export-confirm>
+  <p>The download will include your private details{% if held %}: {{ held | join(", ") }}{% endif %}. Anyone who opens the file can read them.</p>
+  <form method="post" action="/settings/export" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="confirm" value="yes">
+    {% if include_deleted %}<input type="hidden" name="include_deleted" value="yes">{% endif %}
+    {% if include_health %}<input type="hidden" name="include_health" value="yes">{% endif %}
+    <button type="submit" name="version" value="detailed">Yes, download the detailed records</button>
+    <button type="submit" name="version" value="redacted"  class="quiet">No, download redacted records</button>
+  </form>
+</div>
+{% endblock %}

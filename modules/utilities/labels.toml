@@ -13,7 +13,6 @@ columns.notes = { help = "Private household notes. Avoid passwords, login codes 
 
 [tables.readings]
 empty = "Add a reading from the meter of a service you have recorded."
-add_button = "Add a reading"
 form = ["service", "read_on", "reading", "unit", "notes"]
 list = ["service", "read_on", "reading", "unit"]
 columns.service = { label = "Service", help = "Choose the service whose meter you read, such as Home electricity." }

@@ -14,11 +14,16 @@
   {% else %}<p class="muted">Nothing is switched on yet, so there is nothing to export.</p>{% endif %}
 </div>
 
-<div class="card">
-  <h2 style="margin-top:0">Private details are left out</h2>
-  <p>Anything you marked private, such as medical notes or access codes, is not in the export. The program's own keys and
-  passwords are never in it either. Everything else is: names, phone numbers, addresses and where things are kept. Keep the
-  file somewhere private, and do not email it.</p>
+<div class="card" data-export-choice>
+  <h2 style="margin-top:0">Redacted or detailed: you choose</h2>
+  <p><strong>Redacted download (suggested):</strong> anything you marked private, such as medical notes or access
+  details, is left out. <em>Good:</em> safer to email, keep in Downloads or hand to someone. <em>Not so good:</em> it is
+  not the whole record, so it is no use for something that needs every detail.</p>
+  <p><strong>Detailed download:</strong> the private columns are in it{% if held %} ({{ held | join(", ") }}){% endif %}.
+  <em>Good:</em> complete, for example to give an insurer. <em>Not so good:</em> anyone who opens the file can read your private details.
+  We ask once more before it downloads.</p>
+  <p>Passwords, ID numbers and full card or account numbers are never kept, so they are in neither. The program's own keys
+  are never in either one. Keep any download somewhere private.</p>
 </div>
 
 {% if health %}
@@ -44,6 +49,7 @@
   <div><label style="font-weight:400"><input type="checkbox" name="include_health" value="yes"> Also include my health lists: {{ health | map(attribute="title") | join(", ") }}</label>
     <p class="help">Anyone who opens the file can read them. Left unticked, they stay out of the download. Your choice is noted in history.</p></div>
   {% endif %}
-  <div class="actions"><button type="submit">Download my records</button> <a href="/settings">Cancel</a></div>
+  <div class="actions"><button type="submit" name="version" value="redacted">Download redacted records</button>
+    <button type="submit" name="version" value="detailed" class="quiet">Download detailed records</button> <a href="/settings">Cancel</a></div>
 </form>
 {% endblock %}

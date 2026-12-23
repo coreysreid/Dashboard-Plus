@@ -20,7 +20,7 @@
   </tr>{% endfor %}</tbody>
 </table></div>
 {% else %}
-<p class="muted">No backups yet. Your current records are still saved. The first backup is made when Dashboard Plus opens each day.</p>
+<p class="muted">Nothing in Backups yet. Your current records are still saved. The first backup is made when Dashboard Plus opens each day.</p>
 {% endif %}
 {% if copies and copies | selectattr("made_from", "equalto", "change") | list %}
 <p class="muted">A copy marked "last change in it" was made before Dashboard Plus kept the time inside each copy, so the last change recorded in it is shown instead.</p>

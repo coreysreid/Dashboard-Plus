@@ -24,6 +24,10 @@ RECORDED = ROOT / "tests" / "connection_answers.json"
 # {list: (detail, its heading in the export)}. The recording itself is left as it was before.
 PRIVATE_SINCE = {"wine__bottles": ("price", "Price paid"), "pets__vet_visits": ("cost", "Cost")}
 
+# Since decision 0360 a sheet with private details opens redacted: the private details the recording shows on it
+# are left out until the detailed button is pressed (tests/test_export_sheet_choice_0360.py). Nothing else changes.
+SHEET_REDACTED_SINCE = {"people/emergency_medical": {"people__important_info.detail"}}
+
 
 def since(listed: str) -> set:
     return {PRIVATE_SINCE[listed][0]} if listed in PRIVATE_SINCE else set()
@@ -105,6 +109,7 @@ class Household:
                 page = self.client.get(path, base_url=BASE).get_data(as_text=True)
                 token = re.search(r'method="post" action="/sheet/[^>]*>\s*<input type="hidden" name="_csrf" value="([^"]+)"', page)
                 if token:  # a sheet with private details opens only by its button
+                    # decision 0360: the sheet opens redacted unless the detailed button is pressed and confirmed
                     page = self.client.post(path, base_url=BASE, headers={"Origin": BASE},
                                             data={"_csrf": token.group(1)}).get_data(as_text=True)
                 text = re.sub(r"\s+", " ", page)
@@ -154,7 +159,7 @@ class SameAnswersTests(TempDirTestCase):
                     self.assertFalse(private & set(now["export"][which]), which)
                 for sheet, details in was["sheets"].items():
                     self.assertEqual({d for d in now["sheets"][sheet]
-                                      if d.partition(".")[2] in known.get(d.partition(".")[0], ())}, set(details), sheet)
+                                      if d.partition(".")[2] in known.get(d.partition(".")[0], ())}, set(details) - SHEET_REDACTED_SINCE.get(sheet, set()), sheet)
 
 
 class Recorder(TempDirTestCase):

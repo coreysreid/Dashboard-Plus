@@ -49,6 +49,40 @@
   <p class="muted" style="margin-bottom:0">A place to start: <a href="{{ pack.question_source.url }}" rel="noopener noreferrer">{{ pack.question_source.site }}</a>, checked {{ pack.question_source.checked }}.</p>
 </section>
 <p class="muted">{{ pack.reuse }}</p>
+
+{% for layer in layers %}
+<section class="card pack-part" aria-labelledby="pack-layer-{{ loop.index }}" data-pack-layer="{{ layer.kind }}">
+  <h2 id="pack-layer-{{ loop.index }}" style="margin-top:.2rem">{{ layer.area }} ({{ "state or territory" if layer.kind == "state" else "local council" }})</h2>
+  <p class="muted">Checked {{ layer.checked }}.{% if layer.due %} <strong data-pack-due>Due for a re-check.</strong> The links still go to the official pages, which have the current advice.{% endif %}</p>
+  <ul class="pack-items">{% for n in layer.numbers %}
+    <li data-pack-item><strong>{{ n.number }}</strong> {{ n.service }}. <a href="{{ n.source.url }}" rel="noopener noreferrer">{{ n.source.site }}</a> <span class="muted">checked {{ n.source.checked }}</span></li>{% endfor %}{% for b in layer.bodies %}
+    <li data-pack-item><a href="{{ b.source.url }}" rel="noopener noreferrer">{{ b.name }}</a>: {{ b.about }} <span class="muted">{{ b.source.site }}, checked {{ b.source.checked }}</span></li>{% endfor %}
+  </ul>
+  <p class="muted" style="margin-bottom:0">{{ layer.reuse }}</p>
+</section>
+{% endfor %}
+
+{% if state_choices %}
+<section class="card pack-part" aria-labelledby="pack-area" data-pack-area>
+  <h2 id="pack-area" style="margin-top:.2rem">Your state and council (optional)</h2>
+  {% if message %}<p role="status"><strong>{{ message }}</strong></p>{% endif %}
+  <p>Until you pick, only the national numbers and bodies above show. Your choice is kept on this computer only. It is never sent anywhere and never put in anything you share.</p>
+  <form method="post" action="/country-pack/area">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p><label for="area-state">State or territory</label><br>
+    <select id="area-state" name="state"><option value="">None picked</option>{% for s in state_choices %}
+      <option value="{{ s }}"{% if s == state %} selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select></p>
+    {% if council_choices %}
+    <p><label for="area-council">Local council</label><br>
+    <select id="area-council" name="council"><option value="">None picked</option>{% for w, c in council_choices %}
+      <option value="{{ w }}|{{ c }}"{% if c == council and w == state %} selected{% endif %}>{{ c }} ({{ w }})</option>{% endfor %}
+    </select></p>
+    {% endif %}
+    <button type="submit">Save</button>
+  </form>
+</section>
+{% endif %}
 {% endif %}
 <style>
   .pack-part { overflow-wrap: anywhere; }

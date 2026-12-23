@@ -488,15 +488,20 @@ class Point:
 
 
 def scatter_chart(chart_id: str, title: str, description: str, points: list[Point], x_label: str,
-                  y_label: str) -> Markup:
+                  y_label: str, line: tuple[float, float, str] | None = None) -> Markup:
     """Each pair as a dot: the first measure across, the second up, each axis fitted around its values and labelled
     with round numbers, so the axes say where they start. Dots that land on the same spot are drawn once over the
-    other and every one is in the table; nothing is fitted or drawn between them."""
+    other and every one is in the table; nothing is drawn between them unless a plain straight line is given as
+    (slope, intercept, label) (decision 0356), which is drawn across the dots and named on the picture."""
     left, right, top_pad, bottom = 46, 18, 26, 52
     height = 280
     plot_w, plot_h = WIDTH - left - right, height - top_pad - bottom
-    x_low, x_high, x_step = fitted_steps(min((p.x for p in points), default=0), max((p.x for p in points), default=1))
-    y_low, y_high, y_step = fitted_steps(min((p.y for p in points), default=0), max((p.y for p in points), default=1))
+    first_x, last_x = min((p.x for p in points), default=0), max((p.x for p in points), default=1)
+    ys = [p.y for p in points]
+    if line and points:
+        ys += [line[0] * first_x + line[1], line[0] * last_x + line[1]]
+    x_low, x_high, x_step = fitted_steps(first_x, last_x)
+    y_low, y_high, y_step = fitted_steps(min(ys, default=0), max(ys, default=1))
 
     def x_of(value: float) -> float:
         return left + plot_w * (value - x_low) / (x_high - x_low)
@@ -525,6 +530,12 @@ def scatter_chart(chart_id: str, title: str, description: str, points: list[Poin
                     f'{number_text(value)}</text>')
     body.append(f'<text x="{left + plot_w / 2:.1f}" y="{base + 2 * SMALL + 16}" font-size="{SMALL}" '
                 f'text-anchor="middle" class="chart-axis-title">{escape(x_label)}</text>')
+    if line and points:
+        body.append(f'<line class="chart-smoothed chart-fit" aria-hidden="true" stroke-width="3" '
+                    f'x1="{x_of(first_x):.1f}" y1="{y_of(line[0] * first_x + line[1]):.1f}" '
+                    f'x2="{x_of(last_x):.1f}" y2="{y_of(line[0] * last_x + line[1]):.1f}"/>')
+        body.append(f'<text x="{left + plot_w}" y="{top_pad - 8}" font-size="{SMALL}" text-anchor="end" '
+                    f'class="chart-label chart-smoothed-label">{escape(line[2])}</text>')
     for point in points:
         body.append(f'<a href="{escape(point.href)}" class="chart-mark" aria-label="{escape(point.text)}">'
                     f'<title>{escape(point.text)}</title>'

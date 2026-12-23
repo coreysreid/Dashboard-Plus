@@ -126,7 +126,7 @@ class ExportHealthTests(ConsentTestCase):
         self.with_conn(lambda conn: export.record(conn, self.registry, include_health=False, include_deleted=False))
         self.with_conn(lambda conn: export.record(conn, self.registry, include_health=True, include_deleted=True))
         found = self.with_conn(lines)
-        self.assertEqual(found[0], {"health_yes": False, "health_lists": [], "include_deleted": False})
+        self.assertEqual(found[0], {"health_yes": False, "health_lists": [], "include_deleted": False, "detailed": False})
         self.assertEqual(found[1]["health_yes"], True)
         self.assertEqual(sorted(found[1]["health_lists"]), sorted(HEALTH_SHOWN))
 

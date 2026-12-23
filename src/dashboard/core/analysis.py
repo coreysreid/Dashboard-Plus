@@ -253,6 +253,31 @@ def pearson(xs: list[float], ys: list[float]) -> float | None:
     return max(-1.0, min(1.0, sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / math.sqrt(sxx * syy)))
 
 
+CLOSE_MINIMUM_DAYS = 10  # How closely they move together (decision 0356): fewer days with both give no number
+
+
+def straight_line(xs: list[float], ys: list[float]) -> tuple[float, float] | None:
+    """The plain least-squares line as (slope, where it crosses x = 0), or None when across never changes."""
+    n = len(xs)
+    if n < 2:
+        return None
+    mx, my = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    if sxx == 0:
+        return None
+    slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+    return slope, my - slope * mx
+
+
+def closeness_words(r: float) -> str:
+    """Pearson's r in a household's words: closely, somewhat or hardly at all, and opposite directions when negative."""
+    size = abs(r)
+    if size < 0.3:
+        return "hardly at all"
+    how = "closely" if size >= 0.7 else "somewhat"
+    return f"in opposite directions, {how}" if r < 0 else how
+
+
 def spearman(xs: list[float], ys: list[float]) -> float | None:
     return pearson(ranks(xs), ranks(ys))
 
