@@ -82,10 +82,10 @@ TOPICS = (
           "Everything recorded for one pet, person, car, job or routine, newest first.",
           ("What happened, newest first", "Show", "Earlier")),
     Topic("charts", "Charts and bars",
-          "A pet's weights, bars per day, week or month, Food and weight, two measures compared, days of the week, months of the year, when one shifted, what was noticed, and empty bars.",
+          "A pet's weights, bars per day, week or month, Food and weight, two measures compared, days of the week, months of the year, when one shifted, a scatter plot of two measures, what was noticed, and empty bars.",
           ("Last 3 months", "Last year", "All dates", "By day", "By week", "By month", "Earlier", "Food put out",
            "Times done", "Work done", "Jobs done", "Services done", "Doses recorded", "Show", "Food and weight",
-           "Check as complete", "Compare two measures", "Days of the week", "Show by day of the week", "Months of the year", "Show by month of the year", "When it changed", "Look for a shift", "Going up or down", "Look for a direction", "Add a note about", "Look closer in Analysis", "Noticed in your records", "Not now", "Ask again", "Yes, they may be related", "Since the change you linked to a note or entry", "Days of the week since this change", "No", "Not sure", "That doesn't make sense", "Undo", "Say every entry is in", "Take this back", "Leave these days out of Analysis", "Spent per month")),
+           "Check as complete", "Compare two measures", "Days of the week", "Show by day of the week", "Months of the year", "Show by month of the year", "When it changed", "Look for a shift", "Going up or down", "Look for a direction", "Scatter plot", "Show scatter plot", "Add a note about", "Look closer in Analysis", "Noticed in your records", "Not now", "Ask again", "Yes, they may be related", "Since the change you linked to a note or entry", "Days of the week since this change", "No", "Not sure", "That doesn't make sense", "Undo", "Say every entry is in", "Take this back", "Leave these days out of Analysis", "Spent per month")),
     Topic("my-views", "My views and arranging a page",
           "Your own page of up to three panels, private views, and moving or hiding cards on a page and on Home.",
           ("My views", "Make a new view", "Show a card for it on Home", "Make this view", "Add this panel",
@@ -226,6 +226,7 @@ PAGE_HELP: dict[str, str | None] = {
     "analysis_pages.month_page": "charts#months-of-the-year",
     "analysis_pages.change_page": "charts#when-it-changed",
     "analysis_pages.trend_page": "charts#going-up-or-down",
+    "analysis_pages.scatter_page": "charts#scatter-plot",  # decision 0339
     "noticed_pages.page": "charts#noticed-in-your-records",
     "timeline_pages.timeline_page": "timeline",
     "clinic_pages.clinic_page": "records#visits-to-a-doctor-dentist-or-other-clinic",  # decision 0330

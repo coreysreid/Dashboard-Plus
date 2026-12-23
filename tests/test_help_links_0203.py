@@ -117,6 +117,7 @@ class HelpLinksTest(TempDirTestCase):
             "analysis_pages.month_page": ("/analysis/months-of-the-year", ok),
             "analysis_pages.change_page": ("/analysis/when-it-changed", ok),
             "analysis_pages.trend_page": ("/analysis/up-or-down", ok),
+            "analysis_pages.scatter_page": ("/analysis/scatter-plot", ok),
             "noticed_pages.page": ("/analysis/noticed", ok),
             "outcome_month.page": ("/outcomes/month", ok),
             "recent_pages.recent_page": ("/recent", ok),  # decision 0338
