@@ -1,0 +1,69 @@
+# 0371. Data is individual or group, earlier ticks are turned off, encryption follows 1Password, and logins come before sync and phones
+
+- **Status:** Accepted (direction); the design below is Proposed until the first stage is built
+- **Date:** 2026-12-23
+- **Decided by:** User 1 (direction); Claude (the proposals below)
+
+## In plain words
+Every person has their own account. Whether a piece of information is kept just for one person, or shared with a group, is something the household chooses. It is not fixed by the kind of list.
+
+## What we chose
+**Decision (User 1), 23 December 2026:** "Accounts are per person. Data can be set up in individual / private or joint / group. It should be chosen. As a scout leader for example might need the medical information collected for the scouts on hand for the group rather than just access to all private medical records. I guess private could work with limited shared access, but I guess then I would need a specific group view to see shared data from others on one screen."
+
+This answers the consent plan's question of which lists belong to one person. It replaces the plan's suggestion of a fixed set (health, private lists, Money).
+
+Proposals, not yet confirmed by User 1:
+- Each list (and later a kept record) has an **owner setting**: *individual* (only that person) or *group* (a named group). The household sets it; a person sets it for their own data.
+- A **group** is a named set of people (a family, a scout group). A person can be in several groups. Information a person puts in a group's space is visible to that group's members and only them.
+- **Private with limited sharing:** an individual list can be shared with named people or groups for named details only, still behind Show and the second approval for sensitive details (0368).
+- A **group view**: one screen that shows the shared data from every individual and group the viewer may see, each part marked with whose it is and why the viewer can see it.
+- Sensitive details (0351) keep their second approval with a password (0368). A group space does not make a sensitive detail visible to the group without that approval from its owner.
+- Nothing changes for a household that does nothing: today's single household space stays the default group.
+
+## Why we chose it
+- It is the owner's direction, with a real example: a group leader needs the group's medical details on hand without access to everyone's private records.
+- A fixed list of "personal" lists cannot serve both a family and a group.
+- It builds on what exists: per-person accounts (0367), the second approval (0368) and consent per connection (0352).
+
+## What else we considered
+- Fixed one-person lists (health, private lists, Money): simple, but wrong for a group leader and for families who want to share health information.
+- One shared household space only (today): no way to keep a person's records private from the rest of the household.
+
+## What this costs us (the downsides)
+- More to set up and to explain: a household must understand individual versus group.
+- A group view must make it obvious whose data is on screen, or people will share more than they mean to.
+- Today's records have no owner field; existing records need a safe default (the household group) and a clear way to move them.
+
+## How hard it is to undo
+Medium to high once records carry owners. Designing it first, before any ownership field is added, is cheaper than changing it later.
+
+## We should revisit this if
+- Households find the choice confusing, or most never change the default.
+- The group view leaks more than people expect.
+
+## Earlier health and access ticks are turned off
+Some connections were given ticks to read health lists or access hints before passwords existed (decision 0368), so nobody confirmed them with a password. The plan suggested pausing them until each owner confirmed them once.
+
+**Decision (User 1), 23 December 2026:** "Turn them all off".
+
+So every such tick is cleared, and each person ticks again from scratch, now behind the second approval with a password (0368). Proposed way to build it (not built yet): one step at the next start that clears the health-list ticks and the access-hint ticks of every connection, writes one line in History saying so, and tells the household on the Connections page that these ticks need to be given again. Ticks for other lists, and any tick given after passwords exist, are left alone. This changes what connections can read, so it is described to the household before and after, and is not repeated on later starts.
+
+## Encryption: TLS in transit, 1Password's standard for what is stored
+**Decision (User 1), 23 December 2026**, after a short survey of how several well-known services handle encryption: "Okay I would like TLS for data in transit. And I would like to copy 1Passwords standard".
+
+What this means, from 1Password's published security design (as relayed to User 1; to be checked against their white paper before building): authenticated encryption with AES-GCM using 256-bit keys, keys derived from the password with PBKDF2-HMAC-SHA256, and a 128-bit random Secret Key combined with the password, so the service holding the data cannot read it without both.
+
+User 1 did not name a library. Python's standard library has PBKDF2 and TLS (`hashlib.pbkdf2_hmac`, `ssl`) but no AES-GCM, so meeting this standard needs one well-known, widely reviewed library (the usual choice for Python is `cryptography`). Under the repository's rule, adding a dependency needs User 1's OK for the named library, so **no library is added by this decision** and nothing is built. The password step (0367) stays on the standard library's scrypt until then.
+
+Questions that follow, still to put to User 1 before building: whether the data at rest on each computer is encrypted with the Secret Key (so losing the Secret Key and the password loses the data, with a printed Emergency Kit like 1Password's), or only what travels between computers; and how TLS gets a certificate on a home network (a local certificate the household trusts, or an address the household already owns).
+
+## Order of work: logins, then sync, then phones
+**Decision (User 1), 23 December 2026:** "Logins, then sync, then phones".
+
+So the next stages are: per-person logins and the individual or group choice (this record), then safe sync between computers (encrypted as above), then the phone and tablet apps. Stage order follows the consent plan; the earlier health and access ticks are cleared first (above).
+
+## All four consent questions of 23 December are now answered
+1. Which lists belong to one person: chosen, individual or group (above).
+2. Earlier health and access ticks: all turned off (above).
+3. Encryption: TLS in transit and 1Password's standard (above); the specific library awaits User 1's OK.
+4. Order: logins, then sync, then phones (above).
