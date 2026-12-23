@@ -1,6 +1,6 @@
 # 0181. Doctor and other visits are switched on: Add a visit from a person's page, private until Show
 
-- **Status:** Accepted
+- **Status:** Accepted (the sentence that Go back by reminds no one is superseded by 0350)
 - **Date:** 2026-12-10
 - **Decided by:** Claude (technical decision delegated by User 1)
 
