@@ -160,7 +160,7 @@ def blocks(sketch: facts.Sketch) -> list[Block]:
         for i in range(0, len(rooms), step):
             found.append(Block(words, i > 0, rooms[i:i + step]))
     if not found:
-        found.append(Block("No rooms on the sketch yet", False, []))
+        found.append(Block("Nothing in rooms yet", False, []))
     found[0].meeting = wrap(f"Outside meeting place: {sketch.meeting or 'Not recorded'}", 72)
     for block in found:
         _place(block)

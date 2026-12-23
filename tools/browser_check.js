@@ -1164,7 +1164,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await Promise.all([page.waitForNavigation(), page.click(`a[aria-label="Open ${r.vehicle}"]`)]);
     const carUrl = new URL(page.url()).pathname;
     expect((await text('main')).includes(`Last recorded: ${r.last}`), `${r.vehicle}'s page should say "Last recorded: ${r.last}".`);
-    await Promise.all([page.waitForNavigation(), page.click('a:has-text("Add a reading")')]);
+    await Promise.all([page.waitForNavigation(), page.click(`a:has-text("Add to Odometer readings")`)]);
     expect(await page.inputValue('#f-unit') === 'km', 'A new reading should start in the household\'s usual unit, km.');
     await page.fill('#f-read_at', r.at);
     await page.fill('#f-distance', r.lower);
