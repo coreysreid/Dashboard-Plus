@@ -24,7 +24,10 @@ want all the house records to never be deleted. Or maybe I don't care or want a 
 ## What we chose
 1. **One household choice, `erase_for_good`, off until switched on** (Settings, **Allow Erase for good**). `erase.allowed`
    is the only gate: the button, the page and the erase itself ask it, the last one inside the erase's own transaction,
-   so a made-up form is refused in plain words too. Each change of the choice is a line in history.
+   so a made-up form is refused in plain words too. Each change of the choice is a line in history,
+   saved together with it. A Settings page left open since before a change does not undo it: only a page that showed
+   off can switch it on. **Restoring a backup never switches it on**: if it is off in the records in use it stays off,
+   as a yes taken back does (0307). Undo of a restore holds it off only if it was switched off after that restore.
 2. **Ready for an admin role.** Until people have their own accounts, whoever uses Settings makes the choice. A later
    role only has to decide who may call `erase.set_allowed`; the saved choice and erased records stay as they are.
 3. **Only a deleted record, one at a time**, on its own page, after a page that counts the history entries and names
@@ -39,7 +42,8 @@ want all the house records to never be deleted. Or maybe I don't care or want a 
    - its values in the change log kept for later sharing.
    Then the data file is rebuilt (SQLite `VACUUM`), so no unused part still holds the old text. If that cannot be done
    at that moment the erase still stands, and the page says traces may remain.
-5. **It cannot come back.** Restore refuses it, and restoring what it was deleted with leaves it out. Records deleted
+5. **It cannot come back.** Restore refuses it, and restoring what it was deleted with leaves it out, together with
+   anything that links to it, at any depth: nothing comes back attached to an erased or deleted record. Records deleted
    with it keep their own details until each is erased, and can no longer be restored without it.
 6. **No migration.** The one history line `erased_for_good` is the sign that a record was erased.
 7. **Refused for a list agreed to be shared with another computer** (any pairing yes that covers it). Nothing is sent
@@ -62,8 +66,8 @@ want all the house records to never be deleted. Or maybe I don't care or want a 
 
 ## What this costs us (the downsides)
 - **There is no way back.** A wrong erase can be undone only from an older backup, which this step tells people to delete.
-- **Backups and exports made earlier still hold the values**, and restoring an old backup brings the record back, with
-  the switch as it was in that backup.
+- **Backups and exports made earlier still hold the values**, and restoring an old backup brings the record back.
+  The switch does not come back on with it.
 - **Not every mention can be found.** Other records' notes, the amounts this record changed on another record, a
   helper's reason for a whole group of suggestions, and the name in Who uses Dashboard Plus all stay. The page says so.
 - **A drive can keep traces** of deleted files or old blocks below the program's reach, USB sticks above all.

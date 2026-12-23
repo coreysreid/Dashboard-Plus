@@ -5,12 +5,14 @@ import re
 import shutil
 import sqlite3
 import zipfile
+from datetime import date
 from unittest import mock
 
 from support import ROOT, TempDirTestCase, share_as_before_0306
+import test_food_from_stock_0182 as food
 from dashboard import __version__
-from dashboard.core import actions, db, erase, export, proposals, records, settings, shopping, startup, \
-    sync_consent, sync_sharing, tidy, users
+from dashboard.core import actions, db, erase, backups, export, proposals, records, restore, settings, shopping, \
+    startup, sync_consent, sync_sharing, tidy, users
 from dashboard.core.records import RecordNotFound, ValidationError
 from dashboard.web import display
 from dashboard.web.app import create_app
@@ -103,8 +105,9 @@ class ChoiceTests(EraseTestCase):
         self.assertIn("Off keeps every deleted record, so it can always be brought back", plain(page))
         self.assertIn('<option value="off" selected>', page.get_data(as_text=True))
         form = {"_csrf": client.csrf, "modules": list(self.MODULES), "country": "", "storeys": "1"}
-        for choice in ("on", "on", "off"):
-            self.assertEqual(client.post("/settings", data=dict(form, erase_for_good=choice), base_url=BASE).status_code, 302)
+        for was, choice in (("off", "on"), ("on", "on"), ("on", "off")):
+            data = dict(form, erase_for_good=choice, erase_for_good_was=was)
+            self.assertEqual(client.post("/settings", data=data, base_url=BASE).status_code, 302)
             self.assertEqual(erase.allowed(self.conn), choice == "on")
         lines = self.conn.execute("SELECT actor, before, after FROM core__audit WHERE action = ?",
                                   (erase.CHOICE_ACTION,)).fetchall()
@@ -116,6 +119,64 @@ class ChoiceTests(EraseTestCase):
         self.assertIn("Choose on or off.", plain(bad))
         client.post("/setup", data=dict(form, erase_for_good="on"), base_url=BASE)  # the first-run questions never ask
         self.assertFalse(erase.allowed(self.conn))
+
+    def test_a_settings_page_left_open_since_before_a_change_does_not_undo_it(self):
+        self.allow()
+        client = self.client()
+        self.assertIn('name="erase_for_good_was" value="on"',
+                      client.get("/settings", base_url=BASE).get_data(as_text=True))
+        form = {"_csrf": client.csrf, "modules": list(self.MODULES), "country": "", "storeys": "1"}
+        stale = dict(form, erase_for_good="on", erase_for_good_was="on")
+        erase.set_allowed(self.conn, "off")  # switched off in another tab since
+        self.assertEqual(client.post("/settings", data=stale, base_url=BASE).status_code, 302)
+        self.assertFalse(erase.allowed(self.conn))
+        client.post("/settings", data=dict(form, erase_for_good="on"), base_url=BASE)  # which page asked is not known
+        self.assertFalse(erase.allowed(self.conn))
+        wrong = client.post("/settings", data=dict(stale, storeys="99"), base_url=BASE)  # shown again after a mistake
+        self.assertEqual(wrong.status_code, 422)
+        self.assertIn('name="erase_for_good_was" value="on"', wrong.get_data(as_text=True))
+        self.allow()  # and a page that showed off leaves it on when it is saved unchanged
+        client.post("/settings", data=dict(form, erase_for_good="off", erase_for_good_was="off"), base_url=BASE)
+        self.assertTrue(erase.allowed(self.conn))
+
+    def test_the_choice_and_its_history_line_are_saved_together_or_not_at_all(self):
+        self.conn.execute("CREATE TRIGGER stop BEFORE INSERT ON core__audit BEGIN SELECT RAISE(ABORT, 'stopped'); END")
+        with self.assertRaises(sqlite3.Error):
+            self.allow()
+        self.assertFalse(erase.allowed(self.conn))
+
+    def back_up(self) -> restore.Copy:
+        name = backups.daily(self.data, today=date(2026, 6, 1))[0].name
+        return restore.get({"data": self.data / "backups"}, "data", name)
+
+    def after(self, work):
+        """Close the data file, do a restore or its undo, and say whether the switch is on afterwards."""
+        self.conn.close()
+        entry = work()
+        self.conn = db.connect(self.path)
+        self.addCleanup(self.conn.close)
+        return entry, erase.allowed(self.conn)
+
+    def test_restoring_a_backup_never_switches_it_back_on(self):
+        self.allow()
+        copy = self.back_up()
+        erase.set_allowed(self.conn, "off")
+        entry, on = self.after(lambda: restore.restore(self.data, copy, self.report.loaded))
+        self.assertFalse(on)
+        self.assertEqual(entry["kept_as_today"], 1)
+        line = self.conn.execute("SELECT actor, after FROM core__audit WHERE action = ? ORDER BY id DESC LIMIT 1",
+                                 (erase.CHOICE_ACTION,)).fetchone()
+        self.assertEqual((line["actor"], json.loads(line["after"])), (restore.KEPT_ACTOR, {"erase_for_good": "off"}))
+
+    def test_a_backup_from_when_it_was_off_puts_it_off_and_undo_follows_only_a_change_made_since(self):
+        copy = self.back_up()
+        self.allow()
+        self.assertFalse(self.after(lambda: restore.restore(self.data, copy, self.report.loaded))[1])
+        self.assertTrue(self.after(lambda: restore.undo(self.data, self.report.loaded))[1])
+        self.after(lambda: restore.restore(self.data, copy, self.report.loaded))
+        self.allow()
+        erase.set_allowed(self.conn, "off")  # a person's own answer, given after the restore
+        self.assertFalse(self.after(lambda: restore.undo(self.data, self.report.loaded))[1])
 
     def test_a_helper_has_no_way_to_it(self):
         self.allow()
@@ -265,6 +326,22 @@ class EffectTests(EraseTestCase):
         with self.assertRaises(RecordNotFound):
             self.store.get(TREATMENTS, care)
 
+    def test_nothing_comes_back_attached_to_an_erased_record_three_levels_down(self):
+        pet = self.pet(delete=False)
+        care, other = (self.store.create(TREATMENTS, {"pet": pet, "name": n, "kind": "worming"})
+                       for n in ("Worm tablets", "Drops"))
+        given, kept = (self.store.create(GIVEN, {"treatment": t, "given_on": "2026-01-05"}) for t in (care, other))
+        self.store.delete(PETS, pet)
+        erase.erase(self.store, TREATMENTS, care, "ERASE")
+        self.store.restore(PETS, pet)
+        self.assertEqual(self.store.get(GIVEN, kept)["treatment"], other)
+        self.assertEqual((self.store.count(TREATMENTS), self.store.count(GIVEN)), (1, 1))
+        with self.assertRaises(RecordNotFound):
+            self.store.get(GIVEN, given)
+        with self.assertRaises(ValidationError):
+            self.store.restore(GIVEN, given)
+        self.assertEqual([r["action"] for r in self.history_rows(GIVEN, given)], ["create", "delete"])
+
     def test_the_answers_a_button_kept_for_the_record_it_made_go_too(self):
         pet = self.store.create(PETS, {"name": "Biscuit", "species": "dog"})
         care = self.store.create(TREATMENTS, {"pet": pet, "name": "Drops", "kind": "flea"})
@@ -366,3 +443,17 @@ class EffectTests(EraseTestCase):
         self.assertNotIn(SECRETS[1], self.dump())
         busy = mock.Mock(execute=mock.Mock(side_effect=sqlite3.OperationalError("database is locked")))
         self.assertFalse(erase._compact(busy))
+
+
+class OwnStockOutTests(food.StockTestCase):
+    def test_the_stock_out_of_an_erased_feeding_cannot_come_back_on_its_own(self):
+        self.choose()
+        entry, _ = self.take()
+        move = self.records.get(food.FEED, entry)["stock_out"]
+        self.records.delete(food.FEED, entry)
+        erase.set_allowed(self.conn, "on")
+        erase.erase(self.records, food.FEED, entry, "ERASE")
+        with self.assertRaises(ValidationError) as caught:
+            self.records.restore(food.MOVES, move)
+        self.assertIn("deleted with was erased for good", str(caught.exception.problems))
+        self.assertEqual(self.left(), 2)

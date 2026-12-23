@@ -57,14 +57,14 @@ def allowed(conn: sqlite3.Connection) -> bool:
 
 
 def set_allowed(conn: sqlite3.Connection, choice: str, actor: str = "person") -> None:
-    """Save the choice, with a line in history when it changes (who, when, on or off)."""
+    """Save the choice and its line in history (who, when, on or off) together or not at all; no change, no line."""
     if choice not in settings.HOUSEHOLD_CHOICES[CHOICE]:
         raise ValueError(f"Unknown choice '{choice}'.")
-    before = settings.household_choice(conn, CHOICE)
-    if choice == before:
-        return
-    settings.put(conn, f"household.{CHOICE}", choice)
     with db.transaction(conn):
+        before = settings.household_choice(conn, CHOICE)
+        if choice == before:
+            return
+        settings.write(conn, f"household.{CHOICE}", choice)
         conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
                      "VALUES (?, ?, ?, 'core__settings', 0, ?, ?)",
                      (settings.now(), actor, CHOICE_ACTION, json.dumps({CHOICE: before}), json.dumps({CHOICE: choice})))
@@ -267,7 +267,8 @@ def _scrub_change_log(conn, info: TableInfo, global_id: str | None) -> None:
 # ----- what an erased record can no longer do ----------------------------------------------------------------
 
 def restore_problem(store: Records, info: TableInfo, row: dict) -> str | None:
-    """Why this deleted record can't be brought back: it, or a record it belongs to, was erased for good."""
+    """Why this deleted record can't be brought back: it, a record it links to or the one it was deleted with was
+    erased for good."""
     if naming.erased_at(store.conn, info.name, row["id"]):
         return "This record was erased for good, so there is nothing to bring back."
     for column in info.table.columns.values():
@@ -275,4 +276,10 @@ def restore_problem(store: Records, info: TableInfo, row: dict) -> str | None:
                 naming.erased_at(store.conn, target_table(info.module.name, column), row[column.name]):
             return (f"Its “{store._label(info, column.name)}” was erased for good, so this record can't come back "
                     f"with it.")
+    line = store.conn.execute("SELECT json_extract(after, '$.with') FROM core__audit WHERE action = 'delete' AND "
+                              "table_name = ? AND record_id = ? ORDER BY id DESC LIMIT 1",
+                              (info.name, row["id"])).fetchone()
+    table, _, number = str(line[0] or "").rpartition(":") if line else ("", "", "")
+    if table and number.isdigit() and naming.erased_at(store.conn, table, int(number)):  # a feeding's own Stock out
+        return "The record it was deleted with was erased for good, so this one can't come back without it."
     return None

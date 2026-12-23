@@ -180,7 +180,8 @@
 
   {% if mode == "settings" %}
   <div id="erase-for-good" class="{% if errors.erase_for_good %}has-error{% endif %}"><label for="erase_for_good">Allow Erase for good</label>
-    <select id="erase_for_good" name="erase_for_good">
+    <input type="hidden" name="erase_for_good_was" value="{{ values.erase_for_good_was }}" autocomplete="off">
+    <select id="erase_for_good" name="erase_for_good" autocomplete="off">
       {% for key, label in erase_choices %}<option value="{{ key }}" {% if values.erase_for_good == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
     {% if errors.erase_for_good %}<p class="error">{{ errors.erase_for_good }}</p>{% endif %}

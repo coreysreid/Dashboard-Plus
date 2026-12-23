@@ -136,7 +136,8 @@ def _current() -> dict:
             "fuel_economy": settings.household_choice(conn, "fuel_economy"),
             "review_keys": settings.household_choice(conn, "review_keys"),
             "currency": settings.household_choice(conn, "currency"),
-            "erase_for_good": settings.household_choice(conn, "erase_for_good")}
+            "erase_for_good": settings.household_choice(conn, "erase_for_good"),
+            "erase_for_good_was": settings.household_choice(conn, "erase_for_good")}
 
 
 def _when(text: str | None) -> str | None:
@@ -248,6 +249,10 @@ def _save(form, mode: str):
     erase_choice = form.get("erase_for_good") if mode == "settings" else None  # only Settings asks (decision 0335)
     if erase_choice is not None and erase_choice not in settings.HOUSEHOLD_CHOICES["erase_for_good"]:
         errors["erase_for_good"] = "Choose on or off."
+    # Every save of Settings sends this field, so a page left open since before a change must not undo it: switching on
+    # needs a page that showed off, and a page that already showed off changes nothing by still saying off.
+    erase_was = form.get("erase_for_good_was")
+    erase_changed = erase_was == "off" if erase_choice == "on" else erase_was != "off"
     chosen_modules = set(form.getlist("modules"))
     for module in current_app.config["LOADED"]:
         needed = [r for r in module.requires if r not in chosen_modules]
@@ -293,7 +298,7 @@ def _save(form, mode: str):
         values["household.timezone"] = form.get("timezone")[:64]
     for key, value in values.items():
         settings.put(conn, key, value)
-    if erase_choice is not None:  # its own history line, so who switched it and when is kept (decision 0335)
+    if erase_choice is not None and erase_changed:  # its own history line, so who switched it and when is kept (decision 0335)
         erase.set_allowed(conn, erase_choice)
     going_off = settings.enabled_modules(conn) - chosen_modules
     if going_off:  # decision 0113: an answer kept with their records keeps asking again once they are back
@@ -341,6 +346,7 @@ def _form_values(form) -> dict:
             "fuel_economy": form.get("fuel_economy", ""),
             "review_keys": form.get("review_keys", ""), "currency": form.get("currency", ""),
             "erase_for_good": form.get("erase_for_good", "off"),
+            "erase_for_good_was": form.get("erase_for_good_was", ""),
             "names": [form.get(f"name_{i}", "") for i in range(1, NAME_SLOTS + 1)],
             "pet_names": [form.get(f"pet_{i}", "") for i in range(1, PET_SLOTS + 1)],
             "pet_kinds": [form.get(f"pet_kind_{i}", "") for i in range(1, PET_SLOTS + 1)]}

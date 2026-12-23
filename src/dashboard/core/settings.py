@@ -27,12 +27,15 @@ def now() -> str:
 
 def put(conn: sqlite3.Connection, key: str, value) -> None:
     """Save a setting (any value that can be written as JSON)."""
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with db.transaction(conn):
-        conn.execute(
-            "INSERT INTO core__settings (key, value, updated_at) VALUES (?, ?, ?) "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-            (key, json.dumps(value), now))
+        write(conn, key, value)
+
+
+def write(conn: sqlite3.Connection, key: str, value) -> None:
+    """Save a setting inside the caller's own transaction, together with whatever else it changes."""
+    conn.execute("INSERT INTO core__settings (key, value, updated_at) VALUES (?, ?, ?) "
+                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                 (key, json.dumps(value), now()))
 
 
 def enabled_modules(conn: sqlite3.Connection) -> set[str]:
