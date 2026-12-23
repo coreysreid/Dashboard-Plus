@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "forgotten" %}Forgotten password{% else %}Sign in{% endif %} · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0369. No box here is ever filled in by the program. #}
+<h1>{% if mode == "forgotten" %}Forgotten password{% else %}Sign in{% endif %}</h1>
+{% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if not on %}
+<p>Sign-in is off on this computer, so nobody needs to sign in. <a href="/">Open Dashboard Plus</a>, or see <a href="/settings/sign-in">Settings, Sign-in</a>.</p>
+{% else %}
+<form method="post" action="/sign-in{% if mode == 'forgotten' %}/forgotten{% endif %}" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  <div><label for="sign-in-person">Your name</label>
+    <select id="sign-in-person" name="person">{% for p in people %}<option value="{{ p.uid }}"{% if p.uid == chosen %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+  {% if mode == "forgotten" %}
+  <div><label for="sign-in-code">Recovery code</label>
+    <input type="text" id="sign-in-code" name="code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="60" required>
+    <p class="help">The code shown when the password was set, such as four groups of four letters and numbers.</p></div>
+  <div><label for="sign-in-new">New password</label>
+    <input type="password" class="secret-box" id="sign-in-new" name="password" autocomplete="new-password" required>
+    <p class="help">At least {{ least }} characters. Four ordinary words that do not belong together work well.</p></div>
+  <div><label for="sign-in-again">The new password again</label>
+    <input type="password" class="secret-box" id="sign-in-again" name="again" autocomplete="new-password" required></div>
+  <div class="actions"><button type="submit">Use the recovery code</button> <a href="/sign-in">Back to Sign in</a></div>
+  {% else %}
+  <div><label for="sign-in-password">Password</label>
+    <input type="password" class="secret-box" id="sign-in-password" name="password" autocomplete="current-password"></div>
+  {% if any_pin %}<div><label for="sign-in-pin">Or your PIN for this computer</label>
+    <input type="password" class="secret-box" id="sign-in-pin" name="pin" inputmode="numeric" autocomplete="off"></div>{% endif %}
+  <div class="actions"><button type="submit">Sign in</button> <a href="/sign-in/forgotten">Forgotten password</a></div>
+  {% endif %}
+</form>
+{% if mode == "forgotten" %}<p class="help">No code? An owner can sign in and give you a new password in Settings, Your password. If nobody can sign in, close Dashboard Plus, put an empty file named <code>{{ reset_file }}</code> in the data folder, and open it again: every password is cleared and sign-in is off.</p>{% endif %}
+{% endif %}
+{% endblock %}

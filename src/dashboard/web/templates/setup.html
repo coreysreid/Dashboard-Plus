@@ -63,7 +63,9 @@
     <p class="help">Used to work out how long water and supplies would last.</p>
   </div>
   {% endif %}
-  {% if mode == "settings" %}<p><a href="/settings/who-uses">Who uses Dashboard Plus: the people who use the program on this computer</a></p>{% endif %}
+  {% if mode == "settings" %}<p><a href="/settings/who-uses">Who uses Dashboard Plus: the people who use the program on this computer</a></p>
+  <p><a href="/settings/password">Your password: optional, asked for before a connection is given something sensitive</a></p>
+  <p><a href="/settings/sign-in">Sign-in: optional, for a computer two or more people use</a></p>{% endif %}
   <div><label><input type="checkbox" name="mobility_needs" value="yes" {% if values.mobility_needs %}checked{% endif %}> Someone here has mobility or care needs</label>
     <p class="help">Helps later questions about getting out safely fit your home.</p></div>
 

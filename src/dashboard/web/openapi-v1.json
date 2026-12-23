@@ -4,7 +4,7 @@
     "title": "Dashboard Plus helper API",
     "version": "1.0.0",
     "summary": "Let a program look at parts of the household's records and suggest new ones or changes.",
-    "description": "The API of Dashboard Plus, a local-first household records app, for the programs and AI tools a household connects. In this document a \"helper\" is such a connection: the household's own pages call it a connection. It runs on this computer only (127.0.0.1) and the port changes each time the app opens: Settings, Connections shows the address. Every route needs `Authorization: Bearer <key>`, a key the household made for one helper, except POST /api/v1/hello, which lets a program check that the address really is the Dashboard Plus that made its key before it sends the key. Helpers can look at the tables they were given and suggest new records, or changes to records already there (decision 0173); nothing is added or changed until a person accepts it on Review. Helpers never delete records. Private details are never shared. Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Requests from web pages are refused. This description is itself served at GET /api/v1/openapi.json and needs the same key. All examples are invented."
+    "description": "The API of Dashboard Plus, a local-first household records app, for the programs and AI tools a household connects. In this document a \"helper\" is such a connection: the household's own pages call it a connection. It runs on this computer only (127.0.0.1) and the port changes each time the app opens: Settings, Connections shows the address. Every route needs `Authorization: Bearer <key>`, a key the household made for one helper, except POST /api/v1/hello, which lets a program check that the address really is the Dashboard Plus that made its key before it sends the key. Helpers can look at the tables they were given and suggest new records, or changes to records already there (decision 0173); nothing is added or changed until a person accepts it on Review. Helpers never delete records. Private details are left out, unless an owner of the household said yes to them for one helper with their password and the request asks with `include=sensitive` (decision 0368). Never store or suggest passwords, PINs, ID numbers or copies of ID documents, full card or bank account numbers, or alarm, door or safe codes, including in notes. Write only where a document or code is kept, and at most its last 4 digits (like ••••1234). Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Requests from web pages are refused. This description is itself served at GET /api/v1/openapi.json and needs the same key. All examples are invented."
   },
   "servers": [
     {
@@ -150,7 +150,20 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sensitive"
+              ]
+            },
+            "description": "Leave this out and private columns are left out, as always. `sensitive` asks for the sensitive details too: only those an owner of the household said yes to with their password, for this helper and this table, are sent; the rest stay left out and only counted (decision 0368). They can be read, never suggested."
+          }
+        ]
       }
     },
     "/api/v1/guide": {
@@ -269,7 +282,7 @@
           "Looking"
         ],
         "summary": "The tables this helper may use, with their columns",
-        "description": "Private columns are left out and only counted. Links into parts the helper was not given are left out without saying where they lead. A private list (such as medicine doses) and a money ledger's bank file layouts are never listed (decisions 0120 and 0158). A health list (such as a pet's treatments or vet visits) is listed only for a helper the household has said yes to, and Home layout's access hints (who to ask, or where a code is kept) are left out like private columns unless the household has said yes to that too (decisions 0301 and 0305). Only the lists the household left ticked for this helper inside its parts are listed; a list it unticked answers like one that does not exist (decision 0308). Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts.",
+        "description": "Private columns are left out and only counted. Links into parts the helper was not given are left out without saying where they lead. A private list (such as medicine doses) and a money ledger's bank file layouts are never listed (decisions 0120 and 0158). A health list (such as a pet's treatments or vet visits) is listed only for a helper the household has said yes to, and Home layout's access hints (who to ask, or where a code is kept) are left out like private columns unless the household has said yes to that too (decisions 0301 and 0305). Only the lists the household left ticked for this helper inside its parts are listed; a list it unticked answers like one that does not exist (decision 0308). Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Private columns an owner said yes to are sent only when the request asks with `include=sensitive` (decision 0368).",
         "responses": {
           "200": {
             "description": "Success.",
@@ -407,7 +420,20 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sensitive"
+              ]
+            },
+            "description": "Leave this out and private columns are left out, as always. `sensitive` asks for the sensitive details too: only those an owner of the household said yes to with their password, for this helper and this table, are sent; the rest stay left out and only counted (decision 0368). They can be read, never suggested."
+          }
+        ]
       }
     },
     "/api/v1/tables/{table}/records": {
@@ -417,7 +443,7 @@
           "Looking"
         ],
         "summary": "Records of one table, oldest first, paged by id",
-        "description": "Current records only; deleted ones are left out. Private columns and links into parts the helper was not given are never in `values`; money is in whole units. A table the helper may not use answers 404 `not_found`, exactly like one that does not exist. Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts.",
+        "description": "Current records only; deleted ones are left out. Private columns and links into parts the helper was not given are never in `values`; money is in whole units. A table the helper may not use answers 404 `not_found`, exactly like one that does not exist. Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Private columns an owner said yes to are sent only when the request asks with `include=sensitive` (decision 0368).",
         "parameters": [
           {
             "name": "table",
@@ -447,6 +473,17 @@
               "minimum": 0
             },
             "description": "The `next_after` of the previous page."
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sensitive"
+              ]
+            },
+            "description": "Leave this out and private columns are left out, as always. `sensitive` asks for the sensitive details too: only those an owner of the household said yes to with their password, for this helper and this table, are sent; the rest stay left out and only counted (decision 0368). They can be read, never suggested."
           }
         ],
         "responses": {
@@ -575,7 +612,7 @@
           "Looking"
         ],
         "summary": "One record",
-        "description": "Current records only; deleted ones are left out. Private columns and links into parts the helper was not given are never in `values`; money is in whole units. A table the helper may not use answers 404 `not_found`, exactly like one that does not exist. Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts.",
+        "description": "Current records only; deleted ones are left out. Private columns and links into parts the helper was not given are never in `values`; money is in whole units. A table the helper may not use answers 404 `not_found`, exactly like one that does not exist. Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Private columns an owner said yes to are sent only when the request asks with `include=sensitive` (decision 0368).",
         "parameters": [
           {
             "name": "table",
@@ -593,6 +630,17 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sensitive"
+              ]
+            },
+            "description": "Leave this out and private columns are left out, as always. `sensitive` asks for the sensitive details too: only those an owner of the household said yes to with their password, for this helper and this table, are sent; the rest stay left out and only counted (decision 0368). They can be read, never suggested."
           }
         ],
         "responses": {
@@ -1989,7 +2037,7 @@
           },
           "private_details": {
             "type": "boolean",
-            "description": "Always false in v1: private details are never shared."
+            "description": "False unless the request asks with `include=sensitive` and an owner of the household said yes to this helper reading some sensitive details (decision 0368)."
           },
           "limits": {
             "$ref": "#/components/schemas/Limits"
@@ -2152,6 +2200,10 @@
           "can_change": {
             "type": "boolean",
             "description": "True if a suggested change may set this field (decision 0173). Never a file or a field worked out from batches."
+          },
+          "sensitive": {
+            "type": "boolean",
+            "description": "Only with `include=sensitive`, and always true: a sensitive detail this helper may read but never suggest (decision 0368)."
           }
         },
         "required": [

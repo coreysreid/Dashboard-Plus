@@ -12,9 +12,9 @@ from flask import Blueprint, abort, current_app, redirect, render_template, requ
 
 import dashboard
 from dashboard.connector.config import ADDRESS_FILE_VARIABLE, KEY_VARIABLE, URL_VARIABLE
-from dashboard.core import connections_crossed, dates, helper_address, helpers, proposals, records, settings
+from dashboard.core import connections_approval, connections_crossed, dates, helper_address, helpers, proposals, records, settings, users
 from dashboard.errors import PlainError
-from dashboard.web import display, helper_guide
+from dashboard.web import display, helper_guide, users_approval_page
 
 helper_settings = Blueprint("helper_settings", __name__)
 ACCESS_WORDS = {"read": "May look", "suggest": "May look and suggest new records"}
@@ -263,6 +263,32 @@ def _card_lists(helper: helpers.Helper, registry: dict, on: set, titles: dict) -
             for part in helper.modules if part in on for boxes in [_list_boxes(registry, part)] if boxes]
 
 
+def _card_sensitive(helper: helpers.Helper, registry: dict, on: set) -> list[dict]:
+    """The lists a helper was given that hold sensitive details, each with its own tick (decision 0368): ticked once an
+    owner said yes. `new` are details that became sensitive after that yes, so they are not included."""
+    given, found = helpers.given_lists(registry, helper), []
+    for name in connections_approval.possible_lists(registry, helper):
+        wanted = connections_approval.details(registry, helper.marked, name)
+        if name not in given or not wanted or name.partition("__")[0] not in on:
+            continue
+        have = [d for d in wanted if (name, d) in helper.sensitive_yes]
+        found.append({"name": name, "title": display.table_title(registry[name]), "given": bool(have),
+                      "health": registry[name].table.health,
+                      "details": [display.column_label(registry[name], registry[name].table.columns[d]) for d in wanted],
+                      "new": [display.column_label(registry[name], registry[name].table.columns[d]) for d in wanted
+                              if d not in have]})
+    return found
+
+
+def _sensitive_words(helper: helpers.Helper, registry: dict) -> str:
+    """Which lists a helper reads sensitive details of, for its card."""
+    names = sorted({n for n, _detail in helper.sensitive_yes if n in registry}
+                   & helpers.given_lists(registry, helper))
+    if not names:
+        return "not given"
+    return "given for " + ", ".join(display.table_title(registry[n]) for n in names)
+
+
 def _recent(text: str | None) -> bool:
     try:
         return bool(text) and datetime.now(timezone.utc) - datetime.fromisoformat(text) < CONNECTED_WITHIN
@@ -277,6 +303,40 @@ def _today(conn, helper: helpers.Helper) -> dict | None:
     used, limit = proposals.used_today(conn, helper), proposals.limit_today(conn, helper)
     near = limit - used < proposals.MAX_ENTRIES
     return {"used": used, "limit": limit, "near": near, "allow_token": allow_token(helper.id) if near else None}
+
+
+# Each kind of line in a connection's history, in household words (decision 0368). A line of another kind, such as
+# "Allow 200 more today", gives and takes nothing, so it is not shown.
+ACCESS_LINES = {
+    "helper_add": "made this connection", "helper_off": "turned its access off", "helper_rotate": "gave it a new key",
+    "helper_health_yes": "let it use health lists", "helper_health_no": "took back health lists",
+    "helper_hints_yes": "let it read access hints", "helper_hints_no": "took back access hints",
+    "helper_narrowed": "kept its access as it was before a restore"}
+
+
+def _list_names(names, registry: dict) -> str:
+    """Lists in household words; one no longer here is not named, whatever history calls it."""
+    return ", ".join(sorted({display.table_title(registry[n]) if n in registry else NO_LONGER_HERE for n in names}))
+
+
+def _access_lines(conn, helper_id: int, registry: dict, style: str) -> list[dict]:
+    """Who gave this connection what and when, newest first, by names of lists only (decision 0368)."""
+    several, found = users.more_than_one(conn), []
+    for line in connections_approval.history(conn, helper_id):
+        after = line["after"]
+        given, back = after.get("given", []), after.get("taken_back", [])
+        words = [ACCESS_LINES[line["action"]]] if line["action"] in ACCESS_LINES else []
+        if line["action"] == "helper_lists":
+            words = ([f"gave it {_list_names(given, registry)}"] if given else []) + (
+                [f"took back {_list_names(back, registry)}"] if back else [])
+        elif line["action"] == connections_approval.ACTION:
+            given, back = ({n.partition(".")[0] for n in side} for side in (given, back))
+            words = ([f"let it read the sensitive details of {_list_names(given, registry)}"] if given else []) + (
+                [f"took back the sensitive details of {_list_names(back, registry)}"] if back else [])
+        if words:
+            found.append({"at": dates.show(line["at"][:10], style), "who": display.actor_text(line["actor"], conn, several),
+                          "what": " and ".join(words), "password": bool(after.get("password"))})
+    return found
 
 
 SPANS_SHOWN = 30  # days (then months) on one page of What crossed
@@ -314,7 +374,8 @@ def crossed(helper_id: int):
         dict(line, title=display.table_title(lists[line["list"]]) if line["list"] in lists else NO_LONGER_HERE,
              health=line["list"] in lists and lists[line["list"]].table.health)
         for line in connections_crossed.lines(conn, helper_id, span)]} for span in shown]
-    return render_template("helper_crossed.html", helper=helper, days=days, page=page, more=len(spans) > page * SPANS_SHOWN)
+    return render_template("helper_crossed.html", helper=helper, days=days,
+                           access=_access_lines(conn, helper_id, lists, style) if page == 1 else [], page=page, more=len(spans) > page * SPANS_SHOWN)
 
 
 def _render(values: dict | None = None, error: str | None = None, status: int = 200,
@@ -330,6 +391,8 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
              "consent": _consent_words(h, bool(set(h.modules) & hint_parts)),
              "parts": _parts_words(h, every_list, titles), "made": _when(h.created_at),
              "lists": _card_lists(h, every_list, on, titles) if h.active else [],
+             "sensitive": _card_sensitive(h, every_list, on) if h.active else [],
+             "sensitive_words": _sensitive_words(h, every_list),
              "last_used": _when(h.last_used_at) or "not yet", "off_at": _when(h.revoked_at),
              "key_changed": _when(h.rotated_at), "unfinished": h.key_unfinished,
              "connected": h.active and not h.key_unfinished and _recent(h.last_used_at),
@@ -346,7 +409,7 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
     saved = helpers.get(conn, request.args.get("saved", 0, type=int)) if request.args.get("saved") else None
     return render_template("helpers.html", rows=rows, parts=parts, values=values or {}, error=error,
                            health_boxes=any(box["health"] for p in parts for box in p["lists"]),
-                           any_hints=any(p["hints"] for p in parts), saved=saved,
+                           any_hints=any(p["hints"] for p in parts), saved=saved, health_needed=request.args.get("health") == "needed",
                            saved_words=_consent_words(saved, bool(set(saved.modules) & hint_parts)) if saved else None,
                            allowed=allowed, allowed_limit=proposals.limit_today(conn, allowed) if allowed else None,
                            allow_error=allow_error, allow_more=proposals.ALLOW_MORE,
@@ -396,15 +459,16 @@ def make_key():
     except PlainError as error:
         _give_back_form_token(token)
         return _render(values, str(error), 422)
-    # Each yes is off unless ticked on this form (decision 0305); access hints only for a part that has them.
-    if values["health"]:
-        helper = helpers.set_yes(conn, helper.id, "health", True)
-    if values["access_hints"] and set(chosen) & _hint_parts():
-        helper = helpers.set_yes(conn, helper.id, "access_hints", True)
+    # Each yes is off unless ticked on this form (decision 0305); access hints only for a part that has them. Once
+    # anyone here has a password, a yes waits for an owner's (decision 0368): the key page leads to it.
+    waiting = connections_approval.save(conn, registry, helper, set(), set(), values["health"],
+                                        values["access_hints"] and bool(set(chosen) & _hint_parts()), set(), set())
+    helper = helpers.get(conn, helper.id)
     titles = {m.name: m.title for m in current_app.config["LOADED"]}
     # The key is shown in this one response, never in a redirect or an address, and never stored.
     return render_template("helper_key.html", helper=helper, key=key, can_suggest=helper.may_suggest,
                            parts=", ".join(titles.get(n, n) for n in helper.modules),
+                           approval=users_approval_page.hold(conn, helper.id, waiting) if waiting else None,
                            key_shown=True, starting_message=_starting_message(helper), **_connection()), 201
 
 
@@ -447,21 +511,32 @@ def turn_off(helper_id):
 def consent(helper_id):
     """Give or take back a helper's lists (decision 0308) and its yes for health lists and access hints (decision
     0305). An unticked box takes that list or yes back. It holds from the helper's next request; a turned-off helper
-    can only have something taken back. A form that showed no list boxes leaves the lists as they are."""
+    can only have something taken back. A form that showed no list boxes leaves the lists as they are. What is sensitive
+    waits for an owner's password on the next page (decision 0368); taking back never does."""
     conn = current_app.config["CONNECT"]()
     helper = helpers.get(conn, helper_id)
     if helper is None:
         return redirect(url_for("helper_settings.helpers_page"))
+    registry, on = _all_lists(), settings.enabled_modules(conn)
+    if request.form.get("everything") == "yes" and helper.active:
+        waiting = connections_approval.everything({n: i for n, i in registry.items() if i.module.name in on}, helper)
+        if waiting:
+            return redirect(users_approval_page.hold(conn, helper_id, waiting))
+        return redirect(url_for("helper_settings.helpers_page", saved=helper_id))
+    offered = (_shown_lists(registry, [p for p in helper.modules if p in on])
+               if request.form.get("lists_shown") == "yes" else set())
     try:
-        if request.form.get("lists_shown") == "yes":
-            registry, on = _all_lists(), settings.enabled_modules(conn)
-            helpers.set_lists(conn, helper_id, registry, _shown_lists(registry, [p for p in helper.modules if p in on]),
-                              set(request.form.getlist("lists")))
-        for what in ("health", "access_hints"):
-            helpers.set_yes(conn, helper_id, what, request.form.get(what) == "yes")
+        waiting = connections_approval.save(
+            conn, registry, helper, offered, set(request.form.getlist("lists")), request.form.get("health") == "yes",
+            request.form.get("access_hints") == "yes", set(request.form.getlist("sensitive_shown")),
+            set(request.form.getlist("sensitive")))
     except helpers.HelperOff as error:
         return _render(key_error=str(error), status=409)
-    return redirect(url_for("helper_settings.helpers_page", saved=helper_id))
+    if waiting:
+        return redirect(users_approval_page.hold(conn, helper_id, waiting))
+    skipped = request.form.get("health") != "yes" and any(  # nothing was given, so say why (decision 0368)
+        n in registry and registry[n].table.health for n in request.form.getlist("sensitive"))
+    return redirect(url_for("helper_settings.helpers_page", saved=helper_id, health="needed" if skipped else None))
 
 
 ALLOW_MESSAGES = {"used": ALLOW_USED, "stale": ALLOW_OUT_OF_DATE}  # fixed codes, never text from the address

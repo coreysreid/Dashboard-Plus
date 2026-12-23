@@ -47,6 +47,9 @@ columns.quantity = { label = "How much", help = "In kilograms" }
 def before_connections(conn) -> None:
     """Take a data file back to core step 24, before decisions 0351 to 0353: undoes what core steps 25 and later made.
     For tests that turn a data file into an older one. The steps' own rows are left to the caller."""
+    for table in ("core__passwords", "core__password_log",  # core 0030 and 0031 (decisions 0367 and 0368)
+                  "core__connection_sensitive", "core__connection_crossings_sensitive"):
+        conn.execute(f"DROP TABLE IF EXISTS {table}")
     conn.execute("DROP TABLE IF EXISTS core__sensitive_marks")  # core 0027 (decision 0351)
     conn.execute("DROP TABLE IF EXISTS core__connection_crossings")  # core 0029 (decision 0353)
     conn.execute("DROP VIEW IF EXISTS core__helpers")  # core 0028 (decision 0352): connections back to helpers

@@ -432,7 +432,7 @@ def set_yes(conn, helper_id: int, what: str, yes: bool) -> Helper:
 
 def clear_yeses(conn, actor: str = "system") -> list[int]:
     """Take back every helper's yeses (decision 0305), noting each in the history. A restore does this, so a copy
-    from before a yes was taken back can never give it again; the household ticks it again if it still wants it."""
+    from before a yes was taken back can never give it again; the household ticks it again if it still wants it. Sensitive details given with a password (0368) go the same way."""
     now, cleared = _now(), []
     rows = conn.execute("SELECT id, health_yes_at, access_hints_yes_at FROM core__connections "
                         "WHERE health_yes_at IS NOT NULL OR access_hints_yes_at IS NOT NULL").fetchall()
@@ -446,7 +446,8 @@ def clear_yeses(conn, actor: str = "system") -> list[int]:
                                  (now, actor, f"{action}_no", row["id"], json.dumps({what: True}),
                                   json.dumps({what: False})))
             cleared.append(row["id"])
-    return cleared
+    from dashboard.core import connections_approval  # it reads this file
+    return cleared + [i for i in connections_approval.clear(conn, actor) if i not in cleared]
 
 
 def in_ledger(registry: dict, info) -> bool:

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Second approval · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0368: names of lists and details only, never what a record says. #}
+<p class="muted"><a href="/settings/connections">Connections</a></p>
+<h1>Let {{ link.name }} read this?</h1>
+<p class="lead">This is sensitive, so an owner says yes with their password. Nothing below is given until then. Anything else you changed is saved.</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<section class="card" aria-labelledby="given">
+  <h2 id="given" style="margin-top:0">{{ link.name }} would be given</h2>
+  <ul>
+    {% if yes.health %}<li><strong>Health lists</strong>, in the parts it has{% if link.may_suggest %}, to read and to suggest records for{% endif %}</li>{% endif %}
+    {% if yes.hints %}<li><strong>Access hints</strong>: who to ask, or where a code is kept. Dashboard Plus never keeps the codes themselves.</li>{% endif %}
+    {% for g in groups %}<li><strong>{{ g.title }}</strong> ({{ g.part }}){% if g.health %}: the whole list, a health list{% elif g.new %}: the whole list{% endif %}{% if g.details %}
+      <ul>{% for d in g.details %}<li>{{ d.label }}: {{ d.reason }}</li>{% endfor %}</ul>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <p>Records you add to these lists later are included. Notes are shared as written.</p>
+</section>
+{% if yes.everything %}<p class="notice"><strong>This is everything in its parts.</strong> Only do this if the program runs entirely on this computer and sends nothing over the internet. Dashboard Plus cannot check that for you.</p>
+{% else %}<p>If this program uses an online AI service, what it reads is sent there.</p>{% endif %}
+<p>You can take it back at any time by unticking it, and that needs no password. What the program has already read cannot be taken back.</p>
+{% if approvers %}
+<form method="post" action="/settings/connections/approve/{{ token }}" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="approval-by">Who is saying yes?</label>
+    <select id="approval-by" name="by">{% for a in approvers %}<option value="{{ a.uid }}">{{ a.name }}</option>{% endfor %}</select></div>
+  <div><label for="approval-password">Password</label>
+    <input type="password" class="secret-box" id="approval-password" name="password" autocomplete="current-password" aria-describedby="approval-help">
+    <p class="help" id="approval-help">Your own password for Dashboard Plus. <a href="/settings/password">Forgot it?</a></p></div>
+  <div class="actions"><button type="submit" name="answer" value="yes">Yes, let it read this</button> <button type="submit" class="quiet" name="answer" value="no">No, give nothing</button></div>
+</form>
+{% else %}
+<p class="notice">No owner has a password yet, and saying yes to this needs one. <a href="/settings/password" target="_blank" rel="noopener">Set a password</a> (it opens in a new tab), then come back here and <a href="/settings/connections/approve/{{ token }}">carry on</a>. It waits for half an hour.</p>
+{% endif %}
+{% endblock %}

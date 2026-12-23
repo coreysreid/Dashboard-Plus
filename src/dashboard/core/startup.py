@@ -111,6 +111,8 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         record_modules(conn, found)
         from dashboard.core import questions  # decision 0113: older answers' checks become field stamps
         questions.upgrade_loaded(conn, found)
+        from dashboard.core import users_password, users_sign_in  # 0367: the last way back in after a forgotten password
+        users_sign_in.settle(conn, data_dir, cleared=users_password.clear_from_file(conn, data_dir))  # decision 0369
         stopped = helpers.stop_unfinished_key_changes(conn, data_dir)  # decision 0093
         from dashboard.core import sync_sharing  # decision 0142: no full card number in a waiting change line
         sync_sharing.mask_waiting_cards(conn)
