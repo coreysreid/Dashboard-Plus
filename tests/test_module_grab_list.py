@@ -68,8 +68,11 @@ class GrabListCase(TempDirTestCase):
     def row(self, name, **values):
         return self.store().create(TABLE, {"name": name, **values})
 
-    def sheet(self):
-        return self.page("/sheet/grab_list/grab_list")
+    def sheet(self, version="redacted"):
+        """The sheet as a person gets it: a pressed button, redacted unless the detailed one is chosen (0360)."""
+        client = self.client()
+        data = {"_csrf": client.csrf, "version": version, "confirm": "yes"}
+        return client.post("/sheet/grab_list/grab_list", data=data, base_url=BASE).get_data(as_text=True)
 
     def export(self):
         raw = export.build(self.conn, self.store().registry, __version__, now=datetime(2026, 12, 10, tzinfo=timezone.utc))

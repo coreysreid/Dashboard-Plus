@@ -315,12 +315,14 @@ class ExampleSheetTests(HomeInventoryTestCase):
             for sheet in module.sheets:
                 if module.name == "home_inventory":
                     continue
-                html = client.get(f"/sheet/{module.name}/{sheet['name']}", base_url=H_BASE).get_data(as_text=True)
+                html = client.post(f"/sheet/{module.name}/{sheet['name']}", base_url=H_BASE, data={
+                    "_csrf": app.config["CSRF_TOKEN"], "version": "redacted"}).get_data(as_text=True)
                 printed += 1
                 for belonging in ("Family laptop", "Stand mixer", "DEMO-SMITH-LAPTOP-01"):
                     self.assertNotIn(belonging, html, sheet["name"])
         self.assertGreater(printed, 3)
-        mine = client.get("/sheet/home_inventory/claim_list", base_url=H_BASE).get_data(as_text=True)
+        mine = client.post("/sheet/home_inventory/claim_list", base_url=H_BASE, data={
+            "_csrf": app.config["CSRF_TOKEN"], "version": "redacted"}).get_data(as_text=True)
         self.assertIn("Family laptop", mine)
         self.assertNotIn("DEMO-SMITH-LAPTOP-01", mine)
         rows = records.Records(conn, records.build_registry(report.loaded)).every(BELONGINGS)

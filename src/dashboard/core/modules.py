@@ -3547,7 +3547,8 @@ def _check_under(where: str, raw, table: Table, problems: list[str]) -> None:
 
 
 SHEET_KEYS = ("name", "title", "intro", "section", "country_pack")
-SECTION_KEYS = ("title", "table", "where", "columns", "order_by", "group_by", "complete", "count", "note")
+SECTION_KEYS = ("title", "table", "where", "columns", "order_by", "group_by", "complete", "count", "note",
+                "private_columns")
 
 
 def _check_sheets(data: dict, tables: dict[str, Table], problems: list[str]) -> list[dict]:
@@ -3642,6 +3643,19 @@ def _check_sheet_sections(raw_sections, where: str, tables: dict[str, Table], pr
                 problems.append(f"{s_where}: '{c}' is private, so a section added to another module's sheet "
                                 f"can't print it.")
                 bad.append(c)
+        extra = section.get("private_columns", [])  # printed only on the detailed version (decision 0360)
+        if not isinstance(extra, list) or not all(isinstance(c, str) for c in extra):
+            problems.append(f"{s_where}: 'private_columns' lists private columns, like [\"serial\"].")
+            extra = []
+        if extra and added:
+            problems.append(f"{s_where}: a section added to another module's sheet can't have private_columns.")
+            extra = []
+        for c in list(extra):
+            if c not in columns or not columns[c].sensitive or c in chosen or columns[c].type in ("link", "links") \
+                    or getattr(columns[c], "retired", None):
+                problems.append(f"{s_where}: 'private_columns' names '{c}', which must be a private column of "
+                                f"'{table}' that is not already in 'columns', not a link and not retired.")
+                extra.remove(c)
         filters = section.get("where", {})
         if not isinstance(filters, dict):
             problems.append(f"{s_where}: 'where' must be settings like {{ lives_here = true }}.")
@@ -3677,7 +3691,8 @@ def _check_sheet_sections(raw_sections, where: str, tables: dict[str, Table], pr
         sections.append({"title": str(section.get("title", tables[table].title)), "table": table,
                          "where": dict(filters), "columns": [c for c in chosen if c not in bad],
                          "order_by": order_by, "group_by": group_by, "complete": complete,
-                         "count": list(count) if count else None, "note": note})
+                         "count": list(count) if count else None, "note": note,
+                         "private_columns": list(extra)})
     return sections
 
 

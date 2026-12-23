@@ -52,8 +52,11 @@ class HomeInventoryTestCase(TempDirTestCase):
     def page(self, path, client=None):
         return (client or self.client()).get(path, base_url=BASE).get_data(as_text=True)
 
-    def sheet(self):
-        return self.page("/sheet/home_inventory/claim_list")
+    def sheet(self, version="redacted", client=None):
+        """The sheet as a person gets it: a pressed button, redacted unless the detailed one is chosen (0360)."""
+        client = client or self.client()
+        data = {"_csrf": client.csrf, "version": version, "confirm": "yes"}
+        return client.post("/sheet/home_inventory/claim_list", data=data, base_url=BASE).get_data(as_text=True)
 
     def export(self):
         raw = export.build(self.conn, self.registry, __version__, now=datetime(2026, 12, 9, tzinfo=timezone.utc))
@@ -67,7 +70,7 @@ class HomeInventoryTests(HomeInventoryTestCase):
         module = modules.load_module(ROOT / "modules" / "home_inventory")
         self.assertEqual((module.requires, module.outbound_hosts), (["stock"], []))
         client = self.client()
-        for path in ("/t/home_inventory__belongings", "/t/home_inventory__belongings/new", "/sheet/home_inventory/claim_list"):
+        for path in ("/t/home_inventory__belongings", "/t/home_inventory__belongings/new", "/sheet/home_inventory/claim_list"):  # the sheet opens on its choice
             self.assertEqual(client.get(path, base_url=BASE).status_code, 200, path)
         self.assertIn("Add one belonging, starting with a room you know well.",
                       (ROOT / "modules" / "home_inventory" / "labels.toml").read_text(encoding="utf-8"))

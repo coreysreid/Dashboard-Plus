@@ -43,7 +43,7 @@ Keep it private
 This file holds your household's details, such as names, phone numbers and where
 things are kept. Anyone who can open it can read them. Do not email it or put it
 in a shared folder. Details you marked private (such as medical notes or access
-codes) are NOT in it, and neither are the program's keys and passwords. Lists of
+codes) are NOT in it unless you chose the detailed export. The program's keys and passwords are never in it. Lists of
 health details are in it only if you ticked "Also include my health lists".
 
 What is in it
@@ -204,13 +204,14 @@ def _link_cols(snap: _Snapshot, info: TableInfo, column, label: str) -> list[Col
             Col(f"{label} (id)", f"{column.name}:id", lambda r: LIST_SEPARATOR.join(str(i) for i in snap.many(info, column, r)))]
 
 
-def _table_file(snap: _Snapshot, info: TableInfo, include_deleted: bool) -> tuple[bytes, dict]:
-    """The CSV for one table and what the manifest says about it. Private columns are never touched."""
+def _table_file(snap: _Snapshot, info: TableInfo, include_deleted: bool, include_private: bool = False) -> tuple[bytes, dict]:
+    """The CSV for one table and what the manifest says about it. A private column is never touched unless the
+    person chose the detailed export (decision 0361)."""
     cols = [Col("ID", "id", lambda r: r["id"])]
     private = []
     for column in info.table.columns.values():
         label = display.column_label(info, column)
-        if column.sensitive:
+        if column.sensitive and not include_private:
             private.append(label)
         elif column.type in ("link", "links"):
             cols += _link_cols(snap, info, column, label)
@@ -358,7 +359,7 @@ def health_lists(registry: dict[str, TableInfo]) -> list[TableInfo]:
 
 
 def record(conn: sqlite3.Connection, registry: dict[str, TableInfo], include_health: bool, include_deleted: bool,
-           actor: str = "person") -> int:
+           actor: str = "person", include_private: bool = False) -> int:
     """One line in history for an export (decision 0307): whether the person said yes to its health lists, and which
     lists that yes covered (names only, never a value). Returns the line's number."""
     found = [info.name for info in health_lists(registry)] if include_health else []
@@ -368,7 +369,8 @@ def record(conn: sqlite3.Connection, registry: dict[str, TableInfo], include_hea
             "INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
             "VALUES (?, ?, 'export', ?, 0, NULL, ?)",
             (now, actor, HISTORY, json.dumps({"health_yes": bool(include_health), "health_lists": found,
-                                              "include_deleted": bool(include_deleted)}, sort_keys=True)))
+                                              "include_deleted": bool(include_deleted),
+                                              "detailed": bool(include_private)}, sort_keys=True)))
     return cursor.lastrowid
 
 
@@ -379,7 +381,8 @@ def _figure(value) -> str:
 
 
 def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version: str,
-          include_deleted: bool = False, now: datetime | None = None, include_health: bool = False) -> bytes:
+          include_deleted: bool = False, now: datetime | None = None, include_health: bool = False,
+          include_private: bool = False) -> bytes:
     """The export as the bytes of one zip file, read from one consistent moment in the database. A health list is
     in it only with `include_health`, the person's tick on the page (decision 0307)."""
     made = (now or datetime.now(timezone.utc)).replace(microsecond=0)
@@ -397,7 +400,7 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
                 (health_in if include_health else health_left_out).append(display.table_title(info))
                 if not include_health:
                     continue
-            data, facts = _table_file(snap, info, include_deleted)
+            data, facts = _table_file(snap, info, include_deleted, include_private)
             files[f"{info.name}.csv"] = data
             tables.append({"file": f"{info.name}.csv", "module": info.module.name, "table": info.table.name,
                            "title": display.table_title(info), **facts})
@@ -416,7 +419,10 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
         "includes_deleted_records": include_deleted,
         "modules": [{"name": m.name, "title": m.title, "version": m.version} for m in modules.values()],
         "tables": tables,
-        "private_columns": "Columns marked private are left out of every file; each table lists them above by label only.",
+        "detailed": include_private,
+        "private_columns": ("Detailed export: columns marked private are in the files. Passwords, ID numbers and full card or account numbers are never kept, so they are not in it."
+                            if include_private else
+                            "Columns marked private are left out of every file; each table lists them above by label only."),
         "private_tables_left_out": private_tables,
         "includes_health_lists": include_health,
         "health_lists_left_out": health_left_out,
@@ -425,8 +431,12 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
     listing = "".join(f"- {t['file']}: {t['title']} ({t['rows']} record{'' if t['rows'] == 1 else 's'})\n" for t in tables)
     listing += "- manifest.json: the same list for programs, with every column\n"
     left_out = [(t["title"], t["left_out_as_private"]) for t in tables if t["left_out_as_private"]]
-    notes = ("Left out because they are private:\n" + "".join(f"- {title}: {', '.join(labels)}\n" for title, labels in left_out)
-             if left_out else "Nothing private was left out because no table has private columns.\n")
+    if include_private:
+        notes = "This is the detailed export: columns you marked private are in the files. Keep it somewhere private.\n"
+    elif left_out:
+        notes = "Left out because they are private:\n" + "".join(f"- {title}: {', '.join(labels)}\n" for title, labels in left_out)
+    else:
+        notes = "Nothing private was left out because no table has private columns.\n"
     if private_tables:
         notes += ("Whole lists left out because every record in them is private history: "
                   + ", ".join(private_tables) + ". They stay in Dashboard Plus and in your backups.\n")
