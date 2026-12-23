@@ -160,7 +160,7 @@ class AcceptanceTests(RunningTestCase):
         client = self.client()
         page = self.page(f"/t/vehicles__services/{self.service}", client)
         for shown in ("Cost estimates", CAVEAT, "Dealer", "Independent", "Example Motors", "18/11/26", "19/11/26",
-                      "18/12/26", "Show estimated cost and scope", "Add estimate"):
+                      "18/12/26", "Show estimated cost and scope", "Add to Service estimates"):
             self.assertIn(shown, page)
         for claim in ("cheapest", "Cheapest", "recommend", "Recommended", "same work", "best value", "save "):
             self.assertNotIn(claim, page)

@@ -1,6 +1,5 @@
 [tables.readings]
 empty = "Add an odometer reading from a vehicle you have recorded."
-add_button = "Add a reading"
 form = ["vehicle", "read_at", "distance", "unit", "notes"]
 list = ["vehicle", "read_at", "distance", "unit"]
 columns.vehicle = { label = "Vehicle" }
@@ -11,7 +10,6 @@ columns.notes = { help = "Optional; leave registration numbers and key details o
 
 [tables.estimates]
 empty = "Add a dealer or independent estimate to an existing service or check."
-add_button = "Add estimate"
 form = ["service", "kind", "provider", "quoted_on", "amount", "good_until", "scope", "notes"]
 list = ["service", "kind", "provider", "quoted_on", "good_until"]
 columns.service = { label = "Service or check", help = "Choose a Vehicles service. This estimate does not change its due date." }
