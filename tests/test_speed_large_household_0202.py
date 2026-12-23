@@ -145,7 +145,7 @@ class LargeHouseholdTests(TempDirTestCase):
             ("Stock list, last rows", "/t/stock__items/rows?offset=1950", 12),
             ("Stock search", "/t/stock__items/suggest?column=name&q=supply 1234", 10),
             ("Place search by a middle name", "/t/stock__places/suggest?column=name&q=Level 3 place 040", 10),
-            ("Stock item page", f"/t/stock__items/{item}", 28),  # 26 to 27: one fixed question for On order (0324); 27 to 28 with 0343 to 0345
+            ("Stock item page", f"/t/stock__items/{item}", 29),  # 26 to 27: On order (0324); 27 to 28: 0343 to 0345; 28 to 29: the menu lists views (0340)
             ("Add a Stock item (600 places to choose from)", "/t/stock__items/new", 12),
             ("Place page", f"/t/stock__places/{place}", 30),
             ("Batches", "/t/stock__lots", 20),

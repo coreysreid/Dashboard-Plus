@@ -138,10 +138,26 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         except sqlite3.Error:
             return 0
 
+    def menu_views() -> list[dict]:
+        """The household's views for the app menu (decision 0340); none when signed out or before the data is ready."""
+        if app.config["DATA_DIR"] is None or not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""),
+                                                                      app.config["SESSION_KEY"]):
+            return []
+        try:
+            from dashboard.web.my_views_pages import menu_views as listed
+            return listed(connection(), registry())
+        except sqlite3.Error:
+            return []
+
+    def pin_href(tile: str) -> str:
+        """The "Pin to a view" link for a tile, coming back to this page afterwards (decision 0341)."""
+        from dashboard.web.my_view_tiles import pin_href as link
+        return link(tile, request.full_path.rstrip("?"))
+
     @app.context_processor
     def shared_values():
         return {"csrf_token": app.config["CSRF_TOKEN"], "version": __version__, "review_count": waiting_suggestions(),
-                "helper_count": helpers_with_access()}
+                "helper_count": helpers_with_access(), "menu_views": menu_views(), "pin_href": pin_href}
 
     def connection():
         if "db" not in g:

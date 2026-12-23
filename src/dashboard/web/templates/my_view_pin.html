@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Pin to a view · Dashboard Plus{% endblock %}
+{% block body %}{# Pin to a view (decision 0341): choose which view, or a new one. Plain form, no script. #}
+<p class="muted"><a href="{{ back }}">Cancel</a></p>
+<h1>Pin to a view</h1>
+<p class="lead">Pin <strong style="overflow-wrap:anywhere">{{ tile_title }}</strong> to one of your views. The view keeps only where it comes from, never what it says: it is drawn fresh each time the view is opened, and anything private stays behind Show details.</p>
+{% if problem %}<p class="problem" role="alert" id="pin-problem">{{ problem }}</p>{% endif %}
+<form method="post" action="/pin" class="record card" aria-labelledby="pin-heading">
+  <h2 id="pin-heading" style="margin-top:0">Which view?</h2>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="tile" value="{{ tile }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <fieldset style="border:0;padding:0;margin:0;min-width:0">
+    <legend class="vh">Which view</legend>
+    {% for v in views %}
+    <div><label style="font-weight:400;overflow-wrap:anywhere"><input type="radio" name="view" value="{{ v.id }}"{% if chosen == v.id|string or (not chosen and loop.first and not problem) %} checked{% endif %}{% if v.full or v.already %} disabled{% endif %}> {{ v.name }}{% if v.already %} <span class="muted">(already has it)</span>{% elif v.full %} <span class="muted">(full: {{ max_panels }} tiles)</span>{% endif %}</label></div>
+    {% endfor %}
+    {% if can_make %}
+    <div><label style="font-weight:400"><input type="radio" name="view" value="new"{% if chosen == "new" or not views %} checked{% endif %}> New view</label></div>
+    <div{% if problem and chosen == "new" %} class="has-error"{% endif %}><label for="pin-name">Name for the new view</label>
+      <input type="text" id="pin-name" name="name" maxlength="60" autocomplete="off" value="{{ typed }}"{% if problem and chosen == "new" %} aria-invalid="true" aria-describedby="pin-problem"{% endif %}>
+      <p class="help">For example “Family” or “Rex”. Only used for New view. Never a code, password or full card or account number.</p></div>
+    {% else %}<p class="muted">You have the most views there can be. Delete one to make another.</p>{% endif %}
+  </fieldset>
+  <div class="actions" style="margin:0"><button type="submit" data-pin>Pin it</button> <a class="button quiet" href="{{ back }}">Cancel</a></div>
+</form>
+{% endblock %}
