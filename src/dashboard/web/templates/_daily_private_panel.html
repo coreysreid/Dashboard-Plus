@@ -30,7 +30,7 @@
   {% if view.plan.unmet %}<p class="muted">{{ view.plan.explain }}</p>{% endif %}
   {% endif %}
   {% if view.first_add %}
-  <p class="muted">There is nothing to choose yet. First add it to {{ "this person's" if view.name_hidden else view.name ~ "'s" }} {{ view.first_add.title | lower }}: <a href="{{ view.first_add.href }}">add one</a>.</p>
+  <p class="muted">There is nothing to choose yet. First add it to {{ "this " ~ view.noun ~ "'s" if view.name_hidden else view.name ~ "'s" }} {{ view.first_add.title | lower }}: <a href="{{ view.first_add.href }}">add one</a>.</p>
   {% else %}
   <div class="actions daily-add">
     <a class="button" href="{{ view.add }}" data-add-entry>{{ view.rule.add }}</a>

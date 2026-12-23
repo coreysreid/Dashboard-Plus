@@ -1,0 +1,32 @@
+[tables.doses]
+empty = "Open a pet's page and choose Record a treatment. Add the treatment under Treatments and medicine first."
+form = ["pet", "treatment", "given_at", "given_by", "amount", "unit"]
+list = ["given_at", "pet", "treatment", "given_by", "amount", "unit"]
+columns.pet = { label = "Given to", help = "The pet that was treated." }
+columns.treatment = { label = "Treatment", help = "One of this pet's own treatments from Treatments and medicine. Check the pack or your vet's instructions before recording: Dashboard does not tell you what to give.", mismatch = "must be one of this pet's own treatments. Choose one listed for it, or add it under Treatments and medicine." }
+columns.given_at = { label = "When was it given?", help = "Your household's local time. Change it if it was given earlier." }
+columns.given_by = { label = "Who gave it?", help = "Leave it as I do not know if you are not sure.", blank = "I do not know" }
+columns.amount = { label = "Amount given (optional)", help = "Copy it from the pack or label if you want it recorded. It is not filled in from an earlier entry." }
+columns.unit = { label = "Unit", help = "Choose one if you entered an amount. Different units are never added together." }
+
+[tables.plans]
+empty = "Optional. Open a pet's page, add the treatment under Treatments and medicine, then write a plan here if you want planned times shown on the Treatment calendar."
+form = ["pet", "treatment", "times", "days", "starts", "ends", "amount", "unit", "window_hours"]
+list = ["pet", "treatment", "times", "days", "starts", "ends"]
+columns.pet = { label = "For", help = "The pet this plan is for." }
+columns.treatment = { label = "Treatment", help = "One of this pet's own treatments from Treatments and medicine. Press Show to read it. Copy the plan from the pack or your vet's note: Dashboard Plus does not tell you what to give or when.", mismatch = "must be one of this pet's own treatments. Choose one listed for it, or add it under Treatments and medicine." }
+columns.times = { label = "Times of day", help = "From the pack or your vet's note, in your household's time, like 8:00 am, 8:00 pm. Up to six, separated by commas." }
+columns.days = { label = "Days (leave blank for every day)", help = "Only if not every day, like Mon, Wed, Fri." }
+columns.starts = { label = "From", help = "The first day of the plan." }
+columns.ends = { label = "Until (optional)", help = "Leave blank if there is no end date. The plan shows nothing after this day." }
+columns.amount = { label = "Amount each time (optional)", help = "Copy it from the pack or label if you want it written here. It is private until Show." }
+columns.unit = { label = "Unit", help = "Choose one if you entered an amount." }
+columns.window_hours = { label = "Hours either side an entry counts", help = "A treatment recorded this many hours before or after a planned time counts for it. Starts at 2; blank means 2." }
+
+[tables.marks]
+empty = "On the Treatment calendar, open a day and press Show details to mark a planned time as not needed this time, or as missed."
+form = ["plan", "planned_for", "mark"]
+list = ["plan", "planned_for", "mark"]
+columns.plan = { label = "Pet treatment plan", help = "The plan the time belongs to." }
+columns.planned_for = { label = "Planned time", help = "The day and one of the plan's own times of day.", mismatch = "must be one of this plan's own days and times." }
+columns.mark = { label = "Marked as", help = "Your own note about this time. It is private until Show." }

@@ -392,6 +392,12 @@ def clinic_visit_link(store, info, record):
     return visit_link(store, info, record)
 
 
+def plan_change_link(store, info, record):
+    """On a plan's own page, a link to change its dose or times from a day on (decision 0349)."""
+    from dashboard.web.plan_change import link
+    return link(store, info, record)
+
+
 def _render_form(info, store, values, errors, from_form, record=None, status=200, saved=None, back=None,
                  done=None, notice=None, confirm_warnings=None, then=None, editing=False, arranging=False,
                  stock_question=None, showing_set_aside=False):
@@ -485,6 +491,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            confirm=confirm_warnings or [], then=then, stock_question=stock_question,
                            moves=_moves(store, info, record),
                            clinic_link=clinic_visit_link(store, info, record),
+                           plan_link=plan_change_link(store, info, record) if record else None,
                            actions=display.actions_for(info, record), done=done, notice=notice, held_here=held_here,
                            on_order_tools=on_order_pages.tools(store, info, record) if reading else None,
                            on_order_href=_on_order_href(store, info, values, errors),
@@ -777,7 +784,8 @@ def edit_record(table, record_id):
         return redirect(led["href"])
     if info.table.private:  # decision 0121: nothing of a private record is in the page until a pressed Show
         return render_template("private_record.html", info=info, title=display.table_title(info), record=record,
-                               words=PRIVATE_WORDS, saved=request.args.get("saved")), 200
+                               words=PRIVATE_WORDS, saved=request.args.get("saved"),
+                               plan_link=plan_change_link(store, info, record)), 200
     return _render_form(info, store, record, {}, False, record=record, saved=request.args.get("saved"),
                         editing=request.args.get("mode") == record_page.EDIT,
                         arranging=request.args.get("mode") == record_page.ARRANGE,

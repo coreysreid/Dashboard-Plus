@@ -129,7 +129,7 @@ class Words:
             return display.display_name(self.info, self._row(subject_id), self.store)
         column = self.info.table.columns[self.rule["per"]]
         if hidden:
-            return "this person"
+            return f"this {display.subject_noun(self.store.registry, self.info)}"
         return self.formatter.text(self.info, column, subject_id)
 
     def item(self, mark: calendars.Mark, today: date, style: str) -> dict:
@@ -182,6 +182,13 @@ def plan_line(store: records.Records, info, item) -> str:
              "recorded": f"recorded at {plans.clock(item.dose_at)}" if item.dose_at else "recorded"}[item.state]
     return " · ".join(p for p in (plans.clock(item.at), private_daily.group_words(store, info, item.group, True),
                                   item.amount, state) if p)
+
+
+def _plan_legend(store, info) -> str:
+    """"Planned in this person's medication plan", or the pet's treatment plan (decisions 0184, 0347)."""
+    if display.subject_noun(store.registry, info) == "pet":
+        return "Planned in this pet's treatment plan"
+    return "Planned in this person's medication plan"
 
 
 def month_view(store: records.Records, info, year: int, month: int, today: date, subject_id: int | None = None,
@@ -292,7 +299,7 @@ def month_view(store: records.Records, info, year: int, month: int, today: date,
             "weeks": weeks, "days": listed, "blank": blank,
             "legend": [{"look": look, "symbol": calendars.SYMBOLS[look], "words": words.legend(look)}
                        for look in words.looks()] + ([{"look": "planned", "symbol": calendars.SYMBOLS["planned"],
-                                                       "words": "Planned in this person's medication plan"}]
+                                                       "words": _plan_legend(store, info)}]
                                                      if has_plan else []),
             "prev": link(prev_y, prev_m) if link else None, "prev_words": month_words(prev_y, prev_m),
             "next": link(next_y, next_m) if link and (next_y, next_m) <= latest else None,
@@ -373,7 +380,7 @@ def _calendar_page(table, show: bool):
                        for r in rows if _applies(store, info, r["id"])),
                       key=lambda s: (s["id"],) if hidden else (s["name"].lower(), s["id"]))
     if hidden:
-        subjects = display.private_subject_names(subjects)  # "Person 1", never a record number (decision 0142)
+        subjects = display.private_subject_names(subjects, display.subject_noun(store.registry, info))  # "Person 1", never a record number (decision 0142)
     wanted = request.values.get("subject", type=int)
     chosen = next((s for s in subjects if s["id"] == wanted), None)
     if rule["show"] == "one" and chosen is None:

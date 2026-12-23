@@ -19,7 +19,7 @@
 | bring_in.html | Bring in earlier entries: Show for a private list, choose the file, match columns and names, every row previewed, possible repeats, then Undo | changing the Bring in earlier entries wording |
 | grid.html | A table's records, a page at a time, sortable; a private table's only a count until a pressed Show (0121) | changing the list of records |
 | estimate_total.html | Total of your estimates (0267): a list's private estimates added up only after a pressed Show, with the blanks counted apart | changing the private total page |
-| private_record.html | One record of a private table (0121), such as a medicine dose, before Show: its number, "Private history — press Show to see it." and the Show button | changing what a private record shows before Show |
+| p[lr][ai]*_[cr]*.html | private_record.html: one record of a private table (0121), such as a medicine dose, before Show: its number, "Private history — press Show to see it.", the Show button and, on a plan, the link to change it; plan_change.html: change a plan's dose or times from a day on, nothing private on it (0349) | changing what a private record shows before Show, or the change-a-plan page |
 | reveal.html | One private detail after a pressed Show without a page script (0123), never cached | changing the no-script Show page |
 | _reveal.html | The Show button for one private detail: a submit button joined to the hidden form in base.html (0123) | changing how Show buttons are made |
 | rows.html | One page of grid rows (also loaded as you scroll) | changing a row |

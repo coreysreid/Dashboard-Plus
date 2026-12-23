@@ -136,6 +136,7 @@ def _current() -> dict:
             "fuel_economy": settings.household_choice(conn, "fuel_economy"),
             "review_keys": settings.household_choice(conn, "review_keys"),
             "landing_page": settings.landing_choice(conn),
+            "plan_count": settings.household_choice(conn, "plan_count"),
             "currency": settings.household_choice(conn, "currency")}
 
 
@@ -186,6 +187,8 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
                            fuel_units=list(settings.HOUSEHOLD_CHOICES["fuel_unit"].items()),
                            review_key_choices=list(settings.HOUSEHOLD_CHOICES["review_keys"].items()),
                            landing_choices=list(settings.LANDING_PAGES.items()),
+                           plan_count_choices=list(settings.HOUSEHOLD_CHOICES["plan_count"].items()),
+                           plans_loaded=any(i.table.plan for i in current_app.config["REGISTRY_FOR_REQUEST"]().values()),
                            fuel_economies=list(settings.HOUSEHOLD_CHOICES["fuel_economy"].items()),
                            fuel_table=_fuel_table(),
                            currencies=list(settings.HOUSEHOLD_CHOICES["currency"].items()),
@@ -245,6 +248,9 @@ def _save(form, mode: str):
     landing_page = form.get("landing_page")
     if landing_page is not None and landing_page not in settings.LANDING_PAGES:
         errors["landing_page"] = "Choose one of the listed pages."
+    plan_count = form.get("plan_count")
+    if plan_count is not None and plan_count not in settings.HOUSEHOLD_CHOICES["plan_count"]:
+        errors["plan_count"] = "Choose on or off."
     currency = form.get("currency")
     if currency and currency not in settings.HOUSEHOLD_CHOICES["currency"]:
         errors["currency"] = "Choose one of the listed currencies."
@@ -289,6 +295,8 @@ def _save(form, mode: str):
         values["household.review_keys"] = review_keys
     if landing_page:  # only Settings asks; until then the program opens on Home (decision 0336)
         values["household.landing_page"] = landing_page
+    if plan_count:  # only Settings asks, and only with a plan switched on; until then Home says nothing (decision 0348)
+        values["household.plan_count"] = plan_count
     if currency:  # only Settings asks; until then it follows the country (decision 0128)
         values["household.currency"] = currency
     if form.get("timezone"):
@@ -341,6 +349,7 @@ def _form_values(form) -> dict:
             "fuel_economy": form.get("fuel_economy", ""),
             "review_keys": form.get("review_keys", ""), "landing_page": form.get("landing_page", ""),
             "currency": form.get("currency", ""),
+            "review_keys": form.get("review_keys", ""), "plan_count": form.get("plan_count", ""), "currency": form.get("currency", ""),
             "names": [form.get(f"name_{i}", "") for i in range(1, NAME_SLOTS + 1)],
             "pet_names": [form.get(f"pet_{i}", "") for i in range(1, PET_SLOTS + 1)],
             "pet_kinds": [form.get(f"pet_kind_{i}", "") for i in range(1, PET_SLOTS + 1)]}

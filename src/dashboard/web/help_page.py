@@ -77,7 +77,9 @@ TOPICS = (
            "Who they saw", "Why, in your words", "Go back by", "Show", "Important details", "Medicine plans",
            "Times of day", "Days (leave blank for every day)", "Until (optional)", "Dose calendar",
            "Not recorded yet", "Show details", "Not needed this time", "Mark as missed", "Undo",
-           "Hours either side a dose counts", "Hide details")),
+           "Hours either side a dose counts", "Hide details", "Treatments and medicine", "Pet treatment plans",
+           "Record a treatment", "Treatment calendar", "Treatments given", "Give again by", "Marked as missed",
+           "Change the dose or times from a day on", "Undo this change")),
     Topic("timeline", "What happened: one list for a pet or a person",
           "Everything recorded for one pet, person, car, job or routine, newest first.",
           ("What happened, newest first", "Show", "Earlier")),
@@ -230,6 +232,7 @@ PAGE_HELP: dict[str, str | None] = {
     "analysis_pages.smooth_page": "charts#smoothed-over-n-days",
     "noticed_pages.page": "charts#noticed-in-your-records",
     "timeline_pages.timeline_page": "timeline",
+    "plan_change.change_page": "records#changing-a-plan",  # decision 0349
     "clinic_pages.clinic_page": "records#visits-to-a-doctor-dentist-or-other-clinic",  # decision 0330
     "pages.count_batch": "stock-and-batches#count-this-batch",
     "pages.received_form": "stock-and-batches#on-order",  # Received with a change (decision 0324)
@@ -309,6 +312,7 @@ LIST_HELP: dict[str, str] = {
     "person_visits": "records#visits-to-a-doctor-dentist-or-other-clinic",
     "medicine_plan": "records#a-medicine-plan",
     "medicine_doses": "records#a-medicine-plan",
+    "pet_treatment_plan": "records#a-pets-treatment-plan",
     "vehicles": "records#a-records-page",
     "vehicle_running": "records#a-records-page",
     "routines": "things-to-do#routines",

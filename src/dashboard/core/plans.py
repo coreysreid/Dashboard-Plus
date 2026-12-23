@@ -241,6 +241,26 @@ def check_mark(store, info, record: dict) -> None:
         raise ValidationError({"planned_for": "must be one of this plan's own days and times."})
 
 
+def not_recorded_today(conn, registry: dict, now: datetime) -> tuple[int, str | None]:
+    """How many planned times today have no dose written down yet, across every plan (people and pets), and the first
+    plan list that has one, for Home's one calm line (decision 0348). Nothing but a number leaves here: no name, no
+    medicine, no time. A time a person marked, or that a dose met, is not counted."""
+    total, first = 0, None
+    for info in registry.values():
+        rule = info.table.plan
+        log_info = registry.get(rule["log"]) if rule else None
+        if log_info is None:
+            continue
+        subjects = [r[0] for r in conn.execute(f"SELECT DISTINCT {rule['per']} FROM {info.name} WHERE deleted_at IS NULL")]
+        found = sum(1 for subject in subjects
+                    for p in between(conn, registry, log_info, subject, now.date(), now.date(), now)
+                    if p.state in ("planned", "not_recorded"))
+        if found:
+            total += found
+            first = first or info.name
+    return total, first
+
+
 def counts_words(items: list[Planned]) -> list[tuple[str, str, int]]:
     """(look, words, how many) for the planned times not yet met, before Show: only how many, never which medicine."""
     out = []

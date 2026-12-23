@@ -11,7 +11,7 @@ ICONS_DIR = Path(__file__).with_name("icons")
 
 # Modules that deliberately show no outline: their name alone is the cue. A private plan is listed here; a module added here
 # (or one with no `<module>.svg` in icons/) simply shows its words, and the test lists every shipped module.
-WITHOUT_ICON: frozenset[str] = frozenset({"medicine_plan"})  # a private list, never on Home (decision 0184)
+WITHOUT_ICON: frozenset[str] = frozenset({"medicine_plan", "pet_treatment_plan"})  # private lists, never on Home (decisions 0184, 0347)
 
 # What a shipped outline may contain: plain shapes drawn in the text colour, nothing that loads, runs or speaks.
 # Only these elements (so no code, words, titles or embedded pages), and no links, styles, handlers or entities.

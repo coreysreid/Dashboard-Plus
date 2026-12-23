@@ -91,6 +91,13 @@ class HelpLinksTest(TempDirTestCase):
         clinic = self.conn.execute(  # a clinic's own page needs a professional (decision 0330)
             "INSERT INTO people__people (created_at, updated_at, name, relationship) "
             "VALUES ('2026-06-01', '2026-06-01', 'Sample Clinic', 'professional')").lastrowid
+        med = self.conn.execute(  # one medication detail and a plan for it, for the change page (decision 0349)
+            "INSERT INTO people__important_info (created_at, updated_at, person, kind, detail) "
+            "SELECT '2026-06-01', '2026-06-01', MIN(id), 'medication', 'Sample medicine' FROM people__people").lastrowid
+        plan_row = self.conn.execute(
+            "INSERT INTO medicine_plan__plans (created_at, updated_at, person, medication, times, starts) "
+            "SELECT '2026-06-01', '2026-06-01', person, id, '8:00 am', '2026-06-01' FROM people__important_info "
+            "WHERE id = ?", (med,)).lastrowid
         order = self.conn.execute(  # one order still on order, for Received's form (decision 0324)
             "INSERT INTO stock__orders (created_at, updated_at, item, amount, status) "
             "VALUES ('2026-06-01', '2026-06-01', ?, 2, 'ordered')", (item,)).lastrowid
@@ -176,6 +183,7 @@ class HelpLinksTest(TempDirTestCase):
             "pages.received_form": (f"/t/stock__orders/{order}/received", ok),
             "pages.replace_detail_form": (f"/t/people__important_info/{detail}/replace/detail", ok),
             "pages.new_record": ("/t/stock__movements/new", ok),
+            "plan_change.change_page": (f"/plan/medicine_plan__plans/{plan_row}/change", ok),  # decision 0349
             "tidy.page": ("/tidy", ok), "clinic_pages.clinic_page": (f"/clinic/{clinic}", ok),
             "timeline_pages.timeline_page": (f"/timeline/pets__pets/{pet}", ok),
             "checklist.today_page": ("/to-do", ok), "checklist.week_page": ("/to-do/week", ok),

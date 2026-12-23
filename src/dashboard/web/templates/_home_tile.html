@@ -62,6 +62,9 @@
   </ul>
   {% if m.more %}<p class="muted" style="margin:.2rem 0"><a href="{{ m.href }}">and {{ m.more }} more</a></p>{% endif %}
   <p class="muted" style="margin:.2rem 0">Worked out from what you recorded; it never calls a month good or bad.</p>
+{% elif card.kind == "plan_count" %}{# decision 0348: only a number and a link, never a name, a medicine or a time #}
+  <p style="margin:.2rem 0" id="{{ name_id }}"><a href="{{ item.href }}">{{ item.words }}</a></p>
+  <p class="muted" style="margin:.2rem 0">Planned times with nothing written down yet. Open the plan and press Show for the rest.</p>
 {% elif card.kind == "area" %}{% set g = item %}
     <h2 id="{{ name_id }}" class="area-name">{{ module_icon(g.name) }}<span>{{ g.title }}</span></h2>
     {% if g.main %}

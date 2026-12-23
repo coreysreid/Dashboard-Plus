@@ -2526,7 +2526,7 @@ def _check_plan(file: str, module: str, table: Table, tables: dict[str, Table], 
     problems.extend(_unknown_keys(where, raw, PLAN_KEYS))
     before = len(problems)
     log = raw.get("log")
-    if not (isinstance(log, str) and log.count(".") == 1 and log.partition(".")[0] in requires):
+    if not (isinstance(log, str) and log.count(".") == 1 and (log.partition(".")[0] in requires or log.partition(".")[0] == module)):
         problems.append(f'{where}: \'log\' must name a table of a module this one requires, like "medicine_doses.doses".')
     for key, kinds, needed in (("per", ("link",), True), ("group", ("link",), True), ("times", ("text",), True),
                                ("days", ("text",), False), ("starts", ("date",), True), ("ends", ("date",), False),

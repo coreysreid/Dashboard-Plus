@@ -34,6 +34,7 @@
   </form>{% else %} <a href="{{ f.href }}">{{ f.label }}</a>{% endif %}{% endfor %}
 </div>
 {% endfor %}
+{% if plan_link %}<p data-plan-link><a href="{{ plan_link.href }}">{{ plan_link.words }}</a></p>{% endif %}
 {% if clinic_link %}<p data-clinic-link><a href="{{ clinic_link.href }}">{{ clinic_link.words }}</a></p>{% endif %}
 {% for h in held_here %}{# held on this computer after its kind changed: named, never shown (decision 0303) #}
 <div class="notice" role="status" data-held="{{ h.column }}"><p style="margin:0">{{ h.detail }} is held on this computer. It was typed as a kind that stays here, and its kind is now “{{ h.kind }}”, so its text stays here until someone types it again.

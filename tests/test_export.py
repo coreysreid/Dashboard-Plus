@@ -58,7 +58,7 @@ class ExportTests(TempDirTestCase):
         self.assertTrue(health)
         self.assertEqual(set(everything), {"README.txt", "manifest.json"} | lists | health)
         manifest = json.loads(files["manifest.json"])
-        self.assertEqual(manifest["private_tables_left_out"], ["Medicine doses", "Medicine plans", "Planned times marked", "Money back linked to a purchase", "Visits"])  # 0161, 0181, 0184
+        self.assertEqual(manifest["private_tables_left_out"], ["Medicine doses", "Medicine plans", "Planned times marked", "Money back linked to a purchase", "Visits", "Pet treatment times", "Pet treatment plans", "Pet planned times marked"])  # 0161, 0181, 0184, 0347
         self.assertEqual(manifest["app_version"], __version__)
         self.assertEqual(manifest["created"], "2026-11-18T09:30:00+00:00")
         self.assertEqual({m["name"] for m in manifest["modules"]}, {i.module.name for i in self.registry.values()})
