@@ -31,9 +31,17 @@ def _health() -> list[dict]:
     return [{"title": table_title(info), "module": info.module.title} for info in export.health_lists(registry)]
 
 
+def _private_columns() -> list[str]:
+    """The private columns a detailed export would add, as "Serial (Home inventory)", by label only (decision 0361)."""
+    from dashboard.web.display import column_label, table_title
+    registry = current_app.config["REGISTRY_FOR_REQUEST"]()
+    return [f"{column_label(info, c)} ({table_title(info)})" for info in registry.values()
+            if not info.table.private and not export.health_list(info) for c in info.table.columns.values() if c.sensitive]
+
+
 @export_pages.get("/settings/export")
 def export_page():
-    return render_template("export.html", tables=_tables(), health=_health())
+    return render_template("export.html", tables=_tables(), health=_health(), held=_private_columns())
 
 
 @export_pages.post("/settings/export")
@@ -41,8 +49,15 @@ def export_download():
     conn, registry = current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"]()
     include_deleted = bool(request.form.get("include_deleted"))
     include_health = request.form.get("include_health") == "yes"  # the person's tick, never on by default (0307)
-    data = export.build(conn, registry, __version__, include_deleted=include_deleted, include_health=include_health)
-    export.record(conn, registry, include_health=include_health, include_deleted=include_deleted)
+    # Redacted unless the person pressed the detailed button and then said yes to the question that follows (0361).
+    detailed = request.form.get("version") == "detailed"
+    if detailed and request.form.get("confirm") != "yes":
+        return render_template("export_confirm.html", held=_private_columns(), include_deleted=include_deleted,
+                               include_health=include_health)
+    data = export.build(conn, registry, __version__, include_deleted=include_deleted, include_health=include_health,
+                        include_private=detailed)
+    export.record(conn, registry, include_health=include_health, include_deleted=include_deleted,
+                  include_private=detailed)
     name = f"dashboard-plus-export-{date.today().isoformat()}.zip"
     return Response(data, mimetype="application/zip", headers={
         "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})

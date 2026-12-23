@@ -43,7 +43,8 @@ class GrabExampleTests(TempDirTestCase):
             app.config["PORT"] = 5178
             client = app.test_client()
             client.get("/?key=k", base_url=G_BASE)
-            sheet = client.get("/sheet/grab_list/grab_list", base_url=G_BASE).get_data(as_text=True)
+            sheet = client.post("/sheet/grab_list/grab_list", base_url=G_BASE,
+                                data={"_csrf": app.config["CSRF_TOKEN"], "version": "redacted"}).get_data(as_text=True)
             for name, path in paths.items():
                 self.assertIn(name, sheet)
                 if path:

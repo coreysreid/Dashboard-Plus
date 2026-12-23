@@ -1619,8 +1619,14 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     expect(!(await html()).includes(p.secret), 'The private medical sheet sent private details before being asked.');
     await goto('/sheet/people/emergency_medical?show=1');  // decision 0071: a link cannot skip the question
     expect(!(await html()).includes(p.secret), 'A "?show=1" link opened the private sheet without the Show private sheet button.');
-    await Promise.all([page.waitForNavigation(), page.click('text=Show private sheet')]);
-    expect((await html()).includes(p.secret), 'After "Show private sheet" the sheet does not show the private details.');
+    expect((await html()).includes('Show redacted sheet') && (await html()).includes('Show detailed sheet'), 'The private sheet should offer a redacted and a detailed sheet (decision 0360).');
+    await Promise.all([page.waitForNavigation(), page.click('text=Show redacted sheet')]);
+    expect(!(await html()).includes(p.secret), 'The redacted sheet showed a private detail.');
+    await goto('/sheet/people/emergency_medical');
+    await Promise.all([page.waitForNavigation(), page.click('text=Show detailed sheet')]);
+    expect(!(await html()).includes(p.secret), 'The detailed sheet showed private details before the one more question.');
+    await Promise.all([page.waitForNavigation(), page.click('text=Yes, show the detailed sheet')]);
+    expect((await html()).includes(p.secret), 'After the detailed sheet was chosen and confirmed it does not show the private details.');
     ok('private medical sheet asks first (a ?show=1 link does not skip it), then shows');
   }
 
@@ -1977,6 +1983,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await page.setViewportSize({ width: 320, height: 800 });
     try {
       await goto('/sheet/home_inventory/claim_list');
+      await Promise.all([page.waitForNavigation(), page.click('text=Show redacted sheet')]);
       const body = await text('.sheet');
       expect(body.includes(inv.count), `The Home inventory sheet should say "${inv.count}".`);
       expect(body.includes(inv.path), `The Home inventory sheet should group by the full place path "${inv.path}".`);
@@ -1997,6 +2004,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await page.setViewportSize({ width: 320, height: 800 });
     try {
       await goto('/sheet/grab_list/grab_list');
+      await Promise.all([page.waitForNavigation(), page.click('text=Show redacted sheet')]);
       const body = await text('.sheet');
       for (const word of [grab.heading, grab.count, grab.item]) expect(body.includes(word), `The Grab list sheet should say "${word}".`);
       for (const secret of grab.private) expect(!body.includes(secret), `The Grab list sheet must not print "${secret}".`);

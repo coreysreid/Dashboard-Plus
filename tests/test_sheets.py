@@ -223,17 +223,18 @@ class SheetPageTests(TempDirTestCase):
         self.app.config["LOADED"][0].sheets[0]["sections"].append(
             {"title": "Medical", "table": "important_info", "where": {}, "columns": ["detail"], "order_by": "id"})
         self.assertNotIn("includes private details", self.get("/sheet/people/emergency?show=1").get_data(as_text=True))
-        self.assertIn("includes private details", self.post("/sheet/people/emergency", {}).get_data(as_text=True))
+        self.assertIn("includes private details", self.post("/sheet/people/emergency", {"version": "detailed", "confirm": "yes"}).get_data(as_text=True))
 
     def test_private_sheet_needs_the_button_not_a_link(self):
         self.app.config["LOADED"][0].sheets[0]["sections"].append(
             {"title": "Medical", "table": "important_info", "where": {}, "columns": ["detail"], "order_by": "id"})
         asked = self.get("/sheet/people/emergency?show=1").get_data(as_text=True)
-        self.assertIn("Show private sheet", asked)
+        self.assertIn("Show redacted sheet", asked)
+        self.assertIn("Show detailed sheet", asked)
         self.assertNotIn("data-print", asked)
         self.assertEqual(self.client.post("/sheet/people/emergency", data={}, base_url=BASE).status_code, 400,
                          "the button's form carries the page's own token")
-        shown = self.post("/sheet/people/emergency", {}).get_data(as_text=True)
+        shown = self.post("/sheet/people/emergency", {"version": "redacted"}).get_data(as_text=True)
         self.assertIn("data-print", shown, "the revealed sheet still prints")
 
     def test_cross_module_column_prints_the_linked_contacts_phone(self):

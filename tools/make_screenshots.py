@@ -54,7 +54,7 @@ STAGES = [
     ("09-emergency-sheet", "Emergency sheet (fridge copy)", "As it prints: who lives here and who to call.",
      {"goto": "/sheet/people/emergency", "media": "print"}),
     ("10-emergency-sheet-medical", "Emergency sheet with private medical details", "As it prints, for "
-     "responders and carers.", {"goto": "/sheet/people/emergency_medical", "submit": "text=Show private sheet", "media": "print"}),
+     "responders and carers.", {"goto": "/sheet/people/emergency_medical", "submit": "text=Show redacted sheet", "media": "print"}),
     ("11-places", "Places", "Where things are kept.", {"goto": "/t/stock__places"}),
     ("11b-set-up-my-home", "Set up my home", "One card per room or area: the storage spots inside it, what it "
      "connects to, and doors to outside.", {"goto": "/set-up-home"}),

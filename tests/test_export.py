@@ -222,7 +222,7 @@ class ExportPageTests(TempDirTestCase):
 
     def test_the_page_says_what_it_is_in_plain_words(self):
         page = self.client.get("/settings/export", base_url=BASE).get_data(as_text=True)
-        for words in ("Export my records", "Private details are left out", "not a backup", "Stock items", "Download my records"):
+        for words in ("Export my records", "Redacted or detailed", "not a backup", "Stock items", "Download redacted records", "Download detailed records"):
             self.assertIn(words, page)
         self.assertIn("/settings/export", self.client.get("/settings", base_url=BASE).get_data(as_text=True))
 

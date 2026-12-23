@@ -52,7 +52,8 @@
   {% if pack.pack %}<p class="muted no-print"><a href="/country-pack">Your country pack</a>: national bodies, and a question to check with your local authority.</p>{% endif %}
   </div>{% endif %}
   <p class="muted">Printed {{ printed }}. Check it again when things change.</p>
-  {% if private %}<p><strong>This sheet includes private details.</strong> Keep printed copies somewhere sensible.</p>{% endif %}
+  {% if private %}<p data-sheet-version="detailed"><strong>Detailed sheet: it includes private details.</strong> Anyone holding the paper can read them, so keep printed copies somewhere sensible.</p>
+  {% elif redacted %}<p data-sheet-version="redacted"><strong>Redacted sheet:</strong> private details are left off, so it can be handed to a visitor.</p>{% endif %}
   {% for section in sections %}
   <h2>{{ section.title }}</h2>
   {% if section.note %}<p>{{ section.note }}</p>{% endif %}

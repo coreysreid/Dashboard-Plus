@@ -27,6 +27,26 @@ def available_sheets(registry: dict) -> list[dict]:
     return sheets
 
 
+def _private_labels(registry: dict, parts: list) -> list[str]:
+    """The labels of the private columns a sheet could print, once each, so the choice page can name them (0360)."""
+    found: list[str] = []
+    for adder, section in parts:
+        info = registry[table_name(adder, section["table"])]
+        for spec in section["columns"] + section.get("private_columns", []):
+            if "." in spec:
+                link, _, field_name = spec.partition(".")
+                target = registry.get(target_table(adder, info.table.columns[link]))
+                if target is None:
+                    continue
+                column, owner = target.table.columns[field_name], target
+            else:
+                column, owner = info.table.columns[spec], info
+            label = display.column_label(owner, column)
+            if column.sensitive and label not in found:
+                found.append(label)
+    return found
+
+
 def _where_value(value):
     return int(value) if isinstance(value, bool) else value
 
@@ -47,10 +67,21 @@ def show_sheet(module, name):
     parts = [(module, section) for section in sheet["sections"]] + [
         (other.name, section) for other in sorted(modules.values(), key=lambda m: m.name)
         for part in other.sheet_additions if f"{module}.{name}" in part["sheets"] for section in part["sections"]]
+    # Private details a sheet could print are the person's choice each time (decision 0360): the choice page names
+    # them by label, before anything is read, and only a pressed button (a POST) opens either version.
+    held = _private_labels(registry, parts)
+    version = "detailed"
+    if held:
+        if request.method != "POST":
+            return render_template("private_sheet.html", sheet=sheet, module=module, name=name, held=held)
+        version = "detailed" if request.form.get("version") == "detailed" else "redacted"
+        if version == "detailed" and request.form.get("confirm") != "yes":
+            return render_template("private_sheet.html", sheet=sheet, module=module, name=name, held=held, confirm=True)
+    detailed = version == "detailed"
     for adder, section in parts:
         info = registry[table_name(adder, section["table"])]
         columns = []  # (label, how to read the value, column used for formatting, table info for formatting)
-        for spec in section["columns"]:
+        for spec in section["columns"] + (section.get("private_columns", []) if detailed else []):
             if "." in spec:
                 link, _, field_name = spec.partition(".")
                 # The linked record may be in this module or one it requires, like People (decision 0072).
@@ -62,6 +93,10 @@ def show_sheet(module, name):
             else:
                 column = info.table.columns[spec]
                 columns.append((display.column_label(info, column), spec, None, column, info))
+        if not detailed:  # a redacted sheet never reads a private column, so no value can reach its markup
+            columns = [c for c in columns if not c[3].sensitive]
+            if not columns:
+                continue
         private = private or any(c[3].sensitive for c in columns)
         clause = ""
         for c in section["where"]:
@@ -133,11 +168,8 @@ def show_sheet(module, name):
         else:
             entry["rows"] = [[value(r, c) for c in columns] for r in printed_rows]
         sections.append(entry)
-    if private and request.method != "POST":
-        # A sheet with private details opens only by choice (decision 0071): the button POSTs, so no
-        # address, bookmark or shared link can open it, and ?show=1 does nothing.
-        return render_template("private_sheet.html", sheet=sheet, module=module, name=name)
     # The emergency numbers from the household's country pack (decision 0193), with their check dates.
     pack = sheet_numbers(conn, registry, current_app.config["TODAY"]()) if sheet.get("country_pack") else None
-    return render_template("sheet.html", sheet=sheet, sections=sections, private=private, pack=pack,
+    return render_template("sheet.html", sheet=sheet, sections=sections, private=private, redacted=bool(held) and not detailed,
+                           pack=pack,
                            printed=date.today().strftime("%d %B %Y"))

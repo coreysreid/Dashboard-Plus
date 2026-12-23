@@ -77,7 +77,9 @@ class GrabListLinkTests(GrabListCase):
         self.assertNotIn("/t/documents__documents/", self.page(f"/t/{TABLE}"))
 
     def test_the_printed_sheet_has_no_links_and_the_same_words(self):
-        sheet = self.page("/sheet/grab_list/grab_list")
+        client = self.client()
+        sheet = client.post("/sheet/grab_list/grab_list", base_url=BASE,
+                            data={"_csrf": client.csrf, "version": "redacted"}).get_data(as_text=True)
         self.assertNotIn("/t/people__people", sheet)
         self.assertNotIn("/t/documents__documents", sheet)
         self.assertIn('<td data-label="Who would carry it">Maria Garcia</td>', sheet)
