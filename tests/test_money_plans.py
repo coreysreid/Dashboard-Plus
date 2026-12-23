@@ -304,7 +304,7 @@ class PageTests(PlanCase):
 
     def test_an_empty_month_offers_a_plan(self):
         page = self.client().get("/ledger/money/plan?month=2026-01", base_url=BASE).get_data(as_text=True)
-        self.assertIn("No plans cover January 2026", page)
+        self.assertIn("Nothing in Money plans for January 2026", page)
         self.assertIn("Plan an amount for a month", page)
 
     def test_the_month_page_says_money_back_is_not_taken_off(self):

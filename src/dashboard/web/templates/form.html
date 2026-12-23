@@ -96,6 +96,7 @@
     <button type="submit" data-received>Received today</button>
   </form>
   <a class="button quiet" href="{{ on_order_tools.change }}" data-received-change>Received, change amount or day</a>
+  {% if on_order_tools.forecast %}<p class="muted" data-order-forecast>{{ on_order_tools.forecast }}</p>{% endif %}
   {% endif %}
   {% if unit_href %}<a class="button quiet" href="{{ unit_href }}" data-unit-change>Change unit</a>{% endif %}{# decision 0163 #}
   {% for t in ledger_tools %}<a class="button quiet" href="{{ t.href }}" data-ledger-tool="{{ t.key }}">{{ t.words }}</a>{% endfor %}
@@ -206,9 +207,10 @@
   </tbody>
 </table>
 </div>
-{% elif card.kind == "on_order" %}{# On order, its own card beside on hand: words and an equal table, never a forecast (decision 0324) #}
+{% elif card.kind == "on_order" %}{# On order, its own card beside on hand: words, a forecast line for water (decision 0344) and an equal table (decision 0324) #}
 <div data-on-order>
 <p data-on-order-words><strong>{{ item.words }}</strong></p>
+{% if item.forecast %}<p data-order-forecast>{{ item.forecast }}</p>{% endif %}
 <p class="muted">{{ item.intro }}</p>
 {% if item.rows %}
 <table class="grid chart-table">{# on a phone each row is a card, as in a chart's table #}

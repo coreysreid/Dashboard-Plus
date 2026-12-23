@@ -242,7 +242,7 @@ class EmptyAndOffTests(YearCase):
     def test_an_empty_year_says_no_entries_not_no_spending(self):
         client = self.client()
         text = client.get("/ledger/money/year?year=2027", base_url=BASE).get_data(as_text=True)
-        self.assertIn("No Money entries recorded in this period.", text)
+        self.assertIn("Nothing in Transactions for this period yet.", text)
         self.assertNotIn("No spending", text)
         self.assertNotIn("data-show-amounts", text)
         view = self.view()

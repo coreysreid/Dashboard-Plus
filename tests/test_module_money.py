@@ -381,7 +381,7 @@ class PageTests(MoneyCase):
         self.assertIn("does not connect to a bank", client.get("/ledger/money", base_url=BASE).get_data(as_text=True))
         self.account()
         month = client.get("/ledger/money/month", base_url=BASE).get_data(as_text=True)
-        self.assertIn("No transactions recorded for this month.", month)
+        self.assertIn("Nothing in Transactions for this month yet.", month)
         self.assertNotIn("No spending", month)
 
 
