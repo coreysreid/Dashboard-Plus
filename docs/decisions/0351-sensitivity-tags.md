@@ -47,7 +47,11 @@ else:
   ticked by a person, is stage 6 of the design. Until it is built no helper can be given them.
 - They wait behind Show on the household's own pages.
 - The spreadsheet export leaves them out, as it does every private detail. Decision 0095 had wine prices in it.
-- They stay on this computer, even where the list itself is shared with the household's other computers.
+- They stay on this computer, even where the list itself is shared with the household's other computers. Lines an
+  earlier version left waiting to go to another computer may hold these amounts. Nothing sends those lines today, and
+  the next start takes the amounts out of them (decision 0300). A test checks both lists.
+- Saying yes to sharing wine bottles or vet visits with another computer now asks "are you sure" first, as for any
+  list with a private detail.
 
 The records keep every amount already typed. The test's old answers are kept as they were, with these two as its only
 named differences. A new amount or price without a tag fails a test, with no exceptions left.
