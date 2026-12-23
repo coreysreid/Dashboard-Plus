@@ -72,7 +72,7 @@ TOPICS = (
           "A person's, pet's or car's own page: Edit, what is coming up, the timeline, Food and weight, visits, a "
           "medicine plan, and private parts behind Show.",
           ("People", "Pets", "Vehicles", "Summary", "Coming up", "Details", "History", "Edit", "Save changes",
-           "Add to Odometer readings", "Arrange this page", "What happened, newest first", "Tell me if the weight goes below",
+           "Arrange this page", "What happened, newest first", "Tell me if the weight goes below",
            "Tell me if the weight goes above", "Food and weight", "Check as complete", "Add a visit",
            "Who they saw", "Why, in your words", "Go back by", "Show", "Important details", "Medicine plans",
            "Times of day", "Days (leave blank for every day)", "Until (optional)", "Dose calendar",
