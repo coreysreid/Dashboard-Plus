@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
-- **Decided by:** User 1 (that Received carries what it already can into Stock in); Claude (the build, delegated by User 1)
+- **Decided by:** Claude, as a proposal that User 1 has not yet confirmed (that Received can carry a use-by date and a private price into Stock in). User 1 did decide that Received makes an ordinary Stock in dated that day (BACKLOG, 2026-12-18)
 - **Builds on:** 0324 (Stock On order), 0128 (a private Stock in price), 0053 (batches)
 
 ## In plain words

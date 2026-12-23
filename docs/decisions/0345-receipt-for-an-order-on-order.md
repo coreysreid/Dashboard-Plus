@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
-- **Decided by:** User 1 (that an order and its receipt must not both count); Claude (the build, delegated by User 1)
+- **Decided by:** Claude, as a proposal that User 1 has not yet confirmed (a receipt row for goods on order offers "Mark it Received instead" or "Keep it as a separate purchase"). User 1 recorded that linking an order to a bill or bank line is later still (BACKLOG, 2026-12-18)
 - **Builds on:** 0324 (Stock On order), 0105 (receipts on Review), 0162 (a check held until answered), 0164 (checks
   read under the write lock)
 

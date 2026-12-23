@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-23
-- **Decided by:** Claude (technical decision delegated by User 1)
+- **Decided by:** Claude, building User 1's request for moving averages (22 December 2026); the choices of 7, 14 and 30 days and the half-window rule are Claude's proposal
 - **Builds on:** 0215 (Compare two measures and which measures it offers), 0218 (a note's days left out), 0269 (Going up or down)
 
 ## In plain words
