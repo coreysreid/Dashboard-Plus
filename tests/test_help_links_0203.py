@@ -115,6 +115,7 @@ class HelpLinksTest(TempDirTestCase):
             "analysis_pages.month_page": ("/analysis/months-of-the-year", ok),
             "analysis_pages.change_page": ("/analysis/when-it-changed", ok),
             "analysis_pages.trend_page": ("/analysis/up-or-down", ok),
+            "analysis_pages.smooth_page": ("/analysis/smoothed", ok),
             "noticed_pages.page": ("/analysis/noticed", ok),
             "outcome_month.page": ("/outcomes/month", ok),
             "bar_pages.bars_page": ("/bars/garden__jobs/done", ok),
