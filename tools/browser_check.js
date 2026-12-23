@@ -1696,7 +1696,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     // calendar and Jobs done per month (decision 0129) so they are checked wherever Garden is on (a 404 is skipped),
     // and What your other computers get (decision 0140), the longest Settings page, with every list and detail
     // and Money's accounts, one account and its month (decision 0147) in the Smith household, the one with Money on
-    const queue = ['/', '/to-do/year', '/calendar/garden__jobs', '/bars/garden__jobs/done', '/settings/sharing'];
+    const queue = ['/', '/recent', '/to-do/year', '/calendar/garden__jobs', '/bars/garden__jobs/done', '/settings/sharing'];
     // Pages reached only by a click, named by browser_check.py (decision 0165), such as Stock's Change unit (0163).
     const named = plan.widthPages || [];
     queue.push(...named);

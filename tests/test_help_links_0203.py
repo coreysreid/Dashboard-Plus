@@ -117,6 +117,7 @@ class HelpLinksTest(TempDirTestCase):
             "analysis_pages.trend_page": ("/analysis/up-or-down", ok),
             "noticed_pages.page": ("/analysis/noticed", ok),
             "outcome_month.page": ("/outcomes/month", ok),
+            "recent_pages.recent_page": ("/recent", ok),  # decision 0338
             "bar_pages.bars_page": ("/bars/garden__jobs/done", ok),
             "bring_in.start": ("/bring-in/pet_feeding__servings", ok),
             "calendar_pages.calendar_page": (f"/calendar/pet_feeding__servings?subject={pet}", ok),
