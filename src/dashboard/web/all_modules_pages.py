@@ -7,14 +7,14 @@ from dashboard.web.home import home_groups
 
 all_modules_pages = Blueprint("all_modules", __name__)
 
-# The pages that are always there, in the order a household reaches for them. Helpers sits third: it is where an
+# The pages that are always there, in the order a household reaches for them. Connections sits third: it is where an
 # app, such as an assistant, is connected, and it keeps its own address and its own label (decision 0337).
 EVERYDAY = (("Home", "/", "What needs you today, by area."),
             ("Things to do", "/to-do", "Reminders and jobs by day."),
-            ("Helpers", "/settings/helpers", "Connect an app or assistant and choose what it may see."),
+            ("Connections", "/settings/connections", "Connect an app or assistant and choose what it may see."),
             ("Needs attention", "/attention", "Running low, running out, gaps and weights."),
             ("My views", "/views", "Your own pages of up to three panels."),
-            ("Review", "/review", "Suggestions from helpers and imported rows, waiting for you."),
+            ("Review", "/review", "Suggestions from connections and imported rows, waiting for you."),
             ("Shopping list", "/shopping", "What to buy, ticked off in the shop."))
 ALWAYS_AT_THE_END = (("Settings", "/settings"), ("Help", "/help"), ("Save and exit", "/close"))
 
