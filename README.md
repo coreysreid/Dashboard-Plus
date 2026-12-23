@@ -268,6 +268,13 @@ for Windows, Mac (preview) and Linux (preview) are on the
   many had none left. A day with no dot was not saved because the dashboard was
   not opened that day, never a day with nothing low. Counts only, no item names
   or prices (decision 0321).
+- **Go back by nudge:** with Doctor and other visits switched on, Settings offers
+  **Remind me before Go back by** (off, 2, 3 or 7 days; off until chosen). When
+  on, Needs attention shows one line such as "2 visits to go back to soon", or
+  that a Go back by day has passed. It never names a person, clinic, reason or
+  date, links to the closed Visits list and shows nothing when the count is zero.
+  **Dismiss** puts it away, with **Undo**; it returns only if a date is edited
+  (decision 0350).
 - **Money back and a price on Review:** on a Stock in with a price, **Record
   money back** saves a refund tied to it, in the same currency and never more
   than was paid unless you tick that it is. **Spent per month** says it in

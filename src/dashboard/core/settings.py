@@ -57,6 +57,8 @@ HOUSEHOLD_CHOICES = {"distance_unit": {"km": "Kilometres (km)", "mi": "Miles (mi
                      "fuel_unit": {"litres": "Litres (L)", "us_gallons": "US gallons", "uk_gallons": "UK gallons"},
                      "plan_count": {"off": "Off: Home says nothing about planned doses",
                                     "on": "On: one line on Home counts today's planned doses, with no names"},
+                     "go_back_days": {"off": "Off: Needs attention says nothing about Go back by dates",
+                                      "2": "2 days before", "3": "3 days before (suggested)", "7": "7 days before"},
                      "review_keys": {"on": "On: one-letter keys work on Review", "off": "Off: use the buttons only"},
                      "fuel_economy": {"l_per_100km": "Litres per 100 km (L/100 km)",
                                       "km_per_l": "Kilometres per litre (km/L)",
@@ -104,6 +106,8 @@ def household_choice(conn: sqlite3.Connection, name: str) -> str:
         return "on"
     if name == "plan_count":
         return "off"  # optional, off until chosen (decision 0348)
+    if name == "go_back_days":
+        return "off"  # optional, off until chosen (decision 0350)
     if name == "fuel_economy":
         return "mpg_us" if get(conn, "household.country") in POUNDS_COUNTRIES else "l_per_100km"
     if name == "fuel_unit":

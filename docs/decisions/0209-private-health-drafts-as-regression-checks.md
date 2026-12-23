@@ -1,6 +1,6 @@
 # 0209. The two private health drafts as regression checks: Medicine plan and Doctor and other visits
 
-- **Status:** Accepted
+- **Status:** Accepted (open question 4, Go back by as a private reminder, was answered and built in 0350)
 - **Date:** 2026-12-13
 - **Decided by:** Claude (technical decision delegated by User 1)
 - **Builds on:** 0205, 0206 and 0208 (the same method), 0184 (Medicine plan), 0181 (Doctor and other visits), 0140 and

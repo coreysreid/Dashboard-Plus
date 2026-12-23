@@ -76,7 +76,7 @@ TOPICS = (
           ("People", "Pets", "Vehicles", "Summary", "Coming up", "Details", "History", "Edit", "Save changes",
            "Arrange this page", "What happened, newest first", "Tell me if the weight goes below",
            "Tell me if the weight goes above", "Food and weight", "Check as complete", "Add a visit",
-           "Who they saw", "Why, in your words", "Go back by", "Show", "Important details", "Medicine plans",
+           "Who they saw", "Why, in your words", "Go back by", "Remind me before Go back by", "Show", "Important details", "Medicine plans",
            "Times of day", "Days (leave blank for every day)", "Until (optional)", "Dose calendar",
            "Not recorded yet", "Show details", "Not needed this time", "Mark as missed", "Undo",
            "Hours either side a dose counts", "Hide details", "Treatments and medicine", "Pet treatment plans",

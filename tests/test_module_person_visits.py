@@ -201,7 +201,7 @@ class FollowUpTests(VisitsCase):
                 text = reply.get_data(as_text=True)
                 self.assertNotIn(past, text, path)
                 self.assertNotIn("Go back by", text, path)
-        self.assertIn("it does not remind you", (ROOT / "modules" / "person_visits" / "labels.toml").read_text(encoding="utf-8"))
+        self.assertIn("can show a count on Needs attention if you choose", (ROOT / "modules" / "person_visits" / "labels.toml").read_text(encoding="utf-8"))
 
     def test_a_later_visit_changes_nothing_about_an_earlier_follow_up(self):
         first = self.visit(day="2026-10-01", follow_up="2026-11-01")
