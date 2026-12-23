@@ -12,7 +12,7 @@ This page lists any that were saved before, so you can tidy each one.</p>
 {% if items %}
 <div class="card">
   <h2 style="margin-top:0">{{ items | length }} saved detail{{ "" if items | length == 1 else "s" }} to tidy</h2>
-  <p>Until you tidy them, these are hidden everywhere: on lists and sheets, in exports, from helpers and from your other
+  <p>Until you tidy them, these are hidden everywhere: on lists and sheets, in exports, from connections and from your other
   computers. Each choice makes a backup first and can be undone below.</p>
   {% if not show %}
   <form method="post" action="/tidy/show">

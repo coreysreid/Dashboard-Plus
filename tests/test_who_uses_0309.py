@@ -7,7 +7,7 @@ import zipfile
 from datetime import date
 from unittest import mock
 
-from support import EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase
+from support import before_connections, EXAMPLE_HOUSEHOLDS, ROOT, TempDirTestCase
 from dashboard import __version__
 from dashboard.core import backups, db, export, helpers, records, restore, settings, startup, sync, users
 from dashboard.web import display
@@ -25,6 +25,7 @@ def make_pre_0309(path):
     it, core at step 23. Used to test the upgrade of an existing household."""
     conn = sqlite3.connect(path)
     try:
+        before_connections(conn)
         conn.execute("DROP TABLE IF EXISTS core__users")
         conn.execute("DELETE FROM core__audit WHERE table_name = 'core__users'")
         for column in ("who", "purpose"):  # added to core__views by migrations 0026 and 0025 (decisions 0342, 0340)

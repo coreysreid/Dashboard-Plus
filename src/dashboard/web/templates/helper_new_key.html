@@ -9,7 +9,8 @@
   <div class="actions"><button type="button" id="copy-key">Copy key</button><span id="copied" class="muted" role="status"></span></div>
 </div>
 <p>In your assistant app's MCP settings, replace only <code>DASHBOARD_PLUS_KEY</code> with this key, then restart or reconnect that assistant's Dashboard Plus tool. Keep the key out of chats and emails. Suggestions already waiting on Review are still there.</p>
+<p>Nothing is shared with a connection until you tick it.</p>
 {% include "helper_connect.html" %}
-<div class="actions"><a class="button" href="/settings/helpers?changed={{ helper.id }}">Done</a></div>
+<div class="actions"><a class="button" href="/settings/connections?changed={{ helper.id }}">Done</a></div>
 <script src="/static/copy-key.js" defer></script>
 {% endblock %}

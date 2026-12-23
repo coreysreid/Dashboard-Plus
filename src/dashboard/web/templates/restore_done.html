@@ -13,7 +13,7 @@
 {% else %}
 <h1>Backup restored</h1>
 <p class="notice" role="status">Done. You are now using the records from the backup made {{ undo.made }}. Your records from before were kept as a backup called "Before a restore".</p>
-<p class="muted">Helper keys are not part of a backup, so they were not changed.</p>
+<p class="muted">Connection keys are not part of a backup, so they were not changed.</p>
 {% with n = undo.kept, m = undo.people_off %}{% include "restore_kept.html" %}{% endwith %}
 {% include "restore_undo.html" %}
 {% endif %}

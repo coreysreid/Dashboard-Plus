@@ -28,6 +28,6 @@ list = ["run", "step", "choice"]
 columns.run = { label = "Practice run" }
 columns.step = { label = "Step" }
 columns.choice = { label = "Your answer" }
-columns.own_words = { label = "Your own words", help = "Private. It stays on this computer and is never exported or shown to a helper." }
+columns.own_words = { label = "Your own words", help = "Private. It stays on this computer and is never exported or given to a connection." }
 columns.record = { label = "Record chosen" }
 columns.record_check = { label = "Record check" }

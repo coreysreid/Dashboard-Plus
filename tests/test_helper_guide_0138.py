@@ -134,7 +134,7 @@ class NewListsTests(GuideCase):
         text = self.guide(self.reader)
         self.assertNotIn("LISTS WITH THEIR OWN WAYS OF WORKING", text)
         self.assertNotIn("Example:", text)
-        self.assertIn("NEVER FOR HELPERS", text)
+        self.assertIn("NEVER GIVEN TO A CONNECTION", text)
 
     def test_a_helper_given_only_part_of_the_records_gets_only_its_examples(self):
         helper, _ = helpers.issue(self.conn, self.data, "Pets helper", "suggest", ["pets"])
@@ -148,7 +148,7 @@ class NewListsTests(GuideCase):
 class WhatToDoInsteadTests(GuideCase):
     def test_the_guide_says_what_is_never_for_helpers_and_what_the_household_does(self):
         text = self.guide()
-        for words in ("NEVER FOR HELPERS (the household types these in Dashboard Plus on its own computer)",
+        for words in ("NEVER GIVEN TO A CONNECTION (the household types these in Dashboard Plus on its own computer)",
                       "Anything about medicines taken or given",
                       "Prices, what was paid, quotes and bill amounts, and money back (refunds)",
                       "refused with private_detail",
@@ -190,7 +190,7 @@ class SameWordsElsewhereTests(GuideCase):
         suggest = tools.BY_NAME["dashboard_suggest_new_records"].description
         for words in ("weigh-ins", "feedings", "odometer", "routine", "Garden"):
             self.assertIn(words, guide)
-        for words in ("never for helpers", "private_detail", "household's own", "never convert"):
+        for words in ("never given to a connection", "private_detail", "household's own", "never convert"):
             self.assertIn(words, suggest)
         for tool in tools.TOOLS:
             self.assertNotIn("spreadsheet", tool.description.lower())

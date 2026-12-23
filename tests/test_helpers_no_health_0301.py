@@ -164,7 +164,7 @@ class NoHealthForHelpersTests(TempDirTestCase):
     def test_the_guide_says_health_lists_are_never_given_and_lists_none(self):
         response = self.get("/api/v1/guide")
         text = self.clean(response, "guide") and response.get_json()["text"]
-        self.assertIn("Health lists are never given to helpers, whichever parts the household ticks", text)
+        self.assertIn("Health lists are never given to a connection, whichever parts the household ticks", text)
         for name in HEALTH:  # no list's heading, though a field's help may still point people to Important details
             self.assertNotIn(f"{self.registry[name].table.title} (", text, name)
 
@@ -172,7 +172,8 @@ class NoHealthForHelpersTests(TempDirTestCase):
         # Decision 0305 (User 1: "Everything is consent based.") replaced 0301's line saying there was no way to give a
         # helper a health list with a tick for each helper, off until the household ticks it.
         self.client.get("/?key=k", base_url=BASE)
-        page = self.client.get("/settings/helpers", base_url=BASE).get_data(as_text=True)
+        page = self.client.get("/settings/connections", base_url=BASE).get_data(as_text=True)
         self.assertNotIn(ONE_LINE, page)
+        self.assertNotIn(ONE_LINE.replace("helpers", "a connection"), page)  # nor in the new words (0354)
         self.assertIn('name="health"', page)
         self.assertNotRegex(page, r'name="health" value="yes"[^>]*checked')  # none ticked: these helpers have no yes

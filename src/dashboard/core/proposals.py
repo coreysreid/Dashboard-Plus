@@ -10,10 +10,11 @@ import json
 import re
 import secrets
 import sqlite3
+from collections import Counter
 from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 
-from dashboard.core import confirm, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts
+from dashboard.core import confirm, connections_crossed, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts, sensitive
 from dashboard.core.records import Records, ValidationError
 from dashboard.core.schema import target_table
 from dashboard.errors import PlainError
@@ -112,7 +113,7 @@ def allow_more(conn: sqlite3.Connection, helper_id: int, now: datetime | None = 
     line in the history. Called only from a page's form with a one-use token, never from the helper API."""
     helper = helpers.get(conn, helper_id)
     if helper is None:
-        raise AllowanceRefused("That helper could not be found.")
+        raise AllowanceRefused("That connection could not be found.")
     if not helper.active:
         raise AllowanceRefused(f"{helper.name}'s access is off, so it cannot send suggestions.")
     if not helper.may_suggest:
@@ -422,8 +423,7 @@ def _shape_problems(helper: helpers.Helper, registry: dict, entries: list[tuple[
                              "message": helpers.NOT_SUGGESTED_MONEY if helpers.in_ledger(registry, info)
                              else helpers.NOT_SUGGESTED})
             continue
-        needs_private = [c.name for c in info.table.columns.values() if c.sensitive and c.required]
-        if needs_private:
+        if helpers.needs_private(info, helper):
             problems.append({"entry": position, "table": name, "field": "", "message": helpers.NEEDS_PRIVATE})
             continue
         if any(c.required for c in helpers.hidden_links(info, helper, registry)):
@@ -471,6 +471,16 @@ def _with_link_hint(registry: dict, name: str, field: str, message: str, conn=No
             f'and point at it with {{"ref": N}}.')
 
 
+TOLD_LESS = ("could not be used. A detail it depends on is private here, so ask the household to add this one "
+             "themselves.")
+
+
+def told(registry: dict, helper: helpers.Helper, name: str, message: str) -> str:
+    """What a helper is told about a value that was refused. The full words can repeat a name, day or amount from the
+    records, so where a detail marked sensitive (decision 0351) could be in them, it gets the short words instead."""
+    return TOLD_LESS if sensitive.touches(registry, name, helper.marked) else message
+
+
 def _invalid(registry: dict, problems: list[dict]) -> ProposalError:
     tables = {p["table"] for p in problems}
     lead = f"{_title(registry[next(iter(tables))])}: some" if len(tables) == 1 else "Some"
@@ -514,9 +524,9 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
         wrong = Records(conn, registry).check_create(dry, helper.actor, starting_amounts=True,
                                                      resolve=_resolve_refs) if dry else {}
         problems = [{"entry": kept[number], "table": entries[kept[number]][0], "field": field[:60],
-                     "message": _with_link_hint(registry, entries[kept[number]][0], field,
-                                                _renumbered(message, kept), conn,
-                                                entries[kept[number]][1].get(field))}
+                     "message": told(registry, helper, entries[kept[number]][0], _with_link_hint(
+                         registry, entries[kept[number]][0], field, _renumbered(message, kept), conn,
+                         entries[kept[number]][1].get(field)))}
                     for number, fields in sorted(wrong.items()) for field, message in fields.items()]
     if problems:
         raise _invalid(registry, problems)
@@ -544,6 +554,8 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
                 conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after, batch_id) "
                              "VALUES (?, ?, 'propose', 'core__proposals', ?, NULL, ?, ?)",
                              (now, helper.actor, proposal_id, json.dumps({"table": name, "batch": batch_id}), batch_id))
+            connections_crossed.note(conn, helper, connections_crossed.SUGGESTED,
+                                     Counter(name or line_table for name, _values in entries))  # decision 0353
     except sqlite3.IntegrityError:  # two identical requests at once: the second gets the first's answer
         stored = conn.execute("SELECT id, body_hash FROM core__helper_batches WHERE helper_id = ? AND request_key = ?",
                               (helper.id, key)).fetchone()
@@ -627,8 +639,10 @@ def outcome(item: dict) -> str:
     return f"{done} {reason}" if reason else done
 
 
-def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, registry: dict | None = None) -> dict:
-    """One batch as the helper sees it: its rows with their state. `detail` adds record ids, reasons and dates.
+def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, registry: dict | None = None,
+                 helper: helpers.Helper | None = None) -> dict:
+    """One batch as the helper sees it: its rows with their state. `detail` adds record ids, reasons and dates; for
+    `helper`, a reason that could repeat a detail marked sensitive is not repeated (decision 0351).
     With `registry`, a new item's starting amount sent with a Stock in for it is named under `warnings`."""
     batch = conn.execute("SELECT * FROM core__helper_batches WHERE id = ?", (batch_id,)).fetchone()
     rows = conn.execute("SELECT * FROM core__proposals WHERE batch_id = ? ORDER BY position", (batch_id,)).fetchall()
@@ -643,7 +657,10 @@ def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, 
         if depends:
             item["depends_on"] = depends
         if detail:
-            item.update(record_id=r["record_id"], reason=_helper_reason(r["reason"]), decided_at=r["decided_at"])
+            reason = _helper_reason(r["reason"])
+            if reason and helper is not None and sensitive.touches(registry or {}, r["table_name"], helper.marked):
+                reason = PERSON_STILL_DECIDING if r["status"] == "pending" else None
+            item.update(record_id=r["record_id"], reason=reason, decided_at=r["decided_at"])
             item["outcome"] = outcome(item)
         proposals.append(item)
     waiting = sum(1 for r in rows if r["status"] == "pending")
@@ -764,7 +781,7 @@ def from_list(kind: str | None, source_name: str | None) -> bool:
     return kind == "import" and source_name == SHOPPING_LIST
 
 
-def author(kind: str | None, source_name: str | None, helper_name: str | None, fallback: str | None = "A helper"):
+def author(kind: str | None, source_name: str | None, helper_name: str | None, fallback: str | None = "A connected program"):
     """Who put a batch on Review, in plain words: a helper's name, "Import 'pantry.csv'" or "Your receipt"."""
     if from_list(kind, source_name):
         return "Your shopping list"
@@ -841,7 +858,7 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
     batch with any stays here until the person presses "Finish receipt review", so a skip can be undone."""
     batches = conn.execute(
         "SELECT b.*, h.name AS helper_name, h.revoked_at AS helper_revoked_at FROM core__helper_batches b "
-        "LEFT JOIN core__helpers h ON h.id = b.helper_id WHERE EXISTS "
+        "LEFT JOIN core__connections h ON h.id = b.helper_id WHERE EXISTS "
         "(SELECT 1 FROM core__proposals p WHERE p.batch_id = b.id AND (p.status = 'pending' "
         "OR (p.entry_kind = 'receipt_line' AND b.finished_at IS NULL))) "
         "ORDER BY b.id DESC").fetchall()
@@ -901,7 +918,7 @@ def _audit(conn, action: str, proposal_id: int, after: dict | None, batch_id: in
 
 ROW_QUERY = ("SELECT p.*, h.slug AS slug, b.helper_id AS helper_id, b.kind AS kind, b.source_name AS source_name "
              "FROM core__proposals p JOIN core__helper_batches b ON b.id = p.batch_id "
-             "LEFT JOIN core__helpers h ON h.id = b.helper_id ")
+             "LEFT JOIN core__connections h ON h.id = b.helper_id ")
 
 
 def _load(conn, proposal_id: int):
@@ -911,7 +928,7 @@ def _load(conn, proposal_id: int):
     if row["status"] != "pending":
         raise PlainError("That suggestion has already been decided.")
     if row["entry_kind"] == "receipt_line":
-        raise PlainError("That is a receipt line the helper could not match: choose an item for it or skip it.")
+        raise PlainError("That is a receipt line nothing could be matched to: choose an item for it or skip it.")
     return row
 
 
@@ -1112,7 +1129,7 @@ def _check_helper_links(conn, registry: dict, info, row, values: dict, proposal_
     if helper is None or set(values) & {c.name for c in helpers.hidden_links(info, helper, registry)}:
         # Refused when suggested since decision 0074; this catches anything kept from before, or a part since
         # switched off. The reason does not say which part, because the helper can read it.
-        _keep_reason(conn, proposal_id, "This suggestion sets a link to a part of your records the helper was not "
+        _keep_reason(conn, proposal_id, "This suggestion sets a link to a part of your records the program was not "
                                         "given, so it cannot be added. Reject it, or add the record yourself.")
 
 

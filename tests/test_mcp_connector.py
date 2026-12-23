@@ -221,7 +221,7 @@ class RoundTripTests(LiveDashboard):
         self.assertEqual(guide["structuredContent"]["about"], tools.GUIDE_NOTE)
         text = guide["structuredContent"]["data"]["text"]
         self.assertIn("(demo__items)", text)
-        self.assertIn("Private, never for helpers: Secret", text)
+        self.assertIn("Private, never given to a connection: Secret", text)
         for record_text in ("Torch", "Spare bulbs", "Garage shelf", TRAP, SECRET, self.key):
             self.assertNotIn(record_text, text)
         look = self.tool(self.connector(key=self.reader_key), "dashboard_how_to_help")["structuredContent"]["data"]
@@ -290,7 +290,7 @@ class ErrorTests(LiveDashboard):
         self.assertTrue(result["isError"])
         self.assertEqual(result["structuredContent"]["data"]["error"], "not_dashboard")
         self.assertIn("key may have been turned off", result["content"][0]["text"])
-        self.assertIn("Settings → Helpers", result["content"][0]["text"])
+        self.assertIn("Settings → Connections", result["content"][0]["text"])
 
     def test_a_key_turned_off_between_the_check_and_the_request_gets_the_apis_401(self):
         real_send = client._send
@@ -327,7 +327,7 @@ class ErrorTests(LiveDashboard):
         time.sleep(0.2)
         result = self.tool(self.connector(), "dashboard_me")
         self.assertTrue(result["isError"])
-        self.assertIn("copy the current address again from Settings → Helpers", result["content"][0]["text"])
+        self.assertIn("copy the current address again from Settings → Connections", result["content"][0]["text"])
 
 
 class ProtocolErrorTests(LiveDashboard):
@@ -433,7 +433,7 @@ class KeySafetyTests(LiveDashboard):
             with self.subTest(text):
                 base, problem = config.check_url(text)
                 self.assertIsNone(base)
-                self.assertIn("Settings, Helpers", problem)
+                self.assertIn("Settings, Connections", problem)
 
     def test_a_non_local_address_is_never_contacted(self):
         def never(*_):
@@ -477,7 +477,7 @@ class RealDashboardCheckTests(LiveDashboard):
         self.assertEqual(result["structuredContent"]["data"]["error"], "not_dashboard")
         text = result["content"][0]["text"]
         self.assertTrue(text.startswith("This address is not Dashboard Plus, or it is an old address. Open Dashboard "
-                                        "Plus and copy the address again from Settings → Helpers."))
+                                        "Plus and copy the address again from Settings → Connections."))
         self.assertNotIn("Dashboard Plus said", text)
 
     def connector_at(self, url):
@@ -679,19 +679,19 @@ class HelpersPageTests(LiveDashboard):
         self.base = base
 
     def test_the_helpers_page_shows_assistant_settings_with_a_placeholder(self):
-        html = self.page.get("/settings/helpers", base_url=self.base).get_data(as_text=True)
+        html = self.page.get("/settings/connections", base_url=self.base).get_data(as_text=True)
         self.assertIn("Connect an AI assistant", html)
         self.assertIn("YOUR-KEY-HERE", html)
         self.assertIn(f"http://127.0.0.1:{self.port}/api/v1", html)
         self.assertIn("dashboard.connector", html)
-        self.assertIn("that service will see what the helper reads", html)
+        self.assertIn("that service will see what the assistant reads", html)
         self.assertIn("treat it like a password", html)
         self.assertNotIn("dph_", html)
 
     def test_the_new_key_page_shows_the_key_once_and_the_settings_use_a_placeholder(self):
-        form = self.page.get("/settings/helpers", base_url=self.base).get_data(as_text=True)
+        form = self.page.get("/settings/connections", base_url=self.base).get_data(as_text=True)
         form_token = re.search(r'name="form_token" value="([^"]+)"', form).group(1)
-        response = self.page.post("/settings/helpers", base_url=self.base,
+        response = self.page.post("/settings/connections", base_url=self.base,
                                   data={"name": "Assistant", "access": "read", "modules": ["demo"],
                                         "_csrf": self.app.config["CSRF_TOKEN"], "form_token": form_token})
         self.assertEqual(response.status_code, 201)

@@ -6,7 +6,7 @@ from support import ROOT, TempDirTestCase
 from test_module_grab_list import BASE, TABLE, GrabListCase
 from dashboard.web.help_page import BY_SLUG, GROUPS, TOPICS
 
-HEADINGS = ("First steps", "Every day", "Money and looking back", "Being ready", "Helpers and other computers")
+HEADINGS = ("First steps", "Every day", "Money and looking back", "Being ready", "Connections and other computers")
 HELP_DIR = ROOT / "src" / "dashboard" / "web" / "templates" / "help"
 
 

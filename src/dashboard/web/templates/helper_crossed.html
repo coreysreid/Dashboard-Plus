@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}What crossed: {{ helper.name }} · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0353: names of lists and counts only, never a value or a record's name. #}
+<p class="muted"><a href="/settings/connections">Connections</a></p>
+<h1>What crossed: {{ helper.name }}</h1>
+<p class="lead">How many records {{ helper.name }} read or suggested each day, list by list. Only the lists' names and the numbers are kept here, never what a record says.</p>
+<p class="help">A record read twice is counted twice. Private details are never sent, so none are counted. Nothing is shared with a connection until you tick it. The names of the lists and details it may use, and replies about its own suggestions, are not counted.</p>
+{% if not helper.active %}<p class="notice">This connection's access is off. This record is kept.</p>{% endif %}
+{% for day in days %}
+<section class="card" aria-labelledby="span-{{ loop.index }}">
+  <h2 id="span-{{ loop.index }}" style="margin-top:0">{{ day.title }}</h2>
+  <div class="scroll"><table class="grid"><thead><tr><th scope="col">List</th><th scope="col">Read</th><th scope="col">Suggested</th></tr></thead>
+    <tbody>{% for line in day.lines %}
+      <tr><th scope="row" style="font-weight:400">{{ line.title }}{% if line.health %} (health list){% endif %}</th><td>{% if line.read is none %}–{% else %}{{ line.read }}{% endif %}</td><td>{% if line.suggested is none %}–{% else %}{{ line.suggested }}{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+{% else %}
+<p class="muted">Nothing has crossed yet.</p>
+{% endfor %}
+{% if page > 1 or more %}<nav class="actions" aria-label="More days">
+  {% if page > 1 %}<a href="/settings/connections/{{ helper.id }}/crossed?page={{ page - 1 }}">Newer days</a>{% endif %}
+  {% if more %}<a href="/settings/connections/{{ helper.id }}/crossed?page={{ page + 1 }}">Older days</a>{% endif %}
+</nav>{% endif %}
+<p class="help">Each day is kept for about a year, then a total for each month, and after five years one total. This record is on this computer in the same file as your records, so someone who can open that file could change it.</p>
+{% endblock %}

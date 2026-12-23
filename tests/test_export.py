@@ -1,9 +1,11 @@
 """Tests for Export my records: every table of an example household, private details, formula safety and the download."""
 import csv
+import dataclasses
 import io
 import json
 import zipfile
 from datetime import date, datetime, timezone
+from unittest import mock
 
 from support import ROOT, TempDirTestCase
 from dashboard import __version__
@@ -110,11 +112,15 @@ class ExportTests(TempDirTestCase):
         self.assertNotIn("1", {r["Is this water safe to drink now?"] for r in waters})
 
     def test_money_is_written_in_whole_units(self):
-        info = next(i for i in self.registry.values() if any(c.type == "money" and not c.sensitive
-                                                             for c in i.table.columns.values()))
-        column = next(c for c in info.table.columns.values() if c.type == "money" and not c.sensitive)
-        self.conn.execute(f"UPDATE {info.name} SET {column.name} = 123456 WHERE id = (SELECT MIN(id) FROM {info.name})")
-        _, rows = self.table(self.export(), info.name)
+        """Every shipped amount is private since decision 0351, so none is exported; a module of the household's own
+        may still have an ordinary one, tried here on the wine price made ordinary."""
+        price = self.registry["wine__bottles"].table.columns["price"]
+        self.conn.execute("UPDATE wine__bottles SET price = 123456 WHERE id = (SELECT MIN(id) FROM wine__bottles)")
+        _, rows = self.table(self.export(), "wine__bottles")
+        self.assertNotIn("1234.56", {v for r in rows for v in r.values()})
+        with mock.patch.dict(self.registry["wine__bottles"].table.columns,
+                             {"price": dataclasses.replace(price, sensitive=False)}):
+            _, rows = self.table(self.export(), "wine__bottles")
         self.assertIn("1234.56", {v for r in rows for v in r.values()})
 
     def test_private_values_are_nowhere_in_the_zip_and_named_by_label_only(self):

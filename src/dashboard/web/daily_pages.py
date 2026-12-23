@@ -179,10 +179,10 @@ def review_note(store: records.Records, item: dict) -> dict | None:
                                                  f" (added from {display.actor_text(actor)})")
         else:
             batch = store.conn.execute(
-                "SELECT b.kind, b.source_name, h.name AS helper FROM core__helper_batches b LEFT JOIN core__helpers h "
+                "SELECT b.kind, b.source_name, h.name AS helper FROM core__helper_batches b LEFT JOIN core__connections h "
                 "ON h.id = b.helper_id WHERE b.id = ?", (match["batch"],)).fetchone()
             who = (f"your spreadsheet import '{batch['source_name']}'" if batch and batch["kind"] == "import"
-                   else (batch["helper"] if batch and batch["helper"] else "a helper"))
+                   else (batch["helper"] if batch and batch["helper"] else "a connected program"))
             where = f"also waiting on Review, from {who}"
         matches.append(f"{what}, {where}")
     if not matches:

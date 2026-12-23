@@ -83,14 +83,14 @@ class AllModulesTests(SpeedTestCase):
         self.assertNotIn("onclick", link)
         self.assertIn('aria-hidden="true"', link)
 
-    def test_it_lists_what_is_switched_on_with_helpers_high_up(self):
+    def test_it_lists_what_is_switched_on_with_connections_high_up(self):
         page = self.client.get("/all-modules", base_url=BASE).get_data(as_text=True)
         self.assertEqual(self.client.get("/all-modules", base_url=BASE).status_code, 200)
         self.assertIn('<a href="/t/stock__items">Household stock</a>', page)
         links = re.findall(r'<li><a href="([^"]+)">', page)
-        self.assertEqual(links[:4], ["/", "/to-do", "/settings/helpers", "/attention"])
-        self.assertLess(links.index("/settings/helpers"), links.index("/t/stock__items"))
-        self.assertIn(">Helpers</a>", page)
+        self.assertEqual(links[:4], ["/", "/to-do", "/settings/connections", "/attention"])
+        self.assertLess(links.index("/settings/connections"), links.index("/t/stock__items"))
+        self.assertIn(">Connections</a>", page)
         self.assertIn('href="/settings"', page)
 
     def test_a_module_that_is_switched_off_is_not_listed(self):

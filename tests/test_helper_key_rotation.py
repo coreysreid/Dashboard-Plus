@@ -84,9 +84,9 @@ class RotationTests(LiveDashboard):
         with mock.patch.object(helpers, "_write_keys", side_effect=OSError("read-only")):
             with self.assertRaises(helpers.KeyNotChanged) as caught:
                 helpers.rotate(self.conn, self.data, self.helper.id)
-        self.assertEqual(str(caught.exception), "The key could not be changed. This helper's access is paused so "
+        self.assertEqual(str(caught.exception), "The key could not be changed. This connection's access is paused so "
                                                 "the old key cannot be used. Check the data folder, then make a "
-                                                "new key from Helpers.")
+                                                "new key from Connections.")
         self.assertIsNone(self.verify(self.key))  # the old key is stopped by the pause
         self.assertTrue(helpers.get(self.conn, self.helper.id).key_unfinished)
         self.assertIn(helpers.fingerprint(self.key), self.keys_file())  # still in the file, but not usable
@@ -162,13 +162,13 @@ class RotationTests(LiveDashboard):
         helpers.turn_off(self.conn, self.data, self.reader.id)
         with self.assertRaises(helpers.HelperOff) as caught:
             helpers.rotate(self.conn, self.data, self.reader.id)
-        self.assertEqual(str(caught.exception), "This helper's access is off. No key was made.")
+        self.assertEqual(str(caught.exception), "This connection's access is off. No key was made.")
         self.assertNotIn(self.reader.key_id, self.keys_file().values())
         self.assertEqual(self.verify(self.key).id, self.helper.id)
 
 
 class NewKeyPageTests(LiveDashboard):
-    """The Make a new key button on Settings, Helpers (Lane B's checks 2, 3, 8 and 11)."""
+    """The Make a new key button on Settings, Connections (Lane B's checks 2, 3, 8 and 11)."""
 
     def setUp(self):
         super().setUp()
@@ -177,22 +177,22 @@ class NewKeyPageTests(LiveDashboard):
         self.page.get("/?key=session-key", base_url=self.base)
 
     def helpers_page(self, query=""):
-        return self.page.get("/settings/helpers" + query, base_url=self.base).get_data(as_text=True)
+        return self.page.get("/settings/connections" + query, base_url=self.base).get_data(as_text=True)
 
     def token_for(self, helper_id, html=None):
         html = html or self.helpers_page()
-        found = re.search(rf'action="/settings/helpers/{helper_id}/new-key".*?name="new_key_token" value="([^"]+)"',
+        found = re.search(rf'action="/settings/connections/{helper_id}/new-key".*?name="new_key_token" value="([^"]+)"',
                           html, re.S)
         return found.group(1)
 
     def press(self, helper_id, token):
-        return self.page.post(f"/settings/helpers/{helper_id}/new-key", base_url=self.base,
+        return self.page.post(f"/settings/connections/{helper_id}/new-key", base_url=self.base,
                               data={"_csrf": self.app.config["CSRF_TOKEN"], "new_key_token": token})
 
     def test_the_card_explains_the_button(self):
         html = self.helpers_page()
         self.assertIn("Make a new key", html)
-        self.assertIn("Use this if the key was lost or may have been seen. Your helper keeps the same name, access "
+        self.assertIn("Use this if the key was lost or may have been seen. The connection keeps the same name, access "
                       "and Review history. Its old key stops when the new one is made. You will need to replace "
                       "the key in your assistant app.", html)
 
@@ -212,13 +212,13 @@ class NewKeyPageTests(LiveDashboard):
         self.assertIn("YOUR-KEY-HERE", block)
         self.assertIn("Copy key", html)
         self.assertIn("Copy connection settings", html)
-        self.assertIn(f'href="/settings/helpers?changed={self.helper.id}"', html)
+        self.assertIn(f'href="/settings/connections?changed={self.helper.id}"', html)
         self.assertEqual(helpers.verify(self.conn, self.data, f"Bearer {new}").id, self.helper.id)
         for _ in range(2):  # a resend, a refresh, a double click
             again = self.press(self.helper.id, token)
             self.assertEqual(again.status_code, 409)
             text = again.get_data(as_text=True)
-            self.assertIn("A new key was already made from this button. It cannot be shown again. Return to Helpers "
+            self.assertIn("A new key was already made from this button. It cannot be shown again. Return to Connections "
                           "to make another new key if you did not copy it.", text)
             self.assertNotRegex(text, r"dph_[A-Za-z0-9_-]{8,}")
         self.assertEqual(helpers.verify(self.conn, self.data, f"Bearer {new}").id, self.helper.id)  # still the one
@@ -241,7 +241,7 @@ class NewKeyPageTests(LiveDashboard):
             with self.subTest(token=token):
                 response = self.press(self.helper.id, token)
                 self.assertEqual(response.status_code, 409)
-                self.assertIn("This page is out of date, so no key was changed. Open Helpers and try again.",
+                self.assertIn("This page is out of date, so no key was changed. Open Connections and try again.",
                               response.get_data(as_text=True))
         self.assertEqual(helpers.verify(self.conn, self.data, f"Bearer {self.key}").id, self.helper.id)
 
@@ -251,9 +251,9 @@ class NewKeyPageTests(LiveDashboard):
         response = self.press(self.reader.id, token)
         self.assertEqual(response.status_code, 409)
         text = response.get_data(as_text=True)
-        self.assertIn("This helper&#39;s access is off. No key was made.", text)
+        self.assertIn("This connection&#39;s access is off. No key was made.", text)
         self.assertNotRegex(text, r"dph_[A-Za-z0-9_-]{8,}")
-        self.assertNotIn(f'action="/settings/helpers/{self.reader.id}/new-key"', self.helpers_page())
+        self.assertNotIn(f'action="/settings/connections/{self.reader.id}/new-key"', self.helpers_page())
 
     def test_a_storage_failure_says_so_and_shows_no_key(self):
         token = self.token_for(self.helper.id)
@@ -261,7 +261,7 @@ class NewKeyPageTests(LiveDashboard):
             response = self.press(self.helper.id, token)
         self.assertEqual(response.status_code, 500)
         text = response.get_data(as_text=True)
-        self.assertIn("The key could not be changed. This helper&#39;s access is paused", text)
+        self.assertIn("The key could not be changed. This connection&#39;s access is paused", text)
         self.assertNotRegex(text, r"dph_[A-Za-z0-9_-]{8,}")
         self.assertIn("Key change did not finish. Make a new key to reconnect.", self.helpers_page())
         response = self.press(self.helper.id, self.token_for(self.helper.id))

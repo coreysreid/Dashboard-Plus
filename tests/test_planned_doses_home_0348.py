@@ -1,4 +1,5 @@
 """Tests for decision 0348: an optional line on Home counting today's planned doses not yet recorded, with no names, nothing when zero, off until chosen."""
+from support import TempDirTestCase
 from test_module_medicine_doses import SECRET
 from test_module_medicine_plan import PlanCase, body
 
@@ -72,3 +73,21 @@ class PlannedDosesOnHomeTests(HomeCountCase):
             "_csrf": web.csrf, "modules": modules, "week_starts": "monday", "plan_count": "sometimes"})
         self.assertEqual(settings.household_choice(self.conn, "plan_count"), "on")
         self.assertIn("Choose on or off.", reply.get_data(as_text=True))
+
+
+class HomeWithNothingLoadedTests(TempDirTestCase):
+    def test_home_opens_when_no_modules_are_installed(self):
+        """Home drawn with no records loaded: the planned-doses count is simply absent, not an error."""
+        from dashboard.core import db, settings, startup
+        from dashboard.web.app import create_app
+        (self.tmp / "modules").mkdir()
+        report = startup.prepare(self.tmp / "data", self.tmp / "modules")
+        conn = db.connect(self.tmp / "data" / "dashboard.db")
+        self.addCleanup(conn.close)
+        settings.put(conn, "setup.done", True)
+        app = create_app("t", lambda: None, report, data_dir=self.tmp / "data", session_key="k")
+        app.config["PORT"] = 5348
+        client = app.test_client()
+        base = "http://127.0.0.1:5348"
+        client.get("/?key=k", base_url=base)
+        self.assertEqual(client.get("/", base_url=base).status_code, 200)

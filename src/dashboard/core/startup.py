@@ -127,6 +127,6 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
     for item in applied:
         log.info("Applied database change %s", item.label)
     if stopped:
-        log.warning("A helper key change did not finish; %d helper(s) need a new key", len(stopped))
+        log.warning("A connection key change did not finish; %d connection(s) need a new key", len(stopped))
     return StartupReport(database=path, version=version, applied=[m.label for m in applied],
                          modules=[m.name for m in found], module_problems=failures, loaded=found)

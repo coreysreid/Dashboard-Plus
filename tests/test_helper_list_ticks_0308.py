@@ -12,13 +12,13 @@ PORT = 5308
 BASE = f"http://127.0.0.1:{PORT}"
 PETS = ["pets__chart_notes", "pets__given", "pets__pets", "pets__treatments", "pets__vet_visits", "pets__weigh_ins"]
 EXITS = "home_layout__exits"
-# The words on Settings, Helpers (decision 0308), exactly as the decision record gives them.
+# The words on Settings, Connections (decision 0308), exactly as the decision record gives them.
 SHOW_LISTS = ("Nothing is ticked until you choose. When you tick a part, its lists show under it, all ticked. "
-              "Untick any list this helper does not need.")
+              "Untick any list it does not need.")
 HEALTH_LIST_LINE = "A health list is given only if you also tick Let it use health lists below."
 LEAVES = ("What you tick here can leave this computer: an AI assistant sends what it reads to the company that runs "
           "it, unless it runs entirely on this computer. Tick only what you are happy for that company to see.")
-CARD_HELP = "Untick a list and save to take it back. It holds from the helper's next request."
+CARD_HELP = "Untick a list and save to take it back. It holds from its next request."
 
 
 class HelperListTickTests(TempDirTestCase):
@@ -52,7 +52,7 @@ class HelperListTickTests(TempDirTestCase):
                                 headers={"Authorization": f"Bearer {key or self.key}",
                                          "Content-Type": "application/json"})
 
-    def page(self, path="/settings/helpers"):
+    def page(self, path="/settings/connections"):
         self.client.get("/?key=k", base_url=BASE)
         return self.client.get(path, base_url=BASE).get_data(as_text=True)
 
@@ -63,7 +63,7 @@ class HelperListTickTests(TempDirTestCase):
 
     def keep(self, *lists, extra=None):
         """Press Save on the helper's card with only these lists ticked (and these other boxes)."""
-        sent = self.form(f"/settings/helpers/{self.helper.id}/consent",
+        sent = self.form(f"/settings/connections/{self.helper.id}/consent",
                          dict(extra or {}, lists_shown="yes", lists=list(lists)))
         self.assertEqual(sent.status_code, 302, sent.get_data(as_text=True))
         return helpers.get(self.conn, self.helper.id)
@@ -262,7 +262,7 @@ class HelperListTickTests(TempDirTestCase):
         text = self.page()
         token = re.search(r'name="form_token" value="([^"]+)"', text).group(1)
         csrf = re.search(r'name="_csrf" value="([^"]+)"', text).group(1)
-        made = self.client.post("/settings/helpers", base_url=BASE, data={
+        made = self.client.post("/settings/connections", base_url=BASE, data={
             "_csrf": csrf, "form_token": token, "name": "Weigh-in helper", "access": "suggest",
             "modules": ["pets", "garden"], "lists_shown": "yes", "lists": ["pets__pets", "pets__weigh_ins"]})
         self.assertEqual(made.status_code, 201, made.get_data(as_text=True))
@@ -277,7 +277,7 @@ class HelperListTickTests(TempDirTestCase):
         text = self.page()
         token = re.search(r'name="form_token" value="([^"]+)"', text).group(1)
         csrf = re.search(r'name="_csrf" value="([^"]+)"', text).group(1)
-        made = self.client.post("/settings/helpers", base_url=BASE, data={
+        made = self.client.post("/settings/connections", base_url=BASE, data={
             "_csrf": csrf, "form_token": token, "name": "Empty helper", "access": "suggest", "modules": ["pets"],
             "lists_shown": "yes"})
         self.assertEqual(made.status_code, 422)

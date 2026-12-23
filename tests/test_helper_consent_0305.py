@@ -19,18 +19,18 @@ PRIVATE = {"medicine_doses__doses", "medicine_plan__plans", "medicine_plan__mark
 GIVEN = HEALTH - PRIVATE
 EXITS = "home_layout__exits"
 HINT = "Ask QZH1 next door"
-# The words on Settings, Helpers (decision 0305), exactly as the decision record gives them.
+# The words on Settings, Connections (decision 0305), exactly as the decision record gives them.
 HEALTH_LABEL = "Let it use health lists"
-HEALTH_HELP = ("Off until you tick it. Ticked, this helper may read the health lists in the parts you tick, and suggest "
+HEALTH_HELP = ("Off until you tick it. Ticked, this connection may read the health lists in the parts you tick, and suggest "
                "records there if it may suggest: pet treatments and when they were given, vet visits, food and weight "
                "notes, and which kinds of important details a person has. Private fields stay hidden, and medicine "
-               "doses, medicine plans and doctor visits are never given. If the helper uses an online AI service, "
+               "doses, medicine plans and doctor visits are never given. If it uses an online AI service, "
                "what it reads is sent there.")
 HINTS_LABEL = "Let it read access hints"
-HINTS_HELP = ("Off until you tick it. Ticked, a helper given Home layout may read “Who to ask, or where the code is "
+HINTS_HELP = ("Off until you tick it. Ticked, a connection given Home layout may read “Who to ask, or where the code is "
               "kept” for ways out, shut-offs, alarms and meters, and suggest it if it may suggest. Dashboard Plus never "
               "keeps the codes themselves.")
-TAKE_BACK = "Untick and save to take a yes back. It holds from the helper's next request."
+TAKE_BACK = "Untick and save to take a yes back. It holds from its next request."
 
 
 class HelperConsentTests(TempDirTestCase):
@@ -64,12 +64,12 @@ class HelperConsentTests(TempDirTestCase):
                                 headers={"Authorization": f"Bearer {key or self.key}",
                                          "Content-Type": "application/json"})
 
-    def page(self, path="/settings/helpers"):
+    def page(self, path="/settings/connections"):
         self.client.get("/?key=k", base_url=BASE)
         return self.client.get(path, base_url=BASE).get_data(as_text=True)
 
     def form(self, path, data):
-        """Send a form from Settings, Helpers as the household's own browser does, with its page token."""
+        """Send a form from Settings, Connections as the household's own browser does, with its page token."""
         text = self.page()
         token = re.search(r'name="_csrf" value="([^"]+)"', text).group(1)
         return self.client.post(path, base_url=BASE, data=dict(data, _csrf=token))
@@ -186,7 +186,7 @@ class HelperConsentTests(TempDirTestCase):
         name = "pets__treatments"
         self.assertEqual(self.get(f"/api/v1/tables/{name}/records").status_code, 200)
         checked = helpers.get(self.conn, self.helper.id)  # as a request checked just before the yes went
-        sent = self.form(f"/settings/helpers/{self.helper.id}/consent", {})  # nothing ticked: the yes goes
+        sent = self.form(f"/settings/connections/{self.helper.id}/consent", {})  # nothing ticked: the yes goes
         self.assertEqual(sent.status_code, 302)
         self.assertEqual(self.get(f"/api/v1/tables/{name}/records").status_code, 404)
         self.assertFalse(self.given() & HEALTH)
@@ -242,7 +242,7 @@ class HelperConsentTests(TempDirTestCase):
         for response in (new, change):
             self.assertEqual((response.status_code, response.get_json()["error"]), (403, "private_detail"))
         guide = self.get("/api/v1/guide").get_json()["text"]
-        self.assertIn("Private, never for helpers: Who to ask, or where the code is kept", guide)
+        self.assertIn("Private, never given to a connection: Who to ask, or where the code is kept", guide)
 
     def test_access_hints_are_given_with_the_yes(self):
         self.yes("access_hints")
@@ -272,7 +272,7 @@ class HelperConsentTests(TempDirTestCase):
         self.assertIn("Health lists: not given · Access hints: not given", page)
         self.assertIn(TAKE_BACK, page)
         self.assertIn("Save what it may read", page)
-        sent = self.form(f"/settings/helpers/{self.helper.id}/consent", {"health": "yes"})
+        sent = self.form(f"/settings/connections/{self.helper.id}/consent", {"health": "yes"})
         self.assertEqual(sent.status_code, 302)
         page = self.client.get(sent.headers["Location"], base_url=BASE).get_data(as_text=True)
         self.assertRegex(page, r"Saved for Everything helper\. Health lists: given \d+ \w+ \d{4} · Access hints: "
@@ -291,11 +291,11 @@ class HelperConsentTests(TempDirTestCase):
         text = self.page()
         token = re.search(r'name="form_token" value="([^"]+)"', text).group(1)
         csrf = re.search(r'name="_csrf" value="([^"]+)"', text).group(1)
-        made = self.client.post("/settings/helpers", base_url=BASE, data={
+        made = self.client.post("/settings/connections", base_url=BASE, data={
             "_csrf": csrf, "form_token": token, "name": "Pet nurse", "access": "suggest",
             "modules": ["pets", "home_layout"], "health": "yes", "access_hints": "yes"})
         self.assertEqual(made.status_code, 201)
         helper = next(h for h in helpers.all_helpers(self.conn) if h.name == "Pet nurse")
         self.assertTrue(helper.reads_health)
         self.assertTrue(helper.reads_access_hints)
-        self.assertIn("the household has said yes to this helper reading the health lists", made.get_data(as_text=True))
+        self.assertIn("the household has said yes to this connection reading the health lists", made.get_data(as_text=True))

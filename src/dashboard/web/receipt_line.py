@@ -36,7 +36,7 @@ def _line(store: records.Records, line_id: int) -> dict:
         raise PlainError("off")
     hints = json.loads(row["values_json"])
     source = json.loads(row["source_json"]) if row["source_json"] else {}
-    who = proposals.author(row["batch_kind"], row["source_name"], row["helper_name"], "The helper")
+    who = proposals.author(row["batch_kind"], row["source_name"], row["helper_name"], "A connected program")
     return {"row": row, "info": info, "owner": owner, "hints": hints, "who": visible(who),
             "typed": proposals.typed_receipt(row["batch_kind"], row["source_name"]),
             "from_list": proposals.from_list(row["batch_kind"], row["source_name"]),
@@ -78,7 +78,7 @@ def _amount_hint(ctx: dict, unit: str | None, name: str) -> tuple[str, str | Non
     if receipts.units_fit(hinted, unit):
         return quantity, None
     counted = f"counted in {unit}" if unit else "counted without a unit"
-    said = "The line says" if ctx.get("typed") else "The helper read the amount as"
+    said = "The line says" if ctx.get("typed") else f"{ctx['who']} read the amount as"
     return "", visible(f"{said} {quantity} {hinted}, but {name} is {counted}. Type how much "
                        f"you brought home in the item's own unit. Nothing is worked out for you.")
 

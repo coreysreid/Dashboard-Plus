@@ -97,6 +97,32 @@ class StartupCleansTests(LeakTestCase):
         self.assertEqual(self.lines(EXITS), [])
 
 
+class PricesNowPrivateTests(LeakTestCase):
+    MODULES = LeakTestCase.MODULES + ("wine",)
+
+    def test_a_price_or_cost_waiting_from_before_it_was_private_is_gone_at_the_next_start(self):
+        """Decision 0351: wine prices and vet visit costs travelled with their lists until they became private."""
+        sharing.apply(self.conn, self.registry, {base.VISITS: "shared"})
+        wine = self.store.create("wine__wines", {"name": "Evening Red"})
+        pet = self.store.create(base.PETS, {"name": "Biscuit", "species": "dog"})
+        self.store.create("wine__bottles", {"wine": wine, "quantity": 2, "price": "43.21"})
+        self.store.create(base.VISITS, {"pet": pet, "day": "2026-11-20", "reason": "Invented sore paw",
+                                        "cost": "98.76"})
+        amounts = {"wine__bottles": ("price", 4321), base.VISITS: ("cost", 9876)}
+        for table, (detail, amount) in amounts.items():
+            line = self.lines(table)[0]
+            self.assertNotIn(detail, line["patch"])  # never written now
+            self.conn.execute("UPDATE core__sync_changes SET patch = ?, withheld = '[]' WHERE seq = ?",
+                              (json.dumps(dict(line["patch"], **{detail: amount}), sort_keys=True), line["seq"]))
+        self.conn.commit()
+        self.start()
+        for table, (detail, amount) in amounts.items():
+            line = self.lines(table)[0]  # the line itself still goes, without the amount
+            self.assertNotIn(str(amount), json.dumps(line["patch"]))
+            self.assertIn(detail, line["withheld"])
+            self.assertNotIn(detail, json.dumps(self.copied(table)[0].get("values", {})))
+
+
 class HealthSharedAgainTests(LeakTestCase):
     def test_a_health_list_kept_here_asks_first_before_it_is_shared(self):
         sharing.apply(self.conn, self.registry, {base.VISITS: "local"})
@@ -104,8 +130,10 @@ class HealthSharedAgainTests(LeakTestCase):
         self.assertTrue(sharing.needs_confirmation(found))
 
     def test_answering_share_them_still_asks_only_as_before(self):
-        found = sharing.starts(self.conn, self.registry, {base.VISITS: "shared"})
+        found = sharing.starts(self.conn, self.registry, {base.GIVEN: "shared"})
         self.assertFalse(sharing.needs_confirmation(found))
+        # vet visits hold a private cost since decision 0351, so sharing them now asks first like any such list
+        self.assertTrue(sharing.needs_confirmation(sharing.starts(self.conn, self.registry, {base.VISITS: "shared"})))
 
     def test_the_page_shows_the_confirmation(self):
         client = self.client()

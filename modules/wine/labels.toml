@@ -15,7 +15,7 @@ list = ["wine", "quantity", "place", "bought_on"]
 columns.quantity = { label = "Bottles on hand", help = "The current count. Update it when bottles are added or opened." }
 columns.place = { label = "Where kept", help = "A shelf, rack or other place you can recognise." }
 columns.bought_on = { label = "Bought on" }
-columns.price = { label = "Price paid", help = "For this entry, in your household's currency. Leave blank if unhelpful. It is included in a spreadsheet export." }
+columns.price = { label = "Price paid", help = "For this entry, in your household's currency. Leave blank if unhelpful. Private: hidden until you press Show, and not in a spreadsheet export." }
 
 [tables.tastings]
 home = "more"

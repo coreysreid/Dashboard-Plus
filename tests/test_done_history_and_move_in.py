@@ -194,7 +194,7 @@ class OnePressHistoryTests(DoneHistoryCase):
 
 
 def guide(case, helper) -> str:
-    """The starting message for one helper, as Settings, Helpers and GET /api/v1/guide show it."""
+    """The starting message for one helper, as Settings, Connections and GET /api/v1/guide show it."""
     from dashboard.web import helper_guide
     with case.client().application.app_context():
         return helper_guide.guide_text(case.conn, case.registry, helper)
@@ -358,7 +358,7 @@ class GuideAdditionTests(MoveInCase):
                       "whether water is safe to drink now",
                       "Its warnings (such as may_count_twice) need the person's attention",  # trap 1
                       "Before you finish, read GET /api/v1/batches and the rows in each batch",  # trap 4
-                      "THE HOME'S LAYOUT", "Never invent a connection or a door to outside"):  # trap 6, check 8
+                      "THE HOME'S LAYOUT", "Never invent a way between rooms or a door to outside"):  # trap 6, check 8
             self.assertIn(words, text)
 
     def test_a_look_only_helper_gets_no_sending_or_layout_words(self):

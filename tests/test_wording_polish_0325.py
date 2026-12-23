@@ -37,13 +37,13 @@ class NothingInTests(HomeSetupTestCase):
 class NothingInViewsAndHelpers(ShippedListsTestCase):
     def test_helpers_and_my_views_say_nothing_in_the_list_yet(self):
         client = self.client()
-        self.assertIn("Nothing in Helpers yet.", words(self.page(client, "/settings/helpers")))
+        self.assertIn("Nothing in Connections yet.", words(self.page(client, "/settings/connections")))
         self.assertIn("Nothing in My views yet.", words(self.page(client, "/views")))
         view = my_views.create(self.conn, "Weekend")
         self.assertIn("Nothing in Weekend yet.", words(self.page(client, "/views")))
         self.assertIn("Nothing in Weekend yet.", words(self.page(client, f"/views/{view}")))
         self.assertIn("Nothing in Weekend yet.", words(self.page(client, f"/views/{view}/edit")))
-        for path in ("/settings/helpers", "/views", f"/views/{view}", f"/views/{view}/edit"):
+        for path in ("/settings/connections", "/views", f"/views/{view}", f"/views/{view}/edit"):
             said = words(self.page(client, path))
             for old in OLD_WORDS:
                 self.assertNotIn(old, said, path)

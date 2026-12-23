@@ -216,7 +216,7 @@ MESSAGES = {"stale": "This row was already accepted or rejected.",
             "order_check": "Nothing was added. This looks like an order still on order: choose Mark it Received instead, "
                            "or Keep it as a separate purchase, on the row below.",
             "order_received": "Marked the order Received, with a Stock in of what the receipt says. It was counted once.",
-            "change_stale": "Nothing was changed: the record changed since the helper read it. Look at the record "
+            "change_stale": "Nothing was changed: the record changed since this was suggested. Look at the record "
                             "again, then reject the suggestion or make the change yourself.",
             "line_skipped": "Skipped this line. No Stock amount changed.",
             "line_unskipped": "This line is waiting again. Nothing was added.",
@@ -272,7 +272,7 @@ def _message(args) -> tuple[str, str] | None:
         text = " ".join(parts) or ("Nothing was changed." if skipped else "Nothing was added.")
         if skipped:
             text += (f" {_plural(skipped, 'change')} {'was' if skipped == 1 else 'were'} skipped because the record "
-                     f"changed since the helper read it. {'It is' if skipped == 1 else 'They are'} still waiting: "
+                     f"changed since it was suggested. {'It is' if skipped == 1 else 'They are'} still waiting: "
                      f"look at the record again, then reject {'it' if skipped == 1 else 'them'} or make the change "
                      f"yourself.")
         if left:
@@ -428,9 +428,9 @@ def _line_view(store: records.Records, line: dict, style: str) -> dict:
         shown.append(f"Date on the paper: {dates.show(hints['receipt_date'], style)}")
     if hints.get("quantity_hint"):
         amount = hints["quantity_hint"] + (f" {hints['unit_hint']}" if hints.get("unit_hint") else "")
-        shown.append(f"Amount as the helper read it: {amount}")
+        shown.append(f"Amount as read: {amount}")
     elif hints.get("unit_hint"):
-        shown.append(f"Unit as the helper read it: {hints['unit_hint']}")
+        shown.append(f"Unit as read: {hints['unit_hint']}")
     view = {"id": line["id"], "position": line["position"], "source": {k: visible(v) for k, v in
                                                                         (line["source"] or {}).items()},
             "hints": [visible(h) for h in shown], "off": info is None,
@@ -478,7 +478,7 @@ def _repeat_view(conn, store: records.Records, batch: dict, style: str, on_revie
     elif earlier["kind"] == "import":
         who = f"from your spreadsheet import '{earlier['source_name']}'"
     else:
-        who = f"by {earlier['helper_name'] or 'a helper'}"
+        who = f"by {earlier['helper_name'] or 'a connected program'}"
     goods = found["matched"] + len(found["only_here"])
     return {"level": found["level"], "kept": found["kept"], "earlier": earlier["id"],
             "when": dates.show(earlier["created_at"][:10], style), "who": visible(who),
@@ -576,7 +576,7 @@ def review():
             item["needed_by"] = _needing(batch["proposals"], item["position"])
         for item in batch["proposals"]:
             item["needs_nouns"] = [waiting[ref]["text"]["noun"] for ref in item["needs"]]
-        batch["changes"] = [change_view(store, item, batch["helper"] or "the helper") for item in batch["changes"]]
+        batch["changes"] = [change_view(store, item, batch["helper"] or "a connected program") for item in batch["changes"]]
         batch["adds"] = _adds(batch["proposals"])
         batch["twice"] = sum(1 for item in batch["proposals"] if item["twice"])
         batch["lines"] = [_line_view(store, line, style) for line in batch["lines"]]
@@ -813,7 +813,7 @@ def keep(batch_id):
 def earlier(batch_id):
     """"Open earlier receipt": one receipt's rows and what became of each, read only (decision 0105)."""
     conn, store = current_app.config["CONNECT"](), _store()
-    batch = conn.execute("SELECT b.*, h.name AS helper_name FROM core__helper_batches b LEFT JOIN core__helpers h "
+    batch = conn.execute("SELECT b.*, h.name AS helper_name FROM core__helper_batches b LEFT JOIN core__connections h "
                          "ON h.id = b.helper_id WHERE b.id = ? AND b.receipt_json IS NOT NULL", (batch_id,)).fetchone()
     if batch is None:
         return _back(done="stale")

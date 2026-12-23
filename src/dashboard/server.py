@@ -153,7 +153,7 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
         run_id = helper_address.write(data_dir, port)
     except OSError:
         run_id = None
-        log.warning("The helpers' address file could not be written")
+        log.warning("The connections' address file could not be written")
     app.config["HELPER_ADDRESS_RUN"] = run_id
     log.info("Dashboard started on %s", state.url)
 

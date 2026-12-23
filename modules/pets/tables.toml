@@ -175,7 +175,7 @@ columns.pet = { type = "link", to = "pets", required = true, on_delete = "cascad
 columns.day = { type = "date", required = true, default = "today" }
 columns.vet = { type = "link", to = "people.people", on_delete = "clear" }
 columns.reason = { type = "text", required = true }
-columns.cost = { type = "money", min = 0 }
+columns.cost = { type = "money", min = 0, sensitive = true, travels = "never" }  # private since decision 0351
 columns.notes = { type = "longtext" }
 # What your records did asks "Did your records help?" after each visit (decision 0229): only "a vet visit for Rex on
 # 12 November 2026", never why or what it cost; a Yes opens Add a win for the household to write in its own words.

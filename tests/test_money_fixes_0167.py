@@ -130,15 +130,15 @@ class HelperGuideTests(TempDirTestCase):
 
     def test_a_money_only_suggest_helper_is_never_told_to_suggest_into_every_list(self):
         _helper, text = self.guide("suggest", ["money"])
-        doing = text.split("WHAT THIS HELPER MAY DO", 1)[1].split("LISTS YOU MAY USE", 1)[0]
+        doing = text.split("WHAT THIS CONNECTION MAY DO", 1)[1].split("LISTS YOU MAY USE", 1)[0]
         self.assertNotIn("suggest new records in them", text)
         self.assertNotIn(tools.SUGGEST_WHERE, doing)
         self.assertIn(tools.NONE_TAKE_SUGGESTIONS, doing)
-        self.assertIn("Helpers cannot add to Money; ask the household.", text)
+        self.assertIn("Connections cannot add to Money; ask the household.", text)
 
     def test_a_mixed_suggest_helper_is_told_only_the_marked_lists_take_suggestions(self):
         _helper, text = self.guide("suggest", ["money", "stock"])
-        doing = text.split("WHAT THIS HELPER MAY DO", 1)[1].split("LISTS YOU MAY USE", 1)[0]
+        doing = text.split("WHAT THIS CONNECTION MAY DO", 1)[1].split("LISTS YOU MAY USE", 1)[0]
         self.assertIn(tools.SUGGEST_WHERE, doing)
         self.assertIn("you may suggest new records here", text)
 
@@ -150,8 +150,8 @@ class HelperGuideTests(TempDirTestCase):
                                headers={"Authorization": f"Bearer {key}"}).get_json()["text"]
         self.assertIn("switched off at the moment", text)
         self.assertNotIn("has not been given any part", text)
-        self.assertIn("NEVER FOR HELPERS", text)
-        self.assertIn("Helpers cannot add to Money; ask the household.", text.split("NEVER FOR HELPERS", 1)[1])
+        self.assertIn("NEVER GIVEN TO A CONNECTION", text)
+        self.assertIn("Connections cannot add to Money; ask the household.", text.split("NEVER GIVEN TO A CONNECTION", 1)[1])
 
     def test_a_helper_never_given_a_part_is_told_so_with_the_never_list(self):
         helper, _text = self.guide("read", ["stock"])
@@ -159,7 +159,7 @@ class HelperGuideTests(TempDirTestCase):
         with self.client.application.app_context():
             text = helper_guide.guide_text(self.conn, records.build_registry(self.report.loaded), empty)
         self.assertIn("has not been given any part of the records yet", text)
-        self.assertIn("NEVER FOR HELPERS", text)
+        self.assertIn("NEVER GIVEN TO A CONNECTION", text)
 
     def test_the_connector_and_the_published_description_carry_the_same_words(self):
         from dashboard.web.api import OPENAPI_FILE

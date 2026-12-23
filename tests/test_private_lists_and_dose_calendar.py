@@ -93,7 +93,7 @@ class PrivateListTests(PrivateDoseCase):
     def test_no_other_page_carries_the_medicine_the_amount_or_the_giver(self):
         paths = ["/", "/attention", "/to-do", "/to-do/week", "/to-do/month", "/to-do/year", "/to-do/no-date",
                  "/questions", "/drills", "/review", "/settings", "/settings/export", "/settings/backups",
-                 "/settings/helpers", f"/t/people__people/{self.rosa}", f"/daily/{TABLE}?subject={self.rosa}",
+                 "/settings/connections", f"/t/people__people/{self.rosa}", f"/daily/{TABLE}?subject={self.rosa}",
                  f"/daily/{TABLE}?subject={self.rosa}&day=2026-11-19", f"/daily/{TABLE}?subject={self.rosa}&show=1",
                  f"{CAL}?subject={self.rosa}&month=2026-11", f"{CAL}?subject={self.rosa}&month=2026-11&show=1"]
         for path in paths:

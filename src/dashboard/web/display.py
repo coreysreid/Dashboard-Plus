@@ -669,12 +669,12 @@ def actor_text(actor: str, conn=None, several: bool | None = None) -> str:
     if actor.startswith(users.ACTOR_PREFIX):
         return users.actor_name(conn, actor) or users.UNKNOWN_USER
     kind, _, name = actor.partition(":")
-    return {"agent": f"Helper '{name}'", "module": f"The {name} module", "import": f"Import '{name}'"}.get(
+    return {"agent": f"Connection '{name}'", "module": f"The {name} module", "import": f"Import '{name}'"}.get(
         kind, "The program")
 
 
 ACTION_TEXT = {"create": "added this", "update": "changed", "delete": "deleted this", "restore": "restored this",
-               "accept": "accepted a helper's suggestion", "reject": "rejected a helper's suggestion",
+               "accept": "accepted a suggestion", "reject": "rejected a suggestion",
                "action": "used a button", "undo": "undid a button",
                # one reminder per policy (decision 0117)
                "reminder_moved": "moved this reminder between lists", "reminder_returned": "moved this reminder back",

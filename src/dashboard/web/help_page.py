@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from flask import Blueprint, abort, has_request_context, render_template, request
+from flask import Blueprint, abort, has_request_context, redirect, render_template, request, url_for
 
 help_pages = Blueprint("help_pages", __name__)
 
@@ -32,7 +32,8 @@ TOPICS = (
            "Save and exit now", "Saved and closed", "All modules", "The page Dashboard Plus opens on", "Restore from a backup", "Export my records", "Save a report")),
     Topic("private-and-show", "Private details and the Show button",
           "Which details wait behind Show, where they never appear, and where to keep them.",
-          ("Show", "Hide details", "Emergency sheet with private medical details", "Important details")),
+          ("Show", "Hide details", "Emergency sheet with private medical details", "Important details",
+           "What is sensitive", "Mark as sensitive", "Take off the mark")),
     Topic("never-kept", "What Dashboard Plus never keeps",
           "Passwords, codes, full card and account numbers and ID are never kept, and what to write instead.",
           ("Tidy sensitive details", "Show what is saved")),
@@ -153,14 +154,14 @@ TOPICS = (
            "Restore from a backup", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
            "What is in it", "What will happen", "Restore this backup", "Keep my records as they are",
            "Undo restore", "Keep the restored records")),
-    Topic("helpers-and-review", "Helpers and Review",
-          "What a helper is, Look only or suggest, its key in Settings, accepting or rejecting on Review with Undo, "
-          "and what helpers never see.",
-          ("Review", "Helpers", "Add a helper", "What may it do?", "Look only", "Look and suggest new records",
+    Topic("connections-and-review", "Connections and Review",
+          "What a connection is, Look only or suggest, its key in Settings, accepting or rejecting on Review with Undo, "
+          "and what a connection never sees.",
+          ("Review", "Connections", "Add a connection", "What may it do?", "Look only", "Look and suggest new records",
            "Which parts of your records?", "Let it use health lists", "Let it read access hints",
            "Save what it may read", "Make a key", "Connect an AI assistant",
            "Starting message for your assistant", "Make a new key", "Turn off access", "Accept", "Reject",
-           "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again")),
+           "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again", "What crossed")),
     Topic("sharing", "What your other computers get",
           "Choosing, list by list, what is kept ready for your other computers and what stays on this one, and who "
           "uses Dashboard Plus.",
@@ -172,6 +173,7 @@ TOPICS = (
            "Who uses Dashboard Plus", "This is me in People", "Add this person", "Turn off")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
+OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark is sent on (decision 0354)
 # The Help index's plain headings (decision 0195), in a household's order; every topic is in exactly one, and TOPICS
 # follows the same order so each page's "Other help pages" list reads the same way.
 GROUPS = (
@@ -180,7 +182,7 @@ GROUPS = (
                    "my-views")),
     ("Money and looking back", ("month-by-month", "prices", "money", "bring-in")),
     ("Being ready", ("emergencies", "backups")),
-    ("Helpers and other computers", ("helpers-and-review", "sharing")),
+    ("Connections and other computers", ("connections-and-review", "sharing")),
 )
 
 
@@ -192,6 +194,8 @@ def help_index():
 
 @help_pages.get("/help/<slug>")
 def help_topic(slug: str):
+    if slug in OLD_SLUGS:  # the browser keeps the "#" part, and the page still answers to its old headings
+        return redirect(url_for("help_pages.help_topic", slug=OLD_SLUGS[slug]))
     topic = BY_SLUG.get(slug)
     if topic is None:
         abort(404)
@@ -282,11 +286,14 @@ PAGE_HELP: dict[str, str | None] = {
     "home_setup.place_page": "emergencies#the-way-out-sketch-and-home-layout",
     "country_pack_pages.country_pack": "emergencies#your-country-pack",
     "moves.review": None,  # moving a reminder between lists has no help topic yet
-    "review.review": "helpers-and-review#checking-what-a-helper-sent",
-    "review.earlier": "helpers-and-review#checking-what-a-helper-sent",
-    "review.change_form": "helpers-and-review#checking-what-a-helper-sent",
-    "helper_settings.helpers_page": "helpers-and-review#add-a-helper-and-its-key",
+    "review.review": "connections-and-review#checking-what-was-suggested",
+    "review.earlier": "connections-and-review#checking-what-was-suggested",
+    "review.change_form": "connections-and-review#checking-what-was-suggested",
+    "helper_settings.helpers_page": "connections-and-review#add-a-connection-and-its-key",
+    "helper_settings.old_address": "connections-and-review#add-a-connection-and-its-key",  # forwards (decision 0354)
     "sharing_pages.sharing_page": "sharing",
+    "helper_settings.crossed": "connections-and-review#what-crossed",  # decision 0353
+    "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",
