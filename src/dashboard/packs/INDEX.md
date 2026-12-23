@@ -1,5 +1,5 @@
 # src/dashboard/packs/  (summary: country packs: national emergency numbers, bodies and water amounts, each sourced and dated)
-Read by `core/country_packs.py` (decision 0193). National level only; a test keeps state and regional names out.
+Read by `core/country_packs.py` (decision 0193) and `core/pack_layers.py` (0363). State and council layers go in `states/` and `councils/` folders here (none shipped until each item has a checked official source). National level only; a test keeps state and regional names out.
 
 | Entry | What it is | Open it when |
 |---|---|---|

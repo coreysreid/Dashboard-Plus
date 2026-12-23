@@ -1,11 +1,11 @@
-"""The country pack page (decision 0193) and the pack's lines for the emergency sheet and Needs attention: each item link-first, with its check date."""
+"""The country pack page (decisions 0193 and 0363) and the pack's lines for the emergency sheet and Needs attention: each item link-first, with its check date."""
 from __future__ import annotations
 
 from datetime import date
 
-from flask import Blueprint, current_app, render_template
+from flask import Blueprint, current_app, redirect, render_template, request
 
-from dashboard.core import country_packs, dates, drills, settings
+from dashboard.core import country_packs, dates, drills, pack_layers, settings
 
 country_pack_pages = Blueprint("country_pack_pages", __name__)
 PAGE = "/country-pack"
@@ -30,14 +30,33 @@ def water_words(water: country_packs.Water) -> str:
     return words if water.unit == "litres" else f"{words} ({country_packs.litres_words(water.litres)})"
 
 
-def view(conn, today: date) -> dict:
-    """Everything the pack page, the sheet and Needs attention say, read from the household's country."""
+def _layer(layer: pack_layers.Layer, style: str, today: date) -> dict:
+    return {"kind": layer.kind, "area": layer.area, "checked": dates.show(layer.checked, style),
+            "due": layer.due(today), "reuse": layer.reuse,
+            "numbers": [{"number": n.number, "service": n.service, "source": _source(n.source, style)}
+                        for n in layer.numbers],
+            "bodies": [{"name": b.name, "about": b.about, "source": _source(b.source, style)} for b in layer.bodies]}
+
+
+def _folder():
+    return current_app.config.get("PACK_FOLDER", country_packs.FOLDER)
+
+
+def view(conn, today: date, folder=country_packs.FOLDER) -> dict:
+    """Everything the pack page, the sheet and Needs attention say, read from the household's country. The state
+    and council layers (decision 0363) are added only once the household has picked them: until then the page,
+    the sheet and Needs attention show the national layer alone."""
     country = settings.get(conn, "household.country") or ""
     style = dates.household_style(conn)
-    pack = country_packs.for_country(country)
-    out = {"country": country, "pack": None, "countries": country_packs.countries()}
+    pack = country_packs.for_country(country, folder)
+    out = {"country": country, "pack": None, "countries": country_packs.countries(folder), "layers": [],
+           "state": "", "council": "", "state_choices": [], "council_choices": []}
     if pack is None:
         return out
+    out["state"], out["council"] = pack_layers.chosen(conn, country, folder)
+    out["state_choices"] = pack_layers.states(country, folder)
+    out["council_choices"] = pack_layers.councils(country, folder=folder)
+    out["layers"] = [_layer(l, style, today) for l in pack_layers.layers_for(country, out["state"], out["council"], folder)]
     out["pack"] = {
         "checked": dates.show(pack.checked, style), "due": pack.due(today),
         "numbers": [{"number": n.number, "service": n.service, "source": _source(n.source, style)} for n in pack.numbers],
@@ -68,4 +87,24 @@ def sheet_numbers(conn, registry, today: date) -> dict:
 
 @country_pack_pages.route(PAGE)
 def country_pack():
-    return render_template("country_pack.html", **view(_conn(), _today()))
+    return render_template("country_pack.html", message=request.args.get("message", ""),
+                           **view(_conn(), _today(), _folder()))
+
+
+@country_pack_pages.route(PAGE + "/area", methods=["POST"])
+def save_area():
+    """Keep the household's optional state and council on this computer (decision 0363): a choice from the list,
+    or none. It goes to no one and into no shared file."""
+    conn = _conn()
+    found = view(conn, _today(), _folder())
+    state, council = request.form.get("state", ""), request.form.get("council", "")
+    pairs = {f"{w}|{c}": (w, c) for w, c in found["council_choices"]}
+    if state and state not in found["state_choices"] or council and council not in pairs:
+        return redirect(PAGE + "?message=Choose+from+the+lists.", code=303)
+    if council:
+        if state and pairs[council][0] != state:
+            return redirect(PAGE + "?message=That+council+is+not+in+that+state.", code=303)
+        state, council = pairs[council]
+    settings.put(conn, pack_layers.REGION_KEY, state)
+    settings.put(conn, pack_layers.COUNCIL_KEY, council)
+    return redirect(PAGE + "?message=Saved+on+this+computer.", code=303)
