@@ -18,6 +18,7 @@
 </form>
 {% if problems %}<div class="problem" role="alert">{% for p in problems %}<p style="margin:0">{{ p }}</p>{% endfor %}<p style="margin:0">Showing all dates instead.</p></div>{% endif %}
 <h2>{{ chosen.name }}</h2>
+<p class="pin-tools" style="margin:.4rem 0"><a href="{{ pin_href('display:chart:' ~ table ~ '::' ~ chosen.id ~ ':' ~ (request.args.get('range') if request.args.get('range') in ('3m', '1y') and not typed.from and not typed.to else 'all')) }}" aria-label="Pin this chart to a view">Pin to a view</a></p>
 {% include "_dot_chart.html" %}
 <p><a href="{{ view.add }}">Add a reading for {{ chosen.name }}</a></p>
 {% endif %}

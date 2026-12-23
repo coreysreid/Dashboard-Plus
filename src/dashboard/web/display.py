@@ -158,11 +158,19 @@ def display_name(info: TableInfo, row: dict, records: Records | None = None) -> 
     return str(value) if value not in (None, "") else f"{table_title(info)} #{row['id']}"
 
 
-def private_subject_names(subjects: list[dict]) -> list[dict]:
+def subject_noun(registry: dict, info) -> str:
+    """"pet" when a private log or plan is about pets (decision 0347), else "person": the word used before Show."""
+    from dashboard.core.schema import target_table
+    rule = info.table.daily or info.table.calendar or info.table.plan
+    target = target_table(info.module.name, info.table.columns[rule["per"]]) if rule else ""
+    return "pet" if target.startswith("pets__") else "person"
+
+
+def private_subject_names(subjects: list[dict], noun: str = "person") -> list[dict]:
     """Who a private log or calendar is for, before Show: "Person 1", "Person 2" in the order shown, never the
     person's name and never a database number (decisions 0123 and 0142). The record number stays only in the link."""
     ordered = sorted(subjects, key=lambda s: s["id"])
-    return [{**s, "name": f"Person {n}"} for n, s in enumerate(ordered, 1)]
+    return [{**s, "name": f"{noun.capitalize()} {n}"} for n, s in enumerate(ordered, 1)]
 
 
 def money_text(cents) -> str:

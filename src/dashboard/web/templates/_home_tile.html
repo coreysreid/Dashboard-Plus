@@ -1,0 +1,113 @@
+{# The Home cards a household may pin to a view (decision 0341): one body for Home and for a view, drawn from the same data with the same words. Needs card, item and name_id. #}
+{% if card.kind == "to_do" %}{% set to_do = item %}
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Things to do<span class="vh">: </span></span><a href="/to-do">{% if to_do.today %}{{ to_do.today }} due today or before{% else %}Nothing due today or before{% endif %} · {{ to_do.week }} this week</a></h2>
+  <p class="muted" style="margin:.2rem 0">From the dates you recorded: today, this week, this month and this year. Each task is finished in its own list.</p>
+{% elif card.kind == "my_home" %}{% set my_home = item %}
+  <div class="muted" id="{{ name_id }}">Your home</div>
+  <h2 style="margin-top:.2rem"><a href="/set-up-home">Set up my home</a></h2>
+  <p class="muted" style="margin:.2rem 0">Rooms and areas, the storage spots inside them, and which rooms connect.
+  {% if my_home.rooms %}So far: {{ my_home.rooms }} room{{ "" if my_home.rooms == 1 else "s" }} or area{{ "" if my_home.rooms == 1 else "s" }}, {{ my_home.spots }} storage spot{{ "" if my_home.spots == 1 else "s" }}, {{ my_home.connections }} connection{{ "" if my_home.connections == 1 else "s" }}.{% else %}Nothing added yet.{% endif %}</p>
+  {% if my_home.rooms %}<p style="margin:.2rem 0"><a href="/exit-sketch">Our way-out sketch</a></p>{% endif %}
+{% elif card.kind == "supplies" %}{% set s = item %}
+    {% if s.rows == 0 %}
+    <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Days of {{ s.label }}<span class="vh">: </span></span>No {{ s.label }} recorded yet</h2>
+    <p class="muted">Add it under {{ s.title }} to see how many days it would last.</p>
+    {% elif s.days is not none %}
+    <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Days of {{ s.label }}<span class="vh">: </span></span>About {{ "%.1f" | format(s.days) | replace(".0", "") }} day{{ "" if s.days|round(1) == 1 else "s" }} of {{ s.label }}{% if s.who %} for {{ s.who }}{% endif %}</h2>
+    {% if card.meter %}<figure class="chart home-meter" data-days-meter>{{ card.meter }}</figure>{# decision 0266 #}{% endif %}
+    <p class="muted">Aim: {{ s.target_days | int if s.target_days == s.target_days|int else s.target_days }} days.{% if s.shortfall > 0 %} About {{ "%.0f" | format(s.shortfall) }} {{ s.unit }} short.{% endif %}</p>
+    {% if s.kept_at %}<p class="muted" data-kept-at>Kept at {% for place in s.kept_at[:3] %}{{ place }}{% if not loop.last %}{{ " and " if loop.revindex == 2 else ", " }}{% endif %}{% endfor %}{% if s.kept_at | length > 3 %} and {{ s.kept_at | length - 3 }} more place{{ "" if s.kept_at | length == 4 else "s" }}{% endif %}.{% if s.kept_unknown %} Some has no place recorded.{% endif %}</p>
+    {% elif s.kept_unknown %}<p class="muted" data-kept-at>Where it is kept is not recorded yet.</p>{% endif %}
+    <p class="muted">Based on {{ s.basis }}. Check your local authority's advice.</p>
+    {% if s.wrong_unit %}<p class="muted">Not counted until entered in {{ s.unit }}, or with each one's size in the unit, like bottles of 1.5 L: {{ s.wrong_unit | join(", ") }}.</p>{% endif %}
+    {% if s.not_counted %}<p class="muted">Not counted: {{ "%g" | format(s.not_counted) }} {{ s.unit }} not marked as {{ s.label }}.</p>{% endif %}
+    {% else %}
+    <p>{{ s.working }}</p>
+    {% endif %}
+    <a href="/attention">See how this is worked out</a>{% if s.rows %} · <a href="/supplies/{{ s.table }}">What is counted</a>{% endif %}
+{% elif card.kind == "attention" %}{% set attention = item %}
+    <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Needs attention<span class="vh">: </span></span><a href="/attention">{{ attention.low | length }} running low · {{ attention.expiring | length }} expiring{% if attention.weights %} · {{ attention.weights | length }} weight{{ "" if attention.weights | length == 1 else "s" }} to look at{% endif %}{% if attention.gaps %} · {{ attention.gaps | length }} to fill in{% endif %}</a></h2>
+    {% set kinds = [attention.low, attention.expiring, attention.gaps, attention.weights] | select | list | length %}
+    {% set each = [1, (5 // kinds) if kinds else 0] | max %}
+    {% for item in attention.low[:each] %}<p class="muted" style="margin:.2rem 0">Running low: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
+    {% for item in attention.expiring[:each] %}<p class="muted" style="margin:.2rem 0">Coming up: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
+    {% for w in attention.weights[:each] %}<p class="muted" style="margin:.2rem 0" data-weight-line>{{ w.words }}</p>{% endfor %}
+    {% for gap in attention.gaps[:each] %}<p class="muted" style="margin:.2rem 0">{{ gap.message }}</p>{% endfor %}
+{% elif card.kind == "week" %}{% set w = item %}{# This week at a glance (decision 0179): dates already kept, by day; never a private list #}
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">This week at a glance<span class="vh">: </span></span><a href="{{ w.href }}">{{ w.total }} thing{{ "" if w.total == 1 else "s" }} in the next 7 days</a></h2>
+  {% for group in w.groups %}
+  {% if w.groups | length > 1 %}<h3 class="week-group">{{ group.title }}</h3>{% endif %}
+  <ul class="week-days">
+    {% for day in group.days %}<li{% if day.today %} class="week-today"{% endif %}><strong class="week-day">{% if day.today %}Today · {% endif %}{{ day.short }}</strong>
+      {% if day.lines %}<ul>{% for line in day.shown %}<li><a href="{{ line.href }}">{{ line.words }}</a> <span class="muted">· {{ line.when }}</span></li>{% endfor %}</ul>
+      {% if day.more %}<a class="week-more" href="{{ w.href }}">and {{ day.more }} more</a>{% endif %}
+      {% else %}<span class="muted week-none">Nothing due</span>{% endif %}</li>{% endfor %}
+  </ul>
+  {% endfor %}
+  {% if w.private_note %}<p class="muted" style="margin:.2rem 0">{{ w.private_note }}</p>{% endif %}
+  <details class="week-words" data-print-open><summary>This week in words</summary>
+    <ul>{% for day in w.days %}<li><strong>{{ day.long }}{% if day.today %} (today){% endif %}:</strong>
+      {% if day.lines %}{% for line in day.lines %}{{ line.words }}: {{ line.when | lower }}{{ "; " if not loop.last else "." }}{% endfor %}{% else %}nothing due.{% endif %}</li>{% endfor %}</ul>
+  </details>
+{% elif card.kind == "noticed" %}{% set n = item %}{# decision 0225: shifts to ask about, never a reason #}
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Noticed in your records<span class="vh">: </span></span><a href="/analysis/noticed">{{ n.count }} {{ n.noun }}{{ "" if n.count == 1 else "s" }} to look at</a></h2>
+  <ul class="noticed-lines">
+    {% for s in n.shifts %}<li><a href="/analysis/noticed#noticed-{{ loop.index }}">{{ s.name }}</a> <span class="muted">· {{ s.line }}{% if s.related %} · asks about your {{ 'records' if s.related.entry else 'note' }}{% endif %}</span></li>{% endfor %}
+  </ul>
+  <p class="muted" style="margin:.2rem 0">It asks what happened; it never says why.</p>
+{% elif card.kind == "last_month" %}{% set m = item %}{# decision 0242: worked out from records, never good or bad #}
+  <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Last month in your records<span class="vh">: </span></span><a href="{{ m.href }}">What your records did in {{ m.name }}</a></h2>
+  <ul class="noticed-lines">
+    {% for line in m.lines %}<li>{{ line.title }}: {{ line.words }}</li>{% endfor %}
+  </ul>
+  {% if m.more %}<p class="muted" style="margin:.2rem 0"><a href="{{ m.href }}">and {{ m.more }} more</a></p>{% endif %}
+  <p class="muted" style="margin:.2rem 0">Worked out from what you recorded; it never calls a month good or bad.</p>
+{% elif card.kind == "plan_count" %}{# decision 0348: only a number and a link, never a name, a medicine or a time #}
+  <p style="margin:.2rem 0" id="{{ name_id }}"><a href="{{ item.href }}">{{ item.words }}</a></p>
+  <p class="muted" style="margin:.2rem 0">Planned times with nothing written down yet. Open the plan and press Show for the rest.</p>
+{% elif card.kind == "area" %}{% set g = item %}
+    <h2 id="{{ name_id }}" class="area-name">{{ module_icon(g.name) }}<span>{{ g.title }}</span></h2>
+    {% if g.main %}
+    <ul class="main-lists">
+      {% for t in g.main %}
+      <li>
+        <span><a class="list-name" href="/t/{{ t.name }}">{{ t.title }}</a>
+        <span class="muted">{{ t.count }} record{{ "" if t.count == 1 else "s" }}</span></span>
+        <a class="button quiet" href="/t/{{ t.name }}/new" aria-label="{{ t.add }}">Add</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if g.questions %}
+    <ul class="main-lists">
+      <li><span><a class="list-name" href="{{ g.questions }}">Have you thought about…?</a>
+        <span class="muted">Questions with their sources</span></span></li>
+      {% if g.drills %}<li><span><a class="list-name" href="{{ g.drills }}">Think it through</a>
+        <span class="muted">Calm practice runs for a few situations</span></span></li>{% endif %}
+    </ul>
+    {% endif %}
+    {% if g.charts %}{# charts of a whole list, like Spent per month (decision 0128) #}
+    <ul class="main-lists">
+      {% for c in g.charts %}<li><span><a class="list-name" href="{{ c.href }}">{{ c.words }}</a>
+        <span class="muted">Bars over time</span></span></li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if g.ledger %}{# Money's own pages (decision 0147) #}
+    <ul class="main-lists">
+      {% for c in g.ledger %}<li><span><a class="list-name" href="{{ c.href }}">{{ c.words }}</a>
+        <span class="muted">{{ c.note }}</span></span></li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if g.more %}
+    <ul class="more-lists" aria-label="More lists in {{ g.title }}">
+      {% for t in g.more %}<li><a href="/t/{{ t.name }}">{{ t.title }}</a> <span class="muted">{{ t.count }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if g.sheets %}
+    <ul class="more-lists sheets" aria-label="Sheets to print for {{ g.title }}">
+      {% for s in g.sheets %}<li><a href="/sheet/{{ s.module }}/{{ s.name }}">Print: {{ s.title }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+{% endif %}

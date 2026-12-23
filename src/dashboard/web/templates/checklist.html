@@ -2,6 +2,7 @@
 {% block title %}Things to do · Dashboard Plus{% endblock %}
 {% block body %}
 <h1>Things to do</h1>
+<p class="pin-tools" style="margin:.4rem 0"><a href="{{ pin_href('card:things-to-do') }}" aria-label="Pin Things to do to a view">Pin to a view</a></p>
 <p class="lead">Dates you recorded in your lists, in one place. Each task is finished in its own list, the same way as on its page.</p>
 <nav class="todo-tabs" aria-label="Things to do">
   {% for key, href, words in tabs %}<a href="{{ href }}{% if only %}?only={{ only }}{% endif %}"{% if key == window %} aria-current="page"{% endif %}>{{ words }}</a>{% endfor %}

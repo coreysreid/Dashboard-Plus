@@ -1,0 +1,80 @@
+# A pet's treatment plan (decision 0347) works like the Medicine plan for people (0184, 0329): the household writes the
+# times down from the vet's note or the pack, the program never suggests one, and a time with no entry near it reads
+# "Not recorded yet", never "missed", unless a person says so. The log, the plan and the marks are health information,
+# private until Show and kept on this computer until the household answers (0145), never on Home, a sheet, the
+# spreadsheet export or a helper (0301), exactly as a pet's treatments are health information.
+
+# One row is one time a treatment was given to a pet, with the time of day. Treatments given (in Pets) keeps only the
+# day and changes Give again by; this log is the clock times a plan is read against, and changes no date.
+[tables.doses]
+title = "Pet treatment times"
+description = "Each time a pet's treatment was given, with the time of day, chosen from that pet's own treatments."
+private = true
+health = true
+suggestions = false
+columns.pet = { type = "link", to = "pets.pets", required = true, on_delete = "cascade", travels = "always" }
+columns.treatment = { type = "link", to = "pets.treatments", required = true, on_delete = "cascade", travels = "always", link_rule = { same = { pet = "pet" } } }
+columns.given_at = { type = "datetime", required = true, default = "now", travels = "always" }
+columns.given_by = { type = "link", to = "people.people", on_delete = "restrict", travels = "always" }
+columns.amount = { type = "decimal", min = 0.01, sensitive = true, travels = "always" }
+columns.unit = { type = "choice", sensitive = true, travels = "always", choices = ["tablet", "ml", "drop", "pipette", "spoonful", "dose"] }
+
+[tables.doses.daily]
+when = "given_at"
+per = "pet"
+group = "treatment"
+amount = "amount"
+unit = "unit"
+entry = ["treatment", "treatments"]
+what = "Treatments given"
+verb = "given"
+add = "Record a treatment"
+sheet = "Treatment history"
+caveat = "A record of treatments entered here, not a schedule or advice. It never says by itself that a treatment was missed: check the pack or your vet's instructions."
+repeat = { minutes = 120, same = ["treatment"], form = "This treatment is already recorded for this pet near this time. Check both before saving.", keep = "Keep this as another one" }
+
+[tables.doses.calendar]
+when = "given_at"
+per = "pet"
+show = "one"
+title = "Treatment calendar"
+entry = ["treatment", "treatments"]
+
+[tables.plans]
+title = "Pet treatment plans"
+description = "The times of day each treatment is meant to be given to a pet, as the household wrote them down."
+private = true
+health = true
+suggestions = false
+columns.pet = { type = "link", to = "pets.pets", required = true, on_delete = "cascade" }
+columns.treatment = { type = "link", to = "pets.treatments", required = true, on_delete = "cascade", link_rule = { same = { pet = "pet" } } }
+columns.times = { type = "text", required = true }
+columns.days = { type = "text" }
+columns.starts = { type = "date", required = true, default = "today" }
+columns.ends = { type = "date", not_before = "starts" }
+columns.amount = { type = "decimal", min = 0.01, sensitive = true, travels = "always" }
+columns.unit = { type = "choice", sensitive = true, travels = "always", choices = ["tablet", "ml", "drop", "pipette", "spoonful", "dose"] }
+columns.window_hours = { type = "decimal", min = 0.25, max = 12, default = 2 }
+
+[tables.plans.plan]
+log = "pet_treatment_plan.doses"
+per = "pet"
+group = "treatment"
+times = "times"
+days = "days"
+starts = "starts"
+ends = "ends"
+amount = "amount"
+unit = "unit"
+window = "window_hours"
+marks = "marks"
+
+[tables.marks]
+title = "Pet planned times marked"
+description = "Planned times someone marked as not needed this time, or as missed. Dashboard Plus never marks one by itself."
+private = true
+health = true
+suggestions = false
+columns.plan = { type = "link", to = "plans", required = true, on_delete = "cascade" }
+columns.planned_for = { type = "datetime", required = true }
+columns.mark = { type = "choice", required = true, sensitive = true, travels = "always", choices = [{ key = "not_needed", label = "Not needed this time" }, "missed"] }

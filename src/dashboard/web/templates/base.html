@@ -21,6 +21,9 @@
     /* The grid button (decision 0337): a 3 x 3 grid of dots in the text colour, a 32px target that sits before the name. */
     header .all-modules-link { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; min-height: 2rem; margin-right: -.5rem; }
     .all-modules ul { list-style: none; margin: 0; padding: 0; } .all-modules li { padding: .3rem 0; overflow-wrap: anywhere; }
+    header .nav-views > summary { cursor: pointer; color: var(--accent); }
+    header .nav-views[open] { flex-basis: 100%; } header .nav-views ul { list-style: none; margin: .2rem 0 0; padding: 0 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .2rem 1rem; }
+    header .nav-views li { overflow-wrap: anywhere; }
     header .mode { flex-basis: 100%; font-size: .85rem; color: var(--muted); }
     /* The "On this computer only" line is written twice and only one is shown: first on a phone, where it is the top
        line, and after the name on a wider screen, so the Tab key meets it where it is seen (0204). */
@@ -296,6 +299,8 @@
     <a href="/to-do">Things to do</a>
     <a href="/attention">Needs attention</a>
     <a href="/views">My views</a>
+    {% if menu_views %}<details class="nav-views"><summary>Your views</summary>
+      <ul>{% for v in menu_views %}<li><a href="/views/{{ v.id }}">{{ v.name }}</a></li>{% endfor %}</ul></details>{% endif %}
     <a href="/review">Review{% if review_count %} <span aria-label="{{ review_count }} waiting">({{ review_count }})</span>{% endif %}</a>
     <a href="/settings">Settings</a>
     <a href="/help">Help</a>

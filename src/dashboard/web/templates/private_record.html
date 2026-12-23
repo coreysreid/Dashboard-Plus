@@ -11,4 +11,5 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <button type="submit" data-show-record>Show</button> <span class="muted">Shows this entry, its history and the form to change it, on this page only.</span>
 </form>
+{% if plan_link %}<p data-plan-link><a href="{{ plan_link.href }}">{{ plan_link.words }}</a></p>{% endif %}
 {% endblock %}

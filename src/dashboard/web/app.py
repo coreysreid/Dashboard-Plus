@@ -138,10 +138,26 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         except sqlite3.Error:
             return 0
 
+    def menu_views() -> list[dict]:
+        """The household's views for the app menu (decision 0340); none when signed out or before the data is ready."""
+        if app.config["DATA_DIR"] is None or not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""),
+                                                                      app.config["SESSION_KEY"]):
+            return []
+        try:
+            from dashboard.web.my_views_pages import menu_views as listed
+            return listed(connection(), registry())
+        except sqlite3.Error:
+            return []
+
+    def pin_href(tile: str) -> str:
+        """The "Pin to a view" link for a tile, coming back to this page afterwards (decision 0341)."""
+        from dashboard.web.my_view_tiles import pin_href as link
+        return link(tile, request.full_path.rstrip("?"))
+
     @app.context_processor
     def shared_values():
         return {"csrf_token": app.config["CSRF_TOKEN"], "version": __version__, "review_count": waiting_suggestions(),
-                "helper_count": helpers_with_access()}
+                "helper_count": helpers_with_access(), "menu_views": menu_views(), "pin_href": pin_href}
 
     def connection():
         if "db" not in g:
@@ -244,6 +260,11 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             week = week_glance(conn, registry(), app.config["TODAY"]())
             from dashboard.web.daily_pages import home_cards
             daily_cards = home_cards(conn, registry(), app.config["NOW"]() if app.config.get("NOW") else None)
+            plan_count = None  # the optional count of planned doses today, off until chosen (decision 0348)
+            from dashboard.core import settings as household_settings
+            if household_settings.household_choice(conn, "plan_count") == "on":
+                from dashboard.web.home_plan_count import line as plan_count_line
+                plan_count = plan_count_line(conn, registry(), app.config["NOW"]() if app.config.get("NOW") else None)
             from dashboard.core import tidy
             to_tidy = tidy.waiting(records.Records(conn, registry()))
             from dashboard.web.my_views_pages import home_cards  # views pinned on Home (decision 0155)
@@ -266,7 +287,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             last_month = worked_out(connection(), registry(), app.config["TODAY"]())
         cards = cards_of_home(tables=tables, suggestions=suggestions, asked=asked, to_do=to_do,
                               daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
-                              my_views=my_views, week=week, noticed=noticed, last_month=last_month)
+                              my_views=my_views, week=week, noticed=noticed, last_month=last_month,
+                              plan_count=plan_count)
         return {"month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
                 "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy,
@@ -379,6 +401,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(recent_pages)
     from dashboard.web.timeline_clinic import clinic_pages  # a page for each clinic or doctor (decision 0330)
     app.register_blueprint(clinic_pages)
+    from dashboard.web.plan_change import plan_change  # change a plan from a day on (decision 0349)
+    app.register_blueprint(plan_change)
     from dashboard.web.help_page import help_pages  # Help, short pages one task each (decision 0189)
     app.register_blueprint(help_pages)
     from dashboard.web.bring_in import bring_in_pages  # earlier entries from a spreadsheet (decision 0137)

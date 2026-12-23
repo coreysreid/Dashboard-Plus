@@ -87,7 +87,7 @@ class RecordPageWalkTests(BringInTestCase):
         self.assertIn("data-focus-here", read(ROOT / "src" / "dashboard" / "web" / "static" / "common.js"))
 
     def test_home_cards_carry_their_names_in_the_heading(self):
-        home = read(TEMPLATES / "home.html")
+        home = read(TEMPLATES / "home.html") + read(TEMPLATES / "_home_tile.html")  # card bodies moved there (0341)
         for name in ("Things to do", "Needs attention", "Days of {{ s.label }}"):
             self.assertIn(f'<span class="muted card-name">{name}<span class="vh">: </span></span>', home)
         self.assertNotIn('<div class="muted">Things to do</div>', home)
@@ -135,7 +135,7 @@ class AgreedWordsTests(unittest.TestCase):
         checklist = read(web / "checklist.py")
         self.assertIn('"late": "From before today"', checklist)
         self.assertIn('"Open to update"', checklist)
-        self.assertIn("due today or before", read(TEMPLATES / "home.html"))
+        self.assertIn("due today or before", read(TEMPLATES / "_home_tile.html"))
         self.assertNotIn("due or late", read(TEMPLATES / "home.html"))
         self.assertIn("none of these fit your settings", read(TEMPLATES / "questions.html"))
         self.assertIn("Bring in earlier entries: added at once, with one Undo", read(TEMPLATES / "import.html"))

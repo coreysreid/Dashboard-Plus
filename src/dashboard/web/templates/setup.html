@@ -141,6 +141,12 @@
     </select>
     {% if errors.landing_page %}<p class="error">{{ errors.landing_page }}</p>{% endif %}
     <p class="help">This is the page you see when you open the program. The Dashboard Plus name and Home links in the pages keep working as before. This choice is for the whole household for now; each person's own choice comes later.</p></div>
+  {% if plans_loaded %}<div id="plan-count-choice" class="{% if errors.plan_count %}has-error{% endif %}"><label for="plan_count">Planned doses on Home</label>
+    <select id="plan_count" name="plan_count">
+      {% for key, label in plan_count_choices %}<option value="{{ key }}" {% if values.plan_count == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if errors.plan_count %}<p class="error">{{ errors.plan_count }}</p>{% endif %}
+    <p class="help">One line such as "3 planned doses today, not recorded yet" that opens the plan. It never names a person, a pet or a medicine, and shows nothing when no dose is planned. It is off until you choose it.</p></div>{% endif %}
   <div id="currency" class="{% if errors.currency %}has-error{% endif %}"><label for="currency_choice">Prices you type are usually in</label>
     <select id="currency_choice" name="currency">
       {% if not values.currency %}<option value="" selected>Not chosen yet</option>{% endif %}

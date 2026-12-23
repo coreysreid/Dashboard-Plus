@@ -57,6 +57,9 @@ def group_words(store: records.Records, info: records.TableInfo, group_id, show:
                      for k, v in column.link_rule.get("where", {}).items()) if target is not None else ""
     plain = f"{words or display.column_label(info, column)} detail #{group_id}"
     shows = column.link_rule.get("shows")
+    if show and not shows and target is not None and display.name_column(target) is not None:
+        row = db.row_by_id(store.conn, target.name, group_id)  # a pet's treatment is named in the open (decision 0347)
+        return display.display_name(target, dict(row), store) if row else plain
     if not show or not shows or target is None:
         return plain
     row = store.conn.execute(f"SELECT {shows} FROM {target.name} WHERE id = ?", (group_id,)).fetchone()
@@ -136,7 +139,7 @@ def view(store: records.Records, info: records.TableInfo, subject_id: int, day: 
     formatter = display.Formatter(store)
     subject_info = _subject_info(store, info)
     name = (display.display_name(subject_info, store.get(subject_info.name, subject_id), store) if show
-            else "this person")  # names wait for Show (decision 0123)
+            else f"this {display.subject_noun(store.registry, info)}")  # names wait for Show (decision 0123)
     result = daily.days(store.conn, info, subject_id, day, day, zone)[0]
     rows = [{"href": f"/t/{info.name}/{e['id']}", "line": line(store, info, e, formatter, show)}
             for e in result.entries]
@@ -163,7 +166,7 @@ def view(store: records.Records, info: records.TableInfo, subject_id: int, day: 
             "plan": plan_view(store, info, subject_id, day, show),
             "waiting": 0, "is_today": day == today, "today": today,
             "before": before, "after": after if after <= today else None,
-            "add": add_link(store, info, subject_id), "first_add": first_add(store, info, subject_id),
+            "add": add_link(store, info, subject_id), "first_add": first_add(store, info, subject_id), "noun": display.subject_noun(store.registry, info),
             "picks": [], "sheet": None, "list": f"/t/{info.name}",
             "subject_href": f"/t/{subject_info.name}/{subject_id}", "name_hidden": not show,
             "entry_one": rule["entry"][0], "entry_many": rule["entry"][1],

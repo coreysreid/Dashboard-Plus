@@ -27,6 +27,9 @@ def make_pre_0309(path):
     try:
         conn.execute("DROP TABLE IF EXISTS core__users")
         conn.execute("DELETE FROM core__audit WHERE table_name = 'core__users'")
+        for column in ("who", "purpose"):  # added to core__views by migrations 0026 and 0025 (decisions 0342, 0340)
+            if column in [r[1] for r in conn.execute("PRAGMA table_info(core__views)")]:
+                conn.execute(f"ALTER TABLE core__views DROP COLUMN {column}")
         conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 24")
         conn.commit()
     finally:
