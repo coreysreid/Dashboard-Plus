@@ -108,8 +108,14 @@ def turned(value, times: Decimal) -> Decimal:
     return round(amount, 3 if abs(amount) >= 1 else 6)
 
 
+def counted(number, unit: str) -> str:
+    """"25 g", "20 scoops"."""
+    from dashboard.core import daily  # it reads this file for a day's totals
+    return daily.amount_words(plain(number), unit)
+
+
 def words(from_unit: str, amount, to_unit: str) -> str:
-    return f"1 {from_unit} = {plain(amount)} {to_unit}"
+    return f"{counted(1, from_unit)} = {counted(amount, to_unit)}"
 
 
 class Converter:

@@ -11,7 +11,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from dashboard.core import db, settings, units_custom
 
 ZONE_KEY = "household.timezone"  # the household's time zone, saved from the browser in setup and Settings
-UNPLURAL = ("g", "kg", "mg", "ml", "l", "oz", "lb", "gal")  # short units read the same for any amount
+UNPLURAL = ("g", "kg", "mg", "ml", "l", "oz", "lb", "gal", "tsp", "tbsp", "cl", "dl", "cm", "mm",
+            "km")  # short units read the same for any amount
 
 
 def household_zone(conn: sqlite3.Connection) -> tzinfo | None:

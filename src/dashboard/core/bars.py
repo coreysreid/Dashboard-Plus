@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta, tzinfo
 from decimal import Decimal
 
-from dashboard.core import calendars, daily, db
+from dashboard.core import calendars, daily, db, units_custom
 
 PERIODS = ("day", "week", "month")
 # How many periods one chart shows: two weeks of days, about a quarter of weeks, a year of months. Earlier and

@@ -90,7 +90,7 @@ BY_KEY = {feature.key: feature for feature in FEATURES}
 # links whenever there is a connection or something waits, whatever the level.
 NEVER_HIDDEN = ("/settings", "/settings/detail", "/settings/backups", "/settings/export", "/settings/import",
                 "/settings/sharing", "/settings/sensitive", "/settings/connections", "/settings/who-uses",
-                "/settings/password", "/settings/sign-in", "/settings/devices", "/settings/lists", "/settings/groups",
+                "/settings/password", "/settings/sign-in", "/settings/devices", "/settings/lists", "/settings/groups", "/settings/conversions",
                 "/settings/encryption", "/review", "/tidy", "/questions", "/drills", "/exit-sketch", "/country-pack",
                 "/attention", "/to-do", "/close", "/help", "/all-modules")
 

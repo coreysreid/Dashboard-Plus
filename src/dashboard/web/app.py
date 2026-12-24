@@ -457,6 +457,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(home_setup)
     app.register_blueprint(helper_settings)
     app.register_blueprint(export_pages)
+    from dashboard.web.units_custom_page import conversion_pages  # My own conversions (decision 0383)
+    app.register_blueprint(conversion_pages)
     app.register_blueprint(sharing_pages)
     app.register_blueprint(usefulness_pages)
     from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)

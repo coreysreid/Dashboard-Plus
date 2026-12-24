@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}My own conversions · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0383. #}
+<p class="muted"><a href="/settings">Settings</a>{% if step == "preview" %} · <a href="/settings/conversions">My own conversions</a>{% endif %}</p>
+{% if step == "preview" %}
+<h1>Check this conversion</h1>
+<div class="card" data-conversion-preview>
+  <p style="margin-top:0"><strong>{{ words }}</strong></p>
+  <p>For: {{ whose }}</p>
+  <ul>{% for line in examples %}<li>{{ line }}</li>{% endfor %}</ul>
+  <p>Nothing you saved changes. From now on it is used where amounts are compared or added up.</p>
+  <form method="post" action="/settings/conversions" data-once>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="step" value="save">
+    {% for k, v in typed.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <div class="actions"><button type="submit" class="primary-expected">Save this conversion</button> <a href="/settings/conversions">Leave it out</a></div>
+  </form>
+</div>
+{% else %}
+<h1>My own conversions</h1>
+<p class="lead">Dashboard Plus already converts the usual units. Add your own when something is measured your way, such as 1 scoop = 25 g for the dog food.</p>
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<h2>Yours</h2>
+{% if own %}
+<div class="scroll"><table class="grid" data-conversions><thead><tr><th scope="col">Conversion</th><th scope="col">For</th><th scope="col">Remove</th></tr></thead>
+  <tbody>{% for c in own %}
+    <tr><th scope="row" style="font-weight:400">{{ c.words }}</th><td>{{ c["for"] }}</td>
+      <td><form method="post" action="/settings/conversions/{{ c.id }}/remove" class="inline-form" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Remove {{ c.words }}, for {{ c['for'] }}">Remove</button></form></td></tr>{% endfor %}
+  </tbody></table></div>
+{% else %}<p class="muted">None yet.</p>{% endif %}
+<h2>Add a conversion</h2>
+<form method="post" action="/settings/conversions" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="step" value="preview">
+  <div><label for="c-from">1 of this unit</label>
+    <input type="text" id="c-from" name="from_unit" value="{{ typed.from_unit or '' }}" maxlength="40" autocomplete="off" aria-describedby="c-from-help">
+    <p class="help" id="c-from-help">Such as scoop, tin or cup.</p></div>
+  <div><label for="c-amount">Is this many</label>
+    <input type="text" inputmode="decimal" id="c-amount" name="amount" value="{{ typed.amount or '' }}" autocomplete="off"></div>
+  <div><label for="c-to">Of this unit</label>
+    <input type="text" id="c-to" name="to_unit" value="{{ typed.to_unit or '' }}" maxlength="40" autocomplete="off" aria-describedby="c-to-help">
+    <p class="help" id="c-to-help">Such as g, ml or pieces.</p></div>
+  <div><label for="c-item">What it is for</label>
+    <select id="c-item" name="item" aria-describedby="c-item-help"><option value="">Everything</option>
+      {% for i in items %}<option value="{{ i.value }}" {% if typed.item == i.value %}selected{% endif %}>{{ i.name }}{% if i.unit %} (counted in {{ i.unit }}){% endif %}</option>{% endfor %}</select>
+    <p class="help" id="c-item-help">Choose the item when it depends on what is measured: a scoop of dog food and a scoop of flour weigh different amounts.</p></div>
+  <div class="actions"><button type="submit" class="primary-expected">See what it means</button></div>
+</form>
+<h2>Where they are used</h2>
+<ul>
+  <li>Food given: taking it off Stock, and its totals for a day, week or month.</li>
+  <li>Stock: used, bought and thrown away over time, drinking water, and Change unit.</li>
+</ul>
+<p class="muted">Medicine is never converted, and a pet's weight stays in the unit you wrote it in.</p>
+<h2>Usual conversions</h2>
+<p class="muted">Always there{% if country %}, as used in {{ country }}{% endif %}. If your own cup or spoon holds something else, add it above and yours is used.</p>
+<ul data-standard>{% for s in standard %}<li>{{ s.title }}: {{ s.rows | join(" · ") }}</li>{% endfor %}</ul>
+{% if history %}
+<h2>Changes</h2>
+<ul data-conversion-history>{% for h in history %}<li><span class="muted">{{ h.at }}</span> · {{ h.who }} {{ h.what }}</li>{% endfor %}</ul>
+{% endif %}
+{% endif %}
+{% endblock %}
