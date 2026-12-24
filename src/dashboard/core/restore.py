@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard.core import backups, connections, connections_cleared, connections_crossed, db, erase, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
-from dashboard.core import sync_sharing as sharing, users, users_password, users_sign_in
+from dashboard.core import sync_sharing as sharing, users, users_owners, users_password, users_sign_in
 from dashboard.errors import PlainError
 
 log = logging.getLogger("dashboard.restore")
@@ -405,17 +405,20 @@ def _nobody_locked_out(current: Path, data_dir: Path) -> None:
 def _keep_todays_own(current: Path, staged: Path) -> None:
     """Put what crossed until now into the prepared copy (decision 0353), read while nothing else uses the records, so
     an older copy cannot make it look as if a helper read less. Everyone's password is today's too (decision 0367):
-    an old copy never brings back an old password or takes away one set since."""
+    an old copy never brings back an old password or takes away one set since. So are owners and groups (decision
+    0375): an old copy never shows a list to somebody who cannot see it today."""
     reader = open_read_only(current)
     try:
         today, passwords = connections_crossed.everything(reader), users_password.rows(reader)
         sensitive_read = connections_crossed.sensitive_everything(reader)
+        owned = users_owners.rows(reader)
     finally:
         reader.close()
     conn = db.connect(staged)
     try:
         connections_crossed.keep(conn, today, sensitive_read)
         users_password.put_rows(conn, passwords)
+        users_owners.put_rows(conn, owned, KEPT_ACTOR)
     finally:
         conn.close()
     _flush(staged)

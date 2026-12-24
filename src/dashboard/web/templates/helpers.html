@@ -27,7 +27,12 @@
 {% for h in rows %}
 <div class="card helper-row">
   <h3 style="margin:0 0 .25rem">{{ h.name }}</h3>
-  {% if h.active %}
+  {% if h.whose %}<p style="margin:.1rem 0" data-whose>Belongs to {{ h.whose }}: it can only read lists {{ h.whose }} can see.</p>{% endif %}
+  {% if h.active and not h.mine %}
+  <p class="help" style="margin:.1rem 0">Only {{ h.whose }} can change what it may read. Anyone here can turn it off.</p>
+  <form method="post" action="/settings/connections/{{ h.id }}/turn-off"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="danger" aria-label="Turn off access for {{ h.name }}">Turn off access</button></form>
+  {% elif h.active %}
   <p style="margin:.1rem 0">{{ h.access }} · Parts: {{ h.parts }}</p>
   <p style="margin:.1rem 0" data-consent-line>{{ h.consent }}</p>
   <p class="muted" style="margin:.1rem 0">{% if h.sensitive_words == "not given" %}Private details: never shared{% else %}Sensitive details: {{ h.sensitive_words }}{% endif %} · Made {{ h.made }}{% if h.key_changed %} · Key changed {{ h.key_changed }}{% endif %} · Last used {{ h.last_used }}{% if h.connected %} · Connected from this computer{% endif %}</p>
@@ -84,7 +89,7 @@
     {% with message=h.starting_message, box_id="starting-message-" ~ h.id, level=4 %}{% include "helper_start_message.html" %}{% endwith %}
   </details>
   {% else %}
-  <p class="muted" style="margin:.1rem 0">Access turned off on {{ h.off_at }}. Its history is kept. <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a></p>
+  <p class="muted" style="margin:.1rem 0">Access turned off on {{ h.off_at }}. Its history is kept.{% if h.mine %} <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a>{% endif %}</p>
   {% endif %}
 </div>
 {% endfor %}

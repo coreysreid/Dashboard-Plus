@@ -100,10 +100,10 @@ def form_columns(info: TableInfo, hide=()) -> list[Column]:
     columns = info.table.columns
     order = _labels(info).get("form")
     if not order:
-        return [c for c in columns.values() if c.name not in hide]
+        return [c for c in columns.values() if c.name not in hide and not c.unseen]
     chosen = [columns[name] for name in order if name in columns]
     chosen += [c for c in columns.values() if c.required and c not in chosen]
-    return [c for c in chosen if c.name not in hide]
+    return [c for c in chosen if c.name not in hide and not c.unseen]  # `unseen`: decision 0375
 
 
 def batch_columns(records: Records, info: TableInfo) -> set[str]:
@@ -120,8 +120,8 @@ def list_columns(info: TableInfo) -> list[Column]:
     columns = info.table.columns
     order = _labels(info).get("list")
     if order:
-        return [columns[name] for name in order if name in columns]
-    short = [c for c in columns.values() if c.type not in ("longtext", "links", "file")]
+        return [columns[name] for name in order if name in columns and not columns[name].unseen]
+    short = [c for c in columns.values() if c.type not in ("longtext", "links", "file") and not c.unseen]
     return short[:LIST_COLUMN_LIMIT]
 
 
@@ -238,7 +238,7 @@ class Formatter:
         target = self.target(info, column)
         name = self.link_name(target, value)
         place_column = target.table.columns.get(column.with_place or "")
-        if place_column is None or place_column.type != "link":
+        if place_column is None or place_column.type != "link" or place_column.unseen:
             return name
         try:
             place_id = self.records.get(target.name, int(value), include_deleted=True).get(place_column.name)
@@ -260,7 +260,7 @@ class Formatter:
 
     def text(self, info: TableInfo, column: Column, value) -> str:
         """The value as a person should read it."""
-        if value is None or value == "" or value == []:
+        if value is None or value == "" or value == [] or column.unseen:
             return ""
         kind = column.type
         if column.optional:  # decision 0115: nothing is read from a module that is off, nothing is guessed

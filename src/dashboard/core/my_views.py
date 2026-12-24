@@ -15,8 +15,8 @@ VERSION = 1  # the shape of a saved definition; a later program reads an older o
 MAX_PANELS = 12  # decision 0340: up to twelve tiles in a view (it was three in decision 0155)
 MAX_VIEWS = 20  # decision 0340: a sensible number of views for one household
 WHO = (("household", "Household"), ("only_me", "Only me"))  # decision 0342: a mark only, until accounts exist
-WHO_NOTE = ("Only me is a mark for now. Dashboard Plus has no sign-in yet, so everyone who uses this computer sees every "
-            "view the same way. It becomes real when accounts arrive.")
+WHO_NOTE = ("Only me is a mark for now: everyone sees the view, if they can see the lists in it. To keep a list to "
+            "yourself, use Who sees each list in Settings.")
 MAX_PURPOSE = 100  # decision 0340: an optional one-line purpose
 MAX_COLUMNS = 6
 MAX_NAME = 60
@@ -180,7 +180,7 @@ def create(conn: sqlite3.Connection, name, on_home: bool = False, panels=(), act
     now = _now()
     with db.transaction(conn):
         view_id = conn.execute(
-            f"INSERT INTO {TABLE} (view_key, version, name, purpose, who, on_home, panels, created_at, updated_at) "
+            f"INSERT INTO main.{TABLE} (view_key, version, name, purpose, who, on_home, panels, created_at, updated_at) "
             f"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (uuid.uuid4().hex, VERSION, name, purpose, who, int(bool(on_home)),
                                                     json.dumps(kept), now, now)).lastrowid
         _audit(conn, actor, "create", view_id, None,
@@ -214,7 +214,7 @@ def change(conn: sqlite3.Connection, view_id: int, *, name=None, on_home: bool |
     if after == before:
         return None
     with db.transaction(conn):
-        conn.execute(f"UPDATE {TABLE} SET name = ?, purpose = ?, who = ?, on_home = ?, panels = ?, version = ?, "
+        conn.execute(f"UPDATE main.{TABLE} SET name = ?, purpose = ?, who = ?, on_home = ?, panels = ?, version = ?, "
                      f"updated_at = ? WHERE id = ?", (after["name"], after["purpose"], after["who"], int(after["on_home"]),
                                        json.dumps(after["panels"]), VERSION, _now(), view["id"]))
         return _audit(conn, actor, action, view["id"], before, after)
@@ -226,7 +226,7 @@ def delete(conn: sqlite3.Connection, view_id: int, actor: str = "person") -> int
     if view is None:
         raise ViewProblem("That view does not exist or has been deleted.")
     with db.transaction(conn):
-        conn.execute(f"UPDATE {TABLE} SET deleted_at = ?, updated_at = ? WHERE id = ?", (_now(), _now(), view["id"]))
+        conn.execute(f"UPDATE main.{TABLE} SET deleted_at = ?, updated_at = ? WHERE id = ?", (_now(), _now(), view["id"]))
         return _audit(conn, actor, "delete", view["id"], _state(view), None)
 
 
@@ -250,7 +250,7 @@ def undo(conn: sqlite3.Connection, view_id: int, op, actor: str = "person") -> b
         if not view["deleted_at"] or later:
             return False
         with db.transaction(conn):
-            conn.execute(f"UPDATE {TABLE} SET deleted_at = NULL, updated_at = ? WHERE id = ?", (_now(), view["id"]))
+            conn.execute(f"UPDATE main.{TABLE} SET deleted_at = NULL, updated_at = ? WHERE id = ?", (_now(), view["id"]))
             _audit(conn, actor, "restore", view["id"], None, _state(view))
         return True
     if line["action"] not in ("update", "undo") or view["deleted_at"] or not line["before"]:
@@ -304,7 +304,7 @@ def due_bounds(period: str, today: date) -> tuple[date, date]:
 
 def table_columns(info) -> list:
     """The columns a table panel may show: every declared column except many links, files and long notes."""
-    return [c for c in info.table.columns.values() if c.type not in NOT_IN_TABLE]
+    return [c for c in info.table.columns.values() if c.type not in NOT_IN_TABLE and not c.unseen]
 
 
 def filter_columns(registry: dict, info, off: set) -> list:

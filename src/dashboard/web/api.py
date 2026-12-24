@@ -75,6 +75,7 @@ def authenticate():
         return response
     helpers.touch(conn, helper)
     g.helper = helper
+    current_app.config["LEAVE_OUT"]()  # the lists this connection's person may not see (decision 0375)
     if request.method == "POST":  # only once we know who is asking
         if (request.content_length or 0) > MAX_BODY:
             return api_error(413, "too_large", "This request is too large. Send fewer suggestions at a time.")

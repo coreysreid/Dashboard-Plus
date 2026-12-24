@@ -6,7 +6,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from dashboard.core import connections, db, helpers, users, users_password
+from dashboard.core import connections, db, helpers, users, users_owners, users_password
 from dashboard.errors import PlainError
 
 TABLE = connections.SENSITIVE
@@ -99,6 +99,25 @@ def save(conn: sqlite3.Connection, registry: dict, link, offered: set, ticked: s
     return waiting
 
 
+def touched(registry: dict, link, yes: Yes) -> set[str]:
+    """The lists a yes is about: those it gives, those it includes details of, and with health lists or access hints
+    every such list the connection has or is about to have."""
+    names = {n for n, _detail in yes.details} | set(yes.lists)
+    have = helpers.given_lists(registry, link) | yes.lists
+    return names | {n for n in have if n in registry and (yes.health and registry[n].table.health
+                                                          or yes.hints and connections.access_hints(registry[n].table))}
+
+
+def approvers(conn: sqlite3.Connection, registry: dict, link, yes: Yes) -> list[dict]:
+    """Who can say yes: people who are on, with a password of their own, who look after every list it is about (decision
+    0375). For the household's lists that is an owner, for a person's own list only that person, for a group's a leader."""
+    held = users_owners.owners(conn)
+    whose = {users_owners.owner_of(held, [n]) for n in touched(registry, link, yes)} or {
+        (users_owners.GROUP, users_owners.HOUSEHOLD)}
+    return [p for p in users_password.people(conn) if p["has_password"] and not p["first"]
+            and all(users_owners.decides(conn, owner, p["uid"]) for owner in whose)]
+
+
 def everything(registry: dict, link) -> Yes:
     """All a connection could be given in its parts that are switched on. Never a list no connection is given (medicine
     doses, medicine plans, doctor visits) nor a detail that never leaves this computer."""
@@ -126,7 +145,10 @@ def approve(conn: sqlite3.Connection, registry: dict, link_id: int, yes: Yes, sh
     """An owner says yes with their password: exactly what was shown is given, together or not at all, and each part is
     a line in history naming them. Refused when the password is wrong, when they are not an owner with a password of
     their own, or when anything about the connection differs from `shown` (`state`)."""
-    if by not in [p["uid"] for p in users_password.approvers(conn)]:
+    link = helpers.get(conn, link_id)
+    if link is None:
+        raise ApprovalError(CHANGED)
+    if by not in [p["uid"] for p in approvers(conn, registry, link, yes)]:
         raise ApprovalError(users_password.OWNERS_ONLY)
     users_password.check(conn, by, password)
     actor = users.ACTOR_PREFIX + by

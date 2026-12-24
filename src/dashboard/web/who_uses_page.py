@@ -27,9 +27,14 @@ def _people(conn) -> list[dict] | None:
     return [dict(r) for r in rows]
 
 
+def _people_unseen() -> bool:
+    """Whether the People list is there and whoever is looking may not see it (decision 0375)."""
+    return PEOPLE in g.get("lists_hidden", ())
+
+
 def _linked_names(conn) -> dict[str, dict]:
     """{permanent ID: {name, deleted}} for every People record someone in the list is linked to."""
-    if not users.people_ready(conn):
+    if _people_unseen() or not users.people_ready(conn):
         return {}
     wanted = [u["people_global_id"] for u in users.listing(conn) if u["people_global_id"]]
     if not wanted:
@@ -68,7 +73,8 @@ def _page(problem: str | None = None, status: int = 200, typed: str = ""):
         rows.append({"uid": u["uid"], "name": u["name"], "role": ROLE_WORDS.get(u["role"], u["role"]),
                      "on": not u["disabled_at"], "link": u["people_global_id"],
                      "link_name": link["name"] if link and not link["deleted"] else None,
-                     "link_gone": bool(u["people_global_id"]) and (link is None or link["deleted"]),
+                     "link_unseen": bool(u["people_global_id"]) and _people_unseen(),
+                     "link_gone": bool(u["people_global_id"]) and not _people_unseen() and (link is None or link["deleted"]),
                      "last_owner": u["role"] == "owner" and not u["disabled_at"] and owners_on <= 1,
                      "off_since": dates.show(u["disabled_at"][:10], style) if u["disabled_at"] else None})
     names = {u["id"]: u["name"] for u in found}
@@ -76,7 +82,7 @@ def _page(problem: str | None = None, status: int = 200, typed: str = ""):
     history = [{"at": dates.show(e["at"][:10], style), "who": display.actor_text(e["actor"], conn, several),
                 "what": _history_words(e, names)} for e in users.history(conn)]
     return render_template("setup_who_uses.html", on=[r for r in rows if r["on"]], off=[r for r in rows if not r["on"]],
-                           people=_people(conn), history=history, problem=problem, typed=typed,
+                           people=_people(conn), people_unseen=_people_unseen(), history=history, problem=problem, typed=typed,
                            sign_in_on=g.get("sign_in_on"), several=several,
                            done=DONE.get(request.args.get("done", "")), name_max=users.NAME_MAX), status
 

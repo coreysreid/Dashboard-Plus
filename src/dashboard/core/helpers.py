@@ -85,9 +85,10 @@ def make_slug(conn, name: str) -> str:
 
 
 def issue(conn, data_dir: Path, name: str, access: str, modules: list[str],
-          lists: list[str] | None = None) -> tuple[Helper, str]:
+          lists: list[str] | None = None, owner: str | None = None) -> tuple[Helper, str]:
     """Make a helper and its key. The key is returned once; only its fingerprint is kept. `lists` names the lists
-    it is given inside its parts (decision 0308); None gives every list of its parts, as the program's own tests do."""
+    it is given inside its parts (decision 0308); None gives every list of its parts, as the program's own tests do.
+    `owner` is the person it belongs to (decision 0375), whoever is signed in; None is the household's own."""
     name = " ".join((name or "").split())
     if not name:
         raise PlainError("Give the connection a name.")
@@ -109,9 +110,9 @@ def issue(conn, data_dir: Path, name: str, access: str, modules: list[str],
         with db.transaction(conn):  # the database row first, then the file
             slug = make_slug(conn, name)
             cursor = conn.execute(
-                "INSERT INTO core__connections (kind, key_id, slug, name, access, modules, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (connections.PROGRAM, key_id, slug, name, access, json.dumps(modules), now))
+                "INSERT INTO core__connections (kind, key_id, slug, name, access, modules, created_at, owner_uid) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (connections.PROGRAM, key_id, slug, name, access, json.dumps(modules), now, owner))
             helper_id = cursor.lastrowid
             connections.write_lists(conn, helper_id, lists)
             conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "

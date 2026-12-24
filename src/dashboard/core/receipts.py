@@ -145,7 +145,7 @@ def add_for_line(store: Records, line_id: int, amount, happened_on: str | None, 
                          "on in Settings first.")
     rule, owner = info.table.adjusts, owner_of(registry, info)
     with db.transaction(conn):
-        changed = conn.execute("UPDATE core__proposals SET status = 'accepted', decided_at = ? WHERE id = ? "
+        changed = conn.execute("UPDATE main.core__proposals SET status = 'accepted', decided_at = ? WHERE id = ? "
                                "AND status = 'pending' AND entry_kind = 'receipt_line'", (_now(), line_id)).rowcount
         if changed != 1:
             raise PlainError("This receipt line was already decided. Nothing more was added.")
@@ -164,7 +164,7 @@ def add_for_line(store: Records, line_id: int, amount, happened_on: str | None, 
         if price:
             values.update(price)
         movement = store.create_in(info.name, values, actor="person", batch_id=row["batch_id"])
-        conn.execute("UPDATE core__proposals SET record_id = ?, reason = NULL WHERE id = ?", (movement, line_id))
+        conn.execute("UPDATE main.core__proposals SET record_id = ?, reason = NULL WHERE id = ?", (movement, line_id))
         _audit(conn, "line_add", "core__proposals", line_id,
                {"table": info.name, "record_id": movement, "item": int(item_id), "new_item": new_item is not None},
                row["batch_id"])
@@ -175,7 +175,7 @@ def skip(conn: sqlite3.Connection, line_id: int) -> None:
     """Skip a receipt line: nothing is added anywhere. It can be undone until the receipt review is finished."""
     row = line(conn, line_id)
     with db.transaction(conn):
-        changed = conn.execute("UPDATE core__proposals SET status = 'rejected', decided_at = ?, reason = NULL "
+        changed = conn.execute("UPDATE main.core__proposals SET status = 'rejected', decided_at = ?, reason = NULL "
                                "WHERE id = ? AND status = 'pending' AND entry_kind = 'receipt_line'",
                                (_now(), line_id)).rowcount
         if changed != 1:
@@ -190,7 +190,7 @@ def undo_skip(conn: sqlite3.Connection, line_id: int) -> None:
         raise PlainError("This receipt review is finished, so the skip stays. Nothing was added for this line.")
     with db.transaction(conn):
         changed = conn.execute(
-            "UPDATE core__proposals SET status = 'pending', decided_at = NULL WHERE id = ? AND status = 'rejected' "
+            "UPDATE main.core__proposals SET status = 'pending', decided_at = NULL WHERE id = ? AND status = 'rejected' "
             "AND entry_kind = 'receipt_line' AND (SELECT finished_at FROM core__helper_batches WHERE id = ?) IS NULL",
             (line_id, row["batch_id"])).rowcount
         if changed != 1:
@@ -234,7 +234,7 @@ def finish(conn: sqlite3.Connection, batch_id: int) -> dict:
     if found["waiting"]:
         raise PlainError("Some rows of this receipt are still waiting. Decide them first.")
     with db.transaction(conn):
-        changed = conn.execute("UPDATE core__helper_batches SET finished_at = ? WHERE id = ? AND finished_at IS NULL",
+        changed = conn.execute("UPDATE main.core__helper_batches SET finished_at = ? WHERE id = ? AND finished_at IS NULL",
                                (_now(), batch_id)).rowcount
         if changed:
             _audit(conn, "receipt_finish", "core__helper_batches", batch_id, found, batch_id)
@@ -491,7 +491,7 @@ def keep(conn: sqlite3.Connection, registry: dict, batch_id: int) -> None:
         if found is None or found["level"] != "repeat":
             raise PlainError("This receipt no longer looks like an earlier one, so there is nothing to keep.")
         signature = _signature(conn, found, batch_id)
-        conn.execute("UPDATE core__helper_batches SET repeat_ok_json = ? WHERE id = ?",
+        conn.execute("UPDATE main.core__helper_batches SET repeat_ok_json = ? WHERE id = ?",
                      (json.dumps(signature, sort_keys=True), batch_id))
         _audit(conn, "receipt_keep", "core__helper_batches", batch_id, {"earlier": signature["earlier"]}, batch_id)
 

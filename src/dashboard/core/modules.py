@@ -291,6 +291,9 @@ class Column:
     # For a link into a module listed under optional_requires (decision 0115): that module may be off or not
     # installed, so the link is hidden and kept as saved instead of being shown, changed or cleared.
     optional: bool = False
+    # Decision 0375: never written by a module. True while the person looking may not see the list this link points
+    # into: the field is left out of their pages, and its saved value is kept as it is.
+    unseen: bool = False
     default_from: str | None = None  # a household choice (HOUSEHOLD_CHOICES) that fills an empty form (0111)
     # Decision 0120: which linked records may be chosen, checked on every save, like a medicine dose's medication,
     # which must be a `kind = medication` detail of the same person: {"where": {...}, "same": {...}, "shows": ...}.

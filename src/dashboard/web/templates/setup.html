@@ -55,7 +55,7 @@
     <p class="help">Pets count towards how long water would last.</p></div>
   {% elif pets_table %}
   <p>{{ pet_count }} pet{{ "" if pet_count == 1 else "s" }} recorded. <a href="/t/pets__pets">{{ "Change your pets" if pet_count else "Add a pet" }}</a>.</p>
-  {% else %}
+  {% elif not pets_unseen %}
   <div class="{% if errors.pets %}has-error{% endif %}">
     <label for="pets">How many pets?</label>
     <input type="text" inputmode="numeric" id="pets" name="pets" value="{{ values.pets if values.pets is not none else '' }}">
@@ -66,7 +66,9 @@
   {% if mode == "settings" %}<p><a href="/settings/who-uses">Who uses Dashboard Plus: the people who use the program on this computer</a></p>
   <p><a href="/settings/password">Your password: optional, asked for before a connection is given something sensitive</a></p>
   <p><a href="/settings/sign-in">Sign-in: optional, for a computer two or more people use</a></p>
-  <p><a href="/settings/devices">Other devices at home: let a phone, tablet or another computer open Dashboard Plus over a secure connection</a></p>{% endif %}
+  <p><a href="/settings/devices">Other devices at home: let a phone, tablet or another computer open Dashboard Plus over a secure connection</a></p>
+  <p><a href="/settings/lists">Who sees each list: everyone, only one person, or a group</a></p>
+  <p><a href="/settings/groups">Groups: some of the people here, with lists of their own</a></p>{% endif %}
   <div><label><input type="checkbox" name="mobility_needs" value="yes" {% if values.mobility_needs %}checked{% endif %}> Someone here has mobility or care needs</label>
     <p class="help">Helps later questions about getting out safely fit your home.</p></div>
 

@@ -119,7 +119,7 @@ def change_then_accept(proposal_id):
     if day_col:
         values[day_col] = day
     with conn:
-        conn.execute("UPDATE core__proposals SET values_json = ? WHERE id = ? AND status = 'pending'",
+        conn.execute("UPDATE main.core__proposals SET values_json = ? WHERE id = ? AND status = 'pending'",
                      (json.dumps(values), proposal_id))
         proposals._audit(conn, "edit", proposal_id, {"amount": values[rule["amount"]], "day": day},
                          item["batch_id"])

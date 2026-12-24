@@ -178,7 +178,8 @@ TOPICS = (
            "An owner can give a new password", "Sign-in", "Sign in", "Sign out", "Set this PIN",
            "Forgotten password", "Turn sign-in off", "Other devices at home", "Turn on for this home network",
            "Make a pairing code", "Secure connection OK", "Pair this device", "Turn off access",
-           "Turn off for every device", "Make a new home certificate")),
+           "Turn off for every device", "Make a new home certificate", "Who sees each list", "Everyone in the household",
+           "Only me", "A group", "Groups", "Changes")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
 OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark is sent on (decision 0354)
@@ -306,6 +307,9 @@ PAGE_HELP: dict[str, str | None] = {
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "approval_pages.page": "connections-and-review#sensitive-details",  # decision 0368
+    "owner_pages.lists_page": "sharing#who-sees-each-list",  # decision 0375
+    "owner_pages.list_page": "sharing#who-sees-each-list",
+    "owner_pages.groups_page": "sharing#who-sees-each-list",
     "sign_in_pages.page": "sharing#signing-in",  # decision 0369
     "sign_in_pages.forgotten": "sharing#signing-in",
     "sign_in_pages.settings_page": "sharing#signing-in",

@@ -8,11 +8,11 @@ import threading
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, g, redirect, render_template, request, url_for
 
 import dashboard
 from dashboard.connector.config import ADDRESS_FILE_VARIABLE, KEY_VARIABLE, URL_VARIABLE
-from dashboard.core import connections_approval, connections_cleared, connections_crossed, dates, helper_address, helpers, proposals, records, settings, users
+from dashboard.core import connections_approval, connections_cleared, connections_crossed, dates, helper_address, helpers, proposals, settings, users, users_owners
 from dashboard.errors import PlainError
 from dashboard.web import display, helper_guide, users_approval_page
 
@@ -33,6 +33,7 @@ CONNECTED_WITHIN = timedelta(minutes=10)  # "Connected from this computer" only 
 NO_ADDRESS_FILE = ("Dashboard Plus could not write its address file in this folder, so an assistant set up with "
                    "these settings cannot find it right now. Check the data folder, or use the current address "
                    "under Settings for your assistant's app.")
+NOT_YOURS = "This connection belongs to {name}, so only they can change it. You can turn its access off. Nothing was changed."
 _forms_lock = threading.Lock()
 
 
@@ -186,8 +187,9 @@ def assistant_settings(address: str | None = None, address_file: str | None = No
 
 def _starting_message(helper: helpers.Helper) -> str:
     """The starting message to paste into the assistant's chat (decision 0102): no records and never the key."""
-    return helper_guide.guide_text(current_app.config["CONNECT"](), current_app.config["REGISTRY_FOR_REQUEST"](),
-                                   helper)
+    conn = current_app.config["CONNECT"]()
+    return helper_guide.guide_text(conn, users_owners.seen(conn, current_app.config["REGISTRY_FOR_REQUEST"](),
+                                                           users_owners.Viewer(helper.owner)), helper)
 
 
 def _when(text: str | None) -> str | None:
@@ -197,9 +199,27 @@ def _when(text: str | None) -> str | None:
         return None
 
 
-def _all_lists() -> dict:
-    """Every list of every module loaded, switched on or not: what a helper's list ticks are checked against."""
-    return records.build_registry(current_app.config["LOADED"])
+def _all_lists(helper: helpers.Helper | None = None) -> dict:
+    """Every list of every module loaded, switched on or not: what a helper's list ticks are checked against. Only those
+    the person here may see and, with `helper`, that it may be given at all (decision 0375): the household's own
+    connection only the household's lists, a person's only what that person may see."""
+    lists = current_app.config["LISTS_FOR_REQUEST"]()
+    if helper is None:
+        return lists
+    return users_owners.seen(current_app.config["CONNECT"](), lists, users_owners.Viewer(helper.owner))
+
+
+def _mine(helper: helpers.Helper) -> bool:
+    """Whether the person here may give this connection something or a new key: the one it belongs to, or anyone for the
+    household's own. Anybody may turn one off (decision 0375)."""
+    return helper.owner is None or helper.owner == current_app.config["VIEWER"]().uid
+
+
+def _whose(helper: helpers.Helper) -> str | None:
+    """The name of the person a connection belongs to, or None for the household's own."""
+    if helper.owner is None:
+        return None
+    return users.actor_name(current_app.config["CONNECT"](), users.ACTOR_PREFIX + helper.owner)
 
 
 def _list_boxes(registry: dict, part: str) -> list[dict]:
@@ -225,15 +245,18 @@ def _parts() -> list[dict]:
     # health list (decision 0301) is a helper's only with its yes (decision 0305), so a part of health lists is offered.
     # A part with a money ledger (decision 0147) is read without amounts and never added to (decision 0158).
     # `hints`: the part has access hints, which a helper reads only with its own yes (decision 0305).
-    return [{"name": m.name, "title": m.title, "money": any(t.ledger for t in m.tables.values()),
-             "hints": any(helpers.access_hints(t) for t in m.tables.values()), "lists": _list_boxes(registry, m.name)}
-            for m in current_app.config["LOADED"] if m.name in on and not all(t.private for t in m.tables.values())]
+    # A part none of whose lists this person may see (decision 0375) is not offered.
+    tables = {}
+    for info in registry.values():
+        tables.setdefault(info.module.name, []).append(info.table)
+    return [{"name": m.name, "title": m.title, "money": any(t.ledger for t in tables[m.name]),
+             "hints": any(helpers.access_hints(t) for t in tables[m.name]), "lists": _list_boxes(registry, m.name)}
+            for m in current_app.config["LOADED"] if m.name in on and not all(t.private for t in tables.get(m.name, []))]
 
 
 def _hint_parts() -> set[str]:
     """Every module loaded that has access hints (decision 0305), switched on or not."""
-    return {m.name for m in current_app.config["LOADED"]
-            if any(helpers.access_hints(t) for t in m.tables.values())}
+    return {i.module.name for i in _all_lists().values() if helpers.access_hints(i.table)}
 
 
 def _consent_words(helper: helpers.Helper, hints_shown: bool) -> str:
@@ -321,14 +344,17 @@ def _list_names(names, registry: dict) -> str:
 
 
 def _access_lines(conn, helper_id: int, registry: dict, style: str) -> list[dict]:
-    """Who gave this connection what and when, newest first, by names of lists only (decision 0368)."""
+    """Who gave this connection what and when, newest first, by names of lists only (decision 0368). A list this person
+    may not see is left out of a line, and a line about nothing else is left out whole (decision 0375)."""
+    out = g.get("lists_hidden", set())
     several, found = users.more_than_one(conn), []
     lines, earlier = connections_approval.history(conn, helper_id), connections_cleared.line_for(conn, helper_id)
     if earlier is not None:  # one line for every connection it was about (decision 0372), put in its place by time
         lines = sorted([*lines, {**dict(earlier), "after": {}}], key=lambda line: line["at"], reverse=True)
     for line in lines:
         after = line["after"]
-        given, back = after.get("given", []), after.get("taken_back", [])
+        given, back = ([n for n in after.get(side, []) if n.partition(".")[0] not in out]
+                       for side in ("given", "taken_back"))
         words = [ACCESS_LINES[line["action"]]] if line["action"] in ACCESS_LINES else []
         if line["action"] == "helper_lists":
             words = ([f"gave it {_list_names(given, registry)}"] if given else []) + (
@@ -368,7 +394,7 @@ def crossed(helper_id: int):
     """What crossed: how many records of each list this helper read or suggested, day by day (decision 0353)."""
     conn = current_app.config["CONNECT"]()
     helper = helpers.get(conn, helper_id)
-    if helper is None:
+    if helper is None or not _mine(helper):  # somebody else's is theirs to look at (decision 0375)
         abort(404)
     page = max(1, request.args.get("page", 1, type=int))
     spans, lists = connections_crossed.spans(conn, helper_id), _all_lists()
@@ -388,8 +414,8 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
     parts = _parts()
     titles = {m.name: m.title for m in current_app.config["LOADED"]}
     hint_parts = _hint_parts()
-    every_list, on = _all_lists(), settings.enabled_modules(conn)
-    rows = [{"id": h.id, "name": h.name, "access": ACCESS_WORDS[h.access], "active": h.active,
+    on = settings.enabled_modules(conn)
+    rows = [{"whose": _whose(h), "mine": _mine(h), "id": h.id, "name": h.name, "access": ACCESS_WORDS[h.access], "active": h.active,
              "health": h.reads_health, "hints": h.reads_access_hints,
              "hints_shown": bool(set(h.modules) & hint_parts),
              "consent": _consent_words(h, bool(set(h.modules) & hint_parts)),
@@ -403,7 +429,7 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
              "new_key_token": _new_key_token(h.id) if h.active else None,
              "today": _today(conn, h), "crossed": _crossed_words(conn, h),
              "starting_message": _starting_message(h) if h.active else None}
-            for h in helpers.all_helpers(conn)]
+            for h in helpers.all_helpers(conn) for every_list in [_all_lists(h)]]
     turned_off = helpers.get(conn, request.args.get("off", 0, type=int)) if request.args.get("off") else None
     changed = helpers.get(conn, request.args.get("changed", 0, type=int)) if request.args.get("changed") else None
     if changed is not None and (changed.rotated_at is None or changed.key_unfinished):
@@ -467,7 +493,7 @@ def make_key():
         return _render(values if refusal == OUT_OF_DATE else None, refusal, 409)
     try:
         helper, key = helpers.issue(conn, current_app.config["DATA_DIR"], values["name"], values["access"], chosen,
-                                    sorted(lists))
+                                    sorted(lists), current_app.config["VIEWER"]().uid)
     except PlainError as error:
         _give_back_form_token(token)
         return _render(values, str(error), 422)
@@ -492,6 +518,8 @@ def new_key(helper_id):
     helper = helpers.get(conn, helper_id)
     if helper is None:
         return redirect(url_for("helper_settings.helpers_page"))
+    if not _mine(helper):
+        return _render(key_error=NOT_YOURS.format(name=_whose(helper)), status=403)
     if not helper.active:
         return _render(key_error=helpers.HELPER_OFF, status=409)
     refusal = _spend_new_key_token(request.form.get("new_key_token", ""), helper_id)
@@ -529,7 +557,9 @@ def consent(helper_id):
     helper = helpers.get(conn, helper_id)
     if helper is None:
         return redirect(url_for("helper_settings.helpers_page"))
-    registry, on = _all_lists(), settings.enabled_modules(conn)
+    if not _mine(helper):
+        return _render(key_error=NOT_YOURS.format(name=_whose(helper)), status=403)
+    registry, on = _all_lists(helper), settings.enabled_modules(conn)
     if request.form.get("everything") == "yes" and helper.active:
         waiting = connections_approval.everything({n: i for n, i in registry.items() if i.module.name in on}, helper)
         if waiting:
@@ -559,6 +589,9 @@ ALLOW_MESSAGES = {"used": ALLOW_USED, "stale": ALLOW_OUT_OF_DATE}  # fixed codes
 def allow_more(helper_id):
     """Allow a helper 200 more suggestions today, once per button (decision 0101). Pressing again adds 200 more."""
     back = "review.review" if request.form.get("back") == "review" else "helper_settings.helpers_page"
+    helper = helpers.get(current_app.config["CONNECT"](), helper_id)
+    if helper is not None and not _mine(helper):  # somebody else's (decision 0375)
+        return redirect(url_for(back, allow="stale"))
     refusal = _spend_allow_token(request.form.get("allow_token", ""), helper_id)
     if refusal:
         return redirect(url_for(back, allow="used" if refusal == ALLOW_USED else "stale"))

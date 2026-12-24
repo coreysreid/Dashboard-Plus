@@ -8,7 +8,7 @@
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
 <div class="notice" role="note">
-  <p style="margin-top:0"><strong>Signing in does not hide records yet.</strong> Everyone who signs in sees everything. It keeps out people who do not have a password here, and history says who did what.</p>
+  <p style="margin-top:0"><strong>Everyone who signs in sees every list that belongs to the household,</strong> and at first that is all of them. <a href="/settings/lists">Who sees each list</a> can make a list only yours or a <a href="/settings/groups">group</a>'s. Sign-in also keeps out people who do not have a password here, and history says who did what.</p>
   <p style="margin-bottom:0">Each person signs in with their name and password, and is signed out after {{ idle }} minutes without use or when Dashboard Plus closes. Connections keep working. Somebody with this computer's own administrator login can still open its files.</p>
 </div>
 
@@ -42,7 +42,7 @@
 {% if pin %}<form method="post" action="/settings/sign-in/pin"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" name="answer" value="remove">Remove my PIN</button></form>{% endif %}
 {% endif %}
 <h2>Turn sign-in off</h2>
-<p>Anyone at this computer can then open Dashboard Plus. Passwords stay; every PIN is removed.</p>
+<p>Anyone at this computer can then open Dashboard Plus. Passwords stay; every PIN is removed. Lists that belong to one person or a group are not shown to anyone until sign-in is on again.</p>
 {{ owner_form("off", "Turn sign-in off") }}
 {% elif not offered %}
 <p>Nothing to do here while one person uses Dashboard Plus. Add somebody in <a href="/settings/who-uses">Who uses Dashboard Plus</a> first.</p>

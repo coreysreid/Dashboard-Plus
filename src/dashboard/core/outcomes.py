@@ -101,7 +101,7 @@ def say(conn: sqlite3.Connection, key: str, since: str, through: str, today: dat
     if first > last:
         raise OutcomeError("The first day must be on or before the last day.")
     with conn:
-        cursor = conn.execute("INSERT INTO core__complete_through (measure, since, through, said_at) "
+        cursor = conn.execute("INSERT INTO main.core__complete_through (measure, since, through, said_at) "
                               "VALUES (?, ?, ?, ?)", (key, first.isoformat(), last.isoformat(), _now()))
     return cursor.lastrowid
 
@@ -113,7 +113,7 @@ def take_back(conn: sqlite3.Connection, key: str, row_id: int) -> bool:
     if now is None or now["id"] != row_id:
         return False
     with conn:
-        conn.execute("UPDATE core__complete_through SET taken_back_at = ? WHERE id = ?", (_now(), row_id))
+        conn.execute("UPDATE main.core__complete_through SET taken_back_at = ? WHERE id = ?", (_now(), row_id))
     return True
 
 
@@ -128,7 +128,7 @@ def put_back(conn: sqlite3.Connection, key: str, row_id: int) -> bool:
     if later:
         return False
     with conn:
-        conn.execute("UPDATE core__complete_through SET taken_back_at = NULL WHERE id = ?", (row_id,))
+        conn.execute("UPDATE main.core__complete_through SET taken_back_at = NULL WHERE id = ?", (row_id,))
     return True
 
 

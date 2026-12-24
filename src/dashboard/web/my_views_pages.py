@@ -21,7 +21,8 @@ def _store() -> records.Records:
 
 
 def _known() -> set[str]:
-    return panels.known_tables(current_app.config.get("LOADED"))
+    """Every list of every part found that this person may see, so one switched off is told apart from one gone."""
+    return set(current_app.config["LISTS_FOR_REQUEST"]())
 
 
 def _today():
@@ -113,7 +114,7 @@ def home_cards(conn, registry: dict, loaded, today=None) -> list[dict]:
     """The views pinned on Home (decision 0155): each one's name, its panels' source titles and Open view. A private
     panel is named only "Private view". With today's date, the first chart or bars panel of a view with no private
     source is drawn on its card too (decision 0265)."""
-    store, known = records.Records(conn, registry), panels.known_tables(loaded)
+    store, known = records.Records(conn, registry), _known()
     found = [{"name": _public_view(v, registry)["name"], "href": f"/views/{v['id']}", "id": v["id"],
               "panels": [panels.title(store, p, known) for p in v["panels"]],
               "picture": home_picture(store, v, known, today) if today is not None else None}
