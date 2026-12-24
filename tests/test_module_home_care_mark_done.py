@@ -95,7 +95,8 @@ class MarkDoneTests(MarkDoneBase):
         page = self.text(self.get(f"/t/{JOBS}/{self.gutters}"))
         self.assertIn(f'href="/t/{JOBS}/{self.gutters}/do/done"', page)
         self.assertIn("Mark done", page)
-        self.assertIn("Add an earlier time it was done (does not change the job dates)", page)
+        self.assertIn("Add a time the work was done", page)  # the list's normal add words, with the note beside it (0380)
+        self.assertIn("Does not change the job dates.", page)
         before = self.conn.execute("SELECT COUNT(*) FROM core__audit").fetchone()[0]
         form, _ = self.open_form()
         self.assertIn("Mark “Clean the gutters” done", html.unescape(form))

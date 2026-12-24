@@ -29,7 +29,7 @@ intro = "Record that it was done and choose the next date. Nothing changes until
 done = "Marked done on {done_on}."
 undo = "Undo this tick"
 show_when = { paused = false }
-adds = { table = "times", link = "routine", ask = ["done_on", "done_by", "notes"], values = { outcome = "done" }, copy = { planned_for = "next_due" }, add_button = "Add an earlier time by hand (does not change the dates)" }
+adds = { table = "times", link = "routine", ask = ["done_on", "done_by", "notes"], values = { outcome = "done" }, copy = { planned_for = "next_due" }, add_note = "Does not change the dates." }
 latest = { date = "done_on", into = "last_done" }
 next_date = { into = "next_due", question = "Next planned date", repeat = { count = "repeat_count", unit = "repeat_unit", from = "next_due", anchor = "first_due" } }
 help = { done_on = "The day it was done.", done_by = "Choose one of your People if you want to.", notes = "Optional. Do not include alarm or access codes." }

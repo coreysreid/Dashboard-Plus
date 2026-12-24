@@ -55,7 +55,7 @@ def before_connections(conn) -> None:
     for table in ("core__passwords", "core__password_log",  # core 0030 and 0031 (decisions 0367 and 0368)
                   "core__connection_sensitive", "core__connection_crossings_sensitive"):
         conn.execute(f"DROP TABLE IF EXISTS {table}")
-    for table in ("core__list_shares", "core__list_owners", "core__group_members", "core__groups"):  # core 0032 and 0033 (0375, 0378)
+    for table in ("core__list_views", "core__list_shares", "core__list_owners", "core__group_members", "core__groups"):  # core 0032 to 0034 (0375, 0378, 0380)
         conn.execute(f"DROP TABLE IF EXISTS {table}")
     conn.execute("ALTER TABLE core__connections DROP COLUMN owner_uid")
     conn.execute("DROP TABLE IF EXISTS core__sensitive_marks")  # core 0027 (decision 0351)

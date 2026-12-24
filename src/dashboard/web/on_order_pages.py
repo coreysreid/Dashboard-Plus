@@ -162,7 +162,8 @@ def received_form(table, record_id):
     rule = on_order.rule_of(info)
     style = dates.household_style(store.conn)
     values = {"amount": on_order.number_text(record[rule["amount"]]), "day": dates.show(_today().isoformat(), style),
-              "expires": "", "price": "", "price_basis": "", "currency": ""}
+              "expires": "", "price": "", "price_basis": "", "currency": "", "has_day": False, "has_expires": False,
+              "has_price": False}
     return _render(info, store, record, values, operation=actions.new_operation(),
                    revision=actions.revision(store, info, record_id))
 
@@ -174,11 +175,23 @@ def save_received(table, record_id):
     style = dates.household_style(store.conn)
     seen, op = request.form.get("revision", ""), request.form.get("operation", "")
     keep = {"operation": op, "revision": int(seen) if seen.isdecimal() and seen.isascii() else -1}
-    amount, typed_day = request.form.get("amount"), (request.form.get("day") or "").strip()
-    typed_use = (request.form.get("expires") or "").strip()
-    price = receipt_prices.typed(request.form)  # a price only a person types, private like a Stock in's (0128, 0343)
-    values = {"amount": amount or "", "day": typed_day, "expires": typed_use, **{k: request.form.get(k) or ""
-                                                                               for k in receipt_prices.FIELDS}}
+    amount = request.form.get("amount")
+    # Only how much came is needed (decision 0380). The day, the use-by date and the price are used only when their
+    # tick box was ticked; what is not ticked stays blank (the day is today) to be filled in later.
+    ticks = {k: bool(request.form.get(f"has_{k}")) for k in ("day", "expires", "price")}
+    typed_day = (request.form.get("day") or "").strip() if ticks["day"] else ""
+    typed_use = (request.form.get("expires") or "").strip() if ticks["expires"] else ""
+    price = receipt_prices.typed(request.form) if ticks["price"] else {}  # private like a Stock in's (0128, 0343)
+    values = {"amount": amount or "", "day": (request.form.get("day") or "").strip(),
+              "expires": (request.form.get("expires") or "").strip(),
+              **{k: request.form.get(k) or "" for k in receipt_prices.FIELDS},
+              **{f"has_{k}": v for k, v in ticks.items()}}
+    blank = {"day": "Type the day it came, or untick it.", "expires": "Type the use-by date, or untick it.",
+             "price": "Type what you paid, or untick it."}
+    left = {"day": ticks["day"] and not typed_day, "expires": ticks["expires"] and not typed_use,
+            "price": ticks["price"] and not price}
+    if any(left.values()):
+        return _render(info, store, record, values, {k: blank[k] for k, v in left.items() if v}, 422, **keep)
     try:
         day = dates.parse(typed_day, style) if typed_day else None
     except ValueError as error:

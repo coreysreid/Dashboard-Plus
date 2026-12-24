@@ -262,8 +262,9 @@ for Windows, Mac (preview) and Linux (preview) are on the
 - **On order:** things you have ordered or paid for that have not arrived yet
   have their own list and their own column beside the amount on hand, and never
   count as on hand. Press **Received** when one comes: that saves an ordinary
-  Stock in dated that day (change the amount or day first if needed), with
-  Undo. An order can be cancelled with Undo, a late one says how many days late,
+  Stock in dated that day (change the amount or day first if needed; only how
+  much came is asked, and the day, use-by date and price are tick boxes for
+  what you have now, decision 0380), with Undo. An order can be cancelled with Undo, a late one says how many days late,
   and a Stock in dated after today points you to On order instead. Its cost is
   private and stays on this computer (decision 0324).
 - **Use across batches:** a Stock out larger than the oldest batch is no longer
@@ -541,6 +542,10 @@ for Windows, Mac (preview) and Linux (preview) are on the
   tick, such as a name and an emergency phone number. Sensitive ones need a
   password. **Shared with me** shows it all on one screen, with whose it is on
   every row.
+- **Lists that sort like a sheet** (decision 0380): press a heading for A to Z,
+  again for Z to A, add a second and third column in **Sort by**, and
+  **Save this view** to keep a sort as a button above the list, for you only.
+  Printed sheets are not affected.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.

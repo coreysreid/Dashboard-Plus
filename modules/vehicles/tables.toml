@@ -57,11 +57,11 @@ title = "Record “{record}” done"
 intro = "Record the day this service or check was done, and choose when the next one is due. Nothing changes until you save."
 done = "Recorded as done on {done_on}. Services done was saved."
 undo = "Undo this entry"
-adds = { table = "services_done", link = "service", ask = ["done_on", "notes"], copy = { due_by = "next_due" }, add_button = "Add an earlier time it was done (does not change the service dates)" }
+adds = { table = "services_done", link = "service", ask = ["done_on", "notes"], copy = { due_by = "next_due" }, add_note = "Does not change the service dates." }
 latest = { date = "done_on", into = "last_done" }
 next_date = { into = "next_due", question = "When is the next one due?" }
 help = { done_on = "The day the service or check was done.", notes = "Optional, such as what was done or the odometer reading. Do not write down account numbers." }
-messages = { stale = "This service changed while you were recording it. Check its dates and try again. Nothing was saved.", same_day = "This service is already recorded as done on {date}. Add an earlier time it was done if you need another note.", undo_refused = "This service has changed since that entry. Nothing was undone. Check the service dates and Services done before changing them." }
+messages = { stale = "This service changed while you were recording it. Check its dates and try again. Nothing was saved.", same_day = "This service is already recorded as done on {date}. Add another entry if you need another note.", undo_refused = "This service has changed since that entry. Nothing was undone. Check the service dates and Services done before changing them." }
 
 [tables.services.watch]
 expiring = { date = "next_due", warn_days = 30, wording = "due", what = "service or check" }

@@ -359,3 +359,13 @@
     #main:focus { outline: none; }
     footer { color: var(--muted); font-size: .85rem; max-width: calc(var(--wide) + 5rem); margin: 0 auto; padding: 0 2.5rem 2rem; }
     @media (max-width: 56rem) { footer { padding: 0 1rem 2rem; } }
+    /* Sorting a list like a sheet, and saved views as a row of chips (decision 0380). Never printed. */
+    .list-sort { margin: .6rem 0 1rem; }
+    .view-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .6rem; padding: 0; }
+    .chip { display: inline-block; padding: .3rem .8rem; border: 1px solid var(--edge); border-radius: 999px; color: var(--fg); text-decoration: none; background: var(--bg); }
+    .chip:hover { background: var(--hover); } .chip[aria-current] { background: var(--soft); border-color: var(--accent); font-weight: 700; }
+    .sort-levels { margin: .2rem 0 .6rem 1.4rem; padding: 0; }
+    .sort-box > summary, .manage-views > summary { cursor: pointer; color: var(--accent); margin: .4rem 0; padding: .35rem .2rem; }
+    .save-view { margin: .6rem 0; } .manage-row { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .4rem 0; }
+    th[aria-sort] { background: var(--soft); }
+    @media print { .list-sort { display: none; } }

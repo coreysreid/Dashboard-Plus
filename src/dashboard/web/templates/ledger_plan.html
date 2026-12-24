@@ -12,7 +12,7 @@
 <p data-days-left>{{ days }}.{% if rows %} {{ accurate }}{% endif %}</p>
 {% if not view %}
 <div class="card"><p><strong>Nothing in Accounts yet.</strong> Add an account first, then record its money in and out.</p>
-<p><a class="button" href="/t/{{ led.table('accounts') }}/new">Add an account</a></p></div>
+<p><a class="button" href="/t/{{ led.table('accounts') }}/new">Add to Accounts</a></p></div>
 {% elif not rows %}
 <div class="card"><p class="chart-empty" role="status"><strong>Nothing in Money plans for {{ heading }}{% if currency %} in {{ currency }}{% endif %} yet.</strong></p>
 <p>Plan an amount for one group, such as Groceries, or one category, and this page compares it with the Money out you record.</p>
