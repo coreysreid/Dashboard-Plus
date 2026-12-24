@@ -291,7 +291,7 @@
 <body{% block body_class %}{% endblock %}>
   <a class="skip-main" href="#main">Skip to main content</a>
   <header><nav>
-    {% set mode_words %}href="/settings/connections" title="Your records are kept on this computer and shared with no other device (decision 0082).">On this computer only{% if helper_count %} · {{ helper_count }} connection{{ "s" if helper_count != 1 }} can look{% endif %}{% endset %}
+    {% set mode_words %}{% if devices_open %}{% if not device %}href="/settings/devices" {% endif %}title="Paired devices at home can open these records over a secure connection (decision 0377).">Paired devices at home can connect{% else %}href="/settings/connections" title="Your records are kept on this computer and shared with no other device (decision 0082).">On this computer only{% endif %}{% if helper_count %} · {{ helper_count }} connection{{ "s" if helper_count != 1 }} can look{% endif %}{% endset %}
     <a class="mode mode-phone" {{ mode_words }}</a>
     <a class="all-modules-link" href="/all-modules" aria-label="All modules" title="All modules"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><rect x="3" y="3" width="4" height="4" rx="1"/><rect x="10" y="3" width="4" height="4" rx="1"/><rect x="17" y="3" width="4" height="4" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="17" width="4" height="4" rx="1"/><rect x="10" y="17" width="4" height="4" rx="1"/><rect x="17" y="17" width="4" height="4" rx="1"/></svg></a>
     <a class="brand" href="/">Dashboard Plus</a>
@@ -302,17 +302,17 @@
     {% if menu_views %}<details class="nav-views"><summary>Your views</summary>
       <ul>{% for v in menu_views %}<li><a href="/views/{{ v.id }}">{{ v.name }}</a></li>{% endfor %}</ul></details>{% endif %}
     <a href="/review">Review{% if review_count %} <span aria-label="{{ review_count }} waiting">({{ review_count }})</span>{% endif %}</a>
-    <a href="/settings">Settings</a>
+    {% if not device %}<a href="/settings">Settings</a>{% endif %}
     <a href="/help">Help</a>
     {% if signed_in %}<a href="/sign-out">Sign out {{ signed_in.name }}</a>{% endif %}
-    <a href="/close">Save and exit</a>
+    {% if not device %}<a href="/close">Save and exit</a>{% endif %}
   </nav></header>
   <main>
     <span id="main" tabindex="-1"></span>
     {% if page_help %}<p class="page-help"><a href="{{ page_help }}">Help with this page</a></p>{% endif %}
     {% block body %}{% endblock %}
   </main>
-  <footer>Runs on this computer only. Dashboard Plus itself sends nothing anywhere; a connection sees only what you tick. Version {{ version }}.</footer>
+  <footer>{% if devices_open %}Your records are kept on one computer in your home, and devices paired with it open them over a secure connection. Dashboard Plus sends nothing anywhere else;{% else %}Runs on this computer only. Dashboard Plus itself sends nothing anywhere;{% endif %} a connection sees only what you tick. Version {{ version }}.</footer>
 <form id="reveal-form" method="post" hidden><input type="hidden" name="_csrf" value="{{ csrf_token }}"></form>
 <script src="/static/common.js" defer></script>
 </body>

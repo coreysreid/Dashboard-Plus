@@ -1,0 +1,99 @@
+{# What another device sees before it is paired (decision 0377). It stands alone, without base.html, because it also goes out without TLS: it holds nothing about the household, no page token and no script. #}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ {"how": "Connect this device", "check": "Secure connection", "paired": "This device is paired", "main_only": "Only on the main computer"}.get(step, "Not available") }} · Dashboard Plus</title>
+  <style>
+    :root { --bg: #f7f6f2; --fg: #1f2420; --muted: #5c645e; --accent: #2f6b4f; --card: #ffffff; --line: #dcdcd4; --field: #80857e; --bad: #a3361f; --bad-bg: #fbeee9; --good-bg: #e8f3ec; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #161a17; --fg: #e8ebe7; --muted: #a3aba5; --accent: #7cc4a0; --card: #1f2420; --line: #343a35; --field: #7a817b; --bad: #f0a08a; --bad-bg: #3a221c; --good-bg: #1f3328; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .25rem; } h2 { font-size: 1.2rem; margin: 1.5rem 0 .5rem; }
+    a { color: var(--accent); }
+    code { overflow-wrap: anywhere; }
+    .notice, .problem { border-radius: 8px; padding: .6rem .9rem; margin: 1rem 0; background: var(--good-bg); }
+    .problem { background: var(--bad-bg); color: var(--bad); }
+    .button, button { display: inline-block; background: var(--accent); color: var(--bg); border: 1px solid transparent; border-radius: 8px; padding: .6rem 1rem; font: inherit; text-decoration: none; cursor: pointer; }
+    summary { cursor: pointer; color: var(--accent); padding: .45rem .2rem; font-weight: 600; }
+    li { margin: .3rem 0; }
+    label { font-weight: 600; display: block; margin-bottom: .25rem; }
+    input { width: 100%; max-width: 16rem; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--field); border-radius: 8px; padding: .5rem .6rem; }
+    .help { color: var(--muted); font-size: .9rem; margin: .2rem 0 1rem; }
+    a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main>
+{% if step == "how" %}
+<h1>Connect this device</h1>
+<p>Dashboard Plus runs on another computer in your home. Do this once on this device, with somebody at that computer.</p>
+{% if home %}
+<h2>1. Get the home certificate</h2>
+<p>It lets this device recognise that computer, so nobody on the network can read or change what passes between them. It works only for addresses inside a home, never for a website.</p>
+<p><a class="button" href="{{ certificate }}">Download the home certificate</a></p>
+<p><strong>Check it is the right one before you trust it.</strong> When this device opens the certificate it can show its fingerprint, a long line of letters and numbers (Windows shows a shorter one and calls it a thumbprint). It must be the same as the one on the main computer's own screen, in Settings, Other devices at home. If it differs, stop and do not install it.</p>
+<h2>2. Trust it on this device</h2>
+<p>Open the one for this device. The names can differ a little between versions.</p>
+<details><summary>iPhone or iPad</summary><ol>
+  <li>Use Safari for the download, and choose Allow.</li>
+  <li>Open Settings, then Profile Downloaded near the top (or General, VPN &amp; Device Management).</li>
+  <li>Open {{ home.name }}, check it under More Details, and press Install.</li>
+  <li>Go to Settings, General, About, Certificate Trust Settings, and switch on {{ home.name }}.</li></ol></details>
+<details><summary>Android</summary><ol>
+  <li>Open Settings and search for "CA certificate" (often under Security, More security settings, Install from storage).</li>
+  <li>Choose CA certificate, read the warning, and press Install anyway. Android shows it for any certificate you add yourself.</li>
+  <li>Pick the file you downloaded, home-certificate.crt.</li>
+  <li>Use Chrome. Firefox on Android does not use certificates you add this way.</li></ol></details>
+<details><summary>Windows</summary><ol>
+  <li>Open the downloaded file and press Install Certificate.</li>
+  <li>Choose Current User, then Next.</li>
+  <li>Choose Place all certificates in the following store, press Browse, and pick Trusted Root Certification Authorities.</li>
+  <li>Press Next, then Finish. Windows shows a thumbprint and asks if you are sure: press Yes.</li>
+  <li>Close the browser fully and open it again.</li></ol></details>
+<details><summary>Mac</summary><ol>
+  <li>Open the downloaded file. Keychain Access opens and adds it; choose the login keychain if it asks.</li>
+  <li>In Keychain Access, find {{ home.name }} and open it.</li>
+  <li>Open Trust, and beside When using this certificate choose Always Trust.</li>
+  <li>Close the window and type your Mac password.</li></ol></details>
+<details><summary>Linux</summary><ol>
+  <li>Chrome or Chromium: Settings, Privacy and security, Security, Manage certificates. Import the file as a trusted certificate for websites (under Authorities in older versions).</li>
+  <li>Firefox: Settings, Privacy &amp; Security, Certificates, View Certificates, Authorities, Import. Tick Trust this CA to identify websites.</li></ol></details>
+<details><summary>Firefox on Windows or Mac</summary>
+  <p>Firefox normally uses what you added above. If it still warns, open Settings, Privacy &amp; Security, Certificates, and tick Allow Firefox to automatically trust third-party root certificates you install.</p></details>
+<h2>3. Check it</h2>
+<p><a class="button" href="{{ check }}">Check the secure connection</a></p>
+<p>If this device warns that the connection is not private, step 2 is not finished. Come back here. Do not press through the warning.</p>
+{% else %}
+<p class="problem" role="alert">The main computer has no home certificate that works. Look at Settings, Other devices at home there.</p>
+{% endif %}
+{% elif step == "check" %}
+<h1>Secure connection OK</h1>
+<p>If this page opened with no warning, this device trusts the main computer, and what passes between them is private.</p>
+<p>Did you press through a warning to get here? Then it is not trusted yet. <a href="/connect">Go back to the steps</a> and do not type the code.</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<h2>Pair this device</h2>
+<form method="post" action="/connect/code">
+  <label for="code">Pairing code</label>
+  <input type="text" id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required aria-describedby="code-help">
+  <p class="help" id="code-help">On the main computer: Settings, Other devices at home, Make a pairing code. It works once, for {{ minutes }} minutes.</p>
+  <button type="submit">Pair this device</button>
+</form>
+{% elif step == "paired" %}
+<h1>This device is paired</h1>
+<p class="notice" role="status">It is listed on the main computer as <strong>{{ name }}</strong>. The connection is secure.</p>
+<p><a class="button" href="/">Open Dashboard Plus</a></p>
+<p>Save this address as a bookmark. It works at home while Dashboard Plus is open on the main computer. Anybody using this device can open it too, so keep the device locked.</p>
+{% elif step == "main_only" %}
+<h1>Only on the main computer</h1>
+<p>Settings, backups, connections and closing Dashboard Plus are only on the computer that keeps your records. Nothing was changed.</p>
+<p><a class="button" href="/">Back to Dashboard Plus</a></p>
+{% else %}
+<h1>Not available here</h1>
+<p>Open Dashboard Plus at the address shown on the main computer, in Settings, Other devices at home. Nothing was changed.</p>
+{% endif %}
+</main>
+</body>
+</html>

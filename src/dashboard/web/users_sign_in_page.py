@@ -87,7 +87,8 @@ def signed_in(response, uid: str):
     """Send `response` with a fresh sign-in for this person; the one this browser had ends."""
     _sessions().end(request.cookies.get(COOKIE, ""))
     response = current_app.make_response(response)
-    response.set_cookie(COOKIE, _sessions().start(_conn(), uid), httponly=True, samesite="Strict")
+    response.set_cookie(COOKIE, _sessions().start(_conn(), uid), httponly=True, samesite="Strict",
+                        secure=request.is_secure)  # over TLS, from another device, only ever sent over TLS (0377)
     return response
 
 

@@ -25,6 +25,9 @@ NOT_A_PAGE = {
     "pages.more_rows": "a few more table rows added into the list page, not a page of its own",
     "sign_in_pages.leave": "signs out and forwards to Sign in, not a page",  # decision 0369
     "pages.suggest_names": "names suggested while typing, not a page",
+    "tls_pages.how": "for a device that is not paired yet: it stands alone, with no way into Help",  # decision 0377
+    "tls_pages.check": "for a device that is not paired yet, as above",
+    "tls_pages.certificate": "a file, not a page",
 }
 NOT_A_PAGE_PREFIXES = {"helper_api.": "the helper API answers programs, not people"}
 # Full pages reached only straight after a pressed button (a bring-in, a bank file, a restore, a receipt line, an
@@ -192,6 +195,7 @@ class HelpLinksTest(TempDirTestCase):
             "approval_pages.page": ("/settings/connections/approve/none", 409),  # decision 0368
             "sign_in_pages.page": ("/sign-in", ok), "sign_in_pages.forgotten": ("/sign-in/forgotten", ok),  # 0369
             "sign_in_pages.settings_page": ("/settings/sign-in", ok),
+            "tls_pages.page": ("/settings/devices", ok),  # decision 0377
             "password_pages.page": ("/settings/password", ok),  # decision 0367
             "helper_settings.crossed": (f"/settings/connections/{helper}/crossed", ok),  # decision 0353
             "sensitive_pages.page": ("/settings/sensitive", ok),  # decision 0351

@@ -2312,7 +2312,17 @@ only to choose which pack applies; nothing is looked up online.
   way to export private details deliberately.
 ## 12. Security and privacy
 
-- **Local only.** The web server binds to `127.0.0.1`, never `0.0.0.0`.
+- **Local only.** The web server binds to `127.0.0.1`, never `0.0.0.0`. The one
+  exception is the next point, off until the household turns it on.
+- **Other devices at home** (decision 0377). `web/tls_door.py` listens on this
+  computer's private addresses, only on networks and on the computer somebody
+  said yes for, takes TLS off with Python's `ssl` and passes the bytes to a
+  second Waitress on `127.0.0.1` that marks every request as another device's.
+  `web/tls_pages.at_the_door` then allows the connect pages to anybody at home,
+  the records to a paired device, and settings, setup, closing and `/api/` to
+  none. Without TLS the port gives only the steps and the public certificate.
+  `core/tls.py` makes the certificates with `cryptography`; they, their keys
+  and the device list (`core/tls_devices.py`) are in `data/secrets/tls/`.
 - **Browser protections.** A random per-start session secret is placed in the
   launch URL and stored in a cookie. The server checks the `Host` header
   (defends against DNS-rebinding), uses `SameSite` cookies and checks the
