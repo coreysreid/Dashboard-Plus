@@ -166,6 +166,9 @@ def _settings(problem: str | None = None, status: int = 200):
         offered=sign_in.offered(conn), missing=sign_in.without_password(conn), approvers=passwords.approvers(conn),
         me=me(), pin=bool(me()) and sign_in.has_pin(conn, _data(), me()["uid"]), idle=sign_in.IDLE_MINUTES,
         least=sign_in.PIN_LEAST, most=sign_in.PIN_MOST, tries=sign_in.PIN_TRIES, reset_file=passwords.RESET_FILE,
+        # Two people read each other's names, so the first name the app gave ("Me") says nothing (decision 0387).
+        unnamed=next((u["name"] for u in users.listing(conn) if u["name"] == users.FIRST_NAME), None)
+        if sign_in.offered(conn) else None,
         problem=problem, done=DONE.get(request.args.get("done", ""))), status
 
 
