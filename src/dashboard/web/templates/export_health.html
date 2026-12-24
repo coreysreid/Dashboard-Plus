@@ -6,7 +6,7 @@
 <h1>Download these health lists in full?</h1>
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 <div class="card" data-health-confirm>
-  <p style="margin-top:0">The download will hold every record in:</p>
+  <p class="mt-0">The download will hold every record in:</p>
   <ul>{% for h in chosen %}<li><strong>{{ h.title }}</strong> ({{ h.module }}){% if h.private %}, with its private details: {{ h.private | join(", ") }}{% endif %}</li>{% endfor %}</ul>
   {% if include_deleted %}<p>Records you deleted are in it too.</p>{% endif %}
   <p>Anyone who opens the file can read them, and Dashboard Plus cannot take the file back. Who said yes is noted in history.</p>

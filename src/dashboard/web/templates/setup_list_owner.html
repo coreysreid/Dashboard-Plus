@@ -11,13 +11,13 @@
 {% elif not may %}
 <p class="notice">Only {{ who }} can change this.</p>
 {% else %}
-{% if asked %}<div class="notice" data-offer-waiting><p style="margin-top:0">{{ asked }} was asked to take this over and has not answered. Until then nothing changes.</p>
+{% if asked %}<div class="notice" data-offer-waiting><p class="mt-0">{{ asked }} was asked to take this over and has not answered. Until then nothing changes.</p>
   <form method="post" action="/settings/lists/{{ name }}/take-back" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Take it back</button></form></div>{% endif %}
 <form method="post" action="/settings/lists/{{ name }}" class="record">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Who may see and change it?</legend>
+  <fieldset class="bare-box"><legend class="strong">Who may see and change it?</legend>
     <div class="choices">{% for o in options %}
-      <label style="font-weight:400"><input type="radio" name="owner" value="{{ o.value }}" {% if o.value == chosen %}checked{% endif %}> {{ o.label }}</label>
+      <label class="plain"><input type="radio" name="owner" value="{{ o.value }}" {% if o.value == chosen %}checked{% endif %}> {{ o.label }}</label>
       <p class="help" style="margin:0 0 .25rem 1.6rem">{{ o.words }}</p>{% endfor %}</div>
     <p class="help">Another group? Make it in <a href="/settings/groups">Groups</a> first.</p></fieldset>
   {% if needed %}<p>It needs {{ needed | join(" and ") }}, so only people who can see {{ "that" if needed | length == 1 else "those" }} too will see it.</p>{% endif %}

@@ -17,9 +17,9 @@
     <input type="text" id="c-to" name="to" value="{{ typed.to }}" inputmode="numeric" autocomplete="off"></div>{% endif %}
   <div><button type="submit">Show</button></div>
 </form>
-{% if problems %}<div class="problem" role="alert">{% for p in problems %}<p style="margin:0">{{ p }}</p>{% endfor %}<p style="margin:0">Showing all dates instead.</p></div>{% endif %}
+{% if problems %}<div class="problem" role="alert">{% for p in problems %}<p class="m-0">{{ p }}</p>{% endfor %}<p class="m-0">Showing all dates instead.</p></div>{% endif %}
 <h2>{{ chosen.name }}</h2>
-{% if shows("my_views") %}<p class="pin-tools" style="margin:.4rem 0"><a href="{{ pin_href('display:chart:' ~ table ~ '::' ~ chosen.id ~ ':' ~ (request.args.get('range') if request.args.get('range') in ('3m', '1y') and not typed.from and not typed.to else 'all')) }}" aria-label="Pin this chart to a view">Pin to a view</a></p>{% endif %}
+{% if shows("my_views") %}<p class="pin-tools my-2"><a href="{{ pin_href('display:chart:' ~ table ~ '::' ~ chosen.id ~ ':' ~ (request.args.get('range') if request.args.get('range') in ('3m', '1y') and not typed.from and not typed.to else 'all')) }}" aria-label="Pin this chart to a view">Pin to a view</a></p>{% endif %}
 {% include "_dot_chart.html" %}
 <p><a href="{{ view.add }}">Add a reading for {{ chosen.name }}</a></p>
 {% endif %}

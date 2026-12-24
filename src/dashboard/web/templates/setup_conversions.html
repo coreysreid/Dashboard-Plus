@@ -6,7 +6,7 @@
 {% if step == "preview" %}
 <h1>Check this conversion</h1>
 <div class="card" data-conversion-preview>
-  <p style="margin-top:0"><strong>{{ words }}</strong></p>
+  <p class="mt-0"><strong>{{ words }}</strong></p>
   <p>For: {{ whose }}</p>
   <ul>{% for line in examples %}<li>{{ line }}</li>{% endfor %}</ul>
   <p>Nothing you saved changes. From now on it is used where amounts are compared or added up.</p>
@@ -25,7 +25,7 @@
 {% if own %}
 <div class="scroll"><table class="grid" data-conversions><thead><tr><th scope="col">Conversion</th><th scope="col">For</th><th scope="col">Remove</th></tr></thead>
   <tbody>{% for c in own %}
-    <tr><th scope="row" style="font-weight:400">{{ c.words }}</th><td>{{ c["for"] }}</td>
+    <tr><th class="plain" scope="row">{{ c.words }}</th><td>{{ c["for"] }}</td>
       <td><form method="post" action="/settings/conversions/{{ c.id }}/remove" class="inline-form" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Remove {{ c.words }}, for {{ c['for'] }}">Remove</button></form></td></tr>{% endfor %}
   </tbody></table></div>
 {% else %}<p class="muted">None yet.</p>{% endif %}

@@ -40,9 +40,9 @@
   <div><button type="submit" class="primary-expected">Show</button></div>
 </form>
 <p class="muted no-print">Leave the dates blank for the last 14 days. That length keeps the paper short; it is not a feeding guideline.</p>
-{% if problems %}<div class="problem" role="alert">{% for p in problems %}<p style="margin:0">{{ p }}</p>{% endfor %}<p style="margin:0">Nothing is shown until the dates can be read.</p></div>
+{% if problems %}<div class="problem" role="alert">{% for p in problems %}<p class="m-0">{{ p }}</p>{% endfor %}<p class="m-0">Nothing is shown until the dates can be read.</p></div>
 {% elif too_long %}
-<div class="problem" role="alert"><p style="margin:0">{{ too_long.words }}</p></div>
+<div class="problem" role="alert"><p class="m-0">{{ too_long.words }}</p></div>
 {% if too_long.pieces %}<p>Shorter ranges:</p><ul>{% for p in too_long.pieces %}<li><a href="{{ p.href }}">{{ p.words }}</a></li>{% endfor %}</ul>{% endif %}
 {% else %}
 <div class="actions no-print"><button type="button" data-print>Print</button>

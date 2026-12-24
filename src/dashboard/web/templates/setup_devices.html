@@ -27,9 +27,9 @@
 
 {% if code %}
 <div class="card" role="status">
-  <h2 style="margin-top:0">The pairing code</h2>
+  <h2 class="mt-0">The pairing code</h2>
   <p style="font-size:2rem; margin:.3rem 0"><code>{{ code }}</code></p>
-  <p style="margin-bottom:0">Type it on <strong>{{ waiting.name }}</strong> once that device says Secure connection OK. It works once, for {{ minutes }} minutes, and is shown only now. After {{ tries }} wrong tries it stops.</p>
+  <p class="mb-0">Type it on <strong>{{ waiting.name }}</strong> once that device says Secure connection OK. It works once, for {{ minutes }} minutes, and is shown only now. After {{ tries }} wrong tries it stops.</p>
 </div>
 {% endif %}
 

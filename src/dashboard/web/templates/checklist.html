@@ -3,21 +3,21 @@
 {% from "_status.html" import status %}
 {% block body %}
 <h1>Things to do</h1>
-{% if shows("my_views") %}<p class="pin-tools" style="margin:.4rem 0"><a href="{{ pin_href('card:things-to-do') }}" aria-label="Pin Things to do to a view">Pin to a view</a></p>{% endif %}
+{% if shows("my_views") %}<p class="pin-tools my-2"><a href="{{ pin_href('card:things-to-do') }}" aria-label="Pin Things to do to a view">Pin to a view</a></p>{% endif %}
 <p class="lead">Dates you recorded in your lists, in one place. Each task is finished in its own list, the same way as on its page.</p>
 <nav class="todo-tabs" aria-label="Things to do">
   {% for key, href, words in tabs %}<a href="{{ href }}{% if only %}?only={{ only }}{% endif %}"{% if key == window %} aria-current="page"{% endif %}>{{ words }}</a>{% endfor %}
 </nav>
 {% if changed %}<p class="problem" role="alert">This task changed while you were looking at it. Check the current date and try again. Nothing was saved.</p>{% endif %}
 {% if notice %}
-<div class="notice" role="status"><p style="margin:0">{{ notice.words }}</p>
-  {% if notice.undo %}<form method="post" action="{{ notice.undo.href }}" style="margin:.4rem 0 0">
+<div class="notice" role="status"><p class="m-0">{{ notice.words }}</p>
+  {% if notice.undo %}<form class="mt-2 mb-0 mx-0" method="post" action="{{ notice.undo.href }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ path }}">
     <button type="submit" class="quiet">{{ notice.undo.label }}</button></form>{% endif %}
 </div>
 {% endif %}
 <h2 style="margin-top:1rem">{{ heading }}</h2>
-{% if window == "week" %}<p class="muted" style="margin-top:0">Your weeks start on {{ first_day }}. You can change this in <a href="/settings#week-starts">Settings</a>.</p>{% endif %}
+{% if window == "week" %}<p class="muted mt-0">Your weeks start on {{ first_day }}. You can change this in <a href="/settings#week-starts">Settings</a>.</p>{% endif %}
 {% if not has_sources %}
 <p>None of the lists you track keep a due date yet. Switch on Routines, Home care or another list in <a href="/settings">Settings</a>.</p>
 {% else %}
@@ -68,7 +68,7 @@
   {% include "_seasonal_notice.html" %}
   {% for c in season.shown %}
   <h4 style="margin-bottom:.2rem">{{ c.title }}</h4>
-  <p class="muted" style="margin-top:0">For this season, {{ c.months }}. {{ c.about }} {{ c.open }} of {{ c.total }} still to look at.</p>
+  <p class="muted mt-0">For this season, {{ c.months }}. {{ c.about }} {{ c.open }} of {{ c.total }} still to look at.</p>
   <ul class="todo">
     {% for i in c.entries %}
     <li class="todo-row">

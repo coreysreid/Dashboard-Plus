@@ -62,7 +62,7 @@
   {% if candidates %}
   <fieldset><legend>Money out in {{ entry.currency }}, newest first</legend>
   {% for c in candidates %}
-  <p><label style="font-weight:400"><input type="radio" name="money_out" value="{{ c.id }}"{% if c.id == picked %} checked{% endif %} required> {{ c.day }}, {{ c.account }}: {{ c.amount }}{% if c.payee %} · {{ c.payee }}{% endif %}<br><span class="muted">{{ c.category }}</span></label></p>
+  <p><label class="plain"><input type="radio" name="money_out" value="{{ c.id }}"{% if c.id == picked %} checked{% endif %} required> {{ c.day }}, {{ c.account }}: {{ c.amount }}{% if c.payee %} · {{ c.payee }}{% endif %}<br><span class="muted">{{ c.category }}</span></label></p>
   {% endfor %}
   </fieldset>
   {% else %}
@@ -72,9 +72,9 @@
   {% if stock_on and stocks %}
   <fieldset><legend>{{ words.stock_pick }}</legend>
   <p class="muted">{{ words.stock_help }}</p>
-  <p><label style="font-weight:400"><input type="radio" name="stock_refund" value=""{% if not picked_stock %} checked{% endif %}> No, leave it empty</label></p>
+  <p><label class="plain"><input type="radio" name="stock_refund" value=""{% if not picked_stock %} checked{% endif %}> No, leave it empty</label></p>
   {% for s in stocks %}
-  <p><label style="font-weight:400"><input type="radio" name="stock_refund" value="{{ s.id }}"{% if s.id == picked_stock %} checked{% endif %}> {{ s.day }}, {{ s.stock_in }}: {{ s.amount }}</label></p>
+  <p><label class="plain"><input type="radio" name="stock_refund" value="{{ s.id }}"{% if s.id == picked_stock %} checked{% endif %}> {{ s.day }}, {{ s.stock_in }}: {{ s.amount }}</label></p>
   {% endfor %}
   </fieldset>
   {% elif not stock_on %}
@@ -109,7 +109,7 @@
   <fieldset data-more-than-paid><legend>{{ words.over_question }}</legend>
   {{ problem("more_than_paid") }}
   <p class="muted">Your own answer here; a tick on the Stock money back record does not answer it.</p>
-  <p><label style="font-weight:400"><input type="checkbox" name="more_than_paid" value="yes"{% if chosen.more_than_paid %} checked{% endif %}> {{ words.over_yes }}</label></p>
+  <p><label class="plain"><input type="checkbox" name="more_than_paid" value="yes"{% if chosen.more_than_paid %} checked{% endif %}> {{ words.over_yes }}</label></p>
   </fieldset>
   {% endif %}
   <p class="actions"><button type="submit" class="primary-expected" data-link-money-back>Link money back</button> <a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>

@@ -39,7 +39,7 @@
   <input type="text" id="unlock-secret" name="secret" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="80"{% if not kept %} required{% endif %}>
   <p class="help">{% if kept %}It is remembered on this computer, so you can leave this blank.{% else %}On the paper Emergency Kit{% if kit %} with the kit number {{ kit }}{% endif %}. It starts with DP1. Capitals and dashes do not matter.{% endif %}</p>
   {% if kept %}</details>{% elif can_remember %}
-  <p><label style="font-weight:400"><input type="checkbox" name="remember" value="yes" style="width:auto"> Remember the Secret Key on this computer, in a file only my account here can open</label></p>
+  <p><label class="plain"><input type="checkbox" name="remember" value="yes" style="width:auto"> Remember the Secret Key on this computer, in a file only my account here can open</label></p>
   {% endif %}
   <p><button type="submit" class="primary-expected">Open my records</button></p>
 </form>

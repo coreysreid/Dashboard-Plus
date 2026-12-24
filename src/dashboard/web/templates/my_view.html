@@ -5,9 +5,9 @@
 {# One of My views (decision 0155): its panels on the same card grid as a record's page (decision 0148), each drawn
    by its source's own code with the same words and table. Nothing private is in the page until a pressed Show. #}
 <p class="muted view-tools"><a href="/">Home</a> · <a href="/views">My views</a></p>
-<h1 style="overflow-wrap:anywhere">{{ view.name }}</h1>
-<p class="muted" data-view-who style="margin:.2rem 0">Who sees it: {{ "Only me" if view.who == "only_me" else "Household" }}</p>
-{% if view.purpose %}<p class="lead" data-view-purpose style="overflow-wrap:anywhere">{{ view.purpose }}</p>{% endif %}
+<h1 class="wrap-any">{{ view.name }}</h1>
+<p class="muted my-1" data-view-who>Who sees it: {{ "Only me" if view.who == "only_me" else "Household" }}</p>
+{% if view.purpose %}<p class="lead wrap-any" data-view-purpose>{{ view.purpose }}</p>{% endif %}
 {% if notice %}<div class="notice" role="status" tabindex="-1" data-focus-here>{{ notice.words }}{% if notice.undo %}
   <form method="post" action="{{ notice.undo.href }}" style="display:inline;margin-left:.5rem" data-once>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="op" value="{{ notice.undo.op }}">
@@ -16,12 +16,12 @@
 {% if newer %}<p class="notice" role="status">{{ newer }}</p>{% else %}
 <div class="actions view-tools">
   <a class="button quiet" href="/views/{{ view.id }}/edit" id="change-view">Change this view</a>
-  {% if can_show %}<form method="post" action="/views/{{ view.id }}/show" style="margin:0">
+  {% if can_show %}<form class="m-0" method="post" action="/views/{{ view.id }}/show">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <button type="submit" class="quiet" data-show-view>Show details</button></form>{% endif %}
   {% if shown or printing %}<a class="button quiet" href="/views/{{ view.id }}">Hide details</a>{% endif %}
   <button type="button" class="quiet" data-print>{{ "Print with private details" if printing else "Print this view" }}</button>
-  {% if can_print_detailed %}<form method="post" action="/views/{{ view.id }}/print" style="margin:0">
+  {% if can_print_detailed %}<form class="m-0" method="post" action="/views/{{ view.id }}/print">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <button type="submit" class="quiet" data-print-detailed>Print detailed…</button></form>{% endif %}
 </div>
@@ -29,21 +29,21 @@
 {% if printing %}<p class="notice" data-print-warning><strong>This page includes private details{% if printing.notes %} and private Notes{% endif %}.</strong> Anyone holding the paper can read them. Closing or reloading the page hides them again.</p>
 {% else %}<p class="print-only">Printed {{ view.name }}. Private details are not printed.</p>{% endif %}
 {% if not cards %}
-<div class="card"><p style="margin-top:0">Nothing in {{ view.name }} yet.</p>
+<div class="card"><p class="mt-0">Nothing in {{ view.name }} yet.</p>
   <a class="button" href="/views/{{ view.id }}/add">Add a panel</a></div>
 {% endif %}
 <div class="cards" id="view-cards">
 {% for card in cards %}{% set item = card.item %}
 {% set bare = card.kind == "card" and card.home and card.home.kind == "supplies" and card.home.item.rows and card.home.item.days is none %}
 <section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}" id="{{ card.id }}" tabindex="-1" {% if bare %}aria-label="{{ card.title }}"{% else %}aria-labelledby="{{ card.id }}-{{ 'name' if card.kind == 'card' and card.home else 'heading' }}"{% endif %} data-panel="{{ card.kind }}">
-{% if not (card.kind == "card" and card.home) %}<h2 id="{{ card.id }}-heading" style="overflow-wrap:anywhere">{{ card.title }}</h2>{% endif %}
-{% if card.period %}<p class="muted" style="margin:.2rem 0">{{ card.period }}</p>{% endif %}
+{% if not (card.kind == "card" and card.home) %}<h2 class="wrap-any" id="{{ card.id }}-heading">{{ card.title }}</h2>{% endif %}
+{% if card.period %}<p class="muted my-1">{{ card.period }}</p>{% endif %}
 {% if card.kind == "problem" %}
 <p data-panel-problem>{{ card.problem }}</p>
 <p class="view-tools"><a href="/views/{{ view.id }}/edit#panels">Change or remove this panel</a></p>
 {% elif card.kind == "card" %}{# a Home card pinned here (decision 0341): Home's own markup, drawn from the same data #}
 {% if card.home %}{% set home = card.home %}{% set hid = card.id ~ "-name" %}{% with card=home, item=home.item, name_id=hid %}{% include "_home_tile.html" %}{% endwith %}
-{% else %}<h2 id="{{ card.id }}-heading" style="overflow-wrap:anywhere">{{ card.title }}</h2><p class="muted" data-tile-empty>{{ card.empty }}</p><p class="view-tools"><a href="{{ card.href }}">Open {{ card.title }}</a></p>{% endif %}
+{% else %}<h2 class="wrap-any" id="{{ card.id }}-heading">{{ card.title }}</h2><p class="muted" data-tile-empty>{{ card.empty }}</p><p class="view-tools"><a href="{{ card.href }}">Open {{ card.title }}</a></p>{% endif %}
 {% elif card.kind == "chart" %}
 {% with view = item %}{% include "_dot_chart.html" %}{% endwith %}
 <p class="view-tools"><a href="{{ card.full }}">Open the full chart</a></p>
@@ -56,7 +56,7 @@
 {% elif card.kind == "timeline" %}
 {% with tl = item, level = 3 %}{% include "_timeline.html" %}{% endwith %}
 {% elif card.kind == "costs" %}
-<p class="muted" style="margin:.2rem 0">{{ card.range }}</p>
+<p class="muted my-1">{{ card.range }}</p>
 {% if card.closed %}
 <p data-private-costs>{% if card.count %}{{ card.count_words }}. Amounts are private — press Show details above to see them. They are not printed.{% else %}No Money out is linked to this in this period.{% endif %}</p>
 {% else %}
@@ -78,7 +78,7 @@
 {% if not printing %}<p class="print-only">These amounts are not printed.</p>{% endif %}
 {% endif %}
 {% elif card.kind == "due" %}
-<p class="muted" style="margin:.2rem 0">{{ card.month }} · soonest first</p>
+<p class="muted my-1">{{ card.month }} · soonest first</p>
 {% if card.hidden %}<p data-private-due>{{ card.hidden_words }} also due. Private — press Show details above to see them. They are not printed.</p>{% endif %}
 {% if card.rows %}
 <table class="grid chart-table" data-view-table data-due-table>
@@ -101,7 +101,7 @@
 <p data-private-table>{{ card.total }} record{{ "" if card.total == 1 else "s" }}. Private list — press Show details above to see it. It is not printed.</p>
 {% else %}
 <div{% if card.shown and not printing %} class="view-private"{% endif %}>
-{% if card.filter or card.sort %}<p class="muted" style="margin:.2rem 0">{% if card.filter %}{{ card.filter }}{% endif %}{% if card.filter and card.sort %} · {% endif %}{% if card.sort %}{{ card.sort }}{% endif %}</p>{% endif %}
+{% if card.filter or card.sort %}<p class="muted my-1">{% if card.filter %}{{ card.filter }}{% endif %}{% if card.filter and card.sort %} · {% endif %}{% if card.sort %}{{ card.sort }}{% endif %}</p>{% endif %}
 {% if card.rows %}
 <table class="grid chart-table" data-view-table>
   <thead><tr>{% for l in card.labels %}<th scope="col">{{ l }}</th>{% endfor %}<th scope="col">Record</th></tr></thead>

@@ -3,7 +3,7 @@
 {% block body %}
 {# Decision 0378. Nothing is ticked until the owner ticks it. The button is not purple: the look never nudges anyone to share more (0140). #}
 {%- macro tick(d) %}
-      <label style="font-weight:400"><input type="checkbox" name="detail" value="{{ d.name }}"{% if d.ticked %} checked{% endif %}{% if d.words or d.waiting %} aria-describedby="help-{{ d.name }}"{% endif %}> {{ d.label }}{% if d.reason %} <span class="muted">· {{ d.reason }}</span>{% endif %}</label>
+      <label class="plain"><input type="checkbox" name="detail" value="{{ d.name }}"{% if d.ticked %} checked{% endif %}{% if d.words or d.waiting %} aria-describedby="help-{{ d.name }}"{% endif %}> {{ d.label }}{% if d.reason %} <span class="muted">· {{ d.reason }}</span>{% endif %}</label>
       {% if d.words or d.waiting %}<p class="help" id="help-{{ d.name }}" style="margin:0 0 .25rem 1.6rem">{{ d.words }}{% if d.waiting %} It has become sensitive since you shared it, so it is not shown now.{% endif %}</p>{% endif %}
 {%- endmacro %}
 <p class="muted"><a href="/settings/shares">What I share</a></p>
@@ -12,10 +12,10 @@
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 <form method="post" class="record">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  {% if plain %}<fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Details they can read</legend>
+  {% if plain %}<fieldset class="bare-box"><legend class="strong">Details they can read</legend>
     <div class="choices">{% for d in plain %}{{ tick(d) }}{% endfor %}</div></fieldset>{% endif %}
-  {% if private %}<fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Sensitive details</legend>
-    <p class="help" style="margin-top:0">Off until you tick them and give your password.</p>
+  {% if private %}<fieldset class="bare-box"><legend class="strong">Sensitive details</legend>
+    <p class="help mt-0">Off until you tick them and give your password.</p>
     <div class="choices">{% for d in private %}{{ tick(d) }}{% endfor %}</div></fieldset>
   <div><label for="share-password">Your password</label>
     <input type="password" class="secret-box" id="share-password" name="password" autocomplete="current-password" aria-describedby="share-help">

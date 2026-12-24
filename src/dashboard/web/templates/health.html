@@ -8,7 +8,7 @@
 {% else %}<p class="problem{{ ' status-warning' if line.state == 'warning' }}" role="alert" id="health-line"><strong>{{ "Problem" if line.state == "problem" else "Check" }}:</strong> {{ line.words }}</p>{% endif %}
 
 <div class="card" id="what-was-checked">
-  <h2 style="margin-top:0">What was checked</h2>
+  <h2 class="mt-0">What was checked</h2>
   <ul class="status-list">
     {% for c in report.checks %}<li>
       {% if c.state == "ok" %}<span aria-hidden="true">✓</span> <strong>{{ what[c.key] }}</strong> {{ c.words }}

@@ -2,7 +2,7 @@
 {% block title %}{{ title }} · My views · Dashboard Plus{% endblock %}
 {% block body %}{# Change one of My views (decision 0155): its name, Home card and panels, each press saved with Undo #}
 <p class="muted"><a href="/">Home</a> · <a href="/views">My views</a> · <a href="/views/{{ view.id }}">{{ view.name }}</a></p>
-<h1 style="overflow-wrap:anywhere"><span class="muted card-name">Change<span class="vh">: </span></span>{{ view.name }}</h1>
+<h1 class="wrap-any"><span class="muted card-name">Change<span class="vh">: </span></span>{{ view.name }}</h1>
 {% if notice %}<div class="notice" role="status" tabindex="-1" data-focus-here>{{ notice.words }}{% if notice.undo %}
   <form method="post" action="{{ notice.undo.href }}" style="display:inline;margin-left:.5rem" data-once>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="op" value="{{ notice.undo.op }}">
@@ -11,17 +11,17 @@
 {% if problem %}<p class="problem" role="alert" id="name-problem">{{ problem }}</p>{% endif %}
 
 <section class="card" id="panels" tabindex="-1" aria-labelledby="panels-heading">
-  <h2 id="panels-heading" style="margin-top:0">Tiles ({{ panels | length }} of {{ max_panels }})</h2>
+  <h2 class="mt-0" id="panels-heading">Tiles ({{ panels | length }} of {{ max_panels }})</h2>
   {% if panels %}
   <ol class="view-panels">
     {% for p in panels %}
-    <li data-panel-row="{{ p.index }}"><strong style="overflow-wrap:anywhere">{{ p.title }}</strong>{% if p.period %} <span class="muted">· {{ p.period }}</span>{% endif %}
-      {% if p.problem %}<p class="problem" style="margin:.3rem 0">{{ p.problem }}</p>{% endif %}
+    <li data-panel-row="{{ p.index }}"><strong class="wrap-any">{{ p.title }}</strong>{% if p.period %} <span class="muted">· {{ p.period }}</span>{% endif %}
+      {% if p.problem %}<p class="problem my-15">{{ p.problem }}</p>{% endif %}
       <div class="actions" style="margin:.3rem 0 .8rem">
         {% if p.kind != "card" %}<a class="button quiet" href="/views/{{ view.id }}/add?panel={{ p.index }}" aria-label="Change panel {{ loop.index }}, {{ p.title }}">Change</a>{% endif %}
-        {% if not loop.first %}<form method="post" action="/views/{{ view.id }}/panels/{{ p.index }}/earlier" style="margin:0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Move panel {{ loop.index }}, {{ p.title }}, earlier">Move earlier</button></form>{% endif %}
-        {% if not loop.last %}<form method="post" action="/views/{{ view.id }}/panels/{{ p.index }}/later" style="margin:0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Move panel {{ loop.index }}, {{ p.title }}, later">Move later</button></form>{% endif %}
-        <form method="post" action="/views/{{ view.id }}/panels/{{ p.index }}/remove" style="margin:0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="danger" aria-label="Remove panel {{ loop.index }}, {{ p.title }}">Remove</button></form>
+        {% if not loop.first %}<form class="m-0" method="post" action="/views/{{ view.id }}/panels/{{ p.index }}/earlier"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Move panel {{ loop.index }}, {{ p.title }}, earlier">Move earlier</button></form>{% endif %}
+        {% if not loop.last %}<form class="m-0" method="post" action="/views/{{ view.id }}/panels/{{ p.index }}/later"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Move panel {{ loop.index }}, {{ p.title }}, later">Move later</button></form>{% endif %}
+        <form class="m-0" method="post" action="/views/{{ view.id }}/panels/{{ p.index }}/remove"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="danger" aria-label="Remove panel {{ loop.index }}, {{ p.title }}">Remove</button></form>
       </div>
     </li>
     {% endfor %}
@@ -34,7 +34,7 @@
 </section>
 
 <section class="card" aria-labelledby="name-heading">
-  <h2 id="name-heading" style="margin-top:0">Name, purpose, who sees it and Home</h2>
+  <h2 class="mt-0" id="name-heading">Name, purpose, who sees it and Home</h2>
   <form method="post" action="/views/{{ view.id }}/edit" class="record">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div{% if problem %} class="has-error"{% endif %}><label for="view-name">Name</label>
@@ -44,15 +44,15 @@
       <input type="text" id="view-purpose" name="purpose" maxlength="{{ max_purpose }}" autocomplete="off" value="{{ typed_purpose }}">
       <p class="help">{% if private_title %}Hidden here like the name. Leave blank to keep it, or type a new one.{% else %}One line, such as “What the family needs this week”.{% endif %}</p></div>
     <fieldset class="who-choice" style="border:0;padding:0;margin:.4rem 0;min-width:0"><legend>Who sees it</legend>
-      {% for key, words in who_choices %}<div><label style="font-weight:400"><input type="radio" name="who" value="{{ key }}"{% if key == view.who %} checked{% endif %}> {{ words }}</label></div>{% endfor %}
+      {% for key, words in who_choices %}<div><label class="plain"><input type="radio" name="who" value="{{ key }}"{% if key == view.who %} checked{% endif %}> {{ words }}</label></div>{% endfor %}
       <p class="help" data-who-note>{{ who_note }}</p></fieldset>
-    <div><label style="font-weight:400"><input type="checkbox" name="on_home" value="1"{% if view.on_home %} checked{% endif %}> Show a card for it on Home</label></div>
-    <div class="actions" style="margin:0"><button type="submit" class="primary-expected">Save</button></div>
+    <div><label class="plain"><input type="checkbox" name="on_home" value="1"{% if view.on_home %} checked{% endif %}> Show a card for it on Home</label></div>
+    <div class="actions m-0"><button type="submit" class="primary-expected">Save</button></div>
   </form>
 </section>
 
 <section class="card" aria-labelledby="delete-heading">
-  <h2 id="delete-heading" style="margin-top:0">Delete this view</h2>
+  <h2 class="mt-0" id="delete-heading">Delete this view</h2>
   <p>Deleting the view changes no records. You can undo it straight after.</p>
   <form method="post" action="/views/{{ view.id }}/delete" data-once>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">

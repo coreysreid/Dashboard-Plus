@@ -27,32 +27,32 @@
 {% for h in rows %}
 <div class="card helper-row">
   <h3 style="margin:0 0 .25rem">{{ h.name }}</h3>
-  {% if h.whose %}<p style="margin:.1rem 0" data-whose>Belongs to {{ h.whose }}: it can only read lists {{ h.whose }} can see.</p>{% endif %}
+  {% if h.whose %}<p class="my-05" data-whose>Belongs to {{ h.whose }}: it can only read lists {{ h.whose }} can see.</p>{% endif %}
   {% if h.active and not h.mine %}
-  <p class="help" style="margin:.1rem 0">Only {{ h.whose }} can change what it may read. Anyone here can turn it off.</p>
+  <p class="help my-05">Only {{ h.whose }} can change what it may read. Anyone here can turn it off.</p>
   <form method="post" action="/settings/connections/{{ h.id }}/turn-off"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <button type="submit" class="danger" aria-label="Turn off access for {{ h.name }}">Turn off access</button></form>
   {% elif h.active %}
-  <p style="margin:.1rem 0">{{ h.access }} · Parts: {{ h.parts }}</p>
-  <p style="margin:.1rem 0" data-consent-line>{{ h.consent }}</p>
-  <p class="muted" style="margin:.1rem 0">{% if h.sensitive_words == "not given" %}Private details: never shared{% else %}Sensitive details: {{ h.sensitive_words }}{% endif %} · Made {{ h.made }}{% if h.key_changed %} · Key changed {{ h.key_changed }}{% endif %} · Last used {{ h.last_used }}{% if h.connected %} · Connected from this computer{% endif %}</p>
-  {% if h.today %}<p class="muted" style="margin:.1rem 0">Today: {{ h.today.used }} of {{ h.today.limit }} suggestions used.{% if h.today.used >= h.today.limit %} It has used all of today's.{% elif h.today.near %} It is near today's limit.{% endif %}</p>{% endif %}
-  <p class="muted" style="margin:.1rem 0">Crossed today: {{ h.crossed }}. <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a></p>
+  <p class="my-05">{{ h.access }} · Parts: {{ h.parts }}</p>
+  <p class="my-05" data-consent-line>{{ h.consent }}</p>
+  <p class="muted my-05">{% if h.sensitive_words == "not given" %}Private details: never shared{% else %}Sensitive details: {{ h.sensitive_words }}{% endif %} · Made {{ h.made }}{% if h.key_changed %} · Key changed {{ h.key_changed }}{% endif %} · Last used {{ h.last_used }}{% if h.connected %} · Connected from this computer{% endif %}</p>
+  {% if h.today %}<p class="muted my-05">Today: {{ h.today.used }} of {{ h.today.limit }} suggestions used.{% if h.today.used >= h.today.limit %} It has used all of today's.{% elif h.today.near %} It is near today's limit.{% endif %}</p>{% endif %}
+  <p class="muted my-05">Crossed today: {{ h.crossed }}. <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a></p>
   {% if h.unfinished %}<p class="problem" role="status" style="margin:.25rem 0">{{ not_finished }}</p>{% endif %}
   <div class="actions">
-    <form method="post" action="/settings/connections/{{ h.id }}/new-key" style="display:inline">
+    <form class="d-inline" method="post" action="/settings/connections/{{ h.id }}/new-key">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input type="hidden" name="new_key_token" value="{{ h.new_key_token }}">
       <button type="submit" aria-label="Make a new key for {{ h.name }}" aria-describedby="new-key-help-{{ h.id }}">Make a new key</button>
     </form>
     {% if h.today and h.today.near %}
-    <form method="post" action="/settings/connections/{{ h.id }}/allow-more" style="display:inline">
+    <form class="d-inline" method="post" action="/settings/connections/{{ h.id }}/allow-more">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input type="hidden" name="allow_token" value="{{ h.today.allow_token }}">
       <button type="submit" class="quiet" aria-label="Allow {{ allow_more }} more suggestions today for {{ h.name }}">Allow {{ allow_more }} more today</button>
     </form>
     {% endif %}
-    <form method="post" action="/settings/connections/{{ h.id }}/turn-off" style="display:inline">
+    <form class="d-inline" method="post" action="/settings/connections/{{ h.id }}/turn-off">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <button type="submit" class="danger" aria-label="Turn off access for {{ h.name }}">Turn off access</button>
     </form>
@@ -61,26 +61,26 @@
   <form method="post" action="/settings/connections/{{ h.id }}/consent" style="margin-top:.5rem" data-consent-form>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     {% if h.lists %}<input type="hidden" name="lists_shown" value="yes">
-    <fieldset style="border:0;padding:0;margin:0 0 .5rem" data-list-ticks><legend style="font-weight:600">Which lists may {{ h.name }} use?</legend>
+    <fieldset style="border:0;padding:0;margin:0 0 .5rem" data-list-ticks><legend class="strong">Which lists may {{ h.name }} use?</legend>
       {% for g in h.lists %}<div role="group" aria-label="{{ g.title }}"><p style="margin:.25rem 0 0">{{ g.title }}</p>
-        <div class="choices part-lists">{% for l in g.lists %}<label style="font-weight:400"><input type="checkbox" name="lists" value="{{ l.name }}" {% if l.given %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
+        <div class="choices part-lists">{% for l in g.lists %}<label class="plain"><input type="checkbox" name="lists" value="{{ l.name }}" {% if l.given %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
         {% endfor %}</div></div>
       {% endfor %}<p class="help" style="margin:.25rem 0 0">Untick a list and save to take it back. It holds from its next request.</p>
     </fieldset>{% endif %}
-    <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">What else may {{ h.name }} read?</legend>
-      <div class="choices"><label style="font-weight:400"><input type="checkbox" name="health" value="yes" {% if h.health %}checked{% endif %}> Let it use health lists</label>
-      {% if h.hints_shown %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints</label>{% endif %}</div>
+    <fieldset class="bare-box"><legend class="strong">What else may {{ h.name }} read?</legend>
+      <div class="choices"><label class="plain"><input type="checkbox" name="health" value="yes" {% if h.health %}checked{% endif %}> Let it use health lists</label>
+      {% if h.hints_shown %}<label class="plain"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints</label>{% endif %}</div>
       <p class="help" style="margin:.25rem 0 0">Untick and save to take a yes back. It holds from its next request.</p>
     </fieldset>
-    {% if h.sensitive %}<fieldset style="border:0;padding:0;margin:.5rem 0 0" data-sensitive-ticks><legend style="font-weight:600">Include sensitive details?</legend>
+    {% if h.sensitive %}<fieldset style="border:0;padding:0;margin:.5rem 0 0" data-sensitive-ticks><legend class="strong">Include sensitive details?</legend>
       <div class="choices">{% for l in h.sensitive %}<input type="hidden" name="sensitive_shown" value="{{ l.name }}">
-        <label style="font-weight:400"><input type="checkbox" name="sensitive" value="{{ l.name }}" {% if l.given %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list, needs the tick above too){% endif %}: {{ l.details | join(", ") }}</label>{% if l.given and l.new %}
-        <p class="help" style="margin:0">Not included yet: {{ l.new | join(", ") }}, which became sensitive after the yes. Saving asks an owner about it.</p>{% endif %}
+        <label class="plain"><input type="checkbox" name="sensitive" value="{{ l.name }}" {% if l.given %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list, needs the tick above too){% endif %}: {{ l.details | join(", ") }}</label>{% if l.given and l.new %}
+        <p class="help m-0">Not included yet: {{ l.new | join(", ") }}, which became sensitive after the yes. Saving asks an owner about it.</p>{% endif %}
       {% endfor %}</div>
       <p class="help" style="margin:.25rem 0 0">Off until you tick it. An owner then says yes with their password on the next page. The program can read these details but never suggest them.</p>
     </fieldset>
     <details style="margin:.5rem 0"><summary>Give it everything</summary>
-      <label style="font-weight:400"><input type="checkbox" name="everything" value="yes"> Give {{ h.name }} everything in its parts</label>
+      <label class="plain"><input type="checkbox" name="everything" value="yes"> Give {{ h.name }} everything in its parts</label>
       <p class="help" style="margin:.25rem 0 0">Every list in the parts it has, with their sensitive details. Only do this if the program runs entirely on this computer and sends nothing over the internet. Dashboard Plus cannot check that for you. Medicine doses, medicine plans and doctor visits are still never given.</p></details>{% endif %}
     <button type="submit" class="quiet" aria-label="Save what {{ h.name }} may read">Save what it may read</button>
   </form>
@@ -89,7 +89,7 @@
     {% with message=h.starting_message, box_id="starting-message-" ~ h.id, level=4 %}{% include "helper_start_message.html" %}{% endwith %}
   </details>
   {% else %}
-  <p class="muted" style="margin:.1rem 0">Access turned off on {{ h.off_at }}. Its history is kept.{% if h.mine %} <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a>{% endif %}</p>
+  <p class="muted my-05">Access turned off on {{ h.off_at }}. Its history is kept.{% if h.mine %} <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a>{% endif %}</p>
   {% endif %}
 </div>
 {% endfor %}
@@ -106,27 +106,27 @@
   <div class="{% if error %}has-error{% endif %}"><label for="helper-name">Name</label>
     <input type="text" id="helper-name" name="name" maxlength="40" value="{{ values.name or '' }}">
     <p class="help">For a program or an AI assistant. For example "Pet diary app".</p></div>
-  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">What may it do?</legend>
+  <fieldset class="bare-box"><legend class="strong">What may it do?</legend>
     <div class="choices">
-      <label style="font-weight:400"><input type="radio" name="access" value="read" {% if values.access == "read" %}checked{% endif %}> Look only</label>
-      <label style="font-weight:400"><input type="radio" name="access" value="suggest" {% if values.access != "read" %}checked{% endif %}> Look and suggest new records</label>
+      <label class="plain"><input type="radio" name="access" value="read" {% if values.access == "read" %}checked{% endif %}> Look only</label>
+      <label class="plain"><input type="radio" name="access" value="suggest" {% if values.access != "read" %}checked{% endif %}> Look and suggest new records</label>
     </div></fieldset>
-  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Which parts of your records?</legend>
+  <fieldset class="bare-box"><legend class="strong">Which parts of your records?</legend>
     <input type="hidden" name="lists_shown" value="yes">
     <div class="choices">{% for p in parts %}
-      <div class="part"><label style="font-weight:400"><input type="checkbox" name="modules" value="{{ p.name }}" {% if p.name in (values.modules or []) %}checked{% endif %}> {{ p.title }}</label>
+      <div class="part"><label class="plain"><input type="checkbox" name="modules" value="{{ p.name }}" {% if p.name in (values.modules or []) %}checked{% endif %}> {{ p.title }}</label>
       {% if p.lists %}<div class="choices part-lists" role="group" aria-label="Lists in {{ p.title }}">{% for l in p.lists %}
-        <label style="font-weight:400"><input type="checkbox" name="lists" value="{{ l.name }}" {% if "lists" not in values or l.name in values.lists %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
+        <label class="plain"><input type="checkbox" name="lists" value="{{ l.name }}" {% if "lists" not in values or l.name in values.lists %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
       {% endfor %}</div>{% endif %}</div>
     {% endfor %}</div>
     <p class="help">Nothing is ticked until you choose. When you tick a part, its lists show under it, all ticked. Untick any list it does not need.</p>
     {% if health_boxes %}<p class="help">A health list is given only if you also tick Let it use health lists below.</p>{% endif %}
     <p class="help" data-leaves-computer>What you tick here can leave this computer: an AI assistant sends what it reads to the company that runs it, unless it runs entirely on this computer. Tick only what you are happy for that company to see.</p>
     {% for p in parts if p.money %}<p class="help">{{ p.title }}: a connection sees names, dates and categories only, never an amount, a balance, who was paid or a note, and it can never add anything to {{ p.title }}.</p>{% endfor %}</fieldset>
-  <fieldset style="border:0;padding:0;margin:0" data-consent><legend style="font-weight:600">{% if any_hints %}Health lists and access hints{% else %}Health lists{% endif %}</legend>
-    <label style="font-weight:400"><input type="checkbox" name="health" value="yes" aria-describedby="health-help" {% if values.health %}checked{% endif %}> Let it use health lists</label>
+  <fieldset class="bare-box" data-consent><legend class="strong">{% if any_hints %}Health lists and access hints{% else %}Health lists{% endif %}</legend>
+    <label class="plain"><input type="checkbox" name="health" value="yes" aria-describedby="health-help" {% if values.health %}checked{% endif %}> Let it use health lists</label>
     <p class="help" id="health-help">Off until you tick it. Ticked, this connection may read the health lists in the parts you tick, and suggest records there if it may suggest: pet treatments and when they were given, vet visits, food and weight notes, and which kinds of important details a person has. Private fields stay hidden, and medicine doses, medicine plans and doctor visits are never given. If it uses an online AI service, what it reads is sent there.</p>
-    {% if any_hints %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" aria-describedby="hints-help" {% if values.access_hints %}checked{% endif %}> Let it read access hints</label>
+    {% if any_hints %}<label class="plain"><input type="checkbox" name="access_hints" value="yes" aria-describedby="hints-help" {% if values.access_hints %}checked{% endif %}> Let it read access hints</label>
     <p class="help" id="hints-help">Off until you tick it. Ticked, a connection given Home layout may read “Who to ask, or where the code is kept” for ways out, shut-offs, alarms and meters, and suggest it if it may suggest. Dashboard Plus never keeps the codes themselves.</p>{% endif %}</fieldset>
   <div class="actions"><button type="submit" class="primary-expected">Make a key</button></div>
 </form>

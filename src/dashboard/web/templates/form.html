@@ -37,16 +37,16 @@
 {% if plan_link %}<p data-plan-link><a href="{{ plan_link.href }}">{{ plan_link.words }}</a></p>{% endif %}
 {% if clinic_link %}<p data-clinic-link><a href="{{ clinic_link.href }}">{{ clinic_link.words }}</a></p>{% endif %}
 {% for h in held_here %}{# held on this computer after its kind changed: named, never shown (decision 0303) #}
-<div class="notice" role="status" data-held="{{ h.column }}"><p style="margin:0">{{ h.detail }} is held on this computer. It was typed as a kind that stays here, and its kind is now “{{ h.kind }}”, so its text stays here until someone types it again.
+<div class="notice" role="status" data-held="{{ h.column }}"><p class="m-0">{{ h.detail }} is held on this computer. It was typed as a kind that stays here, and its kind is now “{{ h.kind }}”, so its text stays here until someone types it again.
   <a href="{{ h.href }}">Replace this detail<span class="vh">: {{ h.detail }}</span></a></p></div>
 {% endfor %}
 {% if errors and errors._form %}<p class="problem" role="alert">{{ errors._form }}</p>
 {% elif errors %}
 <div class="problem" role="alert" id="error-summary" tabindex="-1">
-  <p style="margin:0">Nothing was saved. Check these answers:</p>
-  <ul style="margin:.3rem 0 0">{% for f in fields if f.error %}<li><a href="#f-{{ f.name }}{% if f.kind == 'boolean' and f.column.required_when %}-yes{% endif %}">{{ f.label }}</a></li>{% endfor %}
+  <p class="m-0">Nothing was saved. Check these answers:</p>
+  <ul class="mt-15 mb-0 mx-0">{% for f in fields if f.error %}<li><a href="#f-{{ f.name }}{% if f.kind == 'boolean' and f.column.required_when %}-yes{% endif %}">{{ f.label }}</a></li>{% endfor %}
   {% for name, message in errors.items() if name not in (fields | map(attribute="name") | list) %}<li>{{ message }}</li>{% endfor %}</ul>
-  {% if on_order_href %}<p style="margin:.3rem 0 0" data-on-order-pointer>Is this on order? <a href="{{ on_order_href }}">Add it as On order instead</a>. It is counted as on hand once it arrives and you press Received.</p>{% endif %}{# decision 0324 #}
+  {% if on_order_href %}<p class="mt-15 mb-0 mx-0" data-on-order-pointer>Is this on order? <a href="{{ on_order_href }}">Add it as On order instead</a>. It is counted as on hand once it arrives and you press Received.</p>{% endif %}{# decision 0324 #}
 </div>
 {% endif %}
 
@@ -315,8 +315,8 @@
 {% if record %}<p class="lead">Change what you need, then press Save changes. Nothing is saved until then.</p>{% endif %}
 {% if confirm %}{# a gentle check before saving, never a block (tables.toml `confirm`, decision 0111) #}
 <div class="problem" role="alert" id="confirm-box" tabindex="-1">
-  <p style="margin:0">Nothing is saved yet.</p>
-  {% for w in confirm %}<p style="margin:.3rem 0 0" data-confirm="{{ w.key }}"><strong>{{ w.message }}</strong></p>{% endfor %}
+  <p class="m-0">Nothing is saved yet.</p>
+  {% for w in confirm %}<p class="mt-15 mb-0 mx-0" data-confirm="{{ w.key }}"><strong>{{ w.message }}</strong></p>{% endfor %}
   <div class="actions">
     <a class="button quiet" href="#f-{{ confirm[0].column }}" id="confirm-back">Go back</a>
     {% for w in confirm if w.clear %}<button type="submit" form="record-form" name="_clear" value="{{ w.clear[0] }}" id="confirm-clear-{{ w.clear[0] }}" data-clear>{{ w.clear[1] }}</button>{% endfor %}
@@ -326,8 +326,8 @@
 {% endif %}
 {% if stock_question %}{# taken from Stock: asked on the same save, taken only when pressed (decision 0182) #}
 <div class="problem" role="alert" id="stock-box" tabindex="-1" data-stock-question>
-  <p style="margin:0">Nothing is saved yet.</p>
-  <p style="margin:.3rem 0 0"><strong>{{ stock_question.words }}</strong></p>
+  <p class="m-0">Nothing is saved yet.</p>
+  <p class="mt-15 mb-0 mx-0"><strong>{{ stock_question.words }}</strong></p>
   <div class="actions">
     <a class="button quiet" href="#f-{{ stock_question.column }}" id="stock-back">Go back</a>
     {% if stock_question.take %}<button type="submit" form="record-form" name="_stock" value="{{ stock_question.take_value }}" id="stock-take"{% if not confirm %} class="primary-expected"{% endif %}>{{ stock_question.take }}</button>{% endif %}

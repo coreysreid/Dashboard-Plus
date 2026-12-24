@@ -1,5 +1,5 @@
 <section class="card" aria-labelledby="connect-heading">
-  <h2 id="connect-heading" style="margin-top:0">Connect an AI assistant</h2>
+  <h2 class="mt-0" id="connect-heading">Connect an AI assistant</h2>
   {% if address_file %}
   <p>Copy these settings into your assistant desktop app's MCP server settings. Replace <code>YOUR-KEY-HERE</code> in <code>DASHBOARD_PLUS_KEY</code> with {% if key_shown %}the key shown above{% else %}the key you copied when you made this connection{% endif %}; do not put the key in a chat. The settings point to a small address file in this Dashboard Plus folder. Dashboard updates that file when it opens, so an ordinary restart needs no new copy. Keep Dashboard Plus open while the assistant uses it. If you move the Dashboard Plus folder or USB drive, copy these settings again. The key stays in your assistant app's settings file; treat it like a password.</p>
   {% if address_file_problem %}<p class="problem" role="alert">{{ address_file_problem }}</p>{% endif %}
@@ -19,12 +19,12 @@
     <summary>Settings for your assistant's app</summary>
     <p>Current local address: <code>{{ address }}</code> (only from this computer).</p>
     {% if address_file %}
-    <p>Address file: <code style="overflow-wrap:anywhere">{{ address_file }}</code></p>
+    <p>Address file: <code class="wrap-any">{{ address_file }}</code></p>
     <p><strong>Use current address instead.</strong> Only for an assistant app that cannot use the address file. This assistant uses the copied address. Dashboard Plus chooses a new one each time it opens; copy the current address again from Settings → Connections.</p>
     <pre id="manual-settings" tabindex="0" style="overflow-x:auto;max-width:100%;white-space:pre;background:var(--bg);border:1px solid var(--line);padding:.75rem;border-radius:6px">{{ manual }}</pre>
-    <div class="actions" style="margin-bottom:0"><button type="button" class="copy-block" data-copy="manual-settings" data-say="manual-copied">Copy these settings</button><span id="manual-copied" class="muted" role="status"></span></div>
+    <div class="actions mb-0"><button type="button" class="copy-block" data-copy="manual-settings" data-say="manual-copied">Copy these settings</button><span id="manual-copied" class="muted" role="status"></span></div>
     {% else %}
-    <p class="muted" style="margin-bottom:0">This address changes each time Dashboard opens; copy it again after reopening.</p>
+    <p class="muted mb-0">This address changes each time Dashboard opens; copy it again after reopening.</p>
     {% endif %}
   </details>
 </section>

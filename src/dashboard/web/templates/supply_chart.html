@@ -4,7 +4,7 @@
 <div class="chart-page">
 <p class="muted"><a href="/">Home</a> · <a href="/attention">Needs attention</a> · <a href="/t/{{ supply.table }}">{{ supply.title }}</a></p>
 <h1>{{ title }}</h1>
-{% if shows("my_views") %}<p class="pin-tools" style="margin:.4rem 0"><a href="{{ pin_href('card:supplies:' ~ supply.table) }}" aria-label="Pin Days of cover to a view">Pin to a view</a></p>{% endif %}
+{% if shows("my_views") %}<p class="pin-tools my-2"><a href="{{ pin_href('card:supplies:' ~ supply.table) }}" aria-label="Pin Days of cover to a view">Pin to a view</a></p>{% endif %}
 <p class="lead">What makes up the days of {{ supply.label }} shown on Home right now. This is today's count, not a promise that the water is safe; the figures kept on earlier days are at the end.</p>
 
 {% if empty %}

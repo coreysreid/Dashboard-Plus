@@ -4,11 +4,11 @@
 {% block body %}
 <h1 id="top">Noticed in your records</h1>
 {% if page.notice %}
-<div class="notice" role="status"><p style="margin:0">{{ page.notice.words }}</p>
-  {% if page.notice.undo %}<form method="post" action="/analysis/noticed/related/undo" style="margin:.4rem 0 0">
+<div class="notice" role="status"><p class="m-0">{{ page.notice.words }}</p>
+  {% if page.notice.undo %}<form class="mt-2 mb-0 mx-0" method="post" action="/analysis/noticed/related/undo">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="shift" value="{{ page.notice.shift }}"><input type="hidden" name="note" value="{{ page.notice.note }}">
     <button type="submit" class="quiet" data-related-undo>Undo</button></form>{% endif %}
-  {% if page.notice.key %}<form method="post" action="/analysis/noticed/ask-again" style="margin:.4rem 0 0">
+  {% if page.notice.key %}<form class="mt-2 mb-0 mx-0" method="post" action="/analysis/noticed/ask-again">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ page.notice.key }}">
     <button type="submit" class="quiet" data-noticed-undo>Undo</button></form>{% endif %}
 </div>
@@ -66,7 +66,7 @@
   <ul>
   {% for item in page.aside %}
   <li>{{ item.name }} {{ item.around }}
-    <form method="post" action="/analysis/noticed/ask-again" style="display:inline">
+    <form class="d-inline" method="post" action="/analysis/noticed/ask-again">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ item.key }}">
       <button type="submit" class="quiet" aria-label="Ask again: {{ item.name }} {{ item.around }}">Ask again</button>
     </form></li>

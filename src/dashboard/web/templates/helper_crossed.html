@@ -9,10 +9,10 @@
 {% if not helper.active %}<p class="notice">This connection's access is off. This record is kept.</p>{% endif %}
 {% for day in days %}
 <section class="card" aria-labelledby="span-{{ loop.index }}">
-  <h2 id="span-{{ loop.index }}" style="margin-top:0">{{ day.title }}</h2>
+  <h2 class="mt-0" id="span-{{ loop.index }}">{{ day.title }}</h2>
   <div class="scroll"><table class="grid"><thead><tr><th scope="col">List</th><th scope="col">Read</th><th scope="col">Suggested</th></tr></thead>
     <tbody>{% for line in day.lines %}
-      <tr><th scope="row" style="font-weight:400">{{ line.title }}{% if line.health %} (health list){% endif %}</th><td>{% if line.read is none %}–{% else %}{{ line.read }}{% endif %}{% if line.sensitive %} ({{ line.sensitive }} with sensitive details){% endif %}</td><td>{% if line.suggested is none %}–{% else %}{{ line.suggested }}{% endif %}</td></tr>{% endfor %}
+      <tr><th class="plain" scope="row">{{ line.title }}{% if line.health %} (health list){% endif %}</th><td>{% if line.read is none %}–{% else %}{{ line.read }}{% endif %}{% if line.sensitive %} ({{ line.sensitive }} with sensitive details){% endif %}</td><td>{% if line.suggested is none %}–{% else %}{{ line.suggested }}{% endif %}</td></tr>{% endfor %}
     </tbody></table></div>
 </section>
 {% else %}

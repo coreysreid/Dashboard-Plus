@@ -5,14 +5,14 @@
 <p class="lead">Every page and every area you have switched on, in one place. Connections to other apps are near the top, under Helpers.</p>
 
 <nav aria-labelledby="everyday-heading" class="card all-modules">
-  <h2 id="everyday-heading" style="margin-top:0">Pages</h2>
+  <h2 class="mt-0" id="everyday-heading">Pages</h2>
   <ul>
     {% for name, href, words in everyday %}<li><a href="{{ href }}">{{ name }}</a> <span class="muted">· {{ words }}</span></li>{% endfor %}
   </ul>
 </nav>
 
 <nav aria-labelledby="areas-heading" class="card all-modules">
-  <h2 id="areas-heading" style="margin-top:0">Your areas</h2>
+  <h2 class="mt-0" id="areas-heading">Your areas</h2>
   {% if modules %}
   <ul>
     {% for m in modules %}<li><a href="{{ m.href }}">{{ m.title }}</a>{% if m.others %} <span class="muted">· also</span>
@@ -24,7 +24,7 @@
 </nav>
 
 <nav aria-labelledby="program-heading" class="card all-modules">
-  <h2 id="program-heading" style="margin-top:0">The program</h2>
+  <h2 class="mt-0" id="program-heading">The program</h2>
   <ul>
     {% for name, href in at_the_end %}<li><a href="{{ href }}">{{ name }}</a></li>{% endfor %}
   </ul>

@@ -17,13 +17,13 @@ anywhere in the app with <strong>Pin to a view</strong>. A view only shows recor
 <ul class="view-list">
   {% for v in views %}
   <li class="card" data-view="{{ v.id }}">
-    <h2 style="margin-top:0"><a href="/views/{{ v.id }}">{{ v.name }}</a></h2>
-    {% if v.purpose %}<p style="margin:.2rem 0" data-view-purpose>{{ v.purpose }}</p>{% endif %}
-    <p class="muted" style="margin:.2rem 0">{% if v.titles %}{{ v.titles | join(" · ") }}{% else %}Nothing in {{ v.name }} yet.{% endif %}{% if v.on_home %} · On Home{% endif %} · <span data-view-who>{{ "Only me" if v.who == "only_me" else "Household" }}</span></p>
-    <div class="actions" style="margin:.4rem 0 0">
+    <h2 class="mt-0"><a href="/views/{{ v.id }}">{{ v.name }}</a></h2>
+    {% if v.purpose %}<p class="my-1" data-view-purpose>{{ v.purpose }}</p>{% endif %}
+    <p class="muted my-1">{% if v.titles %}{{ v.titles | join(" · ") }}{% else %}Nothing in {{ v.name }} yet.{% endif %}{% if v.on_home %} · On Home{% endif %} · <span data-view-who>{{ "Only me" if v.who == "only_me" else "Household" }}</span></p>
+    <div class="actions mt-2 mb-0 mx-0">
       <a class="button quiet" href="/views/{{ v.id }}" aria-label="Open {{ v.name }}">Open</a>
       <a class="button quiet" href="/views/{{ v.id }}/edit" aria-label="Change {{ v.name }}">Change</a>
-      <form method="post" action="/views/{{ v.id }}/delete" style="margin:0" data-once>
+      <form class="m-0" method="post" action="/views/{{ v.id }}/delete" data-once>
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">
         <button type="submit" class="danger" aria-label="Delete {{ v.name }}" data-delete-view>Delete</button>
       </form>
@@ -36,7 +36,7 @@ anywhere in the app with <strong>Pin to a view</strong>. A view only shows recor
 {% endif %}
 
 <section class="card" aria-labelledby="new-view-heading">
-  <h2 id="new-view-heading" style="margin-top:0">Make a new view</h2>
+  <h2 class="mt-0" id="new-view-heading">Make a new view</h2>
   <form method="post" action="/views/new" class="record">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div{% if problem %} class="has-error"{% endif %}><label for="view-name">Name</label>
@@ -46,10 +46,10 @@ anywhere in the app with <strong>Pin to a view</strong>. A view only shows recor
       <input type="text" id="view-purpose" name="purpose" maxlength="{{ max_purpose }}" autocomplete="off" value="{{ typed_purpose }}" aria-describedby="view-purpose-help">
       <p class="help" id="view-purpose-help">One line, such as “What the family needs this week”.</p></div>
     <fieldset class="who-choice" style="border:0;padding:0;margin:.4rem 0;min-width:0"><legend>Who sees it</legend>
-      {% for key, words in who_choices %}<div><label style="font-weight:400"><input type="radio" name="who" value="{{ key }}"{% if key == typed_who %} checked{% endif %}> {{ words }}</label></div>{% endfor %}
+      {% for key, words in who_choices %}<div><label class="plain"><input type="radio" name="who" value="{{ key }}"{% if key == typed_who %} checked{% endif %}> {{ words }}</label></div>{% endfor %}
       <p class="help" data-who-note>{{ who_note }}</p></fieldset>
-    <div><label style="font-weight:400"><input type="checkbox" name="on_home" value="1"> Show a card for it on Home</label></div>
-    <div class="actions" style="margin:0"><button type="submit" class="primary-expected" data-make-view>Make this view</button></div>
+    <div><label class="plain"><input type="checkbox" name="on_home" value="1"> Show a card for it on Home</label></div>
+    <div class="actions m-0"><button type="submit" class="primary-expected" data-make-view>Make this view</button></div>
   </form>
 </section>
 <style>.view-list { list-style: none; padding: 0; display: grid; gap: 1rem; } .view-list .card { margin: 0; } .view-list h2 { overflow-wrap: anywhere; }</style>

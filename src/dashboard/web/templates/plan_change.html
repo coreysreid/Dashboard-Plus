@@ -3,12 +3,12 @@
 {% block body %}{# Change a plan's dose or times from a day on (decision 0349): nothing private is shown on this page #}
 <p class="muted"><a href="/">Home</a> · <a href="/t/{{ table }}/{{ plan_id }}">Back to the plan</a></p>
 <h1>{{ title }}</h1>
-{% if errors.undo %}<div class="notice" role="alert"><p style="margin:0">{{ errors.undo }}</p></div>{% endif %}
+{% if errors.undo %}<div class="notice" role="alert"><p class="m-0">{{ errors.undo }}</p></div>{% endif %}
 {% if done and done.undone %}
-<div class="notice" role="status" data-plan-undone><p style="margin:0">Undone. The plan is as it was before the change.</p></div>
+<div class="notice" role="status" data-plan-undone><p class="m-0">Undone. The plan is as it was before the change.</p></div>
 {% elif done %}
 <div class="notice" role="status" data-plan-changed>
-  <p style="margin:0">Changed. Earlier days keep the plan they had, and every mark on them stays as it was. From {{ done.from }} the new dose and times apply.{% if done.later %} {{ done.later }} mark{{ "" if done.later == 1 else "s" }} on later times of the earlier plan {{ "stays" if done.later == 1 else "stay" }} saved with it and {{ "is" if done.later == 1 else "are" }} no longer shown.{% endif %}</p>
+  <p class="m-0">Changed. Earlier days keep the plan they had, and every mark on them stays as it was. From {{ done.from }} the new dose and times apply.{% if done.later %} {{ done.later }} mark{{ "" if done.later == 1 else "s" }} on later times of the earlier plan {{ "stays" if done.later == 1 else "stay" }} saved with it and {{ "is" if done.later == 1 else "are" }} no longer shown.{% endif %}</p>
   <form method="post" action="/plan/{{ table }}/{{ done.new }}/undo-change" class="actions">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <input type="hidden" name="old" value="{{ done.old }}"><input type="hidden" name="before" value="{{ done.before }}"><input type="hidden" name="stamp" value="{{ done.stamp }}">

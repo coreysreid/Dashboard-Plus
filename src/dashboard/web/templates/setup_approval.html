@@ -7,7 +7,7 @@
 <p class="lead">This is sensitive, so an owner says yes with their password. Nothing below is given until then. Anything else you changed is saved.</p>
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 <section class="card" aria-labelledby="given">
-  <h2 id="given" style="margin-top:0">{{ link.name }} would be given</h2>
+  <h2 class="mt-0" id="given">{{ link.name }} would be given</h2>
   <ul>
     {% if yes.health %}<li><strong>Health lists</strong>, in the parts it has{% if link.may_suggest %}, to read and to suggest records for{% endif %}</li>{% endif %}
     {% if yes.hints %}<li><strong>Access hints</strong>: who to ask, or where a code is kept. Dashboard Plus never keeps the codes themselves.</li>{% endif %}
