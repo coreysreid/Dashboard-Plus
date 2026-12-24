@@ -79,14 +79,15 @@ def latest(conn, pairing_id: str) -> dict | None:
 
 
 def record(conn, registry, name: str, agreed_by: str, shown: dict | None = None,
-           pairing_id: str | None = None, actor: str = "person", joining: bool = False) -> dict:
+           pairing_id: str | None = None, actor: str = "person", joining: bool = False,
+           every_list: bool = True) -> dict:
     """Keep the household's yes to sharing with one other computer: today's effective rules, in one transaction
     with a line in history. `shown` is the rules the screen showed: if they differ from today's, nothing is kept.
     With `pairing_id`, a fresh yes for a pairing already agreed; without, a new pairing with a new random ID. `joining`
-    is this computer's own first yes for an ID the other computer made (decision 0381). `registry` may be only the
-    lists the other computer's person can see: a list that is not in it is not agreed to."""
+    is this computer's own first yes for an ID the other computer made (decision 0381). `every_list` False is for a
+    `registry` of only the lists the other computer's person can see: a list that is not in it is not agreed to."""
     name, agreed_by = _label(name, "a name for the other computer"), _label(agreed_by, "who agreed")
-    blocks = sync.before_pairing(conn, registry, every_list=False)
+    blocks = sync.before_pairing(conn, registry, every_list)
     if blocks:
         raise ConsentError("Pairing cannot be agreed yet, so nothing was agreed. " + " ".join(blocks))
     rules = sharing.current(conn, registry)

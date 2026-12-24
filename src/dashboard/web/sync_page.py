@@ -281,7 +281,7 @@ def yes_again(link_id: str):
         if computer["own"] and me["uid"] != computer["person"]:
             raise links.LinkError("This also covers lists that are only one person's, so only they can say yes. Nothing was changed.")
         _answers_ready(conn, lists)
-        sync_consent.record(conn, lists, computer["name"], me["name"], pairing_id=link_id, joining=True)
+        sync_consent.record(conn, lists, computer["name"], me["name"], pairing_id=link_id, joining=True, every_list=False)
         if include:
             links.include_own(data, link_id)
         conn.execute("UPDATE core__sync_peers SET problem = '' WHERE link_id = ? AND problem LIKE 'yes%'", (link_id,))
@@ -387,7 +387,7 @@ def join_here():
     yes, key = joining.yes, links.new_key()
     try:
         lists = merging.lists_for(conn, _whole(), yes["person"] if yes["own"] else None)
-        kept = sync_consent.record(conn, lists, name, yes["by"], shown=yes["rules"])
+        kept = sync_consent.record(conn, lists, name, yes["by"], shown=yes["rules"], every_list=False)
         links.add(conn, data, kept["pairing_id"], name, links.MAIN, yes["person"], yes["own"], key, actor="system")
     except PlainError:
         return _reply({"problem": "again"}, 409)

@@ -199,7 +199,7 @@ class WebTests(SharingTestCase):
         page = response.get_data(as_text=True)
         self.assertEqual(response.status_code, 200)
         for said in ("What your other computers get", "Household stock", "Money back", "Shared with your other computers",
-                     "Only on this computer", "Shared, but not the amount", "when your computers are paired",
+                     "Only on this computer", "Shared, but not the amount", "Nothing is sent until you turn on Sync",
                      "Settings, Connections", "not taken back", "Usual:"):
             self.assertIn(said, page)
         self.assertIn(f'name="c:{REFUNDS}" value="local" checked', page)

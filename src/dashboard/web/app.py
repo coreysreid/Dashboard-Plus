@@ -159,6 +159,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         """How much needs a choice after a sync with another computer (decision 0381), beside "Review" in the menu."""
         if app.config["DATA_DIR"] is None or not let_in() or not users_sign_in_page.shown():
             return 0
+        if not sync_link.read(app.config["DATA_DIR"])["computers"]:
+            return 0  # no computer is connected, so nothing is looked up
         try:
             if "lists_hidden" not in g:  # as in waiting_suggestions
                 leave_out()

@@ -324,7 +324,7 @@ def join(conn: sqlite3.Connection, loaded: list, data_dir: Path, address, code, 
         raise links.LinkError(links.CODE_WRONG if stop.why == "unknown" else words(stop.why, "the main computer")) from stop
     except (KeyError, TypeError, ValueError) as error:
         raise links.LinkError(words("odd", "The main computer")) from error
-    sync_consent.record(conn, registry, theirs, person["name"], pairing_id=link_id, joining=True)
+    sync_consent.record(conn, registry, theirs, person["name"], pairing_id=link_id, joining=True, every_list=False)
     links.add(conn, data_dir, link_id, theirs, links.JOINED, person["uid"], True, key, address, port, certificate)
     return links.main_computer(data_dir)
 
