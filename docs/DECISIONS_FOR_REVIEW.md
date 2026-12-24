@@ -97,6 +97,18 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Stop seeing, on Shared with me, does not tell the owner. | Tell the owner. | 0383 |
 | A restore drops waiting offers and keeps what a person put away today. | Restore everything as it was. | 0383 |
 
+## The 2.0 release (0386)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| No Mac app for Intel Macs; they can open another computer's Dashboard Plus in a browser. | An Intel app with an older encryption library that gets no more fixes. | 0386 |
+| The version is 2.0.0 and either tag works. `v2.0.0-beta` is recommended until somebody has tried a real Windows PC and a real Mac. | Only a beta; or no beta at all. | 0386 |
+| The notes say plainly that nobody has tried it by hand on real Windows and Mac computers. Take the line out once somebody has. | Leave it out. | 0386 |
+| The downloads are not signed, so Windows and macOS warn. | Wait for paid certificates. | 0386 |
+| After an update, Home says a copy was made until the program is closed. | Keep saying so until somebody presses Done. | 0386 |
+| The copy made before an update is kept in the data folder only. | Put one in the second backup folder too. | 0386 |
+| If no browser opens, the black window shows the address with that run's key in it. | Say only that it failed. | 0386 |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.

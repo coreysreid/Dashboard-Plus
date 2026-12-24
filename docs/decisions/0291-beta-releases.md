@@ -34,6 +34,8 @@ possible.
   `V0.1.0-beta`, which the builder refused; a capital V now counts as a small v.
 - The README status line reads **Status: beta.** and points to the Releases page; its Windows and Mac steps now
   start from a release, with the Actions page kept for newer test builds.
+- **Changed by 0386:** a tag may also be plain `v<version>`, which is not marked as a beta, and one notes file,
+  `v<version>.md`, serves both.
 - Release files are marked pre-release while the app is in beta. The version number itself stays plain
   (0.1.0) because macOS only accepts digits and dots in an app's version.
 
