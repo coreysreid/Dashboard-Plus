@@ -41,6 +41,7 @@ PROBLEMS = {
     "large": (True, "There is more to send than one sync can carry. Nothing was changed."),
     "odd": (True, "{name} sent something this computer did not understand, so nothing was saved. Update both computers to the "
                   "same version."),
+    "locked": (False, "{name} is locked. Type its password there, and press Sync now again."),
     "busy": (False, "A sync is running already. Wait a moment."),
 }
 

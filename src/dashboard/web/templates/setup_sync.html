@@ -51,9 +51,9 @@
   <h3 style="margin-top:0"><bdi>{{ c.name }}</bdi></h3>
   <p{% if c.light %} class="status status-{{ c.light }}"{% endif %} role="status">{{ c.words }}{% if c.waiting %} <a href="/review">{{ c.waiting }} {{ "needs" if c.waiting == 1 else "need" }} a choice on Review</a>.{% endif %}</p>
   <p class="muted">Last synced: {{ c.synced or "never" }}.{% if not c.main %} Belongs to <bdi>{{ c.person }}</bdi>.{% endif %}</p>
-  {% if on and not paused and c.main and not c.again or (on and c.main and c.synced) %}
+  {% if on and not paused and c.main %}
   <form method="post" action="/settings/sync/now" data-once>{{ csrf() }}<button type="submit">Sync now</button></form>
-  {% elif on and c.main %}{% elif on %}<p>Press <strong>Sync now</strong> on that computer. This one needs to be on, with Dashboard Plus open.</p>{% endif %}
+  {% elif on and not c.main %}<p>Press <strong>Sync now</strong> on that computer. This one needs to be on, with Dashboard Plus open.</p>{% endif %}
   {% if c.again and on and not paused %}
   <h4>Say yes again</h4>
   <p>{% if c.more %}You share more now than was agreed for this computer: {{ c.more | join(", ") }}. That is not sent until an owner says yes.{% else %}An owner needs to say yes to what crosses before anything more is sent.{% endif %}</p>

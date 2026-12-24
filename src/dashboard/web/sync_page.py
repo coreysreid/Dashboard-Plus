@@ -5,7 +5,7 @@ import logging
 
 from flask import Blueprint, Response, abort, current_app, g, redirect, render_template, request, url_for
 
-from dashboard.core import dates, records, sensitive, sync, sync_consent, sync_exchange as exchange, sync_link as links
+from dashboard.core import dates, db, records, sensitive, sync, sync_consent, sync_exchange as exchange, sync_link as links
 from dashboard.core import sync_merge as merging, sync_sharing as sharing, tls, tls_devices as devices, users
 from dashboard.core import users_password as passwords, users_sign_in as sign_in
 from dashboard.errors import PlainError
@@ -406,6 +406,8 @@ def answer(step: str):
                                       exchange.unpack(request.get_data())))
     except exchange.SyncStopped as stop:
         return _reply({"problem": stop.why}, 409)
+    except db.LockedError:
+        return _reply({"problem": "locked"}, 409)
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         log.warning("A joined computer sent something odd (%s)", type(error).__name__)
         return _reply({"problem": "odd"}, 400)
