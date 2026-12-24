@@ -480,6 +480,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(pages)
     app.register_blueprint(sheet_pages)
     app.register_blueprint(setup_pages)
+    from dashboard.web.settings_tiles_page import tile_pages  # Settings as tiles (decision 0389)
+    app.register_blueprint(tile_pages)
     app.register_blueprint(home_setup)
     app.register_blueprint(helper_settings)
     app.register_blueprint(export_pages)

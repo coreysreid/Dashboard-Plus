@@ -100,7 +100,7 @@ class ChoiceTests(EraseTestCase):
 
     def test_settings_offers_the_choice_saves_it_and_keeps_a_line_only_when_it_changes(self):
         client = self.client()
-        page = client.get("/settings", base_url=BASE)
+        page = client.get("/settings/home", base_url=BASE)
         self.assertIn("Allow Erase for good", plain(page))
         self.assertIn("Off keeps every deleted record, so it can always be brought back", plain(page))
         self.assertIn('<option value="off" selected>', page.get_data(as_text=True))
@@ -124,7 +124,7 @@ class ChoiceTests(EraseTestCase):
         self.allow()
         client = self.client()
         self.assertIn('name="erase_for_good_was" value="on"',
-                      client.get("/settings", base_url=BASE).get_data(as_text=True))
+                      client.get("/settings/home", base_url=BASE).get_data(as_text=True))
         form = {"_csrf": client.csrf, "modules": list(self.MODULES), "country": "", "storeys": "1"}
         stale = dict(form, erase_for_good="on", erase_for_good_was="on")
         erase.set_allowed(self.conn, "off")  # switched off in another tab since

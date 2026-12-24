@@ -306,7 +306,7 @@ class UnitsAndChecksTests(RunningTestCase):
         self.assertEqual(chosen(), "mi")
         settings.put(self.conn, "household.distance_unit", "km")
         self.assertEqual(chosen(), "km")
-        page = self.page("/settings", client)
+        page = self.page("/settings/home", client)
         self.assertIn("Odometers usually show", page)
         self.assertIn("nothing is converted", page)
         self.reading(48500, unit="km")
@@ -318,7 +318,7 @@ class UnitsAndChecksTests(RunningTestCase):
 
     def test_settings_refuses_an_unknown_unit(self):
         client = self.client()
-        page = self.page("/settings", client)
+        page = self.page("/settings/home", client)
         form = {"_csrf": client.csrf, "distance_unit": "furlongs", "week_starts": "monday",
                 "modules": list(self.MODULES), "people": "2"}
         reply = client.post("/settings", data=form, base_url=BASE)

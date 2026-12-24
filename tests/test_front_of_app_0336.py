@@ -58,7 +58,7 @@ class LandingTests(SpeedTestCase):
         self.assertIsNone(landing.address("home", {"stock__items": object()}))
 
     def test_settings_saves_the_choice_and_refuses_a_bad_one(self):
-        page = self.client.get("/settings", base_url=BASE).get_data(as_text=True)
+        page = self.client.get("/settings/home", base_url=BASE).get_data(as_text=True)
         self.assertIn("The page Dashboard Plus opens on", page)
         for label in settings.LANDING_PAGES.values():
             self.assertIn(f">{label}</option>", page)

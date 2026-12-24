@@ -254,7 +254,7 @@ class ShareAllTests(ShareOnlyTestCase):
             self.assertNotIn(f'value="{DOSES}"', form)  # a health list is answered on its own
             self.assertNotIn(f'value="{INFO}"', form)
         self.assertIn("Share, but not the amount", text)  # a per-list answer for Service estimates
-        settings_page = self.page(client, "/settings")
+        settings_page = self.page(client, "/settings/home")
         self.assertIn("not been answered yet", settings_page)
 
     def test_a_per_list_answer_saves_just_that_list(self):

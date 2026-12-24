@@ -141,6 +141,39 @@ So where a choice would have waited for User 1, the recommended option that fits
 | The copy made before an update is kept in the data folder only. | Put one in the second backup folder too. | 0386 |
 | If no browser opens, the black window shows the address with that run's key in it. | Say only that it failed. | 0386 |
 
+## The check before desktop 2.0 (0387)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Read lets you look at private details: Show, printing and the health export work in Read because they change nothing. Read is not a privacy lock. | Hide Show in Read. | 0387 |
+| Somebody who cannot see every list gets no sync numbers, only "synced with" and the computer's name. | Count only their lists (needs numbers kept per list). | 0387 |
+| An area stays in the menu when one of its lists is hidden, unless the hidden list has the area's own name. | Hide the whole area. | 0387 |
+| A paired device has the Read and Edit switch, the one thing under Settings it can change. | No switch on a paired device. | 0387 |
+| A blocked delete says "something else that is kept" when a hidden list links to the record. | Say nothing about why. | 0387 |
+| Sign-in asks for a real name while somebody is still called "Me"; it is a note and stops nothing. | Block until renamed. | 0387 |
+
+## Help text and first run (0388)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Short help pages are added beside the long ones, which point to them. | Replace the long sections. | 0388 |
+| The first run asks two optional questions with the suggested answer ticked: Standard, and "just one way". | Ask nothing new, or each on its own screen. | 0388 |
+| "Several of us" shows a pointer on Home and does not turn Sign-in on. | Turn Sign-in on from the first run. | 0388 |
+| Encryption and Other devices at home are named in one line, not asked. | Ask about them in the first run. | 0388 |
+| What's new is linked from Home once after an update, and from Help; dismissing it is remembered for 2.0 only. | Show it on every start, or remember it for every version. | 0388 |
+| The Help index has a sixth heading, "People, pets and vehicles". | Fit them under "Every day". | 0388 |
+
+## Settings as tiles (0389)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Settings opens on tiles; the household form moved to "About my home" at `/settings/home`. | Tiles and form on one page. | 0389 |
+| Seven headings: The household, Privacy and sharing, Devices and sync, Data, Look and feel, Modules and lists, Updates and about; a light only for a failed second backup copy, a data check problem, a computer that needs you, and lists waiting for the share-or-keep answer. | Other groupings, or "Needs attention" as its own group. | 0389 |
+| While Sign-in is on, a member does not see tiles for Sign-in, Encryption, Other devices, Sync, Backups and restore, Erase for good and Connections (they can still open the pages by address). | Show every tile to everyone. | 0389 |
+| Detail levels hide only Connections and the Usefulness report; Read mode shows every tile. | Hide more at Simple; hide change-only tiles in Read. | 0389 |
+| Search matches every typed word in the title, sentence, heading or hidden words, and stores nothing. | Match any word; remember searches. | 0389 |
+| "Updates and about" holds Help and the version only; there is no update checker. | An update checker. | 0389 |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.

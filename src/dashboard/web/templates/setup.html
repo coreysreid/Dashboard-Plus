@@ -11,8 +11,9 @@
 </div>
 <p>Moving from another computer? <a href="/settings/backups">Restore a backup instead</a></p>
 {% else %}
-<p class="muted"><a href="/">Home</a></p>
-<h1>Settings</h1>
+<p class="muted"><a href="/">Home</a> · <a href="/settings">Settings</a></p>
+<h1>About my home</h1>
+<p class="muted mt-0">The household's own answers. Every other setting is on the <a href="/settings">Settings</a> overview.</p>
 {% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
 {% endif %}
 {% if mode == "settings" %}<p id="detail-level"><a href="/settings/detail">How much you see</a>: {{ detail_level() }}. Choose Simple, Standard or Advanced, and switch single things on or off.</p>{% endif %}
@@ -172,7 +173,7 @@
     <p class="help">The currency a purchase price is saved in when you do not type one. Each price keeps its own currency; nothing is converted.</p></div>
   {% endif %}
 
-  <h2>3. What to track</h2>
+  <h2 id="modules">3. What to track</h2>
   {% if modules %}
   <fieldset class="bare-box"><legend class="muted">Choose what to track</legend>
   <div class="choices">{% for m in modules %}
@@ -196,7 +197,7 @@
   <p class="muted"><strong>Later, in Settings:</strong> Encryption, to scramble your records, and Other devices at home, to open them on a phone. Neither is needed now. Press Finish setup to skip every optional step.</p>
   {% endif %}
 
-  <h2>4. Backups</h2>
+  <h2 id="backups">4. Backups</h2>
   <p class="mt-0">A backup is made every day and each time you close the dashboard safely, in
   <code>{{ data_backups }}</code>.</p>
   <div><label><input type="checkbox" name="second_copy" value="yes" {% if values.second_copy %}checked{% endif %}> Also keep a copy on this computer</label>

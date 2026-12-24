@@ -133,7 +133,7 @@ class SafetyTests(NudgeCase):
 
     def test_settings_offers_it_only_with_visits_on_and_saves_only_known_choices(self):
         client = self.client()
-        self.assertIn("Remind me before Go back by", self.page("/settings", client))
+        self.assertIn("Remind me before Go back by", self.page("/settings/home", client))
         post = lambda value: client.post("/settings", base_url=BASE, data={  # noqa: E731
             "_csrf": client.csrf, "modules": ["people", "person_visits"], "week_starts": "monday", "go_back_days": value})
         post("7")
@@ -141,7 +141,7 @@ class SafetyTests(NudgeCase):
         self.assertIn("Choose off, or 2, 3 or 7 days.", post("5").get_data(as_text=True))
         self.assertEqual(settings.household_choice(self.conn, "go_back_days"), "7")
         settings.set_module_enabled(self.conn, "person_visits", False)
-        self.assertNotIn("Remind me before Go back by", self.page("/settings", self.client()))
+        self.assertNotIn("Remind me before Go back by", self.page("/settings/home", self.client()))
         self.assertNotIn("data-go-back", self.page("/attention", self.client()))
 
     def test_help_and_the_list_say_a_count_can_show_if_you_choose(self):

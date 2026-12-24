@@ -112,7 +112,7 @@
 {% if month_by_month and shows("months") %}<p class="muted" id="month-by-month"><a href="/outcomes">Month by month</a>: how many entries your lists hold each month, once you say every entry is in. <a href="/outcomes/month">What your records did</a>: last month on one page, with the times you said your records helped.</p>{% endif %}
 {% if compare %}{% set two, seen = shows("side_by_side"), shows("noticed") %}{% if two or seen %}<p class="muted" id="compare-two">{% if two %}<a href="/analysis">Compare two measures</a>: whether two things you record day by day tended to go up and down together.{% endif %}{% if seen %} <a href="/analysis/noticed">Noticed in your records</a>: clear shifts in the last 3 months, and readings that tended to go up or down, asked about, never explained.{% endif %}</p>{% endif %}{% endif %}
 {% if last_backup %}<p class="muted">Last backup: {{ last_backup[1].strftime("%d %b %Y %H:%M") }}.</p>{% endif %}
-{% if backup and backup.second_state == "failed" %}<p class="problem" role="alert">The second backup copy on this computer could not be made. Your data folder copy is fine. <a href="/settings#backup-status">See Settings</a>.</p>{% endif %}
+{% if backup and backup.second_state == "failed" %}<p class="problem" role="alert">The second backup copy on this computer could not be made. Your data folder copy is fine. <a href="/settings/home#backup-status">See Settings</a>.</p>{% endif %}
 {% if report and shows("data_details") %}
 <p class="muted">Your data file is ready{% if report.version %} (version {{ report.version }}){% endif %}.
 {% if groups %}You are tracking: {{ groups | map(attribute="title") | join(", ") }}.{% elif not report.modules %}Nothing to track is installed yet.{% endif %}</p>

@@ -425,12 +425,13 @@ def setup_save():
     return redirect(url_for("home", welcome="1", several="1") if several else url_for("home", welcome="1"))
 
 
-@setup_pages.get("/settings")
+@setup_pages.get("/settings/home")  # /settings itself is the tile overview (decision 0389)
 def settings_page():
     return _render("settings", _current(), {}, saved=request.args.get("saved") == "1")
 
 
 @setup_pages.post("/settings")
+@setup_pages.post("/settings/home")
 def settings_save():
     errors = _save(request.form, "settings")
     if errors:

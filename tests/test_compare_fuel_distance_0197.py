@@ -173,7 +173,7 @@ class UnitTests(FuelTestCase):
         self.assertEqual(settings.household_choice(self.conn, "fuel_unit"), "litres")
         settings.put(self.conn, "household.country", "United States")
         self.assertEqual(settings.household_choice(self.conn, "fuel_unit"), "us_gallons")
-        page = self.page("/settings", self.client())
+        page = self.page("/settings/home", self.client())
         self.assertIn("Fuel is usually put in", page)
         self.assertIn("UK gallons", page)
 

@@ -268,6 +268,7 @@ PAGE_HELP: dict[str, str | None] = {
     "start": "getting-started",
     "close_page": "getting-started#save-and-exit",
     "setup.setup_page": "getting-started#your-first-ten-minutes",
+    "tile_pages.overview": None,  # the Settings tiles (decision 0389)
     "setup.settings_page": None,  # Settings reaches every part of the program, so the whole index is the best help
     "attention_page": "needs-attention",
     "all_modules.page": "getting-started#all-modules",  # decision 0337

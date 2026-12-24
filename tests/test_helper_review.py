@@ -61,7 +61,7 @@ class ReviewScreenTests(TempDirTestCase):
     def test_settings_links_to_helpers(self):
         page = self.text("/settings")
         self.assertIn('href="/settings/connections"', page)
-        self.assertIn("Connections: let a program or an AI assistant look at or suggest records", page)
+        self.assertIn("Let a program or an AI assistant look at or suggest records.", page)  # the Settings tile (decision 0389)
 
     def test_the_helpers_page_explains_and_shows_the_address(self):
         page = self.text("/settings/connections")

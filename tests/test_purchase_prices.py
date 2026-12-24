@@ -301,6 +301,6 @@ class SpentTests(PriceTestCase):
         self.assertIn("No Stock ins recorded for Household stock yet.", words(self.page(self.web, self.path)))
 
     def test_settings_offers_the_households_currency(self):
-        page = self.page(self.web, "/settings")
+        page = self.page(self.web, "/settings/home")
         self.assertIn("Prices you type are usually in", page)
         self.assertIn('value="AUD" selected', page)
