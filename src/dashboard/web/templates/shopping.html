@@ -102,7 +102,7 @@
   <div><label for="shop-amount">How much (optional)</label>
     <input type="text" id="shop-amount" name="amount" value="{{ typed.amount or '' }}" inputmode="decimal" autocomplete="off" size="6" aria-describedby="shop-amount-help">
     <p class="help" id="shop-amount-help">In the item's own unit. Left blank for a Stock item below its Keep at least, the amount that brings it back up is filled in.</p></div>
-  <div class="actions"><button type="submit" data-shopping-add>Add to the list</button></div>
+  <div class="actions"><button type="submit" class="primary-expected" data-shopping-add>Add to the list</button></div>
 </form>
 <p class="muted">The list is kept on this computer only. No prices are kept here.</p>
 
@@ -148,7 +148,7 @@
   <div><label for="shop-date">Day you shopped</label>
     <input type="text" id="shop-date" name="purchase_date" value="{{ typed_date }}" autocomplete="off" aria-describedby="shop-date-help">
     <p class="help" id="shop-date-help">{{ hint }}.</p></div>
-  <div class="actions"><button type="submit" data-send-list{% if blocked %} disabled{% endif %}>Send to Review</button><a href="/shopping">Back to the list</a></div>
+  <div class="actions"><button type="submit" class="primary-expected" data-send-list{% if blocked %} disabled{% endif %}>Send to Review</button><a href="/shopping">Back to the list</a></div>
 </form>
 {% else %}
 <div class="card"><p>Nothing is ticked. Tick what you picked up on the list first.</p></div>

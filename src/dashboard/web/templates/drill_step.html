@@ -51,7 +51,7 @@
   </div>
 
   <div class="drill-actions">
-    <button type="submit" name="action" value="next">{% if number < total %}Save and go on{% else %}Save and finish{% endif %}</button>
+    <button type="submit" class="primary-expected" name="action" value="next">{% if number < total %}Save and go on{% else %}Save and finish{% endif %}</button>
     <button type="submit" name="action" value="later" class="quiet">Save and continue later</button>
     {% if number > 1 %}<a href="/drills/{{ module }}/{{ scenario.id }}/runs/{{ run.id }}/{{ number - 1 }}">Back</a>{% endif %}
   </div>

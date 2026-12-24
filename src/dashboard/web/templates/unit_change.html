@@ -46,7 +46,7 @@
     <input type="hidden" name="factor" value="{{ values.factor }}">
     {% for k, v in values.counts.items() %}<input type="hidden" name="count_{{ k }}" value="{{ v }}">{% endfor %}
     {% for k, v in values.scales.items() %}<input type="hidden" name="scale_{{ k }}" value="{{ v }}">{% endfor %}
-    <div class="actions"><button type="submit">Change the unit</button> <a href="{{ href }}">Go back</a></div>
+    <div class="actions"><button type="submit" class="primary-expected">Change the unit</button> <a href="{{ href }}">Go back</a></div>
   </form>
 </div>
 
@@ -93,7 +93,7 @@
     {% endfor %}
   </fieldset>
   {% endif %}
-  <div class="actions"><button type="submit">See what changes</button> <a href="{{ record_href }}">Cancel</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">See what changes</button> <a href="{{ record_href }}">Cancel</a></div>
 </form>
 {% endif %}
 {% endblock %}

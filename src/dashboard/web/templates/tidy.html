@@ -63,7 +63,7 @@ This page lists any that were saved before, so you can tidy each one.</p>
   replaced by newer backups.</p>
   <form method="post" action="/tidy/forget">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <button type="submit">Forget the old values</button>
+    <button type="submit" class="danger">Forget the old values</button>
   </form>
 </div>
 {% endif %}

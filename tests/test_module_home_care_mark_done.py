@@ -4,7 +4,7 @@ import re
 import shutil
 from datetime import date, timedelta
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, main_part
 from dashboard.core import actions, dates, db, records, settings, startup, watch
 from dashboard.web.app import create_app
 
@@ -379,7 +379,7 @@ class MarkDoneTests(MarkDoneBase):
         self.assertIsNone(self.jobrow(taylor)["next_due"])
         edit = self.text(self.get(f"/t/{JOBS}/new"))
         self.assertIn("This is your own choice, not a maintenance schedule.", edit)
-        self.assertNotIn("home_layout", page)
+        self.assertNotIn("home_layout", main_part(page))
 
 
 class MarkDoneCoreTests(MarkDoneBase):

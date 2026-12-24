@@ -54,7 +54,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.jinja_env.globals["empty_words"] = display.empty_words  # one pattern for every empty list (decision 0198)
     app.jinja_env.globals["filtered_words"] = display.filtered_words
     app.jinja_env.globals["nothing_due"] = display.nothing_due
-    app.jinja_env.globals["module_icon"] = module_icon  # each area's outline beside its name on Home (decision 0169)
+    app.jinja_env.globals["module_icon"] = module_icon  # each area's picture beside its name (decisions 0169, 0374)
+    from dashboard.web import side_menu
+    app.jinja_env.filters["urgency"] = side_menu.urgency  # a watched date's status light (decision 0374)
     app.config["PORT"] = None  # set by the server once it knows its port
     app.config["SESSION_KEY"] = session_key or secrets.token_urlsafe(32)
     app.config["CSRF_TOKEN"] = secrets.token_urlsafe(32)
@@ -157,6 +159,20 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         except sqlite3.Error:
             return []
 
+    def menu() -> dict:
+        """The menu on the left (decision 0374); no areas are named to a browser that was not
+        opened by the shortcut, to nobody signed in, or before the data is ready."""
+        here = request.path
+        found = {"areas": [], "area": side_menu.area_of(here), "here": here}
+        if app.config["DATA_DIR"] is None or not users_sign_in_page.shown() or not hmac.compare_digest(
+                request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
+            return found
+        try:
+            found["areas"] = side_menu.areas(registry())
+        except sqlite3.Error:
+            pass
+        return found
+
     def pin_href(tile: str) -> str:
         """The "Pin to a view" link for a tile, coming back to this page afterwards (decision 0341)."""
         from dashboard.web.my_view_tiles import pin_href as link
@@ -165,7 +181,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     @app.context_processor
     def shared_values():
         return {"csrf_token": app.config["CSRF_TOKEN"], "version": __version__, "review_count": waiting_suggestions(),
-                "helper_count": helpers_with_access(), "menu_views": menu_views(), "pin_href": pin_href,
+                "helper_count": helpers_with_access(), "menu_views": menu_views(), "side_menu": menu(), "pin_href": pin_href,
                 "signed_in": g.get("signed_in")}
 
     def connection():
@@ -237,6 +253,16 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         arranging = request.args.get("mode") == "arrange" and bool(context["cards"])  # Arrange Home (0153)
         return render_template("home.html", layout=arrange_pages.lay_out_home(connection(), context["cards"])
                                if context["cards"] else None, arranging=arranging, **context)
+
+    @app.get("/open")
+    def open_launch_page():
+        """Where the Dashboard+ button leads (decision 0374): the page the household chose to open on (0336), or Home.
+        Looked up only when pressed, so no page asks the data file for it."""
+        if app.config["DATA_DIR"] is None:
+            return redirect("/")
+        from dashboard.core import settings
+        from dashboard.web import landing
+        return redirect(landing.address(settings.landing_choice(connection()), registry()) or "/")
 
     def home_context() -> dict:
         """What Home shows, and its cards in today's order (decision 0153); Arrange Home's presses read it too."""

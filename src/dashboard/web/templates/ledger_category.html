@@ -17,7 +17,7 @@
     <label><input type="checkbox" name="archived" value="yes"{% if archived %} checked{% endif %} aria-describedby="f-archived-help"> Put away</label>
     <p class="help" id="f-archived-help">A put-away category is not offered for new transactions; past ones keep it, and you can bring it back here.</p>
   </div>
-  <div class="actions"><button type="submit">Save</button> <a href="/ledger/{{ led.module }}/categories">Back to categories</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">Save</button> <a href="/ledger/{{ led.module }}/categories">Back to categories</a></div>
 </form>
 {% if history %}<p class="muted"><a href="{{ history }}">History of this change</a></p>{% endif %}
 {% endblock %}

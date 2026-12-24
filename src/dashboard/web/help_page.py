@@ -29,7 +29,7 @@ TOPICS = (
            "Amount on hand", "Unit", "Keep at least", "Is this water safe to drink now?", "Batches", "Count this batch",
            "Stock in and out", "Bought or added", "Save and add another", "Shopping list", "Bring in a receipt",
            "Emergency sheet (fridge copy)", "Emergency sheet with private medical details", "Save and exit",
-           "Save and exit now", "Saved and closed", "All modules", "The page Dashboard Plus opens on", "Restore from a backup", "Export my records", "Save a report")),
+           "Save and exit now", "Saved and closed", "All modules", "Menu", "Dashboard+", "The page Dashboard Plus opens on", "Restore from a backup", "Export my records", "Save a report")),
     Topic("private-and-show", "Private details and the Show button",
           "Which details wait behind Show, where they never appear, and where to keep them.",
           ("Show", "Hide details", "Emergency sheet with private medical details", "Important details",
@@ -219,6 +219,7 @@ PAGE_HELP: dict[str, str | None] = {
     "setup.settings_page": None,  # Settings reaches every part of the program, so the whole index is the best help
     "attention_page": "needs-attention",
     "all_modules.page": "getting-started#all-modules",  # decision 0337
+    "open_launch_page": "getting-started#all-modules",  # only forwards (decision 0374)
     "chart_pages.supply_page": "needs-attention#what-shows-there-and-why",
     "chart_pages.running_low_by_day": "needs-attention#what-shows-there-and-why",
     "checklist.today_page": "things-to-do#today-this-week-this-month-this-year",

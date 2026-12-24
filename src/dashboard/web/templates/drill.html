@@ -12,7 +12,7 @@
 <ol>{% for s in steps %}<li>{{ s.question }}</li>{% endfor %}</ol>
 <form method="post" action="/drills/{{ module }}/{{ scenario.id }}/start" class="drill-start">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  <button type="submit">{% if drill.in_progress %}Continue this practice{% else %}Start this practice{% endif %}</button>
+  <button type="submit" class="primary-expected">{% if drill.in_progress %}Continue this practice{% else %}Start this practice{% endif %}</button>
   <a href="/drills/{{ module }}">Not now</a> <span class="help">Not now saves nothing.</span>
 </form>
 

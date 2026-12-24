@@ -2,7 +2,7 @@
 import re
 import unittest
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, main_part
 from test_module_grab_list import BASE, TABLE, GrabListCase
 from dashboard.web.help_page import BY_SLUG, GROUPS, TOPICS
 
@@ -80,15 +80,15 @@ class GrabListLinkTests(GrabListCase):
         client = self.client()
         sheet = client.post("/sheet/grab_list/grab_list", base_url=BASE,
                             data={"_csrf": client.csrf, "version": "redacted"}).get_data(as_text=True)
-        self.assertNotIn("/t/people__people", sheet)
-        self.assertNotIn("/t/documents__documents", sheet)
+        self.assertNotIn("/t/people__people", main_part(sheet))
+        self.assertNotIn("/t/documents__documents", main_part(sheet))
         self.assertIn('<td data-label="Who would carry it">Maria Garcia</td>', sheet)
         self.assertIn('<td data-label="What to take">Family papers</td>', sheet)
-        self.assertEqual(re.findall(r"<a [^>]*>", sheet.split('<div class="sheet">')[-1]), [])
+        self.assertEqual(re.findall(r"<a [^>]*>", main_part(sheet).split('<div class="sheet">')[-1]), [])
 
     def test_other_lists_are_not_changed(self):
         self.assertNotIn("/t/stock__places/", self.page(f"/t/{TABLE}"))
-        self.assertNotIn("<a href=\"/t/people__people", self.page("/t/stock__places"))
+        self.assertNotIn("<a href=\"/t/people__people", main_part(self.page("/t/stock__places")))
 
 
 if __name__ == "__main__":

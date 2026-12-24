@@ -15,7 +15,7 @@
     {% elif s.days is not none %}
     <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Days of {{ s.label }}<span class="vh">: </span></span>About {{ "%.1f" | format(s.days) | replace(".0", "") }} day{{ "" if s.days|round(1) == 1 else "s" }} of {{ s.label }}{% if s.who %} for {{ s.who }}{% endif %}</h2>
     {% if card.meter %}<figure class="chart home-meter" data-days-meter>{{ card.meter }}</figure>{# decision 0266 #}{% endif %}
-    <p class="muted">Aim: {{ s.target_days | int if s.target_days == s.target_days|int else s.target_days }} days.{% if s.shortfall > 0 %} About {{ "%.0f" | format(s.shortfall) }} {{ s.unit }} short.{% endif %}</p>
+    <p class="{% if s.shortfall > 0 %}status status-warning{% else %}muted{% endif %}">Aim: {{ s.target_days | int if s.target_days == s.target_days|int else s.target_days }} days.{% if s.shortfall > 0 %} About {{ "%.0f" | format(s.shortfall) }} {{ s.unit }} short.{% endif %}</p>
     {% if s.kept_at %}<p class="muted" data-kept-at>Kept at {% for place in s.kept_at[:3] %}{{ place }}{% if not loop.last %}{{ " and " if loop.revindex == 2 else ", " }}{% endif %}{% endfor %}{% if s.kept_at | length > 3 %} and {{ s.kept_at | length - 3 }} more place{{ "" if s.kept_at | length == 4 else "s" }}{% endif %}.{% if s.kept_unknown %} Some has no place recorded.{% endif %}</p>
     {% elif s.kept_unknown %}<p class="muted" data-kept-at>Where it is kept is not recorded yet.</p>{% endif %}
     <p class="muted">Based on {{ s.basis }}. Check your local authority's advice.</p>
@@ -26,13 +26,13 @@
     {% endif %}
     <a href="/attention">See how this is worked out</a>{% if s.rows %} · <a href="/supplies/{{ s.table }}">What is counted</a>{% endif %}
 {% elif card.kind == "attention" %}{% set attention = item %}
-    <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">Needs attention<span class="vh">: </span></span><a href="/attention">{{ attention.low | length }} running low · {{ attention.expiring | length }} expiring{% if attention.weights %} · {{ attention.weights | length }} weight{{ "" if attention.weights | length == 1 else "s" }} to look at{% endif %}{% if attention.gaps %} · {{ attention.gaps | length }} to fill in{% endif %}</a></h2>
+    <h2 id="{{ name_id }}"><span class="card-name">Needs attention<span class="vh">: </span></span><a href="/attention">{{ attention.low | length }} running low · {{ attention.expiring | length }} expiring{% if attention.weights %} · {{ attention.weights | length }} weight{{ "" if attention.weights | length == 1 else "s" }} to look at{% endif %}{% if attention.gaps %} · {{ attention.gaps | length }} to fill in{% endif %}</a></h2>
     {% set kinds = [attention.low, attention.expiring, attention.gaps, attention.weights] | select | list | length %}
     {% set each = [1, (5 // kinds) if kinds else 0] | max %}
-    {% for item in attention.low[:each] %}<p class="muted" style="margin:.2rem 0">Running low: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
-    {% for item in attention.expiring[:each] %}<p class="muted" style="margin:.2rem 0">Coming up: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
-    {% for w in attention.weights[:each] %}<p class="muted" style="margin:.2rem 0" data-weight-line>{{ w.words }}</p>{% endfor %}
-    {% for gap in attention.gaps[:each] %}<p class="muted" style="margin:.2rem 0">{{ gap.message }}</p>{% endfor %}
+    {% for item in attention.low[:each] %}<p class="attention-line status status-warning">Running low: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
+    {% for item in attention.expiring[:each] %}<p class="attention-line status status-{{ item | urgency }}">Coming up: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
+    {% for w in attention.weights[:each] %}<p class="muted attention-line" data-weight-line>{{ w.words }}</p>{% endfor %}
+    {% for gap in attention.gaps[:each] %}<p class="muted attention-line">{{ gap.message }}</p>{% endfor %}
 {% elif card.kind == "week" %}{% set w = item %}{# This week at a glance (decision 0179): dates already kept, by day; never a private list #}
   <h2 style="margin-top:.2rem" id="{{ name_id }}"><span class="muted card-name">This week at a glance<span class="vh">: </span></span><a href="{{ w.href }}">{{ w.total }} thing{{ "" if w.total == 1 else "s" }} in the next 7 days</a></h2>
   {% for group in w.groups %}

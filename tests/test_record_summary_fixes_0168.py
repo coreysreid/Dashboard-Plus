@@ -68,7 +68,7 @@ class DenseLinkedDatesTests(BarsTestCase):
         self.assertNotIn("data-coming-more", self.page(f"/t/pets__pets/{self.rex}"))
 
     def test_the_phone_layout_tightens_the_summary_and_keeps_the_grid(self):
-        base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+        base = (TEMPLATES / "_style.css").read_text(encoding="utf-8")
         phone = base[base.index("decision 0168"):]
         phone = phone[:phone.index("\n    }\n")]
         self.assertIn("#sec-summary h3 { font-size: 1rem;", phone)

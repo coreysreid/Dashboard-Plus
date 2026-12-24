@@ -4,7 +4,7 @@ import re
 import sqlite3
 import unittest
 
-from support import ROOT
+from support import ROOT, main_part
 from test_bar_charts import BASE, TODAY, BarsTestCase
 from dashboard.core import db, migrations, my_views
 from dashboard.web import my_view_panels as panels
@@ -429,7 +429,7 @@ class HomeAndPageTests(ViewsTestCase):
             page = self.page(path, self.web)
             self.assertNotRegex(page, r"<script(?![^>]*\bsrc=)", path)
             self.assertNotRegex(page, r"\son[a-z]+=", path)
-            self.assertIn('href="/views">My views</a>', page, path)
+            self.assertRegex(page, r'<a href="/views"[^>]*><svg [^>]*>.*?</svg><span>My views</span></a>', path)
 
     def test_the_builder_offers_only_declared_sources(self):
         page = self.page(f"/views/{self.make()}/add", self.web)
@@ -581,7 +581,7 @@ class WhoSeesItTests(ViewsTestCase):
         my_views.change(self.conn, b, who="only_me")
         for view in (a, b):
             my_views.change(self.conn, view, panels=[{"kind": "card", "table": "", "key": "things-to-do"}])
-        pages = [re.sub(r"Alpha|Beta|Household|Only me", "", self.page(f"/views/{v}", self.web)) for v in (a, b)]
+        pages = [re.sub(r"Alpha|Beta|Household|Only me", "", main_part(self.page(f"/views/{v}", self.web))) for v in (a, b)]
         self.assertEqual(re.sub(r"/views/\d+", "", pages[0]), re.sub(r"/views/\d+", "", pages[1]))
 
     def test_the_mark_is_in_no_export(self):

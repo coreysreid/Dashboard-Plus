@@ -3,7 +3,7 @@ import re
 from datetime import date, timedelta
 
 import test_outcome_cover_0230 as cover  # first: it sets up the path; imported whole so its tests run once
-from support import TempDirTestCase, freeze_today
+from support import TempDirTestCase, freeze_today, main_part
 
 BASE, TODAY = cover.BASE, cover.TODAY
 PAGE = "/attention/running-low-by-day"
@@ -34,7 +34,7 @@ class RunningLowByDayTests(TempDirTestCase):
     def test_three_saved_days_and_a_gap(self):
         self.three_days()
         page, text = self.text(PAGE)
-        self.assertEqual(page.count("<circle"), 3)  # a dot for each saved day
+        self.assertEqual(main_part(page).count("<circle"), 3)  # a dot for each saved day
         rows = re.findall(r'<tr id="(low-kept-[^"]+)"', page)
         self.assertEqual(rows, ["low-kept-2026-12-10", "low-kept-2026-12-08", "low-kept-2026-12-07"])  # newest first
         self.assertIn("Below Keep at least", text)

@@ -35,7 +35,7 @@
   <div class="{% if errors.review_on %}has-error{% endif %}"><label for="review_on">Look again on</label>
     <input type="text" id="review_on" name="review_on" value="{{ review_value }}" inputmode="numeric">
     <p class="help">{{ date_hint }}. Suggested: in {{ scenario.review_every }} months. This is a reminder you choose, not an official deadline.</p></div>
-  <button type="submit">Save this practice</button>
+  <button type="submit" class="primary-expected">Save this practice</button>
 </form>
 {% else %}
 <p>Answer every step, then save this practice. Until then it stays saved to continue later.</p>

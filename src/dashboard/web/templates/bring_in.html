@@ -24,7 +24,7 @@
   <div><label for="bring-in-file">CSV file</label>
     <input type="file" id="bring-in-file" name="file" accept=".csv,text/csv">
     <p class="help">Up to {{ limit }} and {{ "{:,}".format(max_rows) }} rows. The first row should hold the column headings. Dates your usual way ({{ hint }}) or as 2027-05-20; a time like 8:00 am or 20:00, in the same column or its own. Times are read as this household's own clock.</p></div>
-  <div class="actions"><button type="submit">Read the file</button><a href="/t/{{ info.name }}">Cancel</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">Read the file</button><a href="/t/{{ info.name }}">Cancel</a></div>
 </form>
 {% endif %}
 {% if recent %}
@@ -115,7 +115,7 @@
     {% endif %}
     {% set waiting_dates = unclear and not dates_ok %}
     {% if waiting_dates %}<p class="notice" role="status" style="margin:.4rem 0">Tick "These dates are read the way I meant" above, then press Check again. Nothing has been added.</p>{% endif %}
-    {% if sending %}<div class="actions"><button type="submit" formaction="/bring-in/{{ info.name }}/add"{% if waiting_dates %} disabled aria-disabled="true"{% endif %}>Bring in {{ sending }} {{ one if sending == 1 else many }}</button></div>
+    {% if sending %}<div class="actions"><button type="submit" class="primary-expected" formaction="/bring-in/{{ info.name }}/add"{% if waiting_dates %} disabled aria-disabled="true"{% endif %}>Bring in {{ sending }} {{ one if sending == 1 else many }}</button></div>
     {% else %}<p class="notice" role="status" style="margin:.4rem 0">Nothing is ready to bring in yet.</p>{% endif %}
     <p class="muted" style="margin:0">They are added straight away, each with its own history entry. One Undo on the next page takes them all off again.</p>
   </section>

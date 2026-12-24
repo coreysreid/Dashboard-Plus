@@ -81,7 +81,7 @@ class DrawingTests(TempDirTestCase):
         self.assertIn("2026-11-20", texts)
 
     def test_check_8_print_high_contrast_phone_and_no_motion(self):
-        css = (ROOT / "src" / "dashboard" / "web" / "templates" / "base.html").read_text(encoding="utf-8")
+        css = (ROOT / "src" / "dashboard" / "web" / "templates" / "_style.css").read_text(encoding="utf-8")
         charts_css = css[css.index("/* Charts drawn"):css.index("    footer { color")]
         for rule in ("@media print", "@media (forced-colors: active)", "@media (max-width: 40rem)",
                      "td::before { content: attr(data-label)", "a:focus .chart-bar"):

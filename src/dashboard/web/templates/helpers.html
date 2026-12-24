@@ -121,7 +121,7 @@
     <p class="help" id="health-help">Off until you tick it. Ticked, this connection may read the health lists in the parts you tick, and suggest records there if it may suggest: pet treatments and when they were given, vet visits, food and weight notes, and which kinds of important details a person has. Private fields stay hidden, and medicine doses, medicine plans and doctor visits are never given. If it uses an online AI service, what it reads is sent there.</p>
     {% if any_hints %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" aria-describedby="hints-help" {% if values.access_hints %}checked{% endif %}> Let it read access hints</label>
     <p class="help" id="hints-help">Off until you tick it. Ticked, a connection given Home layout may read “Who to ask, or where the code is kept” for ways out, shut-offs, alarms and meters, and suggest it if it may suggest. Dashboard Plus never keeps the codes themselves.</p>{% endif %}</fieldset>
-  <div class="actions"><button type="submit">Make a key</button></div>
+  <div class="actions"><button type="submit" class="primary-expected">Make a key</button></div>
 </form>
 {% else %}
 <p class="muted">Switch on at least one part of your records in <a href="/settings">Settings</a> first.</p>

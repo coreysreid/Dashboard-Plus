@@ -12,5 +12,5 @@
   <button type="submit" data-show-record>Show</button> <span class="muted">Shows this entry, its history and the form to change it, on this page only.</span>
 </form>
 {% if plan_link %}<p data-plan-link><a href="{{ plan_link.href }}">{{ plan_link.words }}</a></p>{% endif %}
-{% if erase_href %}<p><a class="button quiet" href="{{ erase_href }}">Erase for good…</a> <span class="muted">Wipes this record's details and history. You are asked to confirm first.</span></p>{% endif %}
+{% if erase_href %}<p><a class="button danger" href="{{ erase_href }}">Erase for good…</a> <span class="muted">Wipes this record's details and history. You are asked to confirm first.</span></p>{% endif %}
 {% endblock %}

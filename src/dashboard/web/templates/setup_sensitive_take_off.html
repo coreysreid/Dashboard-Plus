@@ -21,6 +21,6 @@
     <input type="password" class="secret-box" id="take-off-password" name="password" autocomplete="current-password">
     <p class="help">Your own password for Dashboard Plus, because this can share more.</p></div></div>
   {% elif asks %}<p class="notice">An owner says yes to this with their password. No owner has one yet: <a href="/settings/password">set a password</a> first.</p>{% endif %}
-  <div class="actions"><button type="submit">Yes, take it off</button> <a href="/settings/sensitive">Keep it marked</a></div>
+  <div class="actions"><button type="submit" class="danger confirm">Yes, take it off</button> <a href="/settings/sensitive">Keep it marked</a></div>
 </form>
 {% endblock %}

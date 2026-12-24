@@ -52,7 +52,7 @@ Come back any time: this page is on Home and in Settings.</p>
   <div><label for="new-room">Name of the room or area</label>
     <input type="text" id="new-room" name="name" list="room-names" maxlength="80" value="{{ typed.name if typed.form == 'room' else '' }}" {% if not rooms %}autofocus{% endif %}>
     <p class="help">Such as Kitchen, Hallway, Garage or Backyard. Start typing to pick a common name, or type your own.</p></div>
-  <div class="actions" style="margin:0"><button type="submit" id="add-room">Add room or area</button></div>
+  <div class="actions" style="margin:0"><button type="submit" class="primary-expected" id="add-room">Add room or area</button></div>
 </form>
 
 <h2>2. Your home</h2>

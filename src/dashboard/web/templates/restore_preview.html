@@ -31,7 +31,7 @@
 <form method="post" action="/settings/backups/{{ copy.place }}/{{ copy.name | urlencode }}/restore" class="actions">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <input type="hidden" name="seen" value="{{ copy.stamp }}">
-  <button type="submit">Restore this backup</button>
+  <button type="submit" class="danger confirm">Restore this backup</button>
   <a href="/settings/backups">Keep my records as they are</a>
 </form>
 {% else %}

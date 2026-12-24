@@ -222,7 +222,7 @@ class DayBoundaryTests(CalendarTestCase):
 
 class LookTests(CalendarTestCase):
     def test_every_look_has_a_colour_a_symbol_and_more_than_colour(self):
-        css = (ROOT / "src" / "dashboard" / "web" / "templates" / "base.html").read_text(encoding="utf-8")
+        css = (ROOT / "src" / "dashboard" / "web" / "templates" / "_style.css").read_text(encoding="utf-8")
         self.assertEqual(len(set(calendars.SYMBOLS[look] for look in calendars.LOOKS)), len(calendars.LOOKS))
         for look in calendars.LOOKS:
             rule = re.search(rf"\.cal-{look} \{{([^}}]*)\}}", css).group(1)

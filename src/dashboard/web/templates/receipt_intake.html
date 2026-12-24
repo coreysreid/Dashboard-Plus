@@ -19,7 +19,7 @@
   <div><label for="receipt-lines">Receipt lines</label>
     <textarea id="receipt-lines" name="lines" rows="10" spellcheck="false" aria-describedby="receipt-lines-help receipt-no-secrets">{{ text }}</textarea>
     <p class="help" id="receipt-lines-help">One good on each line, as the receipt shows it: “Kidney beans 400g x3 2.40” or “Rice 2kg 4.50”. Up to {{ max_lines }} lines. A price is shown for checking only; it is not saved.</p></div>
-  <div class="actions"><button type="submit">Check the lines</button><a href="/t/{{ owner_name }}">Cancel</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">Check the lines</button><a href="/t/{{ owner_name }}">Cancel</a></div>
 </form>
 <p class="muted" data-no-photos>Photos of receipts can't be read yet. Type the lines, or copy them from a receipt you were emailed.</p>
 
@@ -57,7 +57,7 @@
     </li>
   {% endfor %}
   </ol>
-  <div class="actions"><button type="submit" data-send-receipt>Send to Review</button><a href="/receipt">Start again</a></div>
+  <div class="actions"><button type="submit" class="primary-expected" data-send-receipt>Send to Review</button><a href="/receipt">Start again</a></div>
 </form>
 
 <details style="margin:1rem 0"><summary>Change the lines</summary>

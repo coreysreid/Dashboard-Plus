@@ -88,8 +88,8 @@ class RecordPageWalkTests(BringInTestCase):
 
     def test_home_cards_carry_their_names_in_the_heading(self):
         home = read(TEMPLATES / "home.html") + read(TEMPLATES / "_home_tile.html")  # card bodies moved there (0341)
-        for name in ("Things to do", "Needs attention", "Days of {{ s.label }}"):
-            self.assertIn(f'<span class="muted card-name">{name}<span class="vh">: </span></span>', home)
+        for look, name in (("muted ", "Things to do"), ("", "Needs attention"), ("muted ", "Days of {{ s.label }}")):
+            self.assertIn(f'<span class="{look}card-name">{name}<span class="vh">: </span></span>', home)
         self.assertNotIn('<div class="muted">Things to do</div>', home)
 
 

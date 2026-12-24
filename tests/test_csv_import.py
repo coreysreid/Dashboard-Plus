@@ -268,14 +268,14 @@ class CsvImportTests(TempDirTestCase):
         self.assertIn("Are these day first or month first? (Use by)", words)
         self.assertEqual(words.count("Are these day first or month first?"), 1)  # once for the column
         self.assertNotIn("checked", re.findall(r'<input type="radio"[^>]*>', page)[0])  # no answer is guessed
-        self.assertRegex(page, r'<button type="submit" formaction="/settings/import/send" disabled')
+        self.assertRegex(page, r'<button type="submit" class="primary-expected" formaction="/settings/import/send" disabled')
         response = self.post("/settings/import/send", self.form(page))
         self.assertIn("Say whether the dates are day first or month first", plain(response.get_data(as_text=True)))
         self.assertEqual(self.count("core__proposals"), 0)
         # Month first: 3/4/27 is 4 March, and the answer stays on the page.
         _response, page = self.check(text, {"order_expires": "mdy"})
         self.assertIn("Use by is read month first, as you said.", plain(page))
-        self.assertNotRegex(page, r'<button type="submit" formaction="/settings/import/send" disabled')
+        self.assertNotRegex(page, r'<button type="submit" class="primary-expected" formaction="/settings/import/send" disabled')
         self.assertEqual(self.post("/settings/import/send", dict(self.form(page), order_expires="mdy")).status_code, 302)
         values = [r[0] for r in self.conn.execute("SELECT values_json FROM core__proposals ORDER BY source_row")]
         self.assertIn("2027-01-02", values[0])

@@ -343,7 +343,7 @@ class SwitchedOffTests(BarsTestCase):
         self.assertEqual(reply.status_code, 404)
 
     def test_the_styles_cover_dark_mode_print_and_high_contrast(self):
-        css = (ROOT / "src" / "dashboard" / "web" / "templates" / "base.html").read_text(encoding="utf-8")
+        css = (ROOT / "src" / "dashboard" / "web" / "templates" / "_style.css").read_text(encoding="utf-8")
         for rule in (".chart-svg .chart-bar-so-far-bg { fill: var(--card); }", ".chart-svg .chart-none { stroke: "
                      "var(--muted); stroke-dasharray: 2 2; }", ".chart-svg .chart-bar-so-far-line, .chart-svg "
                      ".chart-none { stroke: CanvasText; }", ".chart-svg .chart-none-text { fill: #000; }"):

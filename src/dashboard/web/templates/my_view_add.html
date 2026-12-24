@@ -63,7 +63,7 @@
   {% endif %}
   {% endif %}
   {% if source.kind in ("table", "due") or subjects %}
-  <div class="actions" style="margin:0"><button type="submit" data-save-panel>{% if index is not none %}Save this panel{% else %}Add this panel{% endif %}</button>
+  <div class="actions" style="margin:0"><button type="submit" class="primary-expected" data-save-panel>{% if index is not none %}Save this panel{% else %}Add this panel{% endif %}</button>
     <a href="/views/{{ view.id }}/edit">Cancel</a></div>
   {% endif %}
 </form>

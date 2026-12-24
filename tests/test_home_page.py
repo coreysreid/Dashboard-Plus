@@ -2,7 +2,7 @@
 import re
 import shutil
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, main_part
 from dashboard.core import db, modules, records, settings, startup
 from dashboard.web.app import create_app
 from dashboard.web.home import HOUSEHOLD_FIRST, home_groups, home_places
@@ -98,7 +98,7 @@ class HomePageTests(TempDirTestCase):
                                     "Aardvark notes", "Garden"])
 
     def test_every_switched_on_table_is_reachable_from_home(self):
-        page = self.page()
+        page = main_part(self.page())  # the menu on the left links each area's main list too (decision 0374)
         for name in self.registry:
             self.assertIn(f'href="/t/{name}"', page, f"{name} has no link on the home page")
         self.assertEqual(len(re.findall(r'href="/t/[a-z_]+"', page)), len(self.registry), "each list is linked once")

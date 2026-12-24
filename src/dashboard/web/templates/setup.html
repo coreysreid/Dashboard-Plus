@@ -170,7 +170,7 @@
   <div class="choices">{% for m in modules %}
     <label style="font-weight:400"><input type="checkbox" name="modules" value="{{ m.name }}" {% if m.on %}checked{% endif %}> <strong>{{ m.title }}</strong>: {{ m.description }}</label>
   {% endfor %}</div></fieldset>
-  {% if errors.modules %}<p class="error" style="color:var(--bad)">{{ errors.modules }}</p>{% endif %}
+  {% if errors.modules %}<p class="error">{{ errors.modules }}</p>{% endif %}
   <p class="help">Switching something off hides it. Nothing you recorded is deleted.</p>
   {% else %}<p class="muted">No modules are installed yet.</p>{% endif %}
 
@@ -223,7 +223,7 @@
   {% endif %}
 
   <div class="actions">
-    <button type="submit">{% if mode == "setup" %}Finish setup{% else %}Save settings{% endif %}</button>
+    <button type="submit" class="primary-expected">{% if mode == "setup" %}Finish setup{% else %}Save settings{% endif %}</button>
     {% if mode == "settings" %}<a href="/">Cancel</a>{% endif %}
   </div>
 </form>

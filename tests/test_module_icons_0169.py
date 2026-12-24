@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from support import ROOT
+from support import ROOT, main_part
 from dashboard.web import module_icons
 from dashboard.web.module_icons import WITHOUT_ICON, icon_names, module_icon
 
@@ -25,28 +25,31 @@ class EveryModuleHasAnOutlineOrNone(unittest.TestCase):
     def test_a_module_with_no_outline_shows_nothing(self):
         self.assertEqual(module_icon("no_such_module"), "")
 
-    def test_each_outline_is_plain_decorative_and_in_the_text_colour(self):
+    def test_each_picture_is_plain_decorative_and_in_two_shared_colours(self):
         for name in icon_names():
             svg = str(module_icon(name))
             with self.subTest(name):
                 self.assertTrue(svg.startswith('<svg class="area-icon" width="24" height="24" '))
                 self.assertIn('viewBox="0 0 24 24"', svg)
-                self.assertIn('stroke="currentColor"', svg)
                 self.assertIn('fill="none"', svg)
+                self.assertNotRegex(svg, r"#[0-9a-fA-F]{3}|rgb")  # colours come only from the shared stylesheet (0374)
+                colours = {c[3] for group in re.findall(r'class="(ic-[^"]*)"', svg) for c in group.split() if c != "ic-cut"} - {"w"}
+                self.assertEqual(len(colours), 2, "each picture is two of blue, red, yellow and green")
                 self.assertIn('aria-hidden="true"', svg)
                 self.assertIn('focusable="false"', svg)
                 for absent in ("<title", "<desc", "<text", "href", "style", "<script", "aria-label", "role="):
                     self.assertNotIn(absent, svg)
 
     def test_an_outline_that_could_load_or_run_something_is_refused(self):
-        base = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        base = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
                 'aria-hidden="true" focusable="false">{}</svg>')
         for inside in ('<script>x()</script>', '<image href="http://example.org/a.png"/>',
                        '<path onload="x()" d="M0 0"/>', '<path style="fill:url(#a)" d="M0 0"/>',
-                       '<title>Pets</title>', '<text>Pets</text>'):
+                       '<title>Pets</title>', '<text>Pets</text>', '<path fill="#ff0000" d="M0 0h4"/>',
+                       '<path class="card" d="M0 0h4"/>', '<path d="M0 0h4"/>'):
             with self.subTest(inside), self.assertRaises(ValueError):
                 module_icons._checked("demo", base.format(inside))
-        module_icons._checked("demo", base.format('<path d="M0 0h4"/>'))
+        module_icons._checked("demo", base.format('<path class="ic-b" d="M0 0h4"/>'))
 
 
 class OutlinesOnHome(unittest.TestCase):
@@ -81,17 +84,21 @@ class OutlinesOnHome(unittest.TestCase):
 
     def test_outlines_are_hidden_and_never_stand_in_for_a_word(self):
         _, page = self.home()
+        side = page.split('<nav class="side"', 1)[1].split("</nav>", 1)[0]
+        self.assertEqual(len(re.findall(r'<a [^>]*><svg class="area-icon".*?</svg><span>[^<]+</span></a>', side, re.S)), 2)
+        self.assertEqual(side.count('class="area-icon"'), 2)  # in the menu each sits beside its area's name (0374)
+        page_top, page = page, main_part(page)
         svgs = re.findall(r'<svg class="area-icon".*?</svg>', page, re.S)
         self.assertEqual(len(svgs), 2)
         for svg in svgs:
             self.assertIn('aria-hidden="true"', svg)
             self.assertIn('focusable="false"', svg)
             self.assertEqual(re.sub(r"<[^>]+>", "", svg).strip(), "")  # no text inside
-        # Outlines only sit in area headings: never in a link, a button, a list row or the header.
+        # On the page itself they only sit in area headings: never in a link, a button, a list row or the header.
         self.assertFalse(re.search(r"<a [^>]*>[^<]*<svg class=\"area-icon\"", page))
         self.assertFalse(re.search(r"<button[^>]*>[^<]*<svg class=\"area-icon\"", page))
-        header = page.split("<header", 1)[1].split("</header>", 1)[0]
-        self.assertNotIn('<svg class="area-icon"', header)  # the All modules link (decision 0337) has its own plain grid icon
+        header = page_top.split("<header", 1)[1].split("</header>", 1)[0]
+        self.assertNotIn('<svg class="area-icon"', header)
 
     def test_the_policy_still_holds_and_nothing_is_fetched_for_the_outlines(self):
         response, page = self.home()

@@ -13,6 +13,11 @@ for extra in (ROOT / "src", ROOT / "tools"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
+def main_part(page: str) -> str:
+    """A page's own content: what is in <main>, without the shared top line, menu, styles and footer (decision 0374)."""
+    return page.split("<main>", 1)[1].split("</main>", 1)[0]
+
+
 DEMO_MODULE = '''name = "demo"
 title = "Demo"
 version = "1.0.0"

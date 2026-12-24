@@ -1,7 +1,7 @@
 """Tests for decisions 0336 and 0337: the page the program opens on, chosen in Settings, and the All modules page behind the header's grid button."""
 import re
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, main_part
 from test_review_speedups import BASE, SpeedTestCase
 from dashboard.core import settings
 from dashboard.web import landing
@@ -74,12 +74,14 @@ class LandingTests(SpeedTestCase):
 
 
 class AllModulesTests(SpeedTestCase):
-    def test_every_page_has_the_grid_button_with_its_name_and_no_script(self):
+    def test_every_page_has_all_modules_in_the_menu_with_its_name_and_no_script(self):
         for path in ("/", "/to-do", "/settings", "/all-modules"):
             page = self.client.get(path, base_url=BASE, headers={"Referer": f"{BASE}/to-do"}).get_data(as_text=True)
-            self.assertEqual(len(re.findall(r'<a class="all-modules-link" href="/all-modules" aria-label="All modules"', page)), 1, path)
-        link = re.search(r'<a class="all-modules-link".*?</a>', page, re.S).group(0)
-        self.assertEqual(link.count("<rect"), 9)
+            side = page.split('<nav class="side"', 1)[1].split("</nav>", 1)[0]
+            links = re.findall(r'<a href="/all-modules".*?</a>', side, re.S)
+            self.assertEqual(len(links), 1, path)
+            self.assertIn("<span>All modules</span>", links[0])
+        link = links[0]
         self.assertNotIn("onclick", link)
         self.assertIn('aria-hidden="true"', link)
 
@@ -87,7 +89,7 @@ class AllModulesTests(SpeedTestCase):
         page = self.client.get("/all-modules", base_url=BASE).get_data(as_text=True)
         self.assertEqual(self.client.get("/all-modules", base_url=BASE).status_code, 200)
         self.assertIn('<a href="/t/stock__items">Household stock</a>', page)
-        links = re.findall(r'<li><a href="([^"]+)">', page)
+        links = re.findall(r'<li><a href="([^"]+)">', main_part(page))
         self.assertEqual(links[:4], ["/", "/to-do", "/settings/connections", "/attention"])
         self.assertLess(links.index("/settings/connections"), links.index("/t/stock__items"))
         self.assertIn(">Connections</a>", page)

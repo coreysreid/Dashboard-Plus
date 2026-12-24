@@ -137,6 +137,7 @@ class HelpLinksTest(TempDirTestCase):
         return {
             "home": ("/", ok), "start": ("/start", 403), "attention_page": ("/attention", ok),
             "all_modules.page": ("/all-modules", ok),  # decision 0337
+            "open_launch_page": ("/open", 302),  # forwards to the launch page (decision 0374)
             "close_page": ("/close", ok), "setup.setup_page": ("/setup", ok), "setup.settings_page": ("/settings", ok),
             "analysis_pages.page": ("/analysis", ok),
             "analysis_pages.week_page": ("/analysis/days-of-the-week", ok),

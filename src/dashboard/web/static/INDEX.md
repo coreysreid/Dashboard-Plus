@@ -1,7 +1,7 @@
 # src/dashboard/web/static/  (summary: the program's own browser scripts, served at /static/; no third-party code)
 | Entry | What it is | Open it when |
 |---|---|---|
-| common.js | On every page: Show for private details, folded panels opened for printing, Print buttons, delete confirmations, send-once forms, and the keyboard put on the message after a form is sent (0204) | changing Show, printing, a confirmation or where the keyboard lands |
+| common.js | On every page: the Menu button on a narrow screen (0374), Show for private details, folded panels opened for printing, Print buttons, delete confirmations, send-once forms, and the keyboard put on the message after a form is sent (0204) | changing Show, printing, a confirmation or where the keyboard lands |
 | form-helpers.js | The forms' typing help: name suggestions, linked lists, typed-date previews, fields that follow a choice, Money tags typed with commas | changing how a form helps while typing |
 | action-form.js | The reminder form: typing a date picks "Choose a date", and the repeat's offered date | changing the reminder form |
 | place-change.js | Set up my home with many places: a Change link opens that place's form in place (decision 0207) | changing how a large home's places are changed |

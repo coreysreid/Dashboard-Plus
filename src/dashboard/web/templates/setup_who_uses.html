@@ -47,7 +47,7 @@
   {% else %}
   <form method="post" action="/settings/who-uses/{{ u.uid }}/off" style="display:inline">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <button type="submit" class="quiet" aria-label="Turn off {{ u.name }}">Turn off</button>
+    <button type="submit" class="danger" aria-label="Turn off {{ u.name }}">Turn off</button>
   </form>
   {% endif %}
 </div>
@@ -60,7 +60,7 @@
   <div><label for="new-name">Name</label>
     <input type="text" id="new-name" name="name" value="{{ typed }}" maxlength="{{ name_max }}" required>
     <p class="help">They are added as a member. Up to {{ name_max }} characters.</p></div>
-  <div class="actions"><button type="submit">Add this person</button></div>
+  <div class="actions"><button type="submit" class="primary-expected">Add this person</button></div>
 </form>
 
 {% if off %}

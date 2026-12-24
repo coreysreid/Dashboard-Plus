@@ -39,7 +39,7 @@
     <input type="hidden" name="day" value="{{ day }}">
     <input type="hidden" name="recorded" value="{{ recorded_value }}">
     <div class="actions">
-      <button type="submit">Save correction</button>
+      <button type="submit" class="primary-expected">Save correction</button>
       <a href="{{ count_href }}?counted={{ counted | urlencode }}&amp;day={{ day | urlencode }}">Change count</a>
     </div>
   </form>
@@ -66,7 +66,7 @@
     <p class="help" id="f-day-help">Today unless you counted on an earlier day. It cannot be before the last stock in or out of this batch.</p>
   </div>
   <div class="actions">
-    <button type="submit">Review count</button>
+    <button type="submit" class="primary-expected">Review count</button>
     <a href="{{ batch_href }}">Cancel</a>
   </div>
 </form>
