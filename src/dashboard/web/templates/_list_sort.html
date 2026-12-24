@@ -3,7 +3,7 @@
 {% if sorting.problem %}<p class="problem" role="alert">{{ sorting.problem }}</p>{% endif %}
 {% if sorting.views %}
 <nav aria-label="Saved views of {{ title }}"><ul class="view-chips">
-  <li><a class="chip" href="{{ sorting.clear }}"{% if not sorting.active %} aria-current="true"{% endif %}>Original order</a></li>
+  <li><a class="chip" href="{{ sorting.reset }}"{% if not sorting.active %} aria-current="true"{% endif %}>Original order</a></li>
   {% for v in sorting.views %}<li><a class="chip" href="{{ v.href }}"{% if v.current %} aria-current="true"{% endif %}>{{ v.name }}</a></li>{% endfor %}
 </ul></nav>
 {% endif %}
@@ -21,7 +21,7 @@
       <label class="vh" for="dir{{ lv.n }}">Direction {{ lv.n }}</label>
       <select id="dir{{ lv.n }}" name="dir{{ lv.n }}"><option value="asc">A to Z</option><option value="desc"{% if lv.backwards %} selected{% endif %}>Z to A</option></select></p>
     {% endfor %}
-    <p class="actions"><button type="submit" class="quiet">Sort</button> {% if sorting.active %}<a href="{{ sorting.clear }}">Back to the original order</a>{% endif %}</p>
+    <p class="actions"><button type="submit" class="quiet">Sort</button> {% if sorting.active %}<a href="{{ sorting.reset }}">Back to the original order</a>{% endif %}</p>
   </form>
 </details>
 {% if sorting.active %}
