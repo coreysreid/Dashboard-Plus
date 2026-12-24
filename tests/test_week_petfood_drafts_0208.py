@@ -168,13 +168,14 @@ class PetFoodStockTests(StockTestCase):
         self.assertNotIn("Something went wrong", reply.get_data(as_text=True))
 
     def test_a_unit_that_is_not_the_stated_one_is_refused_in_words_and_takes_nothing(self):
-        for unit, amount in (("pouch", 1), ("ml", 100), ("lb", 1), ("scoop", 2)):
+        for unit, amount in (("pouch", 1), ("ml", 100), ("scoop", 2)):
             found = self.plan(unit=unit, amount=amount)
             self.assertEqual(found.state, takes_from.REFUSED, unit)
             self.assertIn(f"this feeding is in {unit}", found.words)
             self.assertIn("counts in kg", found.words)
             self.assertIn("nothing is guessed", found.words)
             self.assertIn("choose the same unit", found.words)
+        self.assertEqual(self.plan(unit="lb", amount=1).state, takes_from.READY)  # a standard unit now (0383)
         entry = self.feed(unit="pouch", amount=1)
         self.assertEqual((self.left(), self.records.get(FEED, entry)["stock_out"]), (2, None))
 

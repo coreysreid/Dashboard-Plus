@@ -1,7 +1,7 @@
 [[sheet]]
 name = "collection_list"
 title = "Collection list"
-intro = "A copy of what you recorded. Check the places before printing or sharing; values and private notes are left out."
+intro = "A copy of what you recorded. Check the places before printing or sharing; values are left out, and private notes unless you add them for one printing."
 
 [[sheet.section]]
 title = "Items"

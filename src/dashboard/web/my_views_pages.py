@@ -164,12 +164,14 @@ def _render_view(view_id, show: bool, printing: dict | None = None):
         for c in cards:
             if c["kind"] == "card":
                 c.update(tiles.render(view["panels"][c["index"]], home))
-    may_print = panels.printable(store, view["panels"], known) if not show else {}
+    # Asked of the panels already drawn, so the page reads nothing more for the button (decision 0383).
+    may_print = not show and any(c.get("closed") or any(cell["sensitive"] for r in c.get("rows") or [] for cell in
+                                                       r.get("cells", ())) for c in cards)
     can_show = any(c["kind"] in ("table", "costs", "due") and (c.get("closed") or c.get("shown")) for c in cards)
     public = _public_view(view, store.registry)
     response = make_response(render_template("my_view.html", title=public["name"], view=public, cards=cards,
                                              newer=None, can_show=can_show and not show, shown=show and not printing,
-                                             printing=printing, can_print_detailed=any(may_print.values()),
+                                             printing=printing, can_print_detailed=may_print,
                                              notice=None if show else _notice(view_id)))
     if show:
         response.headers["Cache-Control"] = "no-store"

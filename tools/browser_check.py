@@ -295,7 +295,8 @@ def phone_pages(data_dir: Path) -> list[str]:
     backup list with the preview of today's daily copy, which the program makes as it starts (decision 0186), and the
     seasonal checklists for the household's country (decision 0188), and the Help index with every Help page
     (decision 0189), and that item's page with one late order on it and the order's Received form (decision 0324),
-    and Who sees each list and Groups (decision 0375), and What I share and Shared with me (decision 0378)."""
+    and Who sees each list and Groups (decision 0375), and What I share and Shared with me (decision 0378),
+    and My own conversions and the sharing page with everything open (decision 0383)."""
     conn = db.connect(data_dir / "dashboard.db")
     try:
         row = conn.execute("SELECT item FROM stock__lots WHERE deleted_at IS NULL AND quantity > 0 "
@@ -319,6 +320,7 @@ def phone_pages(data_dir: Path) -> list[str]:
             "/settings/backups", f"/settings/backups/data/daily-{date.today().isoformat()}.db", "/to-do/seasonal",
             "/settings/lists", "/settings/lists/stock__items", "/settings/groups",  # who sees each list (decision 0375)
             "/settings/shares", "/shared-with-me",  # limited sharing (decision 0378)
+            "/settings/conversions", "/settings/sharing?all=1",  # My own conversions, and Show all (decision 0383)
             "/help", *(f"/help/{topic.slug}" for topic in help_page.TOPICS),
             "/analysis/scatter-plot",  # Scatter plot (decision 0339), and with a pet's weight against its food put out
             *([f"/analysis/scatter-plot?first=dots.pets__weigh_ins:{pet['pet']}&second=bars.pet_feeding__servings.food:{pet['pet']}&range=all"] if pet else []),

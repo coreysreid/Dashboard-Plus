@@ -1,7 +1,7 @@
 [[sheet]]
 name = "upcoming_bills_and_policies"
 title = "Bills and policies to check"
-intro = "Dates are the ones your household entered. Check the latest bill or policy before paying or relying on cover. Amounts, cover summaries, references and private notes are left off this page."
+intro = "Dates are the ones your household entered. Check the latest bill or policy before paying or relying on cover. Amounts, cover summaries and references are left off this page, and private notes unless you add them for one printing."
 
 [[sheet.section]]
 title = "Dates to check"
