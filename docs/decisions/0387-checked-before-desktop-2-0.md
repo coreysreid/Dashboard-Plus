@@ -11,7 +11,7 @@ Every page was opened as different people, with the new features switched on tog
 ## What we chose
 **Decision (User 1), 24 December 2026:** "Aim for a polished 2.0 release across all three platforms... I'll review what's published on the 27th and we can push a 2.1".
 
-The rest is **Project decision**. The example households were opened as one person without Sign-in, as an owner, as a member, on a paired device, in Read, at each detail level, encrypted, locked and unlocked, and as two computers that sync. Every form was sent with odd answers. Each list was hidden in turn and looked for on every page as somebody else.
+The rest is **Project decision**. The example households were opened as one person without Sign-in, as an owner, as a member, on a paired device, in Read, at each detail level, encrypted, locked and unlocked, and as two computers that sync. In the Garcia example, every form was sent with odd answers, and each list was hidden in turn and looked for on every page as somebody else; the Smith example was partly done the same way.
 
 **Privacy, fixed:**
 
