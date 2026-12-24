@@ -282,6 +282,7 @@ class ChangingTests(SharingTestCase):
 
 class DataFileTests(SharingTestCase):
     def test_an_older_data_file_starts_with_nothing_shared(self):
+        self.conn.execute("DROP TABLE core__list_views")
         self.conn.execute("DROP TABLE core__list_shares")
         self.conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 33")
         self.conn.commit()

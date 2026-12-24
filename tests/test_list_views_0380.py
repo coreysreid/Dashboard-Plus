@@ -40,6 +40,7 @@ class SortingTests(SortCase):
         self.assertIn('href="?sort=name%3Adesc"', page)  # the next press turns it around
         self.assertIn('aria-sort="descending"', self.page(self.client_, f"/t/{ITEMS}?sort=name:desc"))
         self.assertNotIn('aria-sort="', self.page(self.client_, f"/t/{ITEMS}"))
+        self.assertIn(f'<a href="/t/{ITEMS}">Back to the original order</a>', page)  # a real address, never an object's name
 
     def test_numbers_sort_low_to_high_and_the_older_desc_address_still_works(self):
         self.assertEqual(self.names("?sort=quantity")[0], "Dog biscuits")

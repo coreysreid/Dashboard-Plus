@@ -301,8 +301,8 @@ class MarkDoneTests(MarkDoneBase):
         _, form = self.open_form()
         self.save(form, next_choice="none")
         page, form = self.open_form()
-        words = f"Work done is already recorded for this job on {self.shown(self.day(0))}. Add an earlier time it " \
-                f"was done if you need another note."
+        words = f"Work done is already recorded for this job on {self.shown(self.day(0))}. Add another entry if you need " \
+                f"another note."
         self.assertIn(words, page)
         self.assertIn(words, self.text(self.save(form, next_choice="none")))
         self.assertEqual(len(self.work()), 1)
