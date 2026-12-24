@@ -212,7 +212,7 @@ NEW_TOPICS = (
     Topic("data-health", 'Is my data healthy?', 'One line that says all is well or what to look at, and two safe repairs.',
           ('Is my data healthy?', 'What was checked', 'Problem', 'Check', 'Rebuild the quick-find lists', 'Make a backup now', 'Restore from a backup')),
     Topic("encrypted-records", 'Encrypted records: the password and the Secret Key', 'Turn encryption on, print the Emergency Kit, and what happens if both are lost.',
-          ('If you lose both the password and the Secret Key, your records are gone for good.', 'Encryption', 'Make my Emergency Kit', 'Encrypt my records now', 'Remember the Secret Key on this computer', 'Lock now', 'Change the password', 'Show the Emergency Kit', 'Turn encryption off')),
+          ('Encryption', 'Make my Emergency Kit', 'Encrypt my records now', 'Remember the Secret Key on this computer', 'Lock now', 'Change the password', 'Show the Emergency Kit', 'Turn encryption off')),
     Topic("printing-and-health-download", 'Printing and the detailed health download', 'Redacted or detailed sheets, downloading your records, and the detailed health download.',
           ('Emergency sheet with private medical details', 'Show redacted sheet', 'Show detailed sheet', 'Print it with private Notes', 'Download redacted records', 'Download detailed records', 'Also include my health lists', 'Detailed health download')),
     Topic("owners-and-groups", 'Owners and groups: who sees each list', 'Everyone, only one person or a group, and how to make a group.',

@@ -39,8 +39,8 @@ Press **Save and exit** and copy your data folder somewhere safe first; the
 ## Our promise about your privacy
 
 - **Your records stay on your own computer.** Nothing is sent anywhere unless
-  you choose: give a program or AI assistant a key, or keep another computer of
-  your own in step over your home network.
+  you choose to: make a connection (a program or AI assistant you give a key) or keep
+  another computer of your own in step over your home network (Sync).
 - **No passwords, ID numbers or full card or bank numbers are ever kept.** It
   asks who to call, where something is kept, or only the last four digits.
 - There is no account, no company server and no advertising.
@@ -54,7 +54,7 @@ States, one person in the United Kingdom, and the Nguyens with four years of
 records for charts and timelines) at every stage, from the first start
 to saving and exiting. To load the fourth: `python tools/load_example.py nguyen --data <an empty folder>`.
 
-**Status:** version 2.0 is being made ready for Windows, Mac (preview) and Linux
+**Status: beta.** Version 2.0 is being made ready for Windows, Mac (preview) and Linux
 (preview) ([release notes](docs/releases/v2.0.0.md), decision 0386). It works, but
 it is new: keep a copy of anything important somewhere else too, and tell us
 what goes wrong on the
