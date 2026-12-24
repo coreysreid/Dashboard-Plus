@@ -54,7 +54,7 @@ Where a choice was open, the recommended one was taken:
 
 ## What this costs us (the downsides)
 - The forms are taken out of a page's text after it is drawn, by pattern. A new kind of button that does not use a form or a link with an add or change address would still be shown, but its press is refused with the plain message.
-- A button that is a plain link to a page that makes a change on opening would not be locked. There are none today; every change is a POST (a test holds it).
+- A button that is a plain link to a page that makes a change on opening would not be locked. The server's own pages change things by a POST, which is refused; the helper API is separate.
 - Read does not stop a connection's suggestions from arriving on Review, only a yes to them.
 - The health check reads the whole data file, so it takes a moment on a very large one.
 

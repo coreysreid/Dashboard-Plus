@@ -91,6 +91,9 @@ def save():
     if wanted not in (read_mode.READ, read_mode.EDIT):
         return render_template("error.html", message="Choose Read or Edit. Nothing was changed.", can_report=False), 422
     read_mode.choose(current_app.config["CONNECT"](), _person(), wanted)
-    back = urlsplit(request.form.get("back", "/"))
+    # Back to the page the switch was on: its own address from the browser's Referer, never one that names another site.
+    came = urlsplit(request.headers.get("Referer", ""))
+    here = urlsplit(request.host_url)
+    back = came if came.netloc == here.netloc else urlsplit("/")
     target = back.path + (f"?{back.query}" if back.query else "")
     return redirect(target if target.startswith("/") and not target.startswith("//") and "\\" not in target else "/")

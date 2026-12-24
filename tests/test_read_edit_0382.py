@@ -58,7 +58,7 @@ class ReadTests(SmithTestCase):
         self.assertEqual(read_mode.mode(self.conn), read_mode.EDIT)
 
     def test_read_says_so_and_offers_edit_on_every_page(self):
-        self.post("/settings/read-edit", mode="read", back="/to-do")
+        self.post("/settings/read-edit", mode="read")
         for path in ("/", "/to-do", "/attention", "/settings", f"/t/{ITEMS}"):
             page = self.get(path)
             self.assertIn("Read only", page, path)
@@ -66,10 +66,12 @@ class ReadTests(SmithTestCase):
             self.assertIn("nothing can be changed", page, path)
 
     def test_the_switch_comes_back_to_the_page_and_is_remembered(self):
-        answer = self.post("/settings/read-edit", mode="read", back="/to-do?x=1")
+        answer = self.client.post("/settings/read-edit", base_url=BASE, data={"_csrf": self.app.config["CSRF_TOKEN"], "mode": "read"},
+                                  headers={"Referer": f"{BASE}/to-do?x=1"})
         self.assertEqual((answer.status_code, answer.headers["Location"]), (302, "/to-do?x=1"))
         self.assertEqual(read_mode.mode(self.conn), read_mode.READ)
-        self.assertEqual(self.post("/settings/read-edit", mode="edit", back="//elsewhere.test").headers["Location"], "/")
+        self.assertEqual(self.client.post("/settings/read-edit", base_url=BASE, data={"_csrf": self.app.config["CSRF_TOKEN"], "mode": "edit"},
+                                                    headers={"Referer": "http://evil.example/page"}).headers["Location"], "/")
         self.assertEqual(read_mode.mode(self.conn), read_mode.EDIT)
         self.assertEqual(self.post("/settings/read-edit", mode="sideways").status_code, 422)
 
