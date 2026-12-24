@@ -204,16 +204,16 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         opened by the shortcut, to nobody signed in, or before the data is ready."""
         here = request.path
         found = {"areas": [], "area": side_menu.area_of(here), "here": here}
-        if app.config["DATA_DIR"] is None or not users_sign_in_page.shown() or not hmac.compare_digest(
-                request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
+        if app.config["DATA_DIR"] is None or not users_sign_in_page.shown() or not let_in():  # a paired device has them too (0387)
             return found
         try:
             if "lists_hidden" not in g:  # a page refused or built early still leaves out what this person may not see (decision 0375)
                 leave_out()
             shown = users_owners.without(registry(), g.get("lists_hidden", set()))
-            if g.get("lists_hidden"):  # an area with a list this person may not see is not named: its title is that list's name
+            if g.get("lists_hidden"):  # an area called the same as a list this person may not see is not named; any other keeps its place (0387)
                 every = records.build_registry(app.config["LOADED"])
-                hidden_areas = {every[t].module.name for t in g.lists_hidden if t in every}
+                hidden_areas = {every[t].module.name for t in g.lists_hidden
+                                if t in every and display.table_title(every[t]) == every[t].module.title}
                 shown = {t: i for t, i in shown.items() if i.module.name not in hidden_areas}
             found["areas"] = side_menu.areas(shown)
         except sqlite3.Error:

@@ -37,6 +37,8 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
     """
     from dashboard.web.bar_pages import whole_list_links  # charts of a whole list, like Spent per month (0128)
     from dashboard.web.ledger_pages import links as ledger_links
+    from dashboard.core import drills, questions  # only where their page opens: not when the answers are another person's list (0387)
+    asks, practices = questions.prompt_sets(registry), drills.drill_sets(registry)
     groups: dict[str, dict] = {}
     charts = whole_list_links(registry)
     for name, info in registry.items():
@@ -48,9 +50,8 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
             group = groups[module.name] = {
                 "name": module.name, "title": module.title, "main": [], "more": [],
                 "places": home_places(module), "sheets": [s for s in sheets if s["module"] == module.name],
-                "questions": f"/questions/{module.name}" if module.prompts is not None else None,
-                "drills": f"/drills/{module.name}" if module.prompts is not None and module.prompts.scenarios
-                else None,
+                "questions": f"/questions/{module.name}" if module.name in asks else None,
+                "drills": f"/drills/{module.name}" if module.name in practices else None,
                 "charts": [c for c in charts if registry[c["table"]].module.name == module.name],
                 "ledger": ledger_links(registry, module.name)}  # Money's own pages (decision 0147)
         entry = {"name": name, "title": table_title(info), "module": module.title, "count": count(name),

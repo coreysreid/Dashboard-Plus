@@ -16,6 +16,7 @@ CERTIFICATE_KIND = "application/x-x509-ca-cert"
 # Pages for the computer that holds the records only: every setting, the first-run questions, closing the program,
 # reports, and the API for connections, which has its own rule of this computer only (decision 0067).
 MAIN_ONLY = ("settings", "setup", "close", "report", "start", "api")
+DISPLAY_CHOICE = "/settings/read-edit"  # the Read/Edit switch is on every page, so a paired device has it too (0382, 0387)
 DONE = {"on": "On. Paired devices can now connect while Dashboard Plus is open here.",
         "off": "Off. No other device can connect. Paired devices stay in the list and can do nothing until you turn this on again.",
         "removed": "Access turned off. That device can do nothing from its next press on.",
@@ -90,7 +91,7 @@ def at_the_door():
         return True, None
     if g.device is None:
         return True, redirect(CONNECT)
-    if path.strip("/").split("/", 1)[0].lower() in MAIN_ONLY:
+    if path.strip("/").split("/", 1)[0].lower() in MAIN_ONLY and path != DISPLAY_CHOICE:
         return True, (render_template("device.html", step="main_only"), 403)
     return False, None
 

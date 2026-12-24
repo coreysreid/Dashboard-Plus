@@ -11,7 +11,7 @@
 </head>
 <body{% block body_class %}{% endblock %}>
   <a class="skip-main" href="#main">Skip to main content</a>
-  {% set mode_words %}{% if devices_open %}{% if not device %}href="/settings/devices" {% endif %}title="Paired devices at home can open these records over a secure connection (decision 0377).">Paired devices at home can connect{% elif syncs %}href="/settings/sync" title="Your records are kept on this computer and swapped with your main computer at home when you press Sync now (decision 0381).">On this computer, with Sync{% else %}href="/settings/connections" title="Your records are kept on this computer and shared with no other device (decision 0082).">On this computer only{% endif %}{% if helper_count %} · {{ helper_count }} connection{{ "s" if helper_count != 1 }} can look{% endif %}{% endset %}
+  {% set mode_words %}{% if devices_open %}{% if not device %}href="/settings/devices" {% endif %}title="Paired devices at home can open these records over a secure connection.">Paired devices at home can connect{% elif syncs %}href="/settings/sync" title="Your records are kept on this computer and swapped with your main computer at home when you press Sync now.">On this computer, with Sync{% else %}href="/settings/connections" title="Your records are kept on this computer and shared with no other device.">On this computer only{% endif %}{% if helper_count %} · {{ helper_count }} connection{{ "s" if helper_count != 1 }} can look{% endif %}{% endset %}
   <header class="top">
     <a class="brand" href="/open" aria-label="Dashboard+, go to the page it opens on">Dashboard+</a>
     <a class="mode mode-wide" {{ mode_words }}</a>

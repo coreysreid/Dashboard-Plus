@@ -12,7 +12,11 @@ HOUSEHOLD = "household"
 # the person pressed Show for, open a print sheet, save the display choice itself, sign in, lock, or make an export.
 SAFE_POSTS = (r"/settings/read-edit", r"/settings/detail/.*", r".*/show", r"/t/[^/]+/\d+/reveal", r"/t/[^/]+/total",
               r"/recent", r"/sheet/.+", r"/sign-in.*", r"/unlock", r"/report", r"/settings/export", r"/settings/usefulness",
-              r"/settings/encryption/lock", r"/settings/backups/[^/]+/[^/]+/open")
+              r"/settings/encryption/lock", r"/settings/backups/[^/]+/[^/]+/open",
+              # Show on a page of its own address (decision 0387): the same page, with what waited behind Show.
+              r"/bars/[^/]+/[^/]+", r"/calendar/[^/]+", r"/daily/[^/]+", r"/timeline/[^/]+/\d+", r"/clinic/\d+",
+              r"/ledger/[^/]+", r"/ledger/[^/]+/(account/\d+|month|plan|year|money-back/\d+)",
+              r"/shared-with-me/show/.+", r"/views/\d+/print", r"/settings/export/health")
 
 
 def _key(person: str | None) -> str:
