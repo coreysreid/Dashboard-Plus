@@ -7,6 +7,7 @@
 <p class="lead">For a computer two or more people use. {% if on %}<strong>Sign-in is on{% if since %} since {{ since }}{% endif %}.</strong>{% else %}<strong>Sign-in is off.</strong> Anyone at this computer can open Dashboard Plus.{% endif %}</p>
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+{% if unnamed %}<p class="notice" data-unnamed>One of you is still called <strong>{{ unnamed }}</strong>, so others would read "{{ unnamed }} shares this with you". Write a real name in <a href="/settings/who-uses">Who uses Dashboard Plus</a>.</p>{% endif %}
 <div class="notice" role="note">
   <p class="mt-0"><strong>Everyone who signs in sees every list that belongs to the household,</strong> and at first that is all of them. <a href="/settings/lists">Who sees each list</a> can make a list only yours or a <a href="/settings/groups">group</a>'s. Sign-in also keeps out people who do not have a password here, and history says who did what.</p>
   <p class="mb-0">Each person signs in with their name and password, and is signed out after {{ idle }} minutes without use or when Dashboard Plus closes. Connections keep working. Somebody with this computer's own administrator login can still open its files.</p>

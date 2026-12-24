@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sqlite3
 from dataclasses import dataclass, field
 
@@ -162,12 +163,22 @@ def erase(store: Records, name: str, record_id: int, typed: str, actor: str = "p
 def _compact(conn) -> bool:
     """Rebuild the data file, so text left in its unused parts by earlier changes is gone too. SQLite does this all
     or nothing; if it cannot now (another page is reading, or the drive is full) the erase itself still stands."""
+    views = []
     try:
+        # While a list is hidden from whoever erases, views stand in front of tables (users_owners.shade), and SQLite
+        # refuses to rebuild a file under them: they step aside for the rebuild and are put back (decision 0387).
+        views = conn.execute("SELECT name, sql FROM sqlite_temp_master WHERE type = 'view'").fetchall()
+        for name, _ in views:
+            conn.execute(f'DROP VIEW temp."{name}"')
         conn.execute("VACUUM")
         return True
     except sqlite3.Error as error:
         log.warning("The data file could not be tidied after an erase (%s)", type(error).__name__)
         return False
+    finally:
+        for name, sql in views:
+            conn.execute(f'DROP VIEW IF EXISTS temp."{name}"')
+            conn.execute(re.sub(r"^CREATE (?:TEMP )?VIEW", "CREATE TEMP VIEW", sql))
 
 
 def _scrub_record(conn, info: TableInfo, record_id: int) -> None:

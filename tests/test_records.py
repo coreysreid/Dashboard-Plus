@@ -113,7 +113,7 @@ class RecordTests(TempDirTestCase):
         self.records.create("demo__things", {"name": "Torch", "owner": owner})
         with self.assertRaises(records.ValidationError) as caught:
             self.records.delete("demo__owners", owner)
-        self.assertIn("1 things record(s)", caught.exception.problems["delete"])
+        self.assertIn("1 in Things", caught.exception.problems["delete"])
         self.assertEqual(self.records.count("demo__owners"), 1)
 
     def test_delete_cascades_and_clears_and_can_be_restored(self):

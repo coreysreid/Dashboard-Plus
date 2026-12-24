@@ -272,14 +272,14 @@ class HomeInventoryDraftTests(HomeInventoryTestCase):
         client = self.client()
         reply = client.post(f"/t/stock__places/{study}/delete", base_url=H_BASE, data={"_csrf": client.csrf})
         self.assertEqual(reply.status_code, 409)
-        self.assertIn("1 belongings record(s) still point at it. Change or delete those first.",
+        self.assertIn("These still point at it: 1 in Belongings. Change or delete those first.",
                       reply.get_data(as_text=True))
         self.assertIsNotNone(self.records.get("stock__places", study))
 
     def test_the_form_says_names_and_places_reach_helpers_and_the_private_fields_do_not(self):
         form = self.page(f"/t/{BELONGINGS}/new")
-        self.assertIn("Names can appear on ordinary lists and to connections you allow to read this module.", form)
-        self.assertIn("Places can appear on ordinary lists and to connections you allow to read this module.", form)
+        self.assertIn("Names can appear on ordinary lists and to connections you allow to read this list.", form)
+        self.assertIn("Places can appear on ordinary lists and to connections you allow to read this list.", form)
         self.assertIn("left off the Home inventory sheet and the spreadsheet export, and never given to a connection", form)
         laptop = self.private(self.place("Study"))
         _, key = helpers.issue(self.conn, self.data, "Inventory reader", "read", ["home_inventory", "stock"])

@@ -80,17 +80,18 @@ def run(conn: sqlite3.Connection, data_dir: Path | None, registry: dict, today: 
         Check("indexes", PROBLEM if index_lines else OK,
               "A quick-find list does not match your records. Rebuilding it is safe." if index_lines
               else "All match.", "\n".join(index_lines), "indexes" if index_lines else None),
-        _links(conn), _counts(conn, registry, count), _backups(data_dir, today), _history(conn)]
+        _links(conn, registry), _counts(conn, registry, count), _backups(data_dir, today), _history(conn)]
     return Report(checks, today.isoformat(), datetime.now().strftime("%d %b %Y %H:%M"))
 
 
-def _links(conn) -> Check:
+def _links(conn, registry: dict) -> Check:
     rows = conn.execute("PRAGMA foreign_key_check").fetchall()
     if not rows:
         return Check("links", OK, "All link to a record that is there.")
     tables: dict[str, int] = {}
-    for row in rows:
-        tables[row[0]] = tables.get(row[0], 0) + 1
+    for row in rows:  # a list this person may not see is counted and never named (decisions 0375 and 0387)
+        name = row[0] if row[0] in registry else "elsewhere in the data file"
+        tables[name] = tables.get(name, 0) + 1
     return Check("links", PROBLEM, f"{len(rows)} link{'s' if len(rows) != 1 else ''} point at a record that is not there. "
                  "Nothing is changed for you: restore a recent backup from Settings, or ask for help.",
                  "\n".join(f"{name}: {n}" for name, n in sorted(tables.items())))
