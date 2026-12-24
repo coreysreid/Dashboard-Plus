@@ -73,6 +73,23 @@ Recorded as User 1 gave them, in the order asked.
 - **Stock, Received step (Decision, User 1):** "The receive step should ask for what information is available to be keyed now. With tick boxes." Quantity is always asked and is the only required part. Price and use-by date (and other details) are tick boxes, unticked unless wanted now; unticked stays blank to fill in later. A receipt-based order pre-fills the price from the receipt line and leaves use-by empty. Price stays private. This replaces the proposal in 0343.
 - **Pets, plan and given doses (Decision, User 1):** "Think of this like budgeting, and transactions. You can't modify actions on a budget the budget is the plan. Transactions are actions like giving a tablet." The plan is never edited by giving a dose. Each dose given is its own record (like a transaction) in Treatments given, and Give again by comes from those records. A plan change applies from its start date; the start date may be in the past, with a plain warning; doses already given stay as they were (Decision, User 1: yes to a past start date with a warning). Marks and given doses never move when a plan changes. The pets module starts off until chosen: setup asks whether the household has pets (Decision, User 1).
 
+## Answers of 24 December (second part of the walk-through)
+**Decision (User 1)** for each, in his words where quoted.
+
+- **"Go back by" nudge (0350):** one visit at a time, each with its own Dismiss; 3 days stays the suggested lead time.
+- **Fridge sheet:** state and council numbers print after the national ones when the household chose a region; each shows its source and a "check this" date. A builder drafts the first real state and council layers from official sites; User 1 reviews the list before it merges; nothing unverified ships.
+- **Printing:** all three: a detailed print of My views; private Notes may print (marked private, left out of every print unless ticked for that one print, with a plain warning); a detailed health export needs its own tick and the password approval each time.
+- **Connections wording:** the button is "Turn off access"; the old-key message and form heading say Connections everywhere ("Add a connection").
+- **Lists work like a sheet:** "In the same way I can sort a sheet by column so should the list function. Place A to Z or Z to A. Then type, then price or name or whatever, sub space like shelf 1. Then they can save a view or setting for quickly reference". Multi-level sort by column, both directions; a sort can be saved as a named view. List names stay as they are; sorting and saved views do the organising.
+- **Read/Edit:** one toggle for the whole app; pages open in Read with edit buttons hidden.
+- **Wide pages:** list, Analysis and calendar pages use the full width on wide screens.
+- **Data-integrity view:** all four: a plain pass-or-problem line with the last-check date; what was checked; a fix-it button for safe repairs that writes a History line; an alert on Home until resolved.
+- **Sharing page:** add the "Show all" link.
+- **Unit conversions:** "Unit conversion should default to standards, but the house hold can add a custom ratio. Dog food scoop = 25g or tsp = 5mm3 etc".
+- **Held PRs #416 to #418:** rework on top of accounts: a builder keeps what fits the consent design, opens fresh PRs, and closes the old ones with a note.
+- **Warning buttons:** a button that carried a warning in its label (for example "Add an earlier time it was given (does not change Give again by)") becomes the normal "Add to <list>", with the warning as a short note beside it.
+- **Money's buttons:** the add buttons become "Add to Accounts", "Add to Transactions" and so on; the action buttons ("Move money between my accounts", "Plan an amount for a month") keep their own plain wording.
+
 ## All four consent questions of 23 December are now answered
 1. Which lists belong to one person: chosen, individual or group (above).
 2. Earlier health and access ticks: all turned off (above).
