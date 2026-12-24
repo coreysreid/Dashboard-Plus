@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from dashboard.core import bars, chart_notes, daily, db
+from dashboard.core import bars, chart_notes, daily, db, units_custom
 from dashboard.core.schema import target_table
 
 MINIMUM_DAYS = 20  # DESIGN 10.3, guardrail 1: nothing is said about fewer days with both measures
@@ -176,6 +176,7 @@ def _series(conn, measure: Measure, subject_id: int | None, start: date, end: da
             return result
         found = [bars.Period(start, end, entries=rows)]
         result.unit = next(iter(bars.units(rule, found)), "")
+        turner = units_custom.turner(conn, measure.info) if not rule.get("money") else None  # decision 0383
         totals: dict[date, Decimal] = {}
         unknown: set[date] = set()
         for entry in rows:
@@ -183,10 +184,11 @@ def _series(conn, measure: Measure, subject_id: int | None, start: date, end: da
             if value is None or not unit:
                 result.no_amount += 1
                 unknown.add(entry["_day"])
-            elif unit != result.unit:
+            elif unit != result.unit and (turner is None or (times := turner.factor(entry, unit, result.unit)) is None):
                 result.other_units += 1
                 unknown.add(entry["_day"])
             else:
+                value = value if unit == result.unit else units_custom.turned(value, times)
                 totals[entry["_day"]] = totals.get(entry["_day"], Decimal(0)) + value
         result.values = {day: float(total) for day, total in totals.items() if day not in unknown}
         _fill(result, covered, unknown | skip)

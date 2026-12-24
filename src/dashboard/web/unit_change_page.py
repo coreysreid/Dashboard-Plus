@@ -87,6 +87,8 @@ def unit_change_save(table, record_id):
     except records.ValidationError as error:
         return _render(info, store, record, values=values, errors=error.problems, status=422)
     labels = {c: display.column_label(info, info.table.columns[c]) for c in found["scales"]}
+    if found["factor"] is not None:
+        values["factor"] = f"{found['factor']:f}"  # what is saved is what this page shows (decision 0383)
     words = _preview_words(dict(found, scales={labels[c]: v for c, v in found["scales"].items()}))
     return _render(info, store, record, step="preview", values=values, preview=words, found=found,
                    revision=found["revision"], operation=actions.new_operation())

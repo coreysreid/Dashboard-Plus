@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 from decimal import Decimal, InvalidOperation
 
-from dashboard.core import db, naming
+from dashboard.core import db, naming, units_custom
 from dashboard.core.records import (OPERATION, ActionNotAvailable, ActionStale, RecordNotFound, Records, TableInfo,
                                     ValidationError, _plain_number)
 from dashboard.core.schema import table_name
@@ -99,8 +99,12 @@ def plan(store: Records, name: str, record_id: int, new_unit, how, factor=None, 
         problems["unit"] = f"The unit is already {old}."
     if how not in HOWS:
         problems["how"] = "Choose one: convert the amounts, or count them again in the new unit."
-    number = None
-    if how == "convert":
+    number, known = None, False
+    if how == "convert" and str(factor or "").strip() == "":  # one Dashboard Plus knows needs no typing (decision 0383)
+        times = units_custom.load(store.conn).factor(old, new, (info.name, record_id))
+        if times is not None and round(times, 6) > 0:
+            number, known = Decimal(units_custom.plain(times)), True
+    if how == "convert" and number is None:
         number = _number(factor, f"How many {new or 'new units'} make one {old or 'old unit'}", problems, "factor",
                          positive=True)
     batches = _batches_info(store, info)
@@ -145,7 +149,7 @@ def plan(store: Records, name: str, record_id: int, new_unit, how, factor=None, 
             ordered += count
         else:
             kept += count
-    return {"record": record, "old": old, "new": new, "how": how, "factor": number, "batches": rows,
+    return {"record": record, "old": old, "new": new, "how": how, "factor": number, "known": known, "batches": rows,
             "scales": scaled, "total_before": before_total, "total_after": after_total, "kept": kept,
             "ordered": ordered,
             "revision": revision(store, info, record_id)}

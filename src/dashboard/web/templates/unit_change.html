@@ -25,7 +25,7 @@
 
 {% elif step == "preview" %}
 <div class="card">
-  {% if preview.factor %}<p>You said <strong>{{ preview.factor }}</strong>.</p>{% else %}<p>You counted each batch again in <strong>{{ found.new }}</strong>.</p>{% endif %}
+  {% if found.known %}<p><strong>{{ preview.factor }}</strong>, a conversion Dashboard Plus knows.</p>{% elif preview.factor %}<p>You said <strong>{{ preview.factor }}</strong>.</p>{% else %}<p>You counted each batch again in <strong>{{ found.new }}</strong>.</p>{% endif %}
   {% if preview.batches %}
   <table class="grid"><caption class="vh">Each batch before and after</caption>
     <thead><tr><th scope="col">Batch</th><th scope="col">Now</th><th scope="col">After</th></tr></thead>
@@ -72,7 +72,7 @@
     <label for="f-factor">For Convert: how many of the new unit make one {{ old }}?</label>
     <input type="text" inputmode="decimal" id="f-factor" name="factor" value="{{ values.factor or '' }}" autocomplete="off" aria-describedby="f-factor-help{% if errors.factor %} f-factor-error{% endif %}"{% if errors.factor %} aria-invalid="true"{% endif %}>
     {% if errors.factor %}<p class="error" id="f-factor-error">{{ errors.factor }}</p>{% endif %}
-    <p class="help" id="f-factor-help">For example 4 if one {{ old }} is 4 packs, or 1 to fix a spelling. Each batch{% for s in scales %} and {{ s.label }}{% endfor %} is multiplied by it.</p>
+    <p class="help" id="f-factor-help">For example 4 if one {{ old }} is 4 packs, or 1 to fix a spelling. Leave it blank for a usual one, like kg to g, or one of yours in <a href="/settings/conversions">My own conversions</a>. Each batch{% for s in scales %} and {{ s.label }}{% endfor %} is multiplied by it.</p>
   </div>
   {% if rows or scales %}
   <fieldset><legend>For Count again</legend>

@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlencode
 
 from flask import Blueprint, abort, current_app, make_response, render_template, request
 
-from dashboard.core import bars, daily, dates, records
+from dashboard.core import bars, daily, dates, records, units_custom
 from dashboard.core.checklist import week_start
 from dashboard.core.schema import target_table
 from dashboard.web import charts, display
@@ -217,7 +217,8 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
                 + (f"-g{group_id}" if group_id is not None else ""))
     smaller = {"week": "day", "month": "week" if "week" in rule["by"] else "day"}.get(by)
     total_n = sum(p.count for p in found)
-    total, added, unmeasured, others = Decimal(0), 0, 0, {}
+    total, added, unmeasured, others, turned = Decimal(0), 0, 0, {}, {}
+    turner = units_custom.turner(store.conn, info) if is_sum and not rule.get("money") else None  # decision 0383
     # Money back (decision 0133), said beside each bar once amounts are shown, never taken off it silently.
     back = bars.money_back(store.conn, store.registry, info, rule, found, group_id) if is_sum else {}
     back_total, back_others = Decimal(0), {}
@@ -229,7 +230,9 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
         full = _full(period, by, style) + (" (so far)" if period.so_far else "")
         details, value = [], None
         if is_sum:
-            part = bars.amounts(rule, period, chosen)
+            part = bars.amounts(rule, period, chosen, turner)
+            for other, amount in part.turned.items():
+                turned[other] = turned.get(other, Decimal(0)) + amount
             total, added, unmeasured = total + part.total, added + part.added, unmeasured + part.unmeasured
             for other, amount in part.others.items():
                 others[other] = others.get(other, Decimal(0)) + amount
@@ -307,6 +310,9 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
             notes.append(f"{_entries(unmeasured, rule)} {'has' if unmeasured == 1 else 'have'} no "
                          f"{rule['missing']}, so {'it is' if unmeasured == 1 else 'they are'} counted but not "
                          f"added.")
+        if turned:
+            notes.append(f"{_and([worded(v, u) for u, v in turned.items()])} converted to {chosen} and added, by a standard "
+                         f"conversion or one of yours (Settings, My own conversions).")
         if others:
             notes.append(f"Also recorded in another {'currency' if rule.get('money') else 'unit'}, not added and "
                          f"never converted: {_and([worded(v, u) for u, v in others.items()])}.")
