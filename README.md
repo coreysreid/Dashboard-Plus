@@ -546,6 +546,14 @@ for Windows, Mac (preview) and Linux (preview) are on the
   again for Z to A, add a second and third column in **Sort by**, and
   **Save this view** to keep a sort as a button above the list, for you only.
   Printed sheets are not affected.
+- **Read or Edit, wide pages and a health check** (decision 0382): one switch at
+  the top of every page makes the whole program look-only (nothing can be
+  changed, even by a form sent another way; printing and Review still work), kept
+  for each person. Lists, Analysis and calendars use the full width of the
+  window. **Is my data healthy?** in Settings gives one pass-or-problem line with
+  the day it was checked, what was checked in plain words, safe fix-it buttons
+  that show what they will do first, and a yellow or red alert on Home only when
+  something is wrong.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.

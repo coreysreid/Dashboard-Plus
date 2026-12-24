@@ -50,5 +50,6 @@ def apply(key):
     if key not in integrity.FIXES:
         abort(404)
     app = current_app.config
-    done = integrity.repair(app["CONNECT"](), key, app["DATA_DIR"], app.get("EXTRA_BACKUP_DIR"), "user", app["TODAY"]())
+    integrity.repair(app["CONNECT"](), key, app["DATA_DIR"], app.get("EXTRA_BACKUP_DIR"), "user", app["TODAY"]())
+    _report()  # checked again at once, so Home stops saying so as soon as it is mended
     return redirect(f"/settings/health?done={key}")

@@ -160,9 +160,13 @@ def repair(conn: sqlite3.Connection, key: str, data_dir: Path, extra_dir: Path |
     if key not in FIXES:
         raise ValueError("There is no such repair.")
     if key == "indexes":
-        backups.before_repair(data_dir, extra_dir)
+        try:
+            backups.before_repair(data_dir, extra_dir)
+            safe = " A backup was made first."
+        except Exception:  # a file with a damaged index can fail the copy's own check; rebuilding changes no record
+            safe = " A backup could not be made first, and no record was touched."
         conn.execute("REINDEX")
-        done = "The quick-find lists were rebuilt."
+        done = "The quick-find lists were rebuilt." + safe
     else:
         made = backups.daily(data_dir, extra_dir, today=today) or backups.on_close(data_dir, extra_dir)
         done = "A backup was made." if made else "A backup could not be made."
