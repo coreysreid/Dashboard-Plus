@@ -40,6 +40,27 @@ So where a choice would have waited for User 1, the recommended option that fits
 | A saved view holds only a sort for now; lists have no filter yet. | Add filters first. | 0380 |
 | A receipt's price is taken as the line total in the household's usual currency, and is kept as the private Stock in price. This reverses the earlier rule (0097, 0133) that a receipt price is never copied in, for this one path only. | Never copy a receipt price. | 0380 |
 
+## Sync between computers (0381)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| A change made on only one computer is taken automatically. | The main computer approves every row on Review, as 0089 first described. | 0381 |
+| One main computer that the others join. | Any computer syncs with any other. | 0381 |
+| The same detail changed on both waits on Review as Needs a choice. | The newest change wins by the clock. | 0381 |
+| Somebody presses Sync now, on the joined computer. | It syncs by itself every few minutes. | 0381 |
+| Sign-in must be on at both computers. | Only at the main one. | 0381 |
+| Both computers have encrypted records, or neither. | A warning only. | 0381 |
+| A person's own list goes only to their own computer, by their own yes, and only if it is only theirs there too. | It arrives as only theirs by itself. | 0381 |
+| A group's lists, and details shared by What I share, stay where they are. | Send them to members' computers. | 0381 |
+| Money, prices and files kept with a record stay. | Send them too. | 0381 |
+| After a backup is put back, the next sync asks about every difference. | The backup wins, or the other computer wins. | 0381 |
+| Stock amounts changed on both computers are added up. | Ask each time. | 0381 |
+| Every list that may cross is answered before a computer is joined. | Unanswered lists simply stay. | 0381 |
+| Only on the home network. | A private network such as Tailscale, for a computer away from home. | 0381 |
+| Nothing is matched by name, so an item typed on both is there twice after the first sync. | Guess that they are the same. | 0381 |
+| A record already shared cannot be erased for good. | A way to erase it on every computer. | 0381 |
+| A detail the household marked sensitive follows the list's sharing answer, as 0351 decided. | A mark also keeps it on this computer. | 0381 |
+
 ## Still to be added by later pieces
 
-Decisions taken inside sync (0381), the Read/Edit toggle, wide pages and the integrity view (0382), and unit conversions, printing and the reworked held pull requests (0383) are added here when those pieces are merged.
+Decisions taken inside the Read/Edit toggle, wide pages and the integrity view (0382), and unit conversions, printing and the reworked held pull requests (0383) are added here when those pieces are merged.
