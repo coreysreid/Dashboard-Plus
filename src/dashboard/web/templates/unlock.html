@@ -6,16 +6,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ {"start": "Open Dashboard Plus", "close": "Close", "closed": "Dashboard closed"}.get(step, "Open your records") }} · Dashboard Plus</title>
   <style>
-    :root { --bg: #f7f6f2; --fg: #1f2420; --muted: #5c645e; --accent: #2f6b4f; --card: #ffffff; --line: #dcdcd4; --field: #80857e; --bad: #a3361f; --bad-bg: #fbeee9; --good-bg: #e8f3ec; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #161a17; --fg: #e8ebe7; --muted: #a3aba5; --accent: #7cc4a0; --card: #1f2420; --line: #343a35; --field: #7a817b; --bad: #f0a08a; --bad-bg: #3a221c; --good-bg: #1f3328; } }
+    :root { --bg: #f7f6f2; --fg: #1f2420; --muted: #5c645e; --accent: #2f6b4f; --card: #ffffff; --line: #dcdcd4; --field: #80857e; --issue: #a3361f; --issue-bg: #fbeee9; --soft-bg: #e8f3ec; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #161a17; --fg: #e8ebe7; --muted: #a3aba5; --accent: #7cc4a0; --card: #1f2420; --line: #343a35; --field: #7a817b; --issue: #f0a08a; --issue-bg: #3a221c; --soft-bg: #1f3328; } }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
     main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
     h1 { font-size: 1.6rem; margin: 0 0 .25rem; } h2 { font-size: 1.2rem; margin: 1.5rem 0 .5rem; }
     a { color: var(--accent); }
     code { overflow-wrap: anywhere; }
-    .notice, .problem { border-radius: 8px; padding: .6rem .9rem; margin: 1rem 0; background: var(--good-bg); }
-    .problem { background: var(--bad-bg); color: var(--bad); }
+    .notice, .problem { border-radius: 8px; padding: .6rem .9rem; margin: 1rem 0; background: var(--soft-bg); }
+    .problem { background: var(--issue-bg); color: var(--issue); }
     .button, button { display: inline-block; background: var(--accent); color: var(--bg); border: 1px solid transparent; border-radius: 8px; padding: .6rem 1rem; font: inherit; text-decoration: none; cursor: pointer; }
     summary { cursor: pointer; color: var(--accent); padding: .45rem .2rem; font-weight: 600; }
     li { margin: .3rem 0; }

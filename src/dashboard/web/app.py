@@ -185,7 +185,14 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
             return found
         try:
-            found["areas"] = side_menu.areas(registry())
+            if "lists_hidden" not in g:  # a page refused or built early still leaves out what this person may not see (decision 0375)
+                leave_out()
+            shown = users_owners.without(registry(), g.get("lists_hidden", set()))
+            if g.get("lists_hidden"):  # an area with a list this person may not see is not named: its title is that list's name
+                every = records.build_registry(app.config["LOADED"])
+                hidden_areas = {every[t].module.name for t in g.lists_hidden if t in every}
+                shown = {t: i for t, i in shown.items() if i.module.name not in hidden_areas}
+            found["areas"] = side_menu.areas(shown)
         except sqlite3.Error:
             pass
         return found
