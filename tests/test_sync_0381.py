@@ -188,6 +188,7 @@ class BothWaysTests(SyncTestCase):
         self.assertIn("Everything both computers share is the same on both.", page)
         self.assertRegex(page, r"synced with [^<]*: \d changes came in, 0 went out")
         self.assertNotIn("status-issue", page)
+        self.assertIn("On this computer, with Sync", page)
         self.assertRegex(self.desk.get("/settings/sync"), r"synced with Study laptop: 0 changes came in, \d went out")
         rice = self.laptop.one("stock__items", "Rice")
         self.assertIn("in a sync", self.laptop.get(f"/t/stock__items/{rice['id']}"))

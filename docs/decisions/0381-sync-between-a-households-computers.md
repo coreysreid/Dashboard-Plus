@@ -49,6 +49,7 @@ Each is the recommended choice, with the one not taken.
 13. **Only on the home network.** Not taken: a private network such as Tailscale, for a computer away from home.
 14. **Nothing is matched by name.** Two computers that both had "Rice" have it twice after the first sync. Not taken: guessing that they are the same.
 15. **A record already shared cannot be erased for good** (0335 stays as it is). Not taken: a way to erase it on every computer.
+16. **A detail the household marked sensitive (0351) still follows the list's sharing answer**, as 0351 decided; What crosses names it as private. Not taken: a mark also keeps the detail on this computer.
 
 ## Why we chose it
 - It keeps every promise already made: the records are at home, consent is per list, and a person's private list is theirs.

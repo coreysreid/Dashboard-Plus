@@ -221,7 +221,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     def shared_values():
         # A device that is not paired is never given the page token, even on an error page (decision 0377).
         token = app.config["CSRF_TOKEN"] if let_in() or not tls_pages.other_device() else ""
-        return {"csrf_token": token, "device": g.get("device"), "devices_open": tls_pages.is_open(), "version": __version__, "review_count": waiting_suggestions() + waiting_choices(),
+        return {"csrf_token": token, "device": g.get("device"), "devices_open": tls_pages.is_open(), "syncs": sync_link.main_computer(app.config["DATA_DIR"]) is not None, "version": __version__, "review_count": waiting_suggestions() + waiting_choices(),
                 "helper_count": helpers_with_access(), "menu_views": menu_views(), "side_menu": menu(), "pin_href": pin_href,
                 "signed_in": g.get("signed_in")}
 

@@ -117,9 +117,10 @@ def _crossing(conn, person: str | None) -> dict:
     """What would cross now, and what stays, for this person's own eyes."""
     shown = _registry()
     goes, stays = merging.offers(conn, shown, person, None)
+    marked = sensitive.marks(conn)
     return {"goes": [{"title": display.table_title(o.info), "yours": o.who == merging.YOURS,
                       "private": [display.column_label(o.info, o.info.table.columns[f]) for f in o.fields
-                                  if o.info.table.columns[f].sensitive]} for o in goes.values()],
+                                  if o.info.table.columns[f].sensitive or (o.info.name, f) in marked]} for o in goes.values()],
             "stays": [{"title": display.table_title(shown[n]), "why": STAYS[why]} for n, why in stays.items()]}
 
 

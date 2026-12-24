@@ -88,7 +88,7 @@
 {% else %}<p>Nothing yet.</p>{% endif %}
 {% if crossing.stays %}<details><summary>{{ crossing.stays | length }} {{ "list stays" if crossing.stays | length == 1 else "lists stay" }} on this computer</summary>
 <ul>{% for l in crossing.stays %}<li>{{ l.title }}: {{ l.why }}</li>{% endfor %}</ul></details>{% endif %}
-<p class="muted">Not in a sync yet: files kept with a record, people and passwords, views, settings, the Shopping list, and reminders moved between lists.</p>
+<p class="muted">Not in a sync yet: money and prices, files kept with a record, people and passwords, views, settings, the Shopping list, and reminders moved between lists.</p>
 
 {% if owner and not main %}
 <h2>Add a computer to this one</h2>
