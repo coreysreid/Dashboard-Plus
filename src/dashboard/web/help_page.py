@@ -29,7 +29,7 @@ TOPICS = (
            "Amount on hand", "Unit", "Keep at least", "Is this water safe to drink now?", "Batches", "Count this batch",
            "Stock in and out", "Bought or added", "Save and add another", "Shopping list", "Bring in a receipt",
            "Emergency sheet (fridge copy)", "Emergency sheet with private medical details", "Save and exit",
-           "Save and exit now", "Saved and closed", "All modules", "The page Dashboard Plus opens on", "Restore from a backup", "Export my records", "Save a report")),
+           "Save and exit now", "Saved and closed", "All modules", "Menu", "Dashboard+", "The page Dashboard Plus opens on", "Restore from a backup", "Export my records", "Save a report")),
     Topic("private-and-show", "Private details and the Show button",
           "Which details wait behind Show, where they never appear, and where to keep them.",
           ("Show", "Hide details", "Emergency sheet with private medical details", "Important details",
@@ -149,12 +149,14 @@ TOPICS = (
            "Emergency numbers", "Drinking water", "One question for your household", "Due for a re-check",
            "Seasonal checklists you can switch on or off", "Switch on")),
     Topic("backups", "Backups and restore",
-          "Where the daily copies are, looking at one first, putting it back, and Undo restore.",
+          "Where the daily copies are, looking at one first, putting it back, Undo restore, and encrypting your records.",
           ("Save and exit", "Backups", "Also keep a copy on this computer", "Export my records",
            "Also include my health lists", "Download redacted records", "Download detailed records", "Usefulness report", "Save the usefulness report",
            "Restore from a backup", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
            "What is in it", "What will happen", "Restore this backup", "Keep my records as they are",
-           "Undo restore", "Keep the restored records")),
+           "Undo restore", "Keep the restored records", "Encryption", "Make my Emergency Kit",
+           "Encrypt my records now", "Remember the Secret Key on this computer", "Lock now", "Lock by itself",
+           "Change the password", "Show the Emergency Kit", "Turn encryption off", "Open this backup")),
     Topic("connections-and-review", "Connections and Review",
           "What a connection is, Look only or suggest, its key in Settings, accepting or rejecting on Review with Undo, "
           "and what a connection never sees.",
@@ -167,7 +169,7 @@ TOPICS = (
            "Set a password", "Who gave it what, and when")),
     Topic("sharing", "What your other computers get",
           "Choosing, list by list, what is kept ready for your other computers and what stays on this one, and who "
-          "uses Dashboard Plus, each with an optional password.",
+          "uses Dashboard Plus, each with an optional password, and opening it on other devices at home.",
           ("What your other computers get", "Shared with your other computers", "Only on this computer",
            "Shared, but not the private details", "Shared, but not the amount", "Not answered yet",
            "Share them or keep them here?", "Share them", "Keep them here", "Share, but not the private details",
@@ -176,7 +178,10 @@ TOPICS = (
            "Who uses Dashboard Plus", "This is me in People", "Add this person", "Turn off",
            "Your password", "Set a password", "Change it", "Remove it", "Forgot it?", "Make a new recovery code",
            "An owner can give a new password", "Sign-in", "Sign in", "Sign out", "Set this PIN",
-           "Forgotten password", "Turn sign-in off")),
+           "Forgotten password", "Turn sign-in off", "Other devices at home", "Turn on for this home network",
+           "Make a pairing code", "Secure connection OK", "Pair this device", "Turn off access",
+           "Turn off for every device", "Make a new home certificate", "Who sees each list", "Everyone in the household",
+           "Only me", "A group", "Groups", "Changes")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
 OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark is sent on (decision 0354)
@@ -219,6 +224,7 @@ PAGE_HELP: dict[str, str | None] = {
     "setup.settings_page": None,  # Settings reaches every part of the program, so the whole index is the best help
     "attention_page": "needs-attention",
     "all_modules.page": "getting-started#all-modules",  # decision 0337
+    "open_launch_page": "getting-started#all-modules",  # only forwards (decision 0374)
     "chart_pages.supply_page": "needs-attention#what-shows-there-and-why",
     "chart_pages.running_low_by_day": "needs-attention#what-shows-there-and-why",
     "checklist.today_page": "things-to-do#today-this-week-this-month-this-year",
@@ -303,9 +309,13 @@ PAGE_HELP: dict[str, str | None] = {
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "approval_pages.page": "connections-and-review#sensitive-details",  # decision 0368
+    "owner_pages.lists_page": "sharing#who-sees-each-list",  # decision 0375
+    "owner_pages.list_page": "sharing#who-sees-each-list",
+    "owner_pages.groups_page": "sharing#who-sees-each-list",
     "sign_in_pages.page": "sharing#signing-in",  # decision 0369
     "sign_in_pages.forgotten": "sharing#signing-in",
     "sign_in_pages.settings_page": "sharing#signing-in",
+    "tls_pages.page": "sharing#other-devices-at-home",  # decision 0377
     "password_pages.page": "sharing#your-password",  # decision 0367
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",
@@ -315,6 +325,7 @@ PAGE_HELP: dict[str, str | None] = {
     "restore.backup_list": "backups#where-the-copies-are",
     "restore.preview": "backups#look-at-a-copy-first",
     "restore.restored": "backups#undo-a-restore",
+    "encryption_pages.page": "backups#encrypting-your-records",  # decision 0376
 }
 # Pages that show one list or one of its records (the grid, a record's page, its forms, a daily page) point to the
 # topic for that list: a "module__table" entry first, then the module's own entry.

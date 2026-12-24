@@ -54,9 +54,9 @@
 <form method="post" action="/t/{{ info.name }}/{{ record.id }}/restore">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <p>This record was deleted. It is kept so it can be brought back.</p>
-  <button type="submit">Restore it</button>
+  <button type="submit" class="primary-expected">Restore it</button>
 </form>
-{% if erase_href %}<p><a class="button quiet" href="{{ erase_href }}">Erase for good…</a> <span class="muted">Wipes this record's details and history. You are asked to confirm first.</span></p>{% endif %}
+{% if erase_href %}<p><a class="button danger" href="{{ erase_href }}">Erase for good…</a> <span class="muted">Wipes this record's details and history. You are asked to confirm first.</span></p>{% endif %}
 {% if history %}<h2>History</h2>
 {{ history_list() }}{% endif %}
 {% elif reading %}
@@ -319,7 +319,7 @@
   <div class="actions">
     <a class="button quiet" href="#f-{{ confirm[0].column }}" id="confirm-back">Go back</a>
     {% for w in confirm if w.clear %}<button type="submit" form="record-form" name="_clear" value="{{ w.clear[0] }}" id="confirm-clear-{{ w.clear[0] }}" data-clear>{{ w.clear[1] }}</button>{% endfor %}
-    <button type="submit" form="record-form" name="_confirm" value="{{ confirm | map(attribute='token') | join(' ') }}" id="confirm-save">{{ (confirm | selectattr('keep') | map(attribute='keep') | first) or 'Save as entered' }}</button>
+    <button type="submit" form="record-form" name="_confirm" value="{{ confirm | map(attribute='token') | join(' ') }}" id="confirm-save" class="primary-expected">{{ (confirm | selectattr('keep') | map(attribute='keep') | first) or 'Save as entered' }}</button>
   </div>
 </div>
 {% endif %}
@@ -329,11 +329,12 @@
   <p style="margin:.3rem 0 0"><strong>{{ stock_question.words }}</strong></p>
   <div class="actions">
     <a class="button quiet" href="#f-{{ stock_question.column }}" id="stock-back">Go back</a>
-    {% if stock_question.take %}<button type="submit" form="record-form" name="_stock" value="{{ stock_question.take_value }}" id="stock-take">{{ stock_question.take }}</button>{% endif %}
-    <button type="submit" form="record-form" name="_stock" value="{{ stock_question.skip_value }}" id="stock-skip"{% if stock_question.take %} class="quiet"{% endif %}>{{ stock_question.skip }}</button>
+    {% if stock_question.take %}<button type="submit" form="record-form" name="_stock" value="{{ stock_question.take_value }}" id="stock-take"{% if not confirm %} class="primary-expected"{% endif %}>{{ stock_question.take }}</button>{% endif %}
+    <button type="submit" form="record-form" name="_stock" value="{{ stock_question.skip_value }}" id="stock-skip"{% if stock_question.take %} class="quiet"{% elif not confirm %} class="primary-expected"{% endif %}>{{ stock_question.skip }}</button>
   </div>
 </div>
 {% endif %}
+{% set expected = "" if confirm or stock_question else ' class="primary-expected"' | safe %}{# one expected action on a screen (decision 0374): a question asked before saving comes first #}
 <form class="record" id="record-form" method="post" action="{% if record %}/t/{{ info.name }}/{{ record.id }}{% else %}/t/{{ info.name }}/new{% endif %}">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   {% if (confirm or stock_question) and then %}<input type="hidden" name="_then" value="{{ then }}">{% endif %}
@@ -352,14 +353,14 @@
   {% endif %}
   <div class="actions">
     {% if record %}
-      <button type="submit">Save changes</button>
+      <button type="submit"{{ expected }}>Save changes</button>
       <a href="{{ read_href }}">Cancel</a>
     {% else %}
       {% if back %}<input type="hidden" name="back" value="{{ back }}">
-      <button type="submit" name="then" value="back">Save</button>
+      <button type="submit"{{ expected }} name="then" value="back">Save</button>
       <button type="submit" class="quiet" name="then" value="another">Save and add another</button>
       {% else %}
-      <button type="submit" name="then" value="another">Save and add another</button>
+      <button type="submit"{{ expected }} name="then" value="another">Save and add another</button>
       <button type="submit" class="quiet" name="then" value="done">Save</button>
       {% endif %}
       <a href="/t/{{ info.name }}">Cancel</a>

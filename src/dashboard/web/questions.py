@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, g, redirect, render_template, request, url_for
 
 from dashboard.core.country_packs import source_due
 from dashboard.core import dates, drills, questions, records, users
@@ -154,7 +154,8 @@ def question_list(module):
     prompt_set = _set(module)
     found = _evaluate(prompt_set)
     from dashboard.core.outcomes import keep_looked_at  # the count on this page is kept for later (decision 0237)
-    keep_looked_at(current_app.config["CONNECT"](), {module: questions.coverage(found, prompt_set)}, _today())
+    if not g.get("lists_hidden"):  # never a count of what one person sees (decision 0375)
+        keep_looked_at(current_app.config["CONNECT"](), {module: questions.coverage(found, prompt_set)}, _today())
     show = request.args.get("show", "")
     show = show if show in FILTERS else ""
     counts = {key: sum(1 for q in found if in_filter(q, key)) for key in FILTERS}

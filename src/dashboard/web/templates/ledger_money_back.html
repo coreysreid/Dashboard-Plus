@@ -80,7 +80,7 @@
   {% elif not stock_on %}
   <p class="muted">{{ words.no_stock }}</p>
   {% endif %}
-  {% if candidates %}<p class="actions"><button type="submit">Review the link</button> <a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>{% else %}<p><a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>{% endif %}
+  {% if candidates %}<p class="actions"><button type="submit" class="primary-expected">Review the link</button> <a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>{% else %}<p><a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>{% endif %}
 </form>
 </section>
 
@@ -112,7 +112,7 @@
   <p><label style="font-weight:400"><input type="checkbox" name="more_than_paid" value="yes"{% if chosen.more_than_paid %} checked{% endif %}> {{ words.over_yes }}</label></p>
   </fieldset>
   {% endif %}
-  <p class="actions"><button type="submit" data-link-money-back>Link money back</button> <a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>
+  <p class="actions"><button type="submit" class="primary-expected" data-link-money-back>Link money back</button> <a href="/ledger/{{ led.module }}/money-back/{{ entry.id }}">Cancel</a></p>
 </form>
 <form method="post" action="/ledger/{{ led.module }}/money-back/{{ entry.id }}/pick#money-back-pick">{{ hidden_fields() }}<button type="submit" class="quiet">Change Money out</button></form>
 {% endif %}

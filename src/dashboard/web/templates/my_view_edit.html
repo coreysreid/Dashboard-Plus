@@ -47,7 +47,7 @@
       {% for key, words in who_choices %}<div><label style="font-weight:400"><input type="radio" name="who" value="{{ key }}"{% if key == view.who %} checked{% endif %}> {{ words }}</label></div>{% endfor %}
       <p class="help" data-who-note>{{ who_note }}</p></fieldset>
     <div><label style="font-weight:400"><input type="checkbox" name="on_home" value="1"{% if view.on_home %} checked{% endif %}> Show a card for it on Home</label></div>
-    <div class="actions" style="margin:0"><button type="submit">Save</button></div>
+    <div class="actions" style="margin:0"><button type="submit" class="primary-expected">Save</button></div>
   </form>
 </section>
 

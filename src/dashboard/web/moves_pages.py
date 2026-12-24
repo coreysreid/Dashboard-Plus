@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date
 from urllib.parse import quote
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request
+from flask import Blueprint, abort, current_app, g, redirect, render_template, request
 from markupsafe import Markup, escape
 
 from dashboard.core import backups, dates, records, reminder_moves
@@ -19,7 +19,9 @@ def _store() -> records.Records:
 
 
 def _rules(store) -> list[reminder_moves.Rule]:
-    return reminder_moves.rules(store.registry, current_app.config.get("LOADED") or [])
+    """The rules whose newer list this person may see (decision 0375)."""
+    return [r for r in reminder_moves.rules(store.registry, current_app.config.get("LOADED") or [])
+            if r.target.name not in g.get("lists_hidden", ())]
 
 
 def _date_words(store, value) -> str | None:
@@ -124,7 +126,7 @@ def record_notices(store, info, record: dict, moved: bool = False) -> list[dict]
 
 
 def _rule_or_404(store, target: str) -> reminder_moves.Rule:
-    rule = reminder_moves.rule_for(store.registry, target, current_app.config.get("LOADED") or [])
+    rule = next((r for r in _rules(store) if r.target.name == target), None)
     if rule is None:
         abort(404)
     return rule

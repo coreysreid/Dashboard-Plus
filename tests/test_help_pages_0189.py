@@ -76,7 +76,7 @@ class HelpPagesTest(TempDirTestCase):
         self.assertEqual(pages, set(BY_SLUG))
 
     def test_help_opens_from_the_header_and_settings(self):
-        self.assertIn('<a href="/help">Help</a>', self.page("/"))
+        self.assertRegex(self.page("/"), r'<a href="/help"><svg [^>]*>.*?</svg><span>Help</span></a>')
         self.assertIn('href="/help"', self.page("/settings"))
 
     def test_bold_words_are_exactly_the_listed_control_names(self):

@@ -260,7 +260,7 @@ class PetTimelineTests(TimelineTestCase):
         self.page(f"/timeline/{PETS}/{self.rex}", status=404)
 
     def test_the_styles_cover_dark_mode_print_high_contrast_and_a_phone(self):
-        css = (ROOT / "src" / "dashboard" / "web" / "templates" / "base.html").read_text(encoding="utf-8")
+        css = (ROOT / "src" / "dashboard" / "web" / "templates" / "_style.css").read_text(encoding="utf-8")
         for rule in (".tl-item { display: flex; gap: .45rem; align-items: baseline; margin: .35rem 0; "
                      "overflow-wrap: anywhere; }", "@media (forced-colors: active) { .tl-mark { border-color: "
                      "CanvasText; } }", "@media print { .tl-nav, .timeline form, .timeline a[data-hide-details]",

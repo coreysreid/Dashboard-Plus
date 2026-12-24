@@ -1,0 +1,2 @@
+{# The one way to show a status (decision 0374): a round light and its word. "issue" is red and "warning" is yellow; in range shows nothing, so any other kind is refused. #}
+{% macro status(kind, words, extra="") %}{% if kind not in ("issue", "warning") or not words %}{{ no_such_status() }}{% endif %}<span class="{{ (extra ~ " ") if extra }}status status-{{ kind }}">{{ words }}</span>{% endmacro %}

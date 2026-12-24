@@ -13,6 +13,11 @@ for extra in (ROOT / "src", ROOT / "tools"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
+def main_part(page: str) -> str:
+    """A page's own content: what is in <main>, without the shared top line, menu, styles and footer (decision 0374)."""
+    return page.split("<main>", 1)[1].split("</main>", 1)[0]
+
+
 DEMO_MODULE = '''name = "demo"
 title = "Demo"
 version = "1.0.0"
@@ -50,6 +55,9 @@ def before_connections(conn) -> None:
     for table in ("core__passwords", "core__password_log",  # core 0030 and 0031 (decisions 0367 and 0368)
                   "core__connection_sensitive", "core__connection_crossings_sensitive"):
         conn.execute(f"DROP TABLE IF EXISTS {table}")
+    for table in ("core__list_owners", "core__group_members", "core__groups"):  # core 0032 (decision 0375)
+        conn.execute(f"DROP TABLE IF EXISTS {table}")
+    conn.execute("ALTER TABLE core__connections DROP COLUMN owner_uid")
     conn.execute("DROP TABLE IF EXISTS core__sensitive_marks")  # core 0027 (decision 0351)
     conn.execute("DROP TABLE IF EXISTS core__connection_crossings")  # core 0029 (decision 0353)
     conn.execute("DROP VIEW IF EXISTS core__helpers")  # core 0028 (decision 0352): connections back to helpers

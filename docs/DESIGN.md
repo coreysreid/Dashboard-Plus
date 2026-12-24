@@ -2312,7 +2312,25 @@ only to choose which pack applies; nothing is looked up online.
   way to export private details deliberately.
 ## 12. Security and privacy
 
-- **Local only.** The web server binds to `127.0.0.1`, never `0.0.0.0`.
+- **Local only.** The web server binds to `127.0.0.1`, never `0.0.0.0`. The one
+  exception is the next point, off until the household turns it on.
+- **Other devices at home** (decision 0377). `web/tls_door.py` listens on this
+  computer's private addresses, only on networks and on the computer somebody
+  said yes for, takes TLS off with Python's `ssl` and passes the bytes to a
+  second Waitress on `127.0.0.1` that marks every request as another device's.
+  `web/tls_pages.at_the_door` then allows the connect pages to anybody at home,
+  the records to a paired device, and settings, setup, closing and `/api/` to
+  none. Without TLS the port gives only the steps and the public certificate.
+  `core/tls.py` makes the certificates with `cryptography`; they, their keys
+  and the device list (`core/tls_devices.py`) are in `data/secrets/tls/`.
+- **Encrypted records** (decision 0376), off until turned on in Settings.
+  `core/encryption.py` makes the keys (PBKDF2-HMAC-SHA256 over a printed Secret
+  Key and the password, wrapping a random data key) and the AES-256-GCM file;
+  `core/encryption_store.py` keeps the open records in SQLite's memory database
+  and writes the whole encrypted file after each saved change. `core/db.py`
+  hands out connections to it, so nothing else needs to know. Until the password
+  is typed, `web/encryption_unlock.py` answers instead of the program. Backups
+  are encrypted with the same keys; `data/secrets/` is not.
 - **Browser protections.** A random per-start session secret is placed in the
   launch URL and stored in a cookie. The server checks the `Host` header
   (defends against DNS-rebinding), uses `SameSite` cookies and checks the

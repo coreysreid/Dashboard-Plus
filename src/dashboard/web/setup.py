@@ -81,6 +81,12 @@ def _pets_info():
     return info if info and {"name", "species"} <= set(info.table.columns) else None
 
 
+def _pets_unseen() -> bool:
+    """Whether the Pets list is there and this person may not see it (decision 0375): then Settings neither shows nor
+    changes how many pets there are."""
+    return PETS_TABLE in g.get("lists_hidden", ())
+
+
 def _fuel_table() -> bool:
     """Whether a switched-on list asks for fuel in the household's usual unit (decision 0197)."""
     return any(c.default_from == "fuel_unit" for info in current_app.config["REGISTRY_FOR_REQUEST"]().values()
@@ -180,7 +186,7 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
     pet_kinds = [(c.key, c.label) for c in pets_info.table.columns["species"].choices] if pets_info else []
     return render_template("setup.html", mode=mode, values=values, errors=errors, saved=saved,
                            sharing_questions=_sharing_questions(conn) if mode == "settings" else [],
-                           pets_table=bool(pets_info), pet_count=_pet_count(conn) if pets_info else 0,
+                           pets_table=bool(pets_info), pets_unseen=_pets_unseen(), pet_count=_pet_count(conn) if pets_info else 0,
                            pet_slots=PET_SLOTS, pet_kinds=pet_kinds, home_setup=_home_setup_on(),
                            modules=modules, people_table=_people_table_ready(), people_count=people_count,
                            name_slots=NAME_SLOTS, home_types=HOME_TYPES, hazards=HAZARDS, countries=COUNTRIES,
@@ -295,6 +301,8 @@ def _save(form, mode: str):
               "household.region": region, "household.home_type": home_type,
               "household.storeys": storeys, "household.mobility_needs": bool(form.get("mobility_needs")),
               "household.hazards": hazards, "backups.second_copy": bool(form.get("second_copy"))}
+    if _pets_unseen():
+        del values["household.pets"]
     if people is not None:
         values["household.people"] = people
     if week_starts:  # only Settings asks; the first-run questions leave the household's usual week
@@ -325,8 +333,8 @@ def _save(form, mode: str):
         erase.set_allowed(conn, erase_choice)
     going_off = settings.enabled_modules(conn) - chosen_modules
     if going_off:  # decision 0113: an answer kept with their records keeps asking again once they are back
-        questions.modules_switching_off(records.Records(conn, current_app.config["REGISTRY_FOR_REQUEST"]()),
-                                        going_off)
+        lists = current_app.config["REGISTRY_FOR_REQUEST"]()  # also with a list this person may not see (decision 0375)
+        questions.modules_switching_off(records.Records(conn, getattr(lists, "every", lists)), going_off)
     for module in current_app.config["LOADED"]:
         settings.set_module_enabled(conn, module.name, module.name in chosen_modules)
     if mode == "setup":

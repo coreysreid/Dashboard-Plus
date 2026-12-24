@@ -128,7 +128,7 @@ class ReadFirstTests(BarsTestCase):
         self.assertIn(f"/t/pets__pets/{self.rex}?mode=edit#f-vet", fixes)
 
     def test_the_grid_fills_the_width_and_is_one_column_on_a_phone(self):
-        base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+        base = (TEMPLATES / "_style.css").read_text(encoding="utf-8")
         self.assertIn("grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr))", base)
         self.assertIn("body.wide { --wide: 160rem; }", base)
         self.assertNotIn("dense", base)  # reading order stays the page order (decision 0135)

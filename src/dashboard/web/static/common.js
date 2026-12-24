@@ -38,6 +38,17 @@ document.addEventListener("click", function (event) {
   document.getElementById(all.dataset.revealAll).querySelectorAll("[data-reveal]").forEach(function (b) { b.click(); });
   all.remove();
 });
+// The Menu button on a narrow screen (decision 0374) opens and closes the menu that sits on the left of a wide one;
+// Escape closes it and puts the keyboard back on the button. Without this script the menu is simply shown.
+(function () {
+  var button = document.querySelector(".menu-button");
+  if (!button) return;
+  function show(open) { document.body.classList.toggle("menu-open", open); button.setAttribute("aria-expanded", String(open)); }
+  button.addEventListener("click", function () { show(button.getAttribute("aria-expanded") !== "true"); });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && button.getAttribute("aria-expanded") === "true") { show(false); button.focus(); }
+  });
+})();
 // Print buttons (data-print), confirmation questions on forms (data-confirm) and send-once forms (data-once).
 document.addEventListener("click", function (event) {
   if (event.target.closest && event.target.closest("[data-print]")) window.print();

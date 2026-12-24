@@ -22,13 +22,13 @@
     <p class="help">At least {{ least }} characters. Four ordinary words that do not belong together work well.</p></div>
   <div><label for="sign-in-again">The new password again</label>
     <input type="password" class="secret-box" id="sign-in-again" name="again" autocomplete="new-password" required></div>
-  <div class="actions"><button type="submit">Use the recovery code</button> <a href="/sign-in">Back to Sign in</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">Use the recovery code</button> <a href="/sign-in">Back to Sign in</a></div>
   {% else %}
   <div><label for="sign-in-password">Password</label>
     <input type="password" class="secret-box" id="sign-in-password" name="password" autocomplete="current-password"></div>
   {% if any_pin %}<div><label for="sign-in-pin">Or your PIN for this computer</label>
     <input type="password" class="secret-box" id="sign-in-pin" name="pin" inputmode="numeric" autocomplete="off"></div>{% endif %}
-  <div class="actions"><button type="submit">Sign in</button> <a href="/sign-in/forgotten">Forgotten password</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">Sign in</button> <a href="/sign-in/forgotten">Forgotten password</a></div>
   {% endif %}
 </form>
 {% if mode == "forgotten" %}<p class="help">No code? An owner can sign in and give you a new password in Settings, Your password. If nobody can sign in, close Dashboard Plus, put an empty file named <code>{{ reset_file }}</code> in the data folder, and open it again: every password is cleared and sign-in is off.</p>{% endif %}

@@ -39,7 +39,7 @@
     <input type="text" id="pc-window" name="window" value="{{ typed.window }}" inputmode="decimal" autocomplete="off" size="6">
     {% if errors.window_hours %}<p class="error">{{ errors.window_hours }}</p>{% endif %}
     <p class="help">Leave blank to keep this plan's own hours.</p></div>{% endif %}
-  <div class="actions"><button type="submit">Change from that day</button><a href="/t/{{ table }}/{{ plan_id }}">Cancel</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">Change from that day</button><a href="/t/{{ table }}/{{ plan_id }}">Cancel</a></div>
 </form>
 {% endif %}
 {% endblock %}

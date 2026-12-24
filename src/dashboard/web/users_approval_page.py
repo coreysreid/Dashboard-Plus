@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import connections_approval as approval, helpers, records, sensitive, users_password as passwords
+from dashboard.core import connections_approval as approval, helpers, sensitive, users_password as passwords
 from dashboard.web import display
 
 approval_pages = Blueprint("approval_pages", __name__)
@@ -30,8 +30,10 @@ def _all() -> dict[str, Waiting]:
     return current_app.config.setdefault("APPROVALS_WAITING", {})
 
 
-def _registry() -> dict:
-    return records.build_registry(current_app.config["LOADED"])
+def _registry(link_id: int) -> dict:
+    """The lists the connection could be given, that the person here may see (decision 0375)."""
+    from dashboard.web.helper_settings import _all_lists
+    return _all_lists(helpers.get(current_app.config["CONNECT"](), link_id))
 
 
 def hold(conn, link_id: int, yes: approval.Yes) -> str:
@@ -40,7 +42,7 @@ def hold(conn, link_id: int, yes: approval.Yes) -> str:
     token = secrets.token_urlsafe(16)
     with _lock:
         waiting = _all()
-        waiting[token] = Waiting(link_id, yes, approval.state(conn, _registry(), link_id), time.monotonic() + SECONDS)
+        waiting[token] = Waiting(link_id, yes, approval.state(conn, _registry(link_id), link_id), time.monotonic() + SECONDS)
         while len(waiting) > KEPT:
             waiting.pop(next(iter(waiting)))
     return url_for("approval_pages.page", token=token)
@@ -75,11 +77,11 @@ def _groups(registry: dict, link, yes: approval.Yes) -> list[dict]:
 
 def _page(token: str, waiting: Waiting, problem: str | None = None, status: int = 200):
     conn = current_app.config["CONNECT"]()
-    registry, link = _registry(), helpers.get(conn, waiting.link_id)
+    registry, link = _registry(waiting.link_id), helpers.get(conn, waiting.link_id)
     if link is None or approval.state(conn, registry, waiting.link_id) != waiting.shown:
         return _gone(token, approval.CHANGED)
     return render_template("setup_approval.html", token=token, link=link, yes=waiting.yes,
-                           groups=_groups(registry, link, waiting.yes), approvers=passwords.approvers(conn),
+                           groups=_groups(registry, link, waiting.yes), approvers=approval.approvers(conn, registry, link, waiting.yes),
                            problem=problem), status
 
 
@@ -109,7 +111,7 @@ def approve(token: str):
         return redirect(url_for("helper_settings.helpers_page"))
     conn = current_app.config["CONNECT"]()
     try:
-        approval.approve(conn, _registry(), waiting.link_id, waiting.yes, waiting.shown, request.form.get("by", "")[:64],
+        approval.approve(conn, _registry(waiting.link_id), waiting.link_id, waiting.yes, waiting.shown, request.form.get("by", "")[:64],
                          request.form.get("password", "")[:passwords.MOST + 50])
     except approval.ApprovalError as error:
         return _gone(token, str(error)) if str(error) == approval.CHANGED else _page(token, waiting, str(error), 422)

@@ -520,9 +520,18 @@ for Windows, Mac (preview) and Linux (preview) are on the
   have one password. It is asked for before a connection is given something
   sensitive. When two or more people use this computer, an owner can turn on
   **Sign-in**, so everyone opens Dashboard Plus with their name and password,
-  or a PIN for this computer. History then says who did what. Everyone who
-  signs in still sees everything. Only a scrambled check of a password or PIN
+  or a PIN for this computer. History then says who did what. Only a scrambled check of a password or PIN
   is kept, never the password itself, and it is never exported or shared.
+- **Other devices at home**, off until you turn it on in Settings: open
+  Dashboard Plus on a phone, a tablet or another computer in your home, over a
+  secure (TLS) connection that needs no internet. Each device trusts this
+  computer's own certificate once and is paired with a one-use code. A paired
+  device opens the same records, but not Settings, and **Turn off access** stops
+  it. Your records stay on this computer.
+- **Who sees each list and Groups** (decision 0375): with Sign-in on, a list
+  can belong to everyone, to **Only me**, or to a group, such as the leaders of
+  a scout troop. Nobody else sees it: not in menus, search, counts, prints,
+  exports or what a connection reads. Every list starts with everyone.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.
@@ -603,8 +612,12 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
 ### Where your data is
 
 - Your records are in the `data` folder inside `Dashboard Plus`. **This folder
-  is not encrypted:** anyone who has the folder (or the USB stick) can read it.
-  Keep the stick somewhere safe.
+  is not encrypted unless you turn that on:** anyone who has the folder (or the
+  USB stick) can read it. Keep the stick somewhere safe.
+- To **encrypt your records and backups**, open Settings, then *Encryption*. You
+  choose a password and print an Emergency Kit with a Secret Key. Opening the
+  records then takes both. **If you lose both, the records are gone for good**
+  (decision 0376).
 - Backups are kept in two places: `data\backups`, and on the computer itself in
   `%LOCALAPPDATA%\Dashboard Plus\backups` (paste that into the File Explorer
   address bar to open it). The last 14 daily backups and 10 closing backups

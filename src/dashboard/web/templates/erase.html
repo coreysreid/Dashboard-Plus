@@ -39,7 +39,7 @@
   <div class="{% if problem %}has-error{% endif %}"><label for="typed">Type {{ word }} to go ahead</label>
     <input type="text" id="typed" name="typed" value="" autocapitalize="characters" spellcheck="false" required></div>
   <div class="actions">
-    <button type="submit" class="danger">Erase for good</button>
+    <button type="submit" class="danger confirm">Erase for good</button>
     <a href="{{ back }}">Cancel, keep it as it is</a>
   </div>
 </form>

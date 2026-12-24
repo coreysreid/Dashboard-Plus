@@ -5,7 +5,8 @@ from datetime import datetime
 
 from flask import Blueprint, current_app, g, has_app_context, redirect, render_template, request, url_for
 
-from dashboard.core import backups, dates, records, restore
+from dashboard.core import backups, dates, db, encryption, encryption_store, records, restore
+from dashboard.errors import PlainError
 from dashboard.web.daily_pages import clock_text
 from dashboard.web.display import table_title
 
@@ -90,7 +91,7 @@ def _preview(copy, problem: str | None = None, status: int = 200):
     restore.check(copy, _tracks(), full=True)
     rows = []
     if copy.usable:
-        registry = records.build_registry(current_app.config["LOADED"])
+        registry = current_app.config["LISTS_FOR_REQUEST"]()  # only the lists this person may see (decision 0375)
         then = restore.copy_counts(copy, list(registry))
         now = restore.counts(current_app.config["CONNECT"](), list(registry))
         for name, info in registry.items():
@@ -99,7 +100,11 @@ def _preview(copy, problem: str | None = None, status: int = 200):
                              "then": then.get(name), "differs": (then.get(name) or 0) != (now.get(name) or 0)})
         rows.sort(key=lambda r: (r["area"].lower(), r["title"].lower()))
     return render_template("restore_preview.html", copy=copy, rows=rows, when=when, size=size,
-                           problem=problem, undo=_undo_offer()), status
+                           problem=problem, undo=_undo_offer(), sign_in_on=g.get("sign_in_on"), encrypted_now=_encrypted_now()), status
+
+
+def _encrypted_now() -> bool:
+    return db.store_for(current_app.config["DATA_DIR"] / "dashboard.db") is not None
 
 
 @restore_pages.get("/settings/backups/<place>/<name>")
@@ -108,11 +113,27 @@ def preview(place: str, name: str):
     return missing or _preview(copy)
 
 
+@restore_pages.post("/settings/backups/<place>/<name>/open")
+def open_copy(place: str, name: str):
+    """A copy encrypted with other keys, opened with its own password and Secret Key (decision 0376)."""
+    copy, missing = _copy_or_404(place, name)
+    if missing:
+        return missing
+    try:
+        encryption_store.type_keys(copy.path, request.form.get("password", "")[:250],
+                                   encryption.read_secret(request.form.get("secret", "")[:250]))
+    except PlainError as error:
+        return _preview(copy, problem=str(error), status=422)
+    return redirect(url_for("restore.preview", place=place, name=name))
+
+
 @restore_pages.post("/settings/backups/<place>/<name>/restore")
 def put_back(place: str, name: str):
     copy, missing = _copy_or_404(place, name)
     if missing:
         return missing
+    if copy.encrypted != _encrypted_now() and request.form.get("encryption_seen") != "yes":  # decision 0376
+        return _preview(copy, problem="Tick the box about encryption first. Nothing was changed.", status=409)
     current_app.config["RELEASE"]()  # this page's own connection must not hold the data file open
     try:
         restore.restore(current_app.config["DATA_DIR"], copy, current_app.config["LOADED"],

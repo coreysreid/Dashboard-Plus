@@ -26,7 +26,7 @@
   <div><label for="bank-file">Your bank's CSV file</label>
     <input type="file" id="bank-file" name="file" accept=".csv,text/csv">
     <p class="help">Up to {{ limit }} and {{ "{:,}".format(max_rows) }} rows, in {{ account.currency }}. In your bank's website or app, look for Export or Download transactions and choose CSV.{% if remembered %} The columns you chose last time for this account are used again.{% endif %}</p></div>
-  <div class="actions"><button type="submit">Read the file</button><a href="/ledger/{{ led.module }}/account/{{ account.id }}">Cancel</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">Read the file</button><a href="/ledger/{{ led.module }}/account/{{ account.id }}">Cancel</a></div>
 </form>
 {% endif %}
 {% if recent %}
@@ -101,7 +101,7 @@
       </tr>{% endfor %}</tbody>
     </table></div>
     <p class="muted" style="margin:.4rem 0">Tick or untick any row. A category is optional: leave it blank for Not sorted yet. Ticked rows are brought in as you see them when you press the button.</p>
-    {% if rows %}<div class="actions"><button type="submit" formaction="{{ base }}/add" data-bring-in-bank>Bring in the ticked rows</button></div>{% endif %}
+    {% if rows %}<div class="actions"><button type="submit" class="primary-expected" formaction="{{ base }}/add" data-bring-in-bank>Bring in the ticked rows</button></div>{% endif %}
     <p class="muted" style="margin:0">They are added at once, each with its own history. One Undo on the next page takes them all off again.</p>
   </section>
   {% endif %}

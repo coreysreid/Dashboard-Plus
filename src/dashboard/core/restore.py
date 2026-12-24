@@ -6,7 +6,8 @@ a helper's access that the records in use no longer hold. Undo of a restore does
 the restore, so a yes taken back then stays taken back. A person turned off in Who uses Dashboard Plus stays turned off
 (decision 0309), and a copy from before that list gets its first owner as an upgrade would. Erase for good stays
 switched off if it is off in the records in use (decision 0335). Passwords are always today's (decision 0367). Ticks
-given to a connection before passwords existed do not come back with a copy from then (decision 0372)."""
+given to a connection before passwords existed do not come back with a copy from then (decision 0372). An encrypted
+copy opens only with its keys, and a copy put back into encrypted records is encrypted with theirs (decision 0376)."""
 from __future__ import annotations
 
 import json
@@ -20,8 +21,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard.core import backups, connections, connections_cleared, connections_crossed, db, erase, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
-from dashboard.core import sync_sharing as sharing, users, users_password, users_sign_in
+from dashboard.core import backups, connections, connections_cleared, connections_crossed, db, encryption, encryption_store, erase, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
+from dashboard.core import sync_sharing as sharing, users, users_owners, users_password, users_sign_in
 from dashboard.errors import PlainError
 
 log = logging.getLogger("dashboard.restore")
@@ -45,6 +46,9 @@ ANSWERS_CHANGED = ("Your sharing choices, a connection, a pairing or the Erase f
                    "was being prepared, so it was not put back. Try again.")
 
 
+LOCKED = "This copy is encrypted with other keys than the ones in use here."
+
+
 class RestoreError(PlainError):
     """A restore could not be done. The records in use were not changed."""
 
@@ -58,9 +62,10 @@ class Copy:
     size: int
     made: datetime
     stamp: str          # its size and change time: shows whether the file changed after it was looked at
-    state: str = "unchecked"  # ready, update, damaged, newer, unknown, edited, not-ours
+    state: str = "unchecked"  # ready, update, damaged, newer, unknown, edited, not-ours, locked (needs its own keys, 0376)
     reason: str = ""
     pending: int = 0    # database changes this program would make to a copy of it
+    encrypted: bool = False  # decision 0376
     made_from: str = "inside"  # where `made` was read: inside, change (its last change) or file (decision 0327)
 
     @property
@@ -124,7 +129,7 @@ def earlier_copies(extra_dir: Path | None, conn) -> dict | None:
 def _copy(place: str, path: Path) -> Copy:
     info = path.stat()
     moment, source = backups.made(path)
-    return Copy(place, path.name, path, info.st_size, moment, f"{info.st_size}-{info.st_mtime_ns}", made_from=source)
+    return Copy(place, path.name, path, info.st_size, moment, f"{info.st_size}-{info.st_mtime_ns}", encrypted=db.is_encrypted(path), made_from=source)
 
 
 def find(places: dict[str, Path]) -> list[Copy]:
@@ -166,7 +171,15 @@ def known_tracks(loaded) -> dict[str, list[migrations.Migration]]:
 
 
 def open_read_only(path: Path) -> sqlite3.Connection:
-    """Open a database file so that nothing can be written to it, not even SQLite's own bookkeeping."""
+    """Open a database file so that nothing can be written to it, not even SQLite's own bookkeeping. Encrypted records
+    in use are read where they are open, and an encrypted copy is opened in memory (decision 0376)."""
+    store = db.store_for(path)
+    if store is not None:
+        conn = store.connect()
+        conn.execute("PRAGMA query_only=ON")
+        return conn
+    if db.is_encrypted(path):
+        return encryption_store.open_copy(path)
     conn = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     return conn
@@ -216,12 +229,20 @@ def check(copy: Copy, tracks: dict, full: bool = False) -> Copy:
     except OSError:
         copy.state, copy.reason = "damaged", "This copy could not be read."
         return copy
-    if header != SQLITE_HEADER:
+    if copy.encrypted:
+        try:
+            if not encryption_store.can_open(copy.path):
+                copy.state, copy.reason = "locked", LOCKED
+                return copy
+        except PlainError:
+            copy.state, copy.reason = "damaged", damaged
+            return copy
+    elif header != SQLITE_HEADER:
         copy.state, copy.reason = ("damaged", damaged) if copy.size < 512 else ("not-ours", "This file is not a Dashboard Plus backup.")
         return copy
     try:
         conn = open_read_only(copy.path)
-    except sqlite3.Error:
+    except (sqlite3.Error, encryption.EncryptionError, OSError):
         copy.state, copy.reason = "damaged", damaged
         return copy
     try:
@@ -405,17 +426,20 @@ def _nobody_locked_out(current: Path, data_dir: Path) -> None:
 def _keep_todays_own(current: Path, staged: Path) -> None:
     """Put what crossed until now into the prepared copy (decision 0353), read while nothing else uses the records, so
     an older copy cannot make it look as if a helper read less. Everyone's password is today's too (decision 0367):
-    an old copy never brings back an old password or takes away one set since."""
+    an old copy never brings back an old password or takes away one set since. So are owners and groups (decision
+    0375): an old copy never shows a list to somebody who cannot see it today."""
     reader = open_read_only(current)
     try:
         today, passwords = connections_crossed.everything(reader), users_password.rows(reader)
         sensitive_read = connections_crossed.sensitive_everything(reader)
+        owned = users_owners.rows(reader)
     finally:
         reader.close()
     conn = db.connect(staged)
     try:
         connections_crossed.keep(conn, today, sensitive_read)
         users_password.put_rows(conn, passwords)
+        users_owners.put_rows(conn, owned, KEPT_ACTOR)
     finally:
         conn.close()
     _flush(staged)
@@ -450,7 +474,8 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
     kept = people_off = 0
     reader = open_read_only(source)
     try:
-        writer = sqlite3.connect(staged)
+        in_use = db.store_for(startup.database_path(data_dir))  # encrypted records: the prepared copy stays in memory
+        writer = in_use.prepared(staged).connect() if in_use else sqlite3.connect(staged)
         try:
             reader.backup(writer)
         finally:
@@ -689,7 +714,19 @@ def _backup_current(current: Path, folder: Path, kind: str) -> Path:
 
 
 def _swap(staged: Path, current: Path) -> None:
-    """Put the prepared copy in place of the data file in one step (same folder, so the rename is atomic)."""
+    """Put the prepared copy in place of the data file in one step (same folder, so the rename is atomic). Encrypted
+    records are written encrypted, in one step too, before the ones in memory are replaced (decision 0376)."""
+    prepared, in_use = db.store_for(staged), db.store_for(current)
+    if (prepared is None) != (in_use is None):
+        raise RestoreError(f"Encryption was turned on or off while the backup was being prepared. Try again. {NOTHING_CHANGED}")
+    if in_use is not None:
+        try:
+            in_use.replace(prepared.contents())
+        except encryption_store.NotSaved as error:
+            raise RestoreError("The backup could not be written to the drive. Check that it is plugged in and has free "
+                               "space, then try again.") from error
+        _remove(staged)
+        return
     if _journal_of(current).exists():
         raise RestoreError("The data file has an unfinished change waiting. Close and reopen Dashboard Plus, "
                            "then try again.")
@@ -703,6 +740,8 @@ def _journal_of(path: Path) -> Path:
 
 
 def _flush(path: Path) -> None:
+    if db.store_for(path) is not None:
+        return  # held in memory (decision 0376)
     with open(path, "rb+") as handle:
         os.fsync(handle.fileno())
 
@@ -724,6 +763,10 @@ def _flush_folder(folder: Path) -> None:
 
 
 def _remove(path: Path) -> None:
+    prepared = db.store_for(path)
+    if prepared is not None:
+        db.set_store(path, None)
+        prepared.close()
     for leftover in (path, _journal_of(path)):
         try:
             leftover.unlink(missing_ok=True)

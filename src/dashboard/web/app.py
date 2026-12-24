@@ -14,9 +14,9 @@ from flask import Flask, abort, g, jsonify, redirect, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from dashboard import __version__
-from dashboard.core import backups, db, proposals, questions, records, watch, weight_watch
+from dashboard.core import backups, db, proposals, questions, records, users_owners, watch, weight_watch
 from dashboard.core.startup import database_path
-from dashboard.web import display, users_sign_in_page
+from dashboard.web import display, tls_pages, users_sign_in_page
 from dashboard.web.api import QUEUE_LIMIT_KEY, REQUESTS_PER_MINUTE, api_error
 from dashboard.web.questions import REVIEW_WORDS
 
@@ -54,7 +54,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.jinja_env.globals["empty_words"] = display.empty_words  # one pattern for every empty list (decision 0198)
     app.jinja_env.globals["filtered_words"] = display.filtered_words
     app.jinja_env.globals["nothing_due"] = display.nothing_due
-    app.jinja_env.globals["module_icon"] = module_icon  # each area's outline beside its name on Home (decision 0169)
+    app.jinja_env.globals["module_icon"] = module_icon  # each area's picture beside its name (decisions 0169, 0374)
+    from dashboard.web import side_menu
+    app.jinja_env.filters["urgency"] = side_menu.urgency  # a watched date's status light (decision 0374)
     app.config["PORT"] = None  # set by the server once it knows its port
     app.config["SESSION_KEY"] = session_key or secrets.token_urlsafe(32)
     app.config["CSRF_TOKEN"] = secrets.token_urlsafe(32)
@@ -66,14 +68,25 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.config[QUEUE_LIMIT_KEY] = proposals.MAX_WAITING  # suggestions per helper waiting on Review (decision 0085)
     from dashboard.core import users_sign_in
     app.config["SIGNED_IN"] = users_sign_in.Sessions()  # who is signed in, in memory only (decision 0369)
+    from dashboard.core import tls_devices
+    app.config["PAIRING"] = tls_devices.Pairing()  # the one-use code for another device, in memory only (0377)
+    app.config["DOOR"] = None  # where other devices connect, once server.py starts it (decision 0377)
     app.config["TODAY"] = date.today  # what day it is for questions coming back; tests may set another day
 
     def allowed_hosts() -> set[str]:
         port = app.config["PORT"]
         return {f"127.0.0.1:{port}", f"localhost:{port}"}
 
+    def let_in() -> bool:
+        """Whether this browser is the one Open Dashboard opened here, or a paired device (decision 0377)."""
+        return tls_pages.let_in() or (not tls_pages.other_device() and hmac.compare_digest(
+            request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]))
+
     @app.before_request
     def only_this_computer():
+        if tls_pages.other_device():  # through the encrypted door: its own address, a paired device, its own pages (0377)
+            stop, answer = tls_pages.at_the_door()
+            return answer if stop else what_every_page_asks()
         # Refuse requests that name another host. This blocks "DNS rebinding",
         # where a web page tries to reach this program through a fake address.
         if request.host not in allowed_hosts():
@@ -101,9 +114,11 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             response = redirect(request.path)
             response.set_cookie(SESSION_COOKIE, app.config["SESSION_KEY"], httponly=True, samesite="Strict")
             return response
-        cookie = request.cookies.get(SESSION_COOKIE, "")
-        if not hmac.compare_digest(cookie, app.config["SESSION_KEY"]):
+        if not let_in():
             return redirect("/start")
+        return what_every_page_asks()
+
+    def what_every_page_asks():
         # Every write from a page needs this page's own token. Only /api/v1/ is exempt, because it has no pages
         # or cookies: it checks a helper's key instead (above).
         if request.method == "POST":
@@ -114,6 +129,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             stopped = users_sign_in_page.gate()
             if stopped is not None:
                 return stopped
+            leave_out()
         # Until the first-run questions are answered, the home page leads to them.
         if request.path == "/" and app.config["DATA_DIR"] is not None:
             from dashboard.core import settings
@@ -125,11 +141,13 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         """How many helper suggestions wait for a decision (shown beside "Review" on every page)."""
         if app.config["DATA_DIR"] is None:
             return 0
-        if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
+        if not let_in():
             return 0  # not signed in (for example the "how to get in" page): show nothing about the household
         if not users_sign_in_page.shown():
             return 0
         try:
+            if "lists_hidden" not in g:  # a page refused, or opened, before that was worked out (decision 0375)
+                leave_out()
             conn = connection()
             return db.kept_read(conn, ("pending_count",), lambda: proposals.pending_count(conn))
         except sqlite3.Error:
@@ -139,7 +157,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         """How many helpers can connect now, shown in the mode badge on every page (decision 0082)."""
         if app.config["DATA_DIR"] is None:
             return 0
-        if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]) or not users_sign_in_page.shown():
+        if not let_in() or not users_sign_in_page.shown():
             return 0
         try:
             return connection().execute("SELECT COUNT(*) FROM core__connections WHERE kind = 'program' AND revoked_at IS NULL").fetchone()[0]
@@ -148,14 +166,36 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
 
     def menu_views() -> list[dict]:
         """The household's views for the app menu (decision 0340); none when signed out or before the data is ready."""
-        if app.config["DATA_DIR"] is None or not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""),
-                                                                      app.config["SESSION_KEY"]):
+        if app.config["DATA_DIR"] is None or not let_in():
             return []
         try:
+            if "lists_hidden" not in g:  # as in waiting_suggestions
+                leave_out()
             from dashboard.web.my_views_pages import menu_views as listed
             return listed(connection(), registry())
         except sqlite3.Error:
             return []
+
+    def menu() -> dict:
+        """The menu on the left (decision 0374); no areas are named to a browser that was not
+        opened by the shortcut, to nobody signed in, or before the data is ready."""
+        here = request.path
+        found = {"areas": [], "area": side_menu.area_of(here), "here": here}
+        if app.config["DATA_DIR"] is None or not users_sign_in_page.shown() or not hmac.compare_digest(
+                request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
+            return found
+        try:
+            if "lists_hidden" not in g:  # a page refused or built early still leaves out what this person may not see (decision 0375)
+                leave_out()
+            shown = users_owners.without(registry(), g.get("lists_hidden", set()))
+            if g.get("lists_hidden"):  # an area with a list this person may not see is not named: its title is that list's name
+                every = records.build_registry(app.config["LOADED"])
+                hidden_areas = {every[t].module.name for t in g.lists_hidden if t in every}
+                shown = {t: i for t, i in shown.items() if i.module.name not in hidden_areas}
+            found["areas"] = side_menu.areas(shown)
+        except sqlite3.Error:
+            pass
+        return found
 
     def pin_href(tile: str) -> str:
         """The "Pin to a view" link for a tile, coming back to this page afterwards (decision 0341)."""
@@ -164,8 +204,10 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
 
     @app.context_processor
     def shared_values():
-        return {"csrf_token": app.config["CSRF_TOKEN"], "version": __version__, "review_count": waiting_suggestions(),
-                "helper_count": helpers_with_access(), "menu_views": menu_views(), "pin_href": pin_href,
+        # A device that is not paired is never given the page token, even on an error page (decision 0377).
+        token = app.config["CSRF_TOKEN"] if let_in() or not tls_pages.other_device() else ""
+        return {"csrf_token": token, "device": g.get("device"), "devices_open": tls_pages.is_open(), "version": __version__, "review_count": waiting_suggestions(),
+                "helper_count": helpers_with_access(), "menu_views": menu_views(), "side_menu": menu(), "pin_href": pin_href,
                 "signed_in": g.get("signed_in")}
 
     def connection():
@@ -182,6 +224,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 raise
             g.db_gate = gate
             users_sign_in_page.name_in_history(g.db)  # a connection opened again in the same request too (0369)
+            if g.get("lists_hidden"):  # and what this person may not see is left out of it too (0375)
+                users_owners.shade(g.db, g.lists_hidden, request.method in ("GET", "HEAD"))
             if request.method in ("GET", "HEAD"):  # a page that only shows reads a setting or record once (0199)
                 db.keep_reads(g.db)
         return g.db
@@ -198,8 +242,30 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.config["CONNECT"] = connection
     app.config["RELEASE"] = release_connection
 
+    def viewer() -> users_owners.Viewer:
+        """Who this request is for (decision 0375): the person signed in, or for a connection the person it belongs to.
+        While sign-in is off nobody in particular, who sees all that is the household's: in most homes, everything."""
+        if request.path.startswith("/api/v1/"):
+            return users_owners.Viewer(g.helper.owner) if g.get("helper") else users_owners.EVERYONE
+        person = g.get("signed_in")
+        return users_owners.Viewer(person["uid"]) if person else users_owners.EVERYONE
+
+    def leave_out() -> None:
+        """Before anything is read: work out which lists this request may not see, and leave them out of everything its
+        connection reads (decision 0375). Every page and route then asks `registry`, which leaves them out too."""
+        conn = connection()
+        g.lists_hidden = users_owners.hidden(conn, records.build_registry(app.config["LOADED"]), viewer())
+        users_owners.shade(conn, g.lists_hidden, request.method in ("GET", "HEAD"))
+
+    def every_list() -> dict:
+        """Every list of every part loaded, switched on or not, that this request may see (decision 0375)."""
+        return users_owners.without(records.build_registry(app.config["LOADED"]), g.get("lists_hidden", set()))
+
+    app.config["VIEWER"], app.config["LEAVE_OUT"], app.config["LISTS_FOR_REQUEST"] = viewer, leave_out, every_list
+
     def registry():
-        """Tables of the modules that are switched on, worked out once per request."""
+        """Tables of the modules that are switched on, worked out once per request, without the lists this request may
+        not see (decision 0375)."""
         if "registry" not in g:
             loaded = app.config["LOADED"]
             if loaded and app.config["DATA_DIR"] is not None:
@@ -213,6 +279,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                         break
                     loaded = kept
             g.registry = records.build_registry(loaded)
+            g.registry = users_owners.without(g.registry, g.get("lists_hidden", set()))
         return g.registry
 
     app.config["REGISTRY_FOR_REQUEST"] = registry
@@ -238,6 +305,16 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         return render_template("home.html", layout=arrange_pages.lay_out_home(connection(), context["cards"])
                                if context["cards"] else None, arranging=arranging, **context)
 
+    @app.get("/open")
+    def open_launch_page():
+        """Where the Dashboard+ button leads (decision 0374): the page the household chose to open on (0336), or Home.
+        Looked up only when pressed, so no page asks the data file for it."""
+        if app.config["DATA_DIR"] is None:
+            return redirect("/")
+        from dashboard.core import settings
+        from dashboard.web import landing
+        return redirect(landing.address(settings.landing_choice(connection()), registry()) or "/")
+
     def home_context() -> dict:
         """What Home shows, and its cards in today's order (decision 0153); Arrange Home's presses read it too."""
         groups, attention, last_backup, asked, my_home, to_do = [], None, None, [], None, None
@@ -258,11 +335,14 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                          "gaps": watch.gaps(conn, registry()),
                          "weights": [w for w in weight_watch.lines(conn, registry()) if not w.stopped]}
             from dashboard.core.outcomes import keep_cover, keep_low  # kept for later months (decisions 0235, 0236)
-            keep_cover(conn, attention["supplies"], app.config["TODAY"]())
-            keep_low(conn, registry(), attention["low"], app.config["TODAY"]())
+            everything = not g.get("lists_hidden")  # kept counts are of everything, never of what one person sees (0375)
+            if everything:
+                keep_cover(conn, attention["supplies"], app.config["TODAY"]())
+                keep_low(conn, registry(), attention["low"], app.config["TODAY"]())
             asked, covered = questions.look(conn, registry(), today=app.config["TODAY"]())
             from dashboard.core.outcomes import keep_looked_at  # today's counts, kept for later (decision 0237)
-            keep_looked_at(conn, covered, app.config["TODAY"]())
+            if everything:
+                keep_looked_at(conn, covered, app.config["TODAY"]())
             from dashboard.web.home_setup import summary
             my_home = summary(conn, registry())
             from dashboard.web.checklist import home_summary
@@ -378,9 +458,14 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(usefulness_pages)
     from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)
     app.register_blueprint(who_uses_pages)
+    from dashboard.web.users_owners_page import owner_pages  # Who sees each list, and Groups (decision 0375)
+    app.register_blueprint(owner_pages)
     from dashboard.web.users_password_page import password_pages  # one password per person (decision 0367)
     app.register_blueprint(password_pages)
     app.register_blueprint(users_sign_in_page.sign_in_pages)  # sign-in on a shared device (decision 0369)
+    app.register_blueprint(tls_pages.tls_pages)  # Other devices at home (decision 0377)
+    from dashboard.web.encryption_page import encryption_pages  # encrypted records and the Emergency Kit (decision 0376)
+    app.register_blueprint(encryption_pages)
     from dashboard.web.users_approval_page import approval_pages  # the second approval (decision 0368)
     app.register_blueprint(approval_pages)
     from dashboard.web.sensitive_page import sensitive_pages  # What is sensitive (decision 0351)

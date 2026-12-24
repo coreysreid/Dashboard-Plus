@@ -30,9 +30,36 @@
 <p>When two or more people use this computer, an owner can turn on sign-in in Settings, <strong>Sign-in</strong>. Everyone needs a password first. It is off until you turn it on, and one person alone never needs it.</p>
 <ul>
   <li>Choose your name, type your password and press <strong>Sign in</strong>. You are signed out after 30 minutes without use, when you press <strong>Sign out</strong>, and when Dashboard Plus closes. Something half typed is not saved then.</li>
-  <li>History then says who did what. Signing in does not hide records yet: everyone who signs in sees everything.</li>
+  <li>History then says who did what. Everyone who signs in sees every list that belongs to the household. To keep one to yourself or a group, see <a href="#who-sees-each-list">Who sees each list</a>.</li>
   <li><strong>Set this PIN</strong> gives you a short PIN for this computer only. After five wrong tries it stops until you use your password. It never says yes to sharing something sensitive.</li>
   <li><strong>Forgotten password</strong> on the sign-in page takes your recovery code. An owner can also give you a new password. If nobody can sign in, the file named above clears every password and turns sign-in off.</li>
   <li>While it is on, only an owner changes who uses Dashboard Plus. <strong>Turn sign-in off</strong> needs an owner's password and removes every PIN.</li>
 </ul>
+<h2 id="other-devices-at-home">Other devices at home</h2>
+<p>In Settings, <strong>Other devices at home</strong> lets a phone, a tablet or another computer in your home open Dashboard Plus in its browser. It is off until you turn it on, and it needs <strong>Sign-in</strong> on first. Your records stay on this computer, and nothing goes over the internet.</p>
+<ol>
+  <li>Press <strong>Turn on for this home network</strong>. Dashboard Plus makes a home certificate, which lets a device recognise this computer and encrypts everything between them.</li>
+  <li>On the device, open the address shown there and follow the steps to trust the certificate. Compare its fingerprint with the one on this computer's screen first.</li>
+  <li>When the device says <strong>Secure connection OK</strong>, press <strong>Make a pairing code</strong> here, type the code on the device and press <strong>Pair this device</strong>. A code works once, for ten minutes.</li>
+</ol>
+<ul>
+  <li>A paired device opens the same records this computer does and can change them. Settings, backups and connections stay on this computer. Everyone signs in on the device with their own password, so private lists stay private and History says who made a change. Sign-in needs two or more people, each with a password; with fewer, Other devices at home says what to do first.</li>
+  <li>It works while Dashboard Plus is open on this computer, on a home network you said yes to. On another network it waits until you say yes.</li>
+  <li>If Sign-in is turned off later, paired devices stop working and Other devices at home says why. Turn Sign-in on again and they work again, with no new pairing.</li>
+  <li><strong>Turn off access</strong> stops one device from its next press on. <strong>Turn off for every device</strong> stops them all.</li>
+  <li>If a device warns that the connection is not private, do not press through it. Do the steps for the certificate again.</li>
+  <li>If your data folder or USB stick was lost or copied, use <strong>Make a new home certificate</strong> and add each device again.</li>
+</ul>
+
+<h2 id="who-sees-each-list">Who sees each list</h2>
+<p>In Settings, <strong>Who sees each list</strong> says who each list belongs to. Every list starts with <strong>Everyone in the household</strong>, and stays so until someone chooses otherwise. It needs <a href="#signing-in">sign-in</a>, because Dashboard Plus has to know who is looking.</p>
+<ul>
+  <li><strong>Only me</strong>: nobody else who signs in sees the list. It is not in their menus, search, counts, prints or exports.</li>
+  <li><strong>A group</strong>: the people in it see the list and can change it. Nobody else does. Make one in Settings, <strong>Groups</strong>, for example for the leaders of a scout troop.</li>
+  <li>An owner chooses for the household's lists, you for your own, and a group's leader for the group's. A list with sensitive details asks for your password. Every change is listed under <strong>Changes</strong>.</li>
+  <li>Some lists go together, such as an item and its batches, and a list that needs another, such as a pet's treatments, is hidden with it.</li>
+  <li>A connection belongs to whoever made it, and can only be given lists that person can see. Changing who sees a list takes its tick off every connection.</li>
+  <li>If sign-in is turned off, a list of one person or a group is shown to nobody until it is on again. Nothing is lost.</li>
+</ul>
+<p>The records are still one file on this computer. Somebody with this computer's own administrator login can open it, a backup holds everybody's lists, and an owner who gives you a new password could sign in as you.</p>
 {% endblock %}

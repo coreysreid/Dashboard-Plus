@@ -22,7 +22,7 @@
     <p class="help" style="margin:.2rem 0">There are no {{ owner_title | lower }} yet.</p>
     {% endif %}
   </div>
-  <div class="actions">{% if options %}<button type="submit">Next</button>{% endif %}<a href="/review">Back to Review</a></div>
+  <div class="actions">{% if options %}<button type="submit" class="primary-expected">Next</button>{% endif %}<a href="/review">Back to Review</a></div>
 </form>
 <p>Not in your list? <a class="button quiet" href="/review/line/{{ ctx.row.id }}?new=1">Make a new {{ owner_noun }}</a></p>
 {% else %}
@@ -66,7 +66,7 @@
     <div><label for="line-currency">Currency (optional)</label> <input type="text" id="line-currency" name="currency" value="{{ typed.currency or '' }}" autocomplete="off" size="4" maxlength="3"> <span class="help">{% if offer.currency %}Blank means {{ offer.currency }}.{% else %}Blank uses the usual currency in Settings.{% endif %}</span></div>
   </details>
   {% endif %}
-  <div class="actions"><button type="submit">Save this Stock in</button><a href="/review">Back to Review</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">Save this Stock in</button><a href="/review">Back to Review</a></div>
 </form>
 {% if step == "new" %}{% include "_form_script.html" %}{% endif %}
 {% endif %}

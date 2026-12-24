@@ -183,7 +183,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       const name = h.querySelector('span');
       return { words: h.textContent.trim(), name: name ? name.textContent.trim() : '', hidden: svg ? svg.getAttribute('aria-hidden') : null,
                width: box ? box.width : 0, height: box ? box.height : 0, text: getComputedStyle(h).color,
-               stroke: svg ? getComputedStyle(svg.querySelector('*')).stroke : '' };
+               paints: svg ? [...svg.querySelectorAll('[class^="ic-"]:not([class*="ic-w"])')].map((e) => { const s = getComputedStyle(e); return s.fill === 'none' ? s.stroke : s.fill; }) : [] };
     }));
     const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     await page.setViewportSize({ width: 320, height: 800 });
@@ -194,23 +194,55 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     for (const a of areas) {
       expect(a.words && a.words === a.name, `An area heading should read its name alone, but read "${a.words}".`);
       if (!a.width) continue;
-      expect(a.width === 24 && a.height === 24, `The outline beside ${a.name} should be 24px; it is ${a.width}x${a.height}.`);
+      expect(a.width === 52 && a.height === 52, `The picture beside ${a.name} should be on a 52px tile; it is ${a.width}x${a.height}.`);
       expect(a.hidden === 'true', `The outline beside ${a.name} should be hidden from screen readers.`);
-      expect(a.stroke === a.text, `The outline beside ${a.name} should be drawn in the heading's colour (${a.text}), not ${a.stroke}.`);
+      expect(new Set(a.paints).size === 2, `The picture beside ${a.name} should be in two colours, not ${[...new Set(a.paints)].join(', ')}.`);
     }
     expect(await sideways() <= 0, 'At 320px Home with its area outlines scrolls sideways.');
     await page.emulateMedia({ forcedColors: 'active' });  // as Windows High Contrast does
     await goto('/');
     areas = (await read()).filter((a) => a.width);
     expect(areas.length === drawn.length, `With forced colours Home showed ${areas.length} outlines, not ${drawn.length}.`);
-    for (const a of areas) expect(a.stroke === a.text, `With forced colours the outline beside ${a.name} should follow the text colour ${a.text}, not ${a.stroke}.`);
+    for (const a of areas) expect(a.paints.every((c) => c === a.text), `With forced colours the picture beside ${a.name} should follow the text colour ${a.text}, not ${a.paints.join(', ')}.`);
     expect(await sideways() <= 0, 'At 320px with forced colours Home scrolls sideways.');
     await page.emulateMedia({ forcedColors: 'none', media: 'print' });
     areas = (await read()).filter((a) => a.width);
-    for (const a of areas) expect(a.stroke === 'rgb(0, 0, 0)', `In print the outline beside ${a.name} should be black, not ${a.stroke}.`);
+    for (const a of areas) expect(a.paints.every((c) => c === 'rgb(0, 0, 0)'), `In print the picture beside ${a.name} should be black, not ${a.paints.join(', ')}.`);
     await page.emulateMedia({ media: 'screen' });
     await page.setViewportSize({ width: 1280, height: 900 });
-    ok(`Home: ${drawn.length} area outlines at 24px beside unchanged names, hidden from screen readers, at 320px, with forced colours and in print`);
+    ok(`Home: ${drawn.length} area pictures in two colours on 52px tiles beside unchanged names, hidden from screen readers, at 320px, with forced colours and in print`);
+  }
+
+  // The menu (decision 0374): on the left of a wide screen, behind Menu on a phone, with the Dashboard+ button and one
+  // red for every issue light, each beside a word.
+  async function checkMenu() {
+    await goto('/attention');
+    const wide = await page.evaluate(() => ({ side: document.querySelector('.side').getBoundingClientRect(), main: document.querySelector('main').getBoundingClientRect().left,
+      areas: document.querySelectorAll('.side [aria-labelledby="side-areas"] a').length, menu: document.querySelector('.menu-button').offsetHeight,
+      brand: document.querySelector('.brand').getBoundingClientRect().height }));
+    expect(wide.side.width > 200 && wide.main >= wide.side.right && !wide.menu, 'On a wide screen the menu should sit to the left of the page, with no Menu button.');
+    expect(wide.areas >= 2 && wide.brand >= 44, `The menu should list the areas and the Dashboard+ button be at least 44px tall; it lists ${wide.areas} and the button is ${wide.brand}px.`);
+    const lights = await page.evaluate(() => [...document.querySelectorAll('.status')].map((e) => ({ words: e.textContent.trim(),
+      kind: e.classList.contains('status-issue') ? 'issue' : 'warning', colour: getComputedStyle(e, '::before').backgroundColor })));
+    for (const kind of ['issue', 'warning']) {
+      const colours = new Set(lights.filter((l) => l.kind === kind).map((l) => l.colour));
+      expect(colours.size <= 1, `Every ${kind} light should be one colour, not ${[...colours].join(', ')}.`);
+    }
+    expect(lights.every((l) => l.words), 'A status light has no word beside it.');
+    await page.setViewportSize({ width: 320, height: 800 });
+    await goto('/attention');
+    expect(!(await page.isVisible('.side')) && await page.isVisible('.menu-button'), 'At 320px the menu should be folded behind the Menu button.');
+    await page.click('.menu-button');
+    expect(await page.isVisible('.side') && await page.getAttribute('.menu-button', 'aria-expanded') === 'true', 'At 320px Menu should open the menu.');
+    await keys('/attention with the menu open at 320px');
+    await page.focus('.side a');
+    await page.keyboard.press('Escape');
+    expect(!(await page.isVisible('.side')) && await page.evaluate(() => document.activeElement.className === 'menu-button'), 'Escape should close the menu and put the keyboard back on Menu.');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await goto('/attention');
+    await Promise.all([page.waitForNavigation(), page.click('.brand')]);
+    expect(new URL(page.url()).pathname === '/', `The Dashboard+ button should open the launch page, but opened ${page.url()}.`);
+    ok(`menu (0374): ${wide.areas} areas on the left, folded behind Menu at 320px; ${lights.length} status lights each with a word; Dashboard+ opens the launch page`);
   }
 
   async function checkDates() {
@@ -1490,6 +1522,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await page.focus('button[aria-label="Summary 2 columns wide"]');
     await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
     await Promise.all([page.waitForNavigation(), page.click('#arrange-done')]);
+    await page.setViewportSize({ width: 1600, height: 900 });  // three columns beside the menu (decision 0374)
     await page.reload();
     const kept = await page.evaluate(() => {
       const grid = document.querySelector('#record-cards');
@@ -1497,7 +1530,8 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       const step = (grid.getBoundingClientRect().width + 16) / columns;
       return { columns, span: Math.round((document.querySelector('#sec-summary').getBoundingClientRect().width + 16) / step) };
     });
-    expect(kept.columns === 3 && kept.span === 2, `At 1280px a Summary set to 2 columns should stay 2 of 3 columns wide; it is ${kept.span} of ${kept.columns}.`);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    expect(kept.columns === 3 && kept.span === 2, `At 1600px a Summary set to 2 columns should stay 2 of 3 columns wide; it is ${kept.span} of ${kept.columns}.`);
     const after = await order();
     expect(after.indexOf('details') === before.indexOf('details') - 1,
            `After Move earlier and a reload, Details should sit one card earlier: ${before.join(', ')} became ${after.join(', ')}.`);
@@ -1509,7 +1543,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     await goto(petUrl);
     const reset = await order();
     expect(reset.join() === before.join(), `Put back as it was should restore ${before.join(', ')}; the page has ${reset.join(', ')}.`);
-    ok(`arrange this page (0149, 0156): ${g.pet}'s Details moved earlier, History hidden and Summary set to 2 columns with the keyboard, kept after a reload (2 of 3 columns at 1280px), then put back as it was`);
+    ok(`arrange this page (0149, 0156): ${g.pet}'s Details moved earlier, History hidden and Summary set to 2 columns with the keyboard, kept after a reload (2 of 3 columns at 1600px), then put back as it was`);
   }
 
   async function checkArrangeHome() {  // Arrange Home (decision 0153): one card grid, arranged with the keyboard, kept after a reload, then put back
@@ -1719,6 +1753,8 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (!response || !response.ok() || !(response.headers()['content-type'] || '').includes('html')) continue;
       opened.add(path);
       await a11y(path);
+      const expected = await page.locator('.primary-expected:visible').count();  // decision 0374
+      expect(expected <= 1, `${path} has ${expected} purple buttons; a screen has at most one expected action.`);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       if (width > 320) wide.push(`${path} (${width}px)`);
       // Decision 0203: "Help with this page" sits in main's top padding, so it covers nothing on the page.
@@ -2145,6 +2181,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       await checkHomeIcons();
     } else {
       await goto(plan.launch);
+      await checkMenu();
       await checkDates();
       if (plan.stock) { await checkStockIn(); await checkStocktake(); }
       if (plan.loan) await checkMarkReturned();

@@ -19,7 +19,7 @@
     <input type="file" id="import-file" name="file" accept=".csv,text/csv">
     <p class="help">Up to {{ limit }} and {{ "{:,}".format(max_rows) }} rows. The first row should hold the column headings. Save from your spreadsheet as "CSV UTF-8"; commas or semicolons between cells are both fine. Dates can be typed your usual way or as 2027-05-20.</p></div>
   <p class="help" style="margin:0">The file is read on this computer and not kept. Private details, such as door codes, can't be imported in this version{% if refused %}, so some lists are not offered here{% endif %}.</p>
-  <div class="actions"><button type="submit">Read the file</button><a href="/settings">Cancel</a></div>
+  <div class="actions"><button type="submit" class="primary-expected">Read the file</button><a href="/settings">Cancel</a></div>
 </form>
 {% if refused %}<ul class="muted">{% for r in refused %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
 {% if earlier %}
@@ -111,7 +111,7 @@
     {% endif %}
     {% set waiting_dates = date_open %}
     {% if waiting_dates %}<p class="notice" role="status" style="margin:.4rem 0">Nothing can be sent until you say whether the dates are day first or month first. Choose above, then press Check again. Nothing has been sent.</p>{% endif %}
-    <div class="actions"><button type="submit" formaction="/settings/import/send"{% if waiting_dates %} disabled aria-disabled="true"{% endif %}>Send {{ sending }} row{{ "" if sending == 1 else "s" }} to Review</button></div>
+    <div class="actions"><button type="submit" class="primary-expected" formaction="/settings/import/send"{% if waiting_dates %} disabled aria-disabled="true"{% endif %}>Send {{ sending }} row{{ "" if sending == 1 else "s" }} to Review</button></div>
     <p class="muted" style="margin:0">{% if sending < run.ready | length %}{{ run.ready | length - sending }} ready row{{ "" if run.ready | length - sending == 1 else "s" }} skipped because {{ "it is" if run.ready | length - sending == 1 else "they are" }} already in your list. {% endif %}On Review you can accept them one by one or all at once.</p>
     {% endif %}
   </section>

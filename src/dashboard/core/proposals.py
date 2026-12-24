@@ -540,14 +540,14 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
             # Checked again inside the write lock, so two requests at the same moment cannot both pass (0088).
             _check_limits(conn, helper, len(entries), queue_limit)
             batch_id = conn.execute(
-                "INSERT INTO core__helper_batches (helper_id, request_key, body_hash, why, created_at, receipt_json) "
+                "INSERT INTO main.core__helper_batches (helper_id, request_key, body_hash, why, created_at, receipt_json) "
                 "VALUES (?, ?, ?, ?, ?, ?)", (helper.id, key, digest, why, now,
                                               json.dumps(context, sort_keys=True) if context else None)).lastrowid
             for position, ((name, values), source) in enumerate(zip(entries, sources)):
                 kind = "record" if name is not None else "receipt_line"
                 name = name or line_table
                 proposal_id = conn.execute(
-                    "INSERT INTO core__proposals (batch_id, position, table_name, values_json, created_at, source_json, "
+                    "INSERT INTO main.core__proposals (batch_id, position, table_name, values_json, created_at, source_json, "
                     "entry_kind) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (batch_id, position, name, json.dumps(values, sort_keys=True), now,
                      json.dumps(source, sort_keys=True) if source else None, kind)).lastrowid
@@ -744,13 +744,13 @@ def stage_import(conn: sqlite3.Connection, source_name: str, rows: list[tuple[in
     now = _now()
     with db.transaction(conn):
         batch_id = conn.execute(
-            "INSERT INTO core__helper_batches (kind, helper_id, source_name, request_key, body_hash, why, created_at, "
+            "INSERT INTO main.core__helper_batches (kind, helper_id, source_name, request_key, body_hash, why, created_at, "
             "receipt_json) VALUES ('import', NULL, ?, ?, ?, ?, ?, ?)",
             (source_name, f"import-{secrets.token_hex(8)}", _body_hash(why, entries), why, now,
              json.dumps(_read_context(receipt), sort_keys=True) if receipt else None)).lastrowid
         for position, (row_number, table, values) in enumerate(rows):
             proposal_id = conn.execute(
-                "INSERT INTO core__proposals (batch_id, position, table_name, values_json, created_at, source_row) "
+                "INSERT INTO main.core__proposals (batch_id, position, table_name, values_json, created_at, source_row) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
                 (batch_id, position, table, json.dumps(values, sort_keys=True), now, row_number)).lastrowid
             conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after, batch_id) "
@@ -815,7 +815,7 @@ def stage_receipt(conn: sqlite3.Connection, entries: list[dict], receipt: dict, 
     now = _now()
     with db.transaction(conn):
         batch_id = conn.execute(
-            "INSERT INTO core__helper_batches (kind, helper_id, source_name, request_key, body_hash, why, created_at, "
+            "INSERT INTO main.core__helper_batches (kind, helper_id, source_name, request_key, body_hash, why, created_at, "
             "receipt_json) VALUES ('import', NULL, ?, ?, ?, ?, ?, ?)",
             (source_name, f"receipt-{secrets.token_hex(8)}",
              _body_hash(why, shown, [e.get("source") for e in entries], context), why, now,
@@ -823,7 +823,7 @@ def stage_receipt(conn: sqlite3.Connection, entries: list[dict], receipt: dict, 
         for position, entry in enumerate(entries):
             source = entry.get("source")
             proposal_id = conn.execute(
-                "INSERT INTO core__proposals (batch_id, position, table_name, values_json, created_at, source_json, "
+                "INSERT INTO main.core__proposals (batch_id, position, table_name, values_json, created_at, source_json, "
                 "source_row, entry_kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (batch_id, position, entry["table"], json.dumps(entry["values"], sort_keys=True), now,
                  json.dumps(source, sort_keys=True) if source else None, entry["number"],
@@ -1018,7 +1018,7 @@ def _note_needed(conn, registry: dict, asked, failing) -> None:
     """When a row it needs cannot be added, say so on the row that was asked for too."""
     if failing["id"] != asked["id"]:
         with db.transaction(conn):
-            conn.execute("UPDATE core__proposals SET reason = ? WHERE id = ? AND status = 'pending'",
+            conn.execute("UPDATE main.core__proposals SET reason = ? WHERE id = ? AND status = 'pending'",
                          (f"This needs a new record in {_table_title(registry, failing['table_name'])} above, "
                           f"which cannot be added yet: see the reason on it.", asked["id"]))
 
@@ -1110,7 +1110,7 @@ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
                 record_id = store.create_in(needed["table_name"], values, actor=actor,
                                             review_status="confirmed", batch_id=needed["batch_id"])
                 conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
-                conn.execute("UPDATE core__proposals SET record_id = ?, reason = NULL WHERE id = ?",
+                conn.execute("UPDATE main.core__proposals SET record_id = ?, reason = NULL WHERE id = ?",
                              (record_id, needed["id"]))
                 _audit(conn, "accept", needed["id"], {"table": info.name, "record_id": record_id}, needed["batch_id"])
                 made[needed["position"]] = record_id
@@ -1137,7 +1137,7 @@ def _claim(conn, proposal_id: int, status: str) -> None:
     """Inside a transaction: decide a suggestion only if it is still waiting, or refuse.
 
     The check and the change are one statement, so two decisions at once cannot both win."""
-    changed = conn.execute("UPDATE core__proposals SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending'",
+    changed = conn.execute("UPDATE main.core__proposals SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending'",
                            (status, _now(), proposal_id)).rowcount
     if changed != 1:
         raise PlainError("That suggestion has already been decided.")
@@ -1146,7 +1146,7 @@ def _claim(conn, proposal_id: int, status: str) -> None:
 def _keep_reason(conn, proposal_id: int, reason: str):
     """Write why a suggestion cannot be added on it (if it is still waiting), then refuse with that reason."""
     with db.transaction(conn):
-        conn.execute("UPDATE core__proposals SET reason = ? WHERE id = ? AND status = 'pending'", (reason, proposal_id))
+        conn.execute("UPDATE main.core__proposals SET reason = ? WHERE id = ? AND status = 'pending'", (reason, proposal_id))
     raise PlainError(reason) from None
 
 
@@ -1170,7 +1170,7 @@ def reject_counted(conn: sqlite3.Connection, proposal_id: int, decided: list | N
         _audit(conn, "reject", proposal_id, {"table": row["table_name"]}, row["batch_id"])
         for other in needing:
             changed = conn.execute(
-                "UPDATE core__proposals SET status = 'rejected', decided_at = ?, reason = ? WHERE id = ? "
+                "UPDATE main.core__proposals SET status = 'rejected', decided_at = ?, reason = ? WHERE id = ? "
                 "AND status = 'pending'", (_now(), f"Rejected with entry {row['position']}, which it needed.",
                                            other["id"])).rowcount
             also += changed
@@ -1204,7 +1204,7 @@ def _hold(conn, ids_reasons: list[tuple[int, str]]) -> None:
     """Write a reason on each row that stays waiting."""
     with db.transaction(conn):
         for proposal_id, reason in ids_reasons:
-            conn.execute("UPDATE core__proposals SET reason = ? WHERE id = ? AND status = 'pending'",
+            conn.execute("UPDATE main.core__proposals SET reason = ? WHERE id = ? AND status = 'pending'",
                          (reason, proposal_id))
 
 
@@ -1274,7 +1274,7 @@ def accept_group(conn: sqlite3.Connection, registry: dict, positions: set[int], 
                 record_id = store.create_in(row["table_name"], values, actor=actor,
                                             review_status="confirmed", batch_id=row["batch_id"])
                 conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
-                conn.execute("UPDATE core__proposals SET record_id = ?, reason = NULL WHERE id = ?",
+                conn.execute("UPDATE main.core__proposals SET record_id = ?, reason = NULL WHERE id = ?",
                              (record_id, row["id"]))
                 _audit(conn, "accept", row["id"], {"table": info.name, "record_id": record_id}, row["batch_id"])
                 made[row["position"]] = record_id

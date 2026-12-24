@@ -394,7 +394,7 @@ class SwitchingAndHouseholds(ChecklistTestCase):
         self.routine(due=-1)
         self.routine("Water the pot plants", 1, "days")
         html = self.page(self.client(), "/")
-        self.assertIn('<a href="/to-do">Things to do</a>', html)
+        self.assertRegex(html, r'<a href="/to-do"><svg [^>]*>.*?</svg><span>Things to do</span></a>')
         self.assertIn("2 due today or before", html)
 
     def test_settings_week_start(self):

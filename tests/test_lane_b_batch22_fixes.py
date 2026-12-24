@@ -25,7 +25,7 @@ class PrintTests(TempDirTestCase):
         self.assertIn('<details class="cal-list" data-print-open', text)
 
     def test_the_print_rules_hide_dead_buttons_and_stack_the_timeline(self):
-        base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+        base = (TEMPLATES / "_style.css").read_text(encoding="utf-8")
         timeline = base[base.index("@media print { .tl-nav"):]
         timeline = timeline[:timeline.index("footer {")]
         for part in ("a[data-hide-details]", ".tl-text a", "flex: 1 1 100%"):

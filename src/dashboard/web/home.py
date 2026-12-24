@@ -24,6 +24,12 @@ def home_places(module) -> dict[str, str]:
     return places
 
 
+def position(group: dict) -> tuple:
+    """Where an area sits: the household's first areas in their own order, then the rest A to Z."""
+    known = group["name"] in HOUSEHOLD_FIRST
+    return (0, HOUSEHOLD_FIRST.index(group["name"]), "") if known else (1, 0, group["title"].lower())
+
+
 def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
     """One group per switched-on module, household areas first, each with its main and other lists and its sheets.
 
@@ -50,10 +56,6 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
         entry = {"name": name, "title": table_title(info), "module": module.title, "count": count(name),
                  "empty": empty_hint(info), "add": add_words(info)}
         group[group["places"][info.table.name]].append(entry)
-
-    def position(group: dict):
-        known = group["name"] in HOUSEHOLD_FIRST
-        return (0, HOUSEHOLD_FIRST.index(group["name"]), "") if known else (1, 0, group["title"].lower())
 
     return sorted(groups.values(), key=position)
 

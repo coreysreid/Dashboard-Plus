@@ -31,7 +31,7 @@
    reader, the Tab key and print follow it. Each card is a section named by its heading. #}
 <div class="cards home-cards{% if arranging %} arranging{% endif %}" id="home-cards">
 {% for card in layout.shown %}{% set item = card.item %}{% set name_id = ("area-" ~ item.name) if card.kind == "area" else (card.id ~ "-name") %}
-<section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}{% if card.kind == 'start' or card.kind == 'helpers' %} start-here{% elif card.kind == 'questions' %} asked{% elif card.kind == 'area' %} area{% endif %}" id="{{ card.id }}" data-card="{{ card.key }}" {% if card.kind == "supplies" and item.rows and item.days is none %}aria-label="{{ card.title }}"{% else %}aria-labelledby="{{ name_id }}"{% endif %}{% if arranging %} tabindex="-1"{% endif %}>
+<section class="card{% if card.width > 1 %} span-{{ card.width }}{% endif %}{% if card.kind == 'start' or card.kind == 'helpers' %} start-here{% elif card.kind == 'questions' %} asked{% elif card.kind == 'area' %} area{% elif card.kind == 'attention' %} attention-card{% endif %}" id="{{ card.id }}" data-card="{{ card.key }}" {% if card.kind == "supplies" and item.rows and item.days is none %}aria-label="{{ card.title }}"{% else %}aria-labelledby="{{ name_id }}"{% endif %}{% if arranging %} tabindex="-1"{% endif %}>
 {% if arranging %}{{ arrange.arrange_tools(card, loop.first, loop.last, "/arrange-home") }}{% endif %}
 {% if card.kind == "start" %}
   <div class="muted" id="{{ name_id }}">Start here</div>

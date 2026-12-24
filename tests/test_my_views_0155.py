@@ -4,7 +4,7 @@ import re
 import sqlite3
 import unittest
 
-from support import ROOT
+from support import ROOT, main_part
 from test_bar_charts import BASE, TODAY, BarsTestCase
 from dashboard.core import db, migrations, my_views
 from dashboard.web import my_view_panels as panels
@@ -429,7 +429,7 @@ class HomeAndPageTests(ViewsTestCase):
             page = self.page(path, self.web)
             self.assertNotRegex(page, r"<script(?![^>]*\bsrc=)", path)
             self.assertNotRegex(page, r"\son[a-z]+=", path)
-            self.assertIn('href="/views">My views</a>', page, path)
+            self.assertRegex(page, r'<a href="/views"[^>]*><svg [^>]*>.*?</svg><span>My views</span></a>', path)
 
     def test_the_builder_offers_only_declared_sources(self):
         page = self.page(f"/views/{self.make()}/add", self.web)
@@ -549,7 +549,7 @@ class ManyViewsTests(ViewsTestCase):
 
 
 class WhoSeesItTests(ViewsTestCase):
-    """Decision 0342: a Household or Only me mark; no sign-in exists, so both behave the same today."""
+    """Decision 0342: a Household or Only me mark; both behave the same today. Whole lists have an owner instead (0375)."""
 
     def test_the_mark_starts_as_household_and_is_chosen_on_make_and_change(self):
         old = self.make("Made without a choice")
@@ -570,8 +570,8 @@ class WhoSeesItTests(ViewsTestCase):
         self.post("/views/new", {"name": "Odd", "who": "everyone"}, status=400)
         self.assertEqual(my_views.views(self.conn), [])
         page = self.page("/views", self.web)
-        self.assertIn("no sign-in yet", page)
-        self.assertIn("becomes real when accounts arrive", page)
+        self.assertIn("Only me is a mark for now", page)
+        self.assertIn("Who sees each list", page)
         view = self.make("Plain")
         self.post(f"/views/{view}/edit", {"name": "Plain", "who": "nobody"}, status=400)
         self.assertEqual(my_views.get(self.conn, view)["who"], "household")
@@ -581,7 +581,7 @@ class WhoSeesItTests(ViewsTestCase):
         my_views.change(self.conn, b, who="only_me")
         for view in (a, b):
             my_views.change(self.conn, view, panels=[{"kind": "card", "table": "", "key": "things-to-do"}])
-        pages = [re.sub(r"Alpha|Beta|Household|Only me", "", self.page(f"/views/{v}", self.web)) for v in (a, b)]
+        pages = [re.sub(r"Alpha|Beta|Household|Only me", "", main_part(self.page(f"/views/{v}", self.web))) for v in (a, b)]
         self.assertEqual(re.sub(r"/views/\d+", "", pages[0]), re.sub(r"/views/\d+", "", pages[1]))
 
     def test_the_mark_is_in_no_export(self):

@@ -192,7 +192,7 @@ def undo(store: Records, ids) -> tuple[str, int]:
         for summary in found:
             for proposal_id in summary["proposals"]:
                 count += conn.execute(
-                    "UPDATE core__proposals SET status = 'pending', decided_at = NULL, reason = NULL, "
+                    "UPDATE main.core__proposals SET status = 'pending', decided_at = NULL, reason = NULL, "
                     "record_id = CASE WHEN entry_kind = 'change' THEN record_id END "  # a change keeps its record
                     "WHERE id = ? AND status = ?", (proposal_id, "accepted" if accepted else "rejected")).rowcount
                 conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
@@ -216,5 +216,5 @@ def _put_back(store: Records, table: str, record_id: int, proposal_id: int) -> N
     row = store.conn.execute("SELECT before_json FROM core__proposals WHERE id = ?", (proposal_id,)).fetchone()
     info = store.registry[table]
     store._update(info, record_id, proposals_change.as_typed(info, json.loads(row["before_json"])), "person")
-    store.conn.execute("UPDATE core__proposals SET target_revision = ? WHERE id = ?",
+    store.conn.execute("UPDATE main.core__proposals SET target_revision = ? WHERE id = ?",
                        (proposals_change.revision(store.conn, table, record_id), proposal_id))

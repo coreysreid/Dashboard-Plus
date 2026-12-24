@@ -44,14 +44,14 @@
 
 <h2>Running low</h2>
 {% if low %}
-<ul>{% for item in low %}<li><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
+<ul class="status-list">{% for item in low %}<li class="status status-warning"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
 {% if shopping %}<p><a href="/shopping" data-shopping-attention>Make a shopping list</a> <span class="muted">from what is running low.</span></p>{% endif %}
 {% else %}<p class="muted">Nothing is below its minimum.</p>{% endif %}
 {% if low_by_day_link %}<p><a href="/attention/running-low-by-day">Running low by day</a> <span class="muted">for the last 90 days.</span></p>{% endif %}
 
 <h2>Use-by and due dates</h2>
 {% if expiring %}
-<ul>{% for item in expiring %}<li><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
+<ul class="status-list">{% for item in expiring %}<li class="status status-{{ item | urgency }}"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
 {% else %}<p class="muted">{{ nothing_due("or expiring in the coming weeks") }}</p>{% endif %}
 
 <h2>Worth filling in</h2>

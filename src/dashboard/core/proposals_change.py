@@ -259,13 +259,13 @@ def submit_changes(conn: sqlite3.Connection, registry: dict, helper: helpers.Hel
                                                f"checked. Read it again and send the change with its new revision. "
                                                f"Nothing was saved.")
             batch_id = conn.execute(
-                "INSERT INTO core__helper_batches (helper_id, request_key, body_hash, why, created_at) "
+                "INSERT INTO main.core__helper_batches (helper_id, request_key, body_hash, why, created_at) "
                 "VALUES (?, ?, ?, ?, ?)", (helper.id, key, digest, why, at)).lastrowid
             for position, change in enumerate(changes):
                 current = store.get(change["table"], change["id"])
                 before = {f: current.get(f) for f in change["set"]}
                 proposal_id = conn.execute(
-                    "INSERT INTO core__proposals (batch_id, position, table_name, values_json, created_at, entry_kind, "
+                    "INSERT INTO main.core__proposals (batch_id, position, table_name, values_json, created_at, entry_kind, "
                     "record_id, target_revision, before_json) VALUES (?, ?, ?, ?, ?, 'change', ?, ?, ?)",
                     (batch_id, position, change["table"], json.dumps(change["set"], sort_keys=True), at, change["id"],
                      change["revision"], json.dumps(before, sort_keys=True))).lastrowid
@@ -352,11 +352,11 @@ def accept_change(conn: sqlite3.Connection, registry: dict, proposal_id: int, co
                 cleared = {c: current.get(c) for c in values if c not in asked}
                 if cleared:  # Undo gives these back too, as they were saved
                     before = dict(json.loads(row["before_json"] or "{}"), **cleared)
-                    conn.execute("UPDATE core__proposals SET before_json = ? WHERE id = ?",
+                    conn.execute("UPDATE main.core__proposals SET before_json = ? WHERE id = ?",
                                  (json.dumps(before, sort_keys=True), proposal_id))
             store._update(info, row["record_id"], values, f"agent:{row['slug']}")
             conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (row["record_id"],))
-            conn.execute("UPDATE core__proposals SET reason = NULL WHERE id = ?", (proposal_id,))
+            conn.execute("UPDATE main.core__proposals SET reason = NULL WHERE id = ?", (proposal_id,))
             proposals._audit(conn, "accept", proposal_id, {"table": info.name, "record_id": row["record_id"],
                                                            "change": True}, row["batch_id"])
             summary = proposals_undo.note_accepted(conn, since, [proposal_id], row["batch_id"],

@@ -14,7 +14,7 @@
     {% for key, value in fields %}<input type="hidden" name="{{ key }}" value="{{ value }}">
     {% endfor %}
     <div class="actions">
-      <button type="submit">Confirm and record</button>
+      <button type="submit" class="primary-expected">Confirm and record</button>
       <button type="submit" formaction="/t/{{ table }}/split/back" class="quiet" formnovalidate>Go back</button>
     </div>
   </form>

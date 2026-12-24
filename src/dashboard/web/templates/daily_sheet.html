@@ -37,7 +37,7 @@
     <input type="text" id="s-from" name="from" value="{{ typed.from }}" inputmode="numeric" autocomplete="off" size="12"></div>
   <div><label for="s-to">To <span class="muted">({{ hint }})</span></label>
     <input type="text" id="s-to" name="to" value="{{ typed.to }}" inputmode="numeric" autocomplete="off" size="12"></div>
-  <div><button type="submit">Show</button></div>
+  <div><button type="submit" class="primary-expected">Show</button></div>
 </form>
 <p class="muted no-print">Leave the dates blank for the last 14 days. That length keeps the paper short; it is not a feeding guideline.</p>
 {% if problems %}<div class="problem" role="alert">{% for p in problems %}<p style="margin:0">{{ p }}</p>{% endfor %}<p style="margin:0">Nothing is shown until the dates can be read.</p></div>

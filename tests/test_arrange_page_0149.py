@@ -229,7 +229,7 @@ class ArrangePagesTests(BarsTestCase):
         self.assertEqual(reply.status_code, 404)
 
     def test_widths_never_make_the_page_scroll_sideways_and_the_tools_stay_off_paper(self):
-        base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
-        self.assertIn("@media (min-width: 50rem) { .cards > .span-2, .cards > .span-3 { grid-column: span 2; } }", base)
-        self.assertIn("@media (min-width: 75rem) { .cards > .span-3 { grid-column: span 3; } }", base)
+        base = (TEMPLATES / "_style.css").read_text(encoding="utf-8")
+        self.assertIn("@container (width >= 45rem) { .cards > .span-2, .cards > .span-3 { grid-column: span 2; } }", base)
+        self.assertIn("@container (width >= 68rem) { .cards > .span-3 { grid-column: span 3; } }", base)
         self.assertIn(".arrange-tools, .arrange-bar, #arrange-hidden { display: none; }", base)

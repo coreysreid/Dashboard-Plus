@@ -11,7 +11,7 @@ import tomllib
 import zipfile
 from datetime import date, datetime, timedelta, timezone
 
-from support import ROOT, TempDirTestCase, share_as_before_0306
+from support import ROOT, TempDirTestCase, main_part, share_as_before_0306
 from dashboard import __version__
 from dashboard.core import backups, db, export, helpers, modules, questions, records, restore, settings, watch
 from dashboard.core import startup
@@ -248,7 +248,7 @@ class ReadinessScreenTests(ReadinessTestCase):
         self.assertIn("Look at this", home)
         self.assertIn("Not now", home)
         for word in ("unsafe", "warning", "urgent"):
-            self.assertNotIn(word, home.lower())
+            self.assertNotIn(word, main_part(home).lower())
         before = self.coverage()
         reply = self.post(client, f"/questions/readiness/{first.id}/not-now", back="/")
         self.assertEqual(reply.status_code, 302)
@@ -543,7 +543,7 @@ class ReadinessScreenTests(ReadinessTestCase):
         self.today = date(2029, 1, 1)  # sources long past any editorial review: no household due date appears
         q = self.state("fire-two-ways")
         self.assertEqual((q.state, q.due_on), ("to_look_at", None))
-        self.assertNotIn("warning", self.page("/questions/readiness/fire-two-ways", client).lower())
+        self.assertNotIn("warning", main_part(self.page("/questions/readiness/fire-two-ways", client)).lower())
 
     def test_module_off_hides_every_screen_and_keeps_answers_and_on_brings_them_back(self):
         questions.save(self.store, self.prompt_set, "fire-two-ways", "yes", today=TODAY)

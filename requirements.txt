@@ -10,3 +10,6 @@ blinker==1.9.0
 colorama==0.4.6
 waitress==3.0.2
 tzdata==2025.2
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12

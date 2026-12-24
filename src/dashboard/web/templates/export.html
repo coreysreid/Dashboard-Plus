@@ -49,7 +49,7 @@
   <div><label style="font-weight:400"><input type="checkbox" name="include_health" value="yes"> Also include my health lists: {{ health | map(attribute="title") | join(", ") }}</label>
     <p class="help">Anyone who opens the file can read them. Left unticked, they stay out of the download. Your choice is noted in history.</p></div>
   {% endif %}
-  <div class="actions"><button type="submit" name="version" value="redacted">Download redacted records</button>
+  <div class="actions"><button type="submit" class="primary-expected" name="version" value="redacted">Download redacted records</button>
     <button type="submit" name="version" value="detailed" class="quiet">Download detailed records</button> <a href="/settings">Cancel</a></div>
 </form>
 {% endblock %}

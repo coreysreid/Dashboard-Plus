@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-  <path d="M6 3.5h8l4 4V20H6z"/>
-  <path d="M14 3.5V8h4M9 11h6M9 14h6M9 17h3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path class="ic-b" d="M4 4.5a2 2 0 0 1 2-2h7.5l5 5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+  <path class="ic-wl" d="M7.5 9h5M7.5 12.5h3"/>
+  <circle class="ic-g ic-cut" cx="16.5" cy="16.7" r="5.3"/>
+  <path class="ic-wl" d="M14.2 16.9l1.7 1.7 3-3.3"/>
 </svg>

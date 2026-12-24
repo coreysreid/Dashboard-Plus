@@ -49,7 +49,7 @@ anywhere in the app with <strong>Pin to a view</strong>. A view only shows recor
       {% for key, words in who_choices %}<div><label style="font-weight:400"><input type="radio" name="who" value="{{ key }}"{% if key == typed_who %} checked{% endif %}> {{ words }}</label></div>{% endfor %}
       <p class="help" data-who-note>{{ who_note }}</p></fieldset>
     <div><label style="font-weight:400"><input type="checkbox" name="on_home" value="1"> Show a card for it on Home</label></div>
-    <div class="actions" style="margin:0"><button type="submit" data-make-view>Make this view</button></div>
+    <div class="actions" style="margin:0"><button type="submit" class="primary-expected" data-make-view>Make this view</button></div>
   </form>
 </section>
 <style>.view-list { list-style: none; padding: 0; display: grid; gap: 1rem; } .view-list .card { margin: 0; } .view-list h2 { overflow-wrap: anywhere; }</style>

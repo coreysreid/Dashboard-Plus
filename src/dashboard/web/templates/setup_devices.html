@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Other devices at home · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0377. #}
+<p class="muted"><a href="/settings">Settings</a> · <a href="/settings/sign-in">Sign-in</a> · <a href="/settings/connections">Connections</a></p>
+<h1>Other devices at home</h1>
+<p class="lead">Let a phone, a tablet or another computer in your home open Dashboard Plus in its browser. {% if on and not elsewhere and paused %}<strong>This is paused.</strong> Sign-in is off, so no other device can connect.{% elif on and not elsewhere %}<strong>This is on.</strong>{% else %}<strong>This is off.</strong> Only this computer can open Dashboard Plus.{% endif %}</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+{% if trouble %}<p class="problem" role="alert">{{ trouble }}</p>{% endif %}
+
+{% macro owner(prefix) %}
+{% if approvers %}
+  <div><label for="{{ prefix }}-by">Owner</label>
+    <select id="{{ prefix }}-by" name="by">{% for a in approvers %}<option value="{{ a.uid }}"{% if me and a.uid == me.uid %} selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
+  <div><label for="{{ prefix }}-password">The owner's own password</label>
+    <input type="password" class="secret-box" id="{{ prefix }}-password" name="password" autocomplete="current-password" required></div>
+{% endif %}
+{% endmacro %}
+{% macro turn_on_form(button) %}
+<form method="post" action="/settings/devices/on" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {{ owner("on") }}
+  <div class="actions"><button type="submit">{{ button }}</button></div>
+</form>
+{% endmacro %}
+
+{% if code %}
+<div class="card" role="status">
+  <h2 style="margin-top:0">The pairing code</h2>
+  <p style="font-size:2rem; margin:.3rem 0"><code>{{ code }}</code></p>
+  <p style="margin-bottom:0">Type it on <strong>{{ waiting.name }}</strong> once that device says Secure connection OK. It works once, for {{ minutes }} minutes, and is shown only now. After {{ tries }} wrong tries it stops.</p>
+</div>
+{% endif %}
+
+{% if paused %}
+<p class="notice" role="note">Other devices can do nothing while <a href="/settings/sign-in">Sign-in</a> is off, because a paired device must be a signed-in person, never an owner by default. The devices below stay paired. Turn Sign-in on again and they work again, with nobody pairing them again.</p>
+{% endif %}
+{% if on and elsewhere %}
+<p class="notice" role="note">This was turned on while your data folder was on another computer, so it stays off here until you say yes. Turn it on only if this computer is in your own home.</p>
+{% endif %}
+
+{% if not on or elsewhere %}
+<h2>What turning it on does</h2>
+<ul>
+  <li>Dashboard Plus answers on your home network, and only while it is open on this computer. Your records stay here: a device shows pages and keeps no copy.</li>
+  <li>Everything that passes is encrypted (TLS). This computer makes its own certificate, so it needs no internet and no website name.</li>
+  <li>A device can open nothing until you pair it with a code made here. <strong>A paired device then opens the same records this computer does</strong>, for the person who signs in on it, and can change them. Settings and backups stay on this computer.</li>
+  <li>This needs <a href="/settings/sign-in">Sign-in</a> on. Everyone signs in on their own device, so private lists stay private and History says who made a change. If Sign-in is turned off later, paired devices stop working until it is turned on again.</li>
+  <li>Windows or your Mac may ask whether to let Dashboard Plus accept connections. Say yes for private networks only.</li>
+</ul>
+{% if blocked %}
+<p class="notice" role="note">{{ blocked }}</p>
+<p><a href="/settings/sign-in">Go to Sign-in</a> · <a href="/settings/who-uses">Who uses Dashboard Plus</a></p>
+{% else %}
+{{ turn_on_form("Turn on for this home network") }}
+{% endif %}
+{% else %}
+
+{% if new_network %}
+<h2>A different network</h2>
+<p>This computer is on a network you have not said yes to{% if not open %}, so no device can connect{% endif %}. Say yes only if it is your own home network, never in a café, hotel or workplace.</p>
+{{ turn_on_form("Yes, this is my home network") }}
+{% elif not open and not trouble and not paused %}
+<p class="notice" role="note">This computer is not on a home network now, so no device can connect. It starts again by itself when it is back.</p>
+{% endif %}
+
+{% if open and home %}
+<h2>Add a device</h2>
+<ol>
+  <li>On the device, on the same home network, open this address in its browser. Type all of it, with <strong>http</strong> at the start:
+    {% for address in open %}<br><code>http://{{ address }}:{{ port }}{{ connect }}</code>{% endfor %}</li>
+  <li>Follow the steps there to trust this computer. Before the device trusts <strong>{{ home.name }}</strong>, check that it shows this same fingerprint:<br><code>{{ home.fingerprint }}</code><br>Windows shows this shorter one, the thumbprint:<br><code>{{ home.thumbprint }}</code></li>
+  <li>When the device says Secure connection OK, make a code here and type it there.</li>
+</ol>
+<form method="post" action="/settings/devices/code" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="device-name">What to call the device</label>
+    <input type="text" id="device-name" name="name" value="{{ typed if problem else '' }}" maxlength="40" autocomplete="off" required aria-describedby="device-name-help">
+    <p class="help" id="device-name-help">Such as Kitchen tablet. It is how you will find it in the list below.</p></div>
+  {{ owner("code") }}
+  <div class="actions"><button type="submit">Make a pairing code</button></div>
+</form>
+{% if waiting %}<form method="post" action="/settings/devices/code/stop" class="actions"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <span>A code for {{ waiting.name }} is waiting to be used.</span> <button type="submit" class="quiet">Stop this code</button></form>{% endif %}
+{% endif %}
+{% endif %}
+
+<h2>Paired devices</h2>
+{% if devices %}
+<div class="scroll"><table class="grid">
+  <thead><tr><th scope="col">Device</th><th scope="col">Paired</th><th scope="col">Last used</th><th scope="col">Access</th></tr></thead>
+  <tbody>{% for d in devices %}<tr><td>{{ d.name }}</td><td>{{ d.paired }}</td><td>{{ d.seen }}</td>
+    <td><form method="post" action="/settings/devices/{{ d.id }}/off" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="danger" aria-label="Turn off access for {{ d.name }}">Turn off access</button></form></td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="muted">Turning off access works from the device's next press. A page already on its screen stays there until it is closed.</p>
+{% else %}
+<p>No device is paired.</p>
+{% endif %}
+
+{% if on and not elsewhere %}
+<h2>Turn it off</h2>
+<p>No other device can connect then. Paired devices stay in the list for the next time.</p>
+<form method="post" action="/settings/devices/off"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Turn off for every device</button></form>
+
+{% if home %}
+<h2>The home certificate</h2>
+<p{% if home.days_left <= warn %} class="problem" role="alert"{% endif %}>It works until {{ home.ends }}.{% if home.days_left <= warn %} Make a new one before then, and add each device again.{% endif %} Its key is a file in your data folder, on this computer. If the folder or its USB stick was lost or copied, make a new certificate, and remove the old one ({{ home.name }}) from each device's settings.</p>
+{% endif %}
+<details{% if not home or home.days_left <= warn %} open{% endif %}><summary>Make a new home certificate</summary>
+  <p>Every device is taken off the list, and each one is added again from the start.</p>
+  <form method="post" action="/settings/devices/new-certificate" class="record">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    {{ owner("new") }}
+    <div class="actions"><button type="submit" class="danger">Make a new one and take every device off</button></div>
+  </form>
+</details>
+{% endif %}
+
+{% if history %}
+<h2>What happened</h2>
+<ul class="history">{% for h in history %}<li>{{ h.at }}: {{ h.who }} {{ h.what }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

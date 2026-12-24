@@ -27,7 +27,12 @@
 {% for h in rows %}
 <div class="card helper-row">
   <h3 style="margin:0 0 .25rem">{{ h.name }}</h3>
-  {% if h.active %}
+  {% if h.whose %}<p style="margin:.1rem 0" data-whose>Belongs to {{ h.whose }}: it can only read lists {{ h.whose }} can see.</p>{% endif %}
+  {% if h.active and not h.mine %}
+  <p class="help" style="margin:.1rem 0">Only {{ h.whose }} can change what it may read. Anyone here can turn it off.</p>
+  <form method="post" action="/settings/connections/{{ h.id }}/turn-off"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="danger" aria-label="Turn off access for {{ h.name }}">Turn off access</button></form>
+  {% elif h.active %}
   <p style="margin:.1rem 0">{{ h.access }} · Parts: {{ h.parts }}</p>
   <p style="margin:.1rem 0" data-consent-line>{{ h.consent }}</p>
   <p class="muted" style="margin:.1rem 0">{% if h.sensitive_words == "not given" %}Private details: never shared{% else %}Sensitive details: {{ h.sensitive_words }}{% endif %} · Made {{ h.made }}{% if h.key_changed %} · Key changed {{ h.key_changed }}{% endif %} · Last used {{ h.last_used }}{% if h.connected %} · Connected from this computer{% endif %}</p>
@@ -84,7 +89,7 @@
     {% with message=h.starting_message, box_id="starting-message-" ~ h.id, level=4 %}{% include "helper_start_message.html" %}{% endwith %}
   </details>
   {% else %}
-  <p class="muted" style="margin:.1rem 0">Access turned off on {{ h.off_at }}. Its history is kept. <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a></p>
+  <p class="muted" style="margin:.1rem 0">Access turned off on {{ h.off_at }}. Its history is kept.{% if h.mine %} <a href="/settings/connections/{{ h.id }}/crossed" aria-label="What crossed for {{ h.name }}">What crossed</a>{% endif %}</p>
   {% endif %}
 </div>
 {% endfor %}
@@ -123,7 +128,7 @@
     <p class="help" id="health-help">Off until you tick it. Ticked, this connection may read the health lists in the parts you tick, and suggest records there if it may suggest: pet treatments and when they were given, vet visits, food and weight notes, and which kinds of important details a person has. Private fields stay hidden, and medicine doses, medicine plans and doctor visits are never given. If it uses an online AI service, what it reads is sent there.</p>
     {% if any_hints %}<label style="font-weight:400"><input type="checkbox" name="access_hints" value="yes" aria-describedby="hints-help" {% if values.access_hints %}checked{% endif %}> Let it read access hints</label>
     <p class="help" id="hints-help">Off until you tick it. Ticked, a connection given Home layout may read “Who to ask, or where the code is kept” for ways out, shut-offs, alarms and meters, and suggest it if it may suggest. Dashboard Plus never keeps the codes themselves.</p>{% endif %}</fieldset>
-  <div class="actions"><button type="submit">Make a key</button></div>
+  <div class="actions"><button type="submit" class="primary-expected">Make a key</button></div>
 </form>
 {% else %}
 <p class="muted">Switch on at least one part of your records in <a href="/settings">Settings</a> first.</p>

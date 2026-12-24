@@ -427,7 +427,7 @@ def receive_for_suggestion(conn, registry: dict, proposal_id: int, order_id: int
 
     def decided(added: int) -> None:
         proposals._claim(conn, proposal_id, "accepted")  # first: a second press finds it already decided
-        conn.execute("UPDATE core__proposals SET record_id = ?, reason = NULL WHERE id = ?", (added, proposal_id))
+        conn.execute("UPDATE main.core__proposals SET record_id = ?, reason = NULL WHERE id = ?", (added, proposal_id))
         proposals._audit(conn, "accept", proposal_id, {"table": info.name, "record_id": added, "order": order_id,
                                                       "words": "marked an order received instead"},
                          row["batch_id"])

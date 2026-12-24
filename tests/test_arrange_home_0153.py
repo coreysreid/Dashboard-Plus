@@ -3,7 +3,7 @@ import re
 import sqlite3
 import unittest
 
-from support import ROOT
+from support import ROOT, main_part
 from test_bar_charts import BASE, BarsTestCase
 from dashboard.core import db, migrations, page_layouts, settings
 from dashboard.web.home import home_cards
@@ -188,7 +188,7 @@ class ArrangeHomePagesTests(BarsTestCase):
 
     def test_the_page_is_written_in_the_arranged_order_so_tab_and_screen_readers_follow_it(self):
         self.press("area:routines", do="earlier")
-        page = self.page("/", self.web)
+        page = main_part(self.page("/", self.web))
         self.assertLess(page.index('id="area-routines"'), page.index('id="area-pet_feeding"'))
         self.assertLess(page.index('href="/t/routines__'), page.index('href="/t/pet_feeding__'))
 
@@ -259,7 +259,7 @@ class ArrangeHomePagesTests(BarsTestCase):
         self.assertEqual(record[0], "summary")
 
     def test_the_grid_uses_the_full_width_and_one_column_on_a_phone(self):
-        base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+        base = (TEMPLATES / "_style.css").read_text(encoding="utf-8")
         self.assertIn("body.wide { --wide: 160rem; }", base)
         self.assertIn("grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr))", base)
         self.assertIn(".home-tools", base[base.index("@media print"):])

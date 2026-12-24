@@ -135,7 +135,7 @@ class FitPageTests(BarsTestCase):
         wide = tools[tools.index('class="tools-wide"'):tools.index('class="tools-more"')]
         self.assertIn('id="arrange-page"', wide)
         self.assertEqual(page.count('id="skip-to"'), 1)  # Skip to stays in the page, in its place
-        base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+        base = (TEMPLATES / "_style.css").read_text(encoding="utf-8")
         self.assertIn(".record-tools .tools-wide { display: none; } .record-tools .tools-more { display: block; }", base)
         self.assertIn("#skip-to:not(:focus-within) { position: absolute;", base)
         self.assertIn(".cards.fitted { container-type: inline-size; }", base)

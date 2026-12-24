@@ -7,7 +7,7 @@
 <div class="card">
   <p><strong>Your records stay on this computer.</strong> Nothing is sent anywhere. They are kept in the
   <code>data</code> folder next to the program, and copied automatically every day as a backup.</p>
-  <p class="muted">Dashboard Plus helps you find what matters; it is not a place for passwords, identity scans or account numbers. The data folder is not encrypted, including on a USB stick. Keep the stick and its backups somewhere safe.</p>
+  <p class="muted">Dashboard Plus helps you find what matters; it is not a place for passwords, identity scans or account numbers. The data folder is not encrypted, including on a USB stick, unless you turn on Encryption in Settings after these questions. Keep the stick and its backups somewhere safe.</p>
 </div>
 <p>Moving from another computer? <a href="/settings/backups">Restore a backup instead</a></p>
 {% else %}
@@ -55,7 +55,7 @@
     <p class="help">Pets count towards how long water would last.</p></div>
   {% elif pets_table %}
   <p>{{ pet_count }} pet{{ "" if pet_count == 1 else "s" }} recorded. <a href="/t/pets__pets">{{ "Change your pets" if pet_count else "Add a pet" }}</a>.</p>
-  {% else %}
+  {% elif not pets_unseen %}
   <div class="{% if errors.pets %}has-error{% endif %}">
     <label for="pets">How many pets?</label>
     <input type="text" inputmode="numeric" id="pets" name="pets" value="{{ values.pets if values.pets is not none else '' }}">
@@ -65,7 +65,11 @@
   {% endif %}
   {% if mode == "settings" %}<p><a href="/settings/who-uses">Who uses Dashboard Plus: the people who use the program on this computer</a></p>
   <p><a href="/settings/password">Your password: optional, asked for before a connection is given something sensitive</a></p>
-  <p><a href="/settings/sign-in">Sign-in: optional, for a computer two or more people use</a></p>{% endif %}
+  <p><a href="/settings/sign-in">Sign-in: optional, for a computer two or more people use</a></p>
+  <p><a href="/settings/devices">Other devices at home: let a phone, tablet or another computer open Dashboard Plus over a secure connection</a></p>
+  <p><a href="/settings/lists">Who sees each list: everyone, only one person, or a group</a></p>
+  <p><a href="/settings/groups">Groups: some of the people here, with lists of their own</a></p>
+  <p><a href="/settings/encryption">Encryption: optional, so your records cannot be read without a password and a Secret Key</a></p>{% endif %}
   <div><label><input type="checkbox" name="mobility_needs" value="yes" {% if values.mobility_needs %}checked{% endif %}> Someone here has mobility or care needs</label>
     <p class="help">Helps later questions about getting out safely fit your home.</p></div>
 
@@ -170,7 +174,7 @@
   <div class="choices">{% for m in modules %}
     <label style="font-weight:400"><input type="checkbox" name="modules" value="{{ m.name }}" {% if m.on %}checked{% endif %}> <strong>{{ m.title }}</strong>: {{ m.description }}</label>
   {% endfor %}</div></fieldset>
-  {% if errors.modules %}<p class="error" style="color:var(--bad)">{{ errors.modules }}</p>{% endif %}
+  {% if errors.modules %}<p class="error">{{ errors.modules }}</p>{% endif %}
   <p class="help">Switching something off hides it. Nothing you recorded is deleted.</p>
   {% else %}<p class="muted">No modules are installed yet.</p>{% endif %}
 
@@ -223,7 +227,7 @@
   {% endif %}
 
   <div class="actions">
-    <button type="submit">{% if mode == "setup" %}Finish setup{% else %}Save settings{% endif %}</button>
+    <button type="submit" class="primary-expected">{% if mode == "setup" %}Finish setup{% else %}Save settings{% endif %}</button>
     {% if mode == "settings" %}<a href="/">Cancel</a>{% endif %}
   </div>
 </form>
