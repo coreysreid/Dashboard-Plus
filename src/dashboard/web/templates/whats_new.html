@@ -43,7 +43,7 @@
   <li>Automatic sync. You press <strong>Sync now</strong>.</li>
 </ul>
 <p>Each part has a short page in <a href="/help/whats-new">Help</a>.</p>
-{% if whats_new_link(report) %}
+{% if whats_new_link() %}
 <form method="post" action="/whats-new/dismiss"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <button type="submit" class="quiet">Do not show this on Home again</button></form>
 {% endif %}

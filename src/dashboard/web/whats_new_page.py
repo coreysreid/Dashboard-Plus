@@ -14,8 +14,9 @@ def _conn():
     return current_app.config["CONNECT"]()
 
 
-def link_wanted(report) -> bool:
+def link_wanted() -> bool:
     """Whether Home offers the link: the program was just updated (it made a copy first) and nobody put the note away."""
+    report = current_app.config.get("REPORT")
     if not has_request_context() or current_app.config["DATA_DIR"] is None or not (report and report.backup):
         return False
     return settings.get(_conn(), KEY) != VERSION
@@ -25,7 +26,7 @@ def link_wanted(report) -> bool:
 def whats_new_on_home():
     """Home's `whats_new_link`: true only right after an update, until dismissed."""
     if not has_request_context():
-        return {"whats_new_link": lambda report: False}
+        return {"whats_new_link": lambda: False}
     return {"whats_new_link": link_wanted}
 
 
