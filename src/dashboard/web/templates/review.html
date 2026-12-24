@@ -70,9 +70,10 @@
   </form>
 </section>
 {% endfor %}
-{% if not batches %}
+{% include "_review_computers.html" %}
+{% if not batches and not computers %}
 <p class="card">Nothing is waiting on Review.</p>
-{% else %}
+{% elif batches %}
 {% if keys_on %}<p class="muted keys" id="review-keys" hidden>Keys: <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>J</kbd> <kbd>K</kbd>) move between rows · <kbd>A</kbd> accept · <kbd>R</kbd> reject · <kbd>Space</kbd> tick.</p>{% endif %}
 <form id="ticked" method="post" action="/review/ticked/accept"><input type="hidden" name="_csrf" value="{{ csrf_token }}"></form>
 {% endif %}

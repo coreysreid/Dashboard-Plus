@@ -8,7 +8,7 @@ who agreed and when. A yes is refused while any list is not answered (decisions 
 finds a problem. Later, `needs_fresh_yes` says what would now share more than was agreed (by the same test as the
 "Start sharing these private things?" confirmation) and what is now kept here; `first_copy` builds the first full
 copy from the agreed rules, never looser than today's; `shared_again_since` names lists shared again since the yes.
-Nothing here names a module, and nothing reads these records until pairing is built.
+Nothing here names a module. Sync between computers (decision 0381) sends nothing beyond them.
 """
 from __future__ import annotations
 
@@ -79,12 +79,14 @@ def latest(conn, pairing_id: str) -> dict | None:
 
 
 def record(conn, registry, name: str, agreed_by: str, shown: dict | None = None,
-           pairing_id: str | None = None, actor: str = "person") -> dict:
+           pairing_id: str | None = None, actor: str = "person", joining: bool = False) -> dict:
     """Keep the household's yes to sharing with one other computer: today's effective rules, in one transaction
     with a line in history. `shown` is the rules the screen showed: if they differ from today's, nothing is kept.
-    With `pairing_id`, a fresh yes for a pairing already agreed; without, a new pairing with a new random ID."""
+    With `pairing_id`, a fresh yes for a pairing already agreed; without, a new pairing with a new random ID. `joining`
+    is this computer's own first yes for an ID the other computer made (decision 0381). `registry` may be only the
+    lists the other computer's person can see: a list that is not in it is not agreed to."""
     name, agreed_by = _label(name, "a name for the other computer"), _label(agreed_by, "who agreed")
-    blocks = sync.before_pairing(conn, registry)
+    blocks = sync.before_pairing(conn, registry, every_list=False)
     if blocks:
         raise ConsentError("Pairing cannot be agreed yet, so nothing was agreed. " + " ".join(blocks))
     rules = sharing.current(conn, registry)
@@ -94,7 +96,7 @@ def record(conn, registry, name: str, agreed_by: str, shown: dict | None = None,
     state = sync.read_state(conn)
     if state is None:
         raise ConsentError("This computer has no permanent record IDs yet, so nothing was agreed.")
-    if pairing_id is not None and latest(conn, pairing_id) is None:
+    if pairing_id is not None and not joining and latest(conn, pairing_id) is None:
         raise ConsentError("That pairing is not known on this computer, so nothing was agreed.")
     pairing_id = pairing_id or sync.new_id()
     now = _now()

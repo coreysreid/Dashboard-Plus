@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from flask import Blueprint, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, g, redirect, render_template, request, url_for
 
 from dashboard.core import confirm, on_order, csv_import, daily, dates, helpers, move_in, proposals, settings, proposals_change, \
     proposals_undo, receipts, records, receipt_prices
@@ -11,7 +11,7 @@ from dashboard.core.proposals import HIDDEN_CHARACTERS
 from dashboard.core.units import unit_for
 from dashboard.errors import PlainError
 from dashboard.core.schema import target_table
-from dashboard.web import display, helper_settings
+from dashboard.web import display, helper_settings, sync_page
 from dashboard.web.daily_pages import review_note
 
 review_pages = Blueprint("review", __name__)
@@ -258,6 +258,8 @@ def _message(args) -> tuple[str, str] | None:
         if also:
             return "notice", f"Added to {title}, together with the {also} row{'' if also == 1 else 's'} it needed."
         return "notice", f"Added to {title}."
+    if done == "computers":  # a choice after a sync with another computer (decision 0381)
+        return "notice", "Saved. The other computer gets your choice at the next sync."
     if done == "rejected":
         also = count("also")
         return "notice", f"Rejected. Nothing was added to {title}." + (
@@ -599,6 +601,7 @@ def review():
             item["number"] = number
     return render_template("review.html", batches=batches, message=_message(request.args),
                            undo=_undo_offer(store, request.args),
+                           computers=sync_page.choices(g.get("sync_shown")), sync_problem=g.get("sync_problem"),
                            waiting=sum(len(b["proposals"]) + len(b["changes"]) for b in batches),
                            limits=helper_settings.near_limits(conn), allow_more=proposals.ALLOW_MORE,
                            day_limit=proposals.MAX_PER_DAY,

@@ -17,9 +17,9 @@ from dashboard.core import db, encryption
 from dashboard.data_location import mac_application_support
 
 log = logging.getLogger("dashboard.backups")
-KEEP = {"daily": 14, "close": 10, "before-update": 5, "before-move": 5, "before-tidy": 30}
+KEEP = {"daily": 14, "close": 10, "before-update": 5, "before-move": 5, "before-tidy": 30, "before-sync": 5}
 STATUS_FILE = "status.json"  # in the data folder's backups folder: how the last backup went
-KINDS = "daily|close|before-update|before-restore|before-undo|before-move|before-tidy"
+KINDS = "daily|close|before-update|before-restore|before-undo|before-move|before-tidy|before-sync"
 MADE_NAME = re.compile(rf"^({KINDS})-[0-9][0-9-]*\.db$")  # exactly the names this program gives its backups
 MAC_FOLDER_NAME = "Dashboard Plus Backups"  # beside "Dashboard Plus", so it is outside the Mac app's data folder
 EARLIER_MAC_FOLDER = "~/.local/share/dashboard-plus/backups"  # the hidden folder used before decision 0327
@@ -206,6 +206,11 @@ def before_tidy(data_dir: Path, extra_dir: Path | None = None) -> list[Path]:
 
     Thirty are kept, so the copy from before a household's first tidy outlasts a long tidying session."""
     return _write(data_dir, extra_dir, f"before-tidy-{datetime.now():%Y%m%d-%H%M%S-%f}.db")
+
+
+def before_sync(data_dir: Path, extra_dir: Path | None = None) -> list[Path]:
+    """Back up just before the first sync with another computer (decision 0381)."""
+    return _write(data_dir, extra_dir, f"before-sync-{datetime.now():%Y%m%d-%H%M%S-%f}.db")
 
 
 def prune(folder: Path) -> None:

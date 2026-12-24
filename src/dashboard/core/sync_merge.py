@@ -56,6 +56,14 @@ class Applied:
 
 # ----- which lists and details may cross ---------------------------------------------------------------------------
 
+def lists_for(conn: sqlite3.Connection, registry: dict, person: str | None) -> dict:
+    """The lists that may be asked about for the computer of `person`: the household's, and those that are only theirs.
+    None is nobody in particular: the household's alone, for a person who has not said yes themselves (decision 0375:
+    nobody else can give away their lists)."""
+    hidden, held = owning.hidden(conn, registry, owning.Viewer(person)), owning.owners(conn)
+    return {n: i for n, i in registry.items() if n not in hidden and held.get(n) in (None, (owning.PERSON, person))}
+
+
 def offers(conn: sqlite3.Connection, registry: dict, person: str | None, agreed: dict | None) -> tuple[dict, dict]:
     """({list: Offer}, {list: why it stays}) for the computer of `person`. Only what that person may see here
     (decision 0375: the household's lists and their own), only what the household shares with its other computers
@@ -551,12 +559,16 @@ def _delete_all(store, marks, now, deletes, actor, owners, result) -> None:
                 _delete(store, info, row.id, change, actor, owners)
             except PlainError:
                 store.conn.execute("ROLLBACK TO bring_in")
-                result.refused.append({"list": change["list"], "id": change["id"], "why": "used"})
+                result.refused.append(_used(marks, change, row))
             else:
                 result.done.append({"list": change["list"], "id": change["id"], "marks": {GONE: 1}})
             store.conn.execute("RELEASE bring_in")
         waiting = left
-    result.refused += [{"list": c["list"], "id": c["id"], "why": "used"} for c, _ in waiting]
+    result.refused += [_used(marks, change, row) for change, row in waiting]
+
+
+def _used(marks: Marks, change: dict, row: Row) -> dict:
+    return {"list": change["list"], "id": change["id"], "why": "used", "marks": marks.all(change["list"], change["id"], row)}
 
 
 def _delete(store, info, record_id, change, actor, owners) -> None:
@@ -612,6 +624,11 @@ def waiting(conn, registry: dict) -> list[dict]:
             found.append(dict(r, theirs=json.loads(r["theirs"]), marks=json.loads(r["marks"]),
                               record_id=here[0] if here else None))
     return found
+
+
+def waiting_count(conn, hidden: set) -> int:
+    return sum(n for name, n in conn.execute(f"SELECT list_name, COUNT(*) FROM {CHOICES} WHERE keep = 0 GROUP BY list_name")
+               if name not in hidden)
 
 
 def typed(conn, registry: dict, info: TableInfo, column, value):

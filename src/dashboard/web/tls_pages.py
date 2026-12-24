@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, g, has_request_context, redirect, render_template, request, url_for
 
-from dashboard.core import dates, tls, tls_devices as devices, users_password as passwords, users_sign_in as sign_in
+from dashboard.core import dates, sync_link, tls, tls_devices as devices, users_password as passwords, users_sign_in as sign_in
 from dashboard.web import display, users_sign_in_page as signing
 from dashboard.web.tls_door import MARK, Door
 
@@ -83,6 +83,8 @@ def at_the_door():
         return True, None
     if not sign_in.is_on(_data()):  # with Sign-in off no device is let in at all, paired or not (decision 0377)
         return True, (render_template("device.html", step="signin_off"), 403)
+    if path.startswith("/sync/"):  # another computer of the household, which shows its own key there (decision 0381)
+        return True, None
     g.device = devices.known(_data(), request.cookies.get(COOKIE, ""))
     if path == CONNECT or path.startswith(CONNECT + "/"):
         return True, None
@@ -264,6 +266,7 @@ def new_certificate():
     try:
         _owner_says_yes()
         devices.start_again(_conn(), _data())
+        sync_link.forget_joined(_data())  # computers that sync trusted the old certificate too (decision 0381)
     except (devices.DeviceError, passwords.PasswordError) as error:
         return _page(str(error), 422)
     current_app.config["PAIRING"].cancel()

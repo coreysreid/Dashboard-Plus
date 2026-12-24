@@ -1,0 +1,34 @@
+{# What needs a choice after a sync with another computer (decision 0381, sync_page.choices). #}
+{% if computers %}
+<section class="card" aria-labelledby="needs-a-choice">
+  <h2 id="needs-a-choice" style="margin-top:0">Needs a choice · {{ computers | length }}</h2>
+  <p class="muted" style="margin:.2rem 0">Two of your computers do not agree about these, and Dashboard Plus does not pick for you. Each computer keeps what it has until you choose.</p>
+  {% if sync_problem %}<p class="problem" role="alert">{{ sync_problem }}</p>{% endif %}
+  {% for c in computers %}
+  <div style="border-top:1px solid var(--line);padding:.7rem 0" data-sync-choice>
+    <p style="margin:0">{% if c.href %}<a href="{{ c.href }}"><bdi>{{ c.title }}</bdi></a>{% else %}<bdi>{{ c.title }}</bdi>{% endif %} <span class="muted">in {{ c.list }}</span></p>
+    {% if c.kind == "detail" %}
+    <p style="margin:.2rem 0">{{ c.detail }} was changed on both computers{% if c.hidden %}, and is private.</p>
+    <form method="post" action="/review/computers/{{ c.id }}/show"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Show both for {{ c.detail }} of {{ c.title }}">Show both</button></form>
+    {% else %}.</p>
+    <ul style="margin:.2rem 0"><li>This computer: <strong><bdi>{{ c.mine }}</bdi></strong></li><li>{{ c.computer }}: <strong><bdi>{{ c.theirs }}</bdi></strong></li></ul>{% endif %}
+    {% set mine, theirs = "Keep this computer's", "Use " ~ c.computer ~ "'s" %}
+    {% elif c.kind == "deleted" and c.theirs_deleted %}
+    <p style="margin:.2rem 0">Deleted on {{ c.computer }}, but {{ "other records here still need it" if c.used else "changed on this computer since both last agreed" }}.</p>
+    {% set mine, theirs = "Keep it on both", "Delete it on both" %}
+    {% elif c.kind == "deleted" %}
+    <p style="margin:.2rem 0">Deleted on this computer, but {{ "other records on " ~ c.computer ~ " still need it" if c.used else "changed on " ~ c.computer ~ " since both last agreed" }}.</p>
+    {% set mine, theirs = "Delete it on both", "Keep it on both" %}
+    {% else %}
+    <p style="margin:.2rem 0">{{ c.reason }} It stays only on the computer that has it. Change it there, and the next sync tries again.</p>
+    {% endif %}
+    {% if mine and c.kind != "refused" and not c.hidden %}
+    <div class="actions" style="margin:.4rem 0 0">
+      <form method="post" action="/review/computers/{{ c.id }}/mine" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="{{ mine }}: {{ c.title }}">{{ mine }}</button></form>
+      <form method="post" action="/review/computers/{{ c.id }}/theirs" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="{{ theirs }}: {{ c.title }}">{{ theirs }}</button></form>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}

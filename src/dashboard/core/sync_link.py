@@ -19,7 +19,7 @@ HISTORY = "core__sync"  # history lines are kept in core__audit under this name,
 MAIN, JOINED = "main", "joined"  # what this computer is to the other one
 CHECK_LETTERS = 16  # the part of the code that is the home certificate's own mark: about 79 bits
 MOST_COMPUTERS = 10
-LINK_ID = re.compile(r"[0-9a-f]{16}")
+LINK_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 _lock = threading.RLock()
 
 SIGN_IN = ("Sync needs Sign-in on first, so that each computer gets only what its person may see. Turn on Sign-in in "
@@ -57,7 +57,7 @@ def read(data_dir: Path | None) -> dict:
             found = json.loads(_path(data_dir).read_text(encoding="utf-8"))
             if not hmac.compare_digest(str(found["computer"]), devices.this_computer()):
                 return empty
-            computers = [{k: c[k] for k in ("id", "name", "role", "person", "added", "key", "address", "port", "certificate")}
+            computers = [{k: c[k] for k in ("id", "name", "role", "person", "own", "added", "key", "address", "port", "certificate")}
                          for c in found["computers"] if LINK_ID.fullmatch(c["id"]) and c["role"] in (MAIN, JOINED)]
             return {"on": found["on"] is True, "computers": computers}
         except (OSError, ValueError, KeyError, TypeError):
@@ -122,12 +122,12 @@ def certificate_mark(der: bytes) -> str:
 
 
 class Joining(devices.Pairing):
-    """The one code that joins a computer now, in memory only, with whose computer it is."""
+    """The one code that joins a computer now, in memory only, with whose computer it is, who said yes and to what."""
 
-    person: str | None = None
+    yes: dict | None = None
 
-    def make_for(self, name: str, person: str, der: bytes) -> str:
-        self.person = person
+    def make_for(self, name: str, der: bytes, yes: dict) -> str:
+        self.yes = yes
         whole = devices._plain(self.make(name)) + certificate_mark(der)
         return "-".join(whole[i:i + 4] for i in range(0, len(whole), 4))
 
@@ -175,13 +175,14 @@ def check_can_join(data_dir: Path) -> None:
         raise LinkError(JOINED_ALREADY if state["computers"][0]["role"] == JOINED else IS_MAIN)
 
 
-def add(conn: sqlite3.Connection, data_dir: Path, link_id: str, name: str, role: str, person: str, key: str,
+def add(conn: sqlite3.Connection, data_dir: Path, link_id: str, name: str, role: str, person: str, own: bool, key: str,
         address: str = "", port: int = 0, certificate: str = "", actor: str = "person") -> None:
-    """Keep a connected computer. The main computer keeps only a scrambled check of the joined one's key."""
+    """Keep a connected computer. `own` is whether its person said yes themselves, so that lists that are only theirs
+    may go too. The main computer keeps only a scrambled check of the joined one's key."""
     kept = hashlib.sha256(key.encode()).hexdigest() if role == MAIN else key
     with _lock:
         state = read(data_dir)
-        state["computers"].append({"id": link_id, "name": name, "role": role, "person": person, "key": kept,
+        state["computers"].append({"id": link_id, "name": name, "role": role, "person": person, "own": own, "key": kept,
                                    "address": address, "port": port, "certificate": certificate,
                                    "added": tls.now().isoformat(timespec="seconds")})
         with db.transaction(conn):
@@ -191,9 +192,8 @@ def add(conn: sqlite3.Connection, data_dir: Path, link_id: str, name: str, role:
             _write(data_dir, state)
 
 
-def new_key() -> tuple[str, str]:
-    """(a connection's random ID, its key)."""
-    return secrets.token_hex(8), secrets.token_urlsafe(32)
+def new_key() -> str:
+    return secrets.token_urlsafe(32)
 
 
 def known(data_dir: Path, key: str) -> dict | None:
@@ -220,6 +220,16 @@ def move(conn: sqlite3.Connection, data_dir: Path, address: str, port: int) -> N
                 with db.transaction(conn):
                     note(conn, "sync_moved", name=computer["name"])
                     _write(data_dir, state)
+
+
+def include_own(data_dir: Path, link_id: str) -> None:
+    """A computer's person said yes themselves to the lists that are only theirs."""
+    with _lock:
+        state = read(data_dir)
+        for computer in state["computers"]:
+            if computer["id"] == link_id:
+                computer["own"] = True
+        _write(data_dir, state)
 
 
 def take_off(conn: sqlite3.Connection, data_dir: Path, link_id: str) -> str | None:

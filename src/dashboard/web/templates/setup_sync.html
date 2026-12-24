@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Sync · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0381. #}
+<p class="muted"><a href="/settings">Settings</a> · <a href="/settings/sign-in">Sign-in</a> · <a href="/settings/devices">Other devices at home</a> · <a href="/settings/sharing">What your other computers get</a></p>
+<h1>Sync</h1>
+<p class="lead">Keep the same records on two or more of your computers. Each has its own full copy and works on its own; when both are at home, they swap changes directly. {% if paused %}<strong>This is paused</strong> because Sign-in is off.{% elif on %}<strong>This is on.</strong>{% else %}<strong>This is off.</strong>{% endif %}</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+
+{% macro password(prefix) %}
+  <div><label for="{{ prefix }}-password">Your own password</label>
+    <input type="password" class="secret-box" id="{{ prefix }}-password" name="password" autocomplete="current-password" required></div>
+{% endmacro %}
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endmacro %}
+
+{% if code %}
+<div class="card" role="status">
+  <h2 style="margin-top:0">The code for {{ waiting.name }}</h2>
+  <p style="font-size:1.6rem; margin:.3rem 0; overflow-wrap:anywhere"><code>{{ code }}</code></p>
+  <p style="margin-bottom:0">On that computer, open Settings, Sync and type this code and the address {% for a in addresses %}<code>{{ a }}</code>{% if not loop.last %} or {% endif %}{% endfor %}. The code works once, for {{ minutes }} minutes, and is shown only now.</p>
+</div>
+{% endif %}
+
+{% if not on or paused %}
+<h2>What it does</h2>
+<ul>
+  <li>Nothing goes over the internet, and no company or server is involved. The computers talk only on your home network, over an encrypted connection.</li>
+  <li>A computer gets only what its person may see: lists that belong to everyone in the household, and lists that are only theirs. Somebody else's private list is never sent, or named.</li>
+  <li>Your answers in <a href="/settings/sharing">What your other computers get</a> hold. A list or detail kept on this computer stays here.</li>
+  <li>If the same detail was changed on both computers, or a record was deleted on one and changed on the other, <a href="/review">Review</a> asks you. Nothing is overwritten without a word.</li>
+  <li>It happens when you press Sync now.</li>
+</ul>
+{% if blocked %}
+<p class="notice" role="note">{{ needs_sign_in }}</p>
+<p><a href="/settings/sign-in">Go to Sign-in</a></p>
+{% elif owner %}
+<form method="post" action="/settings/sync/on" class="record">{{ csrf() }}
+  {{ password("on") }}
+  <div class="actions"><button type="submit">Turn Sync on</button></div>
+</form>
+{% else %}
+<p class="notice" role="note">An owner turns this on, with their own password.</p>
+{% endif %}
+{% endif %}
+
+{% if computers %}
+<h2>{{ "The main computer" if main else "Your computers" }}</h2>
+{% for c in computers %}
+<div class="card" data-computer>
+  <h3 style="margin-top:0"><bdi>{{ c.name }}</bdi></h3>
+  <p{% if c.light %} class="status status-{{ c.light }}"{% endif %} role="status">{{ c.words }}{% if c.waiting %} <a href="/review">{{ c.waiting }} {{ "needs" if c.waiting == 1 else "need" }} a choice on Review</a>.{% endif %}</p>
+  <p class="muted">Last synced: {{ c.synced or "never" }}.{% if not c.main %} Belongs to <bdi>{{ c.person }}</bdi>.{% endif %}</p>
+  {% if on and not paused and c.main and not c.again or (on and c.main and c.synced) %}
+  <form method="post" action="/settings/sync/now" data-once>{{ csrf() }}<button type="submit">Sync now</button></form>
+  {% elif on and c.main %}{% elif on %}<p>Press <strong>Sync now</strong> on that computer. This one needs to be on, with Dashboard Plus open.</p>{% endif %}
+  {% if c.again and on and not paused %}
+  <h4>Say yes again</h4>
+  <p>{% if c.more %}You share more now than was agreed for this computer: {{ c.more | join(", ") }}. That is not sent until an owner says yes.{% else %}An owner needs to say yes to what crosses before anything more is sent.{% endif %}</p>
+  {% if owner %}<form method="post" action="/settings/sync/{{ c.id }}/yes" class="record">{{ csrf() }}{{ password("yes-" ~ loop.index) }}<div class="actions"><button type="submit">Yes, send these too</button></div></form>{% endif %}
+  {% endif %}
+  {% if c.include and on and not paused %}
+  <h4>Lists that are only yours</h4>
+  <p>This is your computer, and your own lists do not go to it yet. Only you can say yes to that.</p>
+  <form method="post" action="/settings/sync/{{ c.id }}/yes" class="record">{{ csrf() }}<input type="hidden" name="include" value="mine">{{ password("mine-" ~ loop.index) }}<div class="actions"><button type="submit">Send my own lists too</button></div></form>
+  {% endif %}
+  {% if c.main and on and not paused and owner %}
+  <details><summary>The main computer has another address now</summary>
+    <form method="post" action="/settings/sync/address" class="record">{{ csrf() }}
+      <div><label for="new-address">Address on the main computer's Sync page</label><input type="text" id="new-address" name="address" value="{{ c.address }}" maxlength="60" autocomplete="off" required></div>
+      {{ password("address") }}
+      <div class="actions"><button type="submit">Save the address</button></div>
+    </form></details>
+  {% endif %}
+  <details><summary>Stop syncing with this computer</summary>
+    <p>Each computer keeps the records it has now. Records that crossed already are not taken back.</p>
+    <form method="post" action="/settings/sync/{{ c.id }}/off">{{ csrf() }}<button type="submit" class="danger" aria-label="Take {{ c.name }} off the list">Take off the list</button></form></details>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if on and not paused %}
+<h2>What crosses</h2>
+{% if unanswered %}<p class="notice" role="note">{{ unanswered }} {{ "list has" if unanswered == 1 else "lists have" }} no answer yet to “Share them or keep them here?”. <a href="/settings/sharing">Answer first</a>, and then connect a computer.</p>{% endif %}
+{% if crossing.goes %}
+<p>From this computer, for you. The other computer must share a list too, for the list to sync.</p>
+<ul>{% for l in crossing.goes %}<li>{{ l.title }}{% if l.yours %} <span class="muted">(only yours)</span>{% endif %}{% if l.private %}, with private details: {{ l.private | join(", ") }}{% endif %}</li>{% endfor %}</ul>
+{% else %}<p>Nothing yet.</p>{% endif %}
+{% if crossing.stays %}<details><summary>{{ crossing.stays | length }} {{ "list stays" if crossing.stays | length == 1 else "lists stay" }} on this computer</summary>
+<ul>{% for l in crossing.stays %}<li>{{ l.title }}: {{ l.why }}</li>{% endfor %}</ul></details>{% endif %}
+<p class="muted">Not in a sync yet: files kept with a record, people and passwords, views, settings, the Shopping list, and reminders moved between lists.</p>
+
+{% if owner and not main %}
+<h2>Add a computer to this one</h2>
+<p>Do this on the computer with your records: it becomes the main computer, and every other one syncs with it. If the other computer has records already, they are added to these. Nothing is matched by name, so something typed on both is there twice.</p>
+{% if not door_open %}
+<p class="notice" role="note">Turn on <a href="/settings/devices">Other devices at home</a> first, so that the other computer can reach this one.</p>
+{% else %}
+<form method="post" action="/settings/sync/code" class="record">{{ csrf() }}
+  <div><label for="computer-name">What to call the other computer</label><input type="text" id="computer-name" name="name" value="{{ typed.name }}" maxlength="40" autocomplete="off" required aria-describedby="computer-name-help">
+    <p class="help" id="computer-name-help">Such as Study laptop.</p></div>
+  <div><label for="whose">Whose computer is it?</label><select id="whose" name="person">{% for p in people %}<option value="{{ p.uid }}"{% if typed.person == p.uid %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+    <p class="help">It gets everyone's lists. Lists that are only one person's go only when that person says yes themselves.</p></div>
+  <div><label><input type="checkbox" name="agree" value="yes" required> I have looked at What crosses, and it may go to that computer</label></div>
+  {{ password("code") }}
+  <div class="actions"><button type="submit">Make a code</button></div>
+</form>
+{% if waiting and not code %}<form method="post" action="/settings/sync/code/stop" class="actions">{{ csrf() }}<span>A code for {{ waiting.name }} is waiting to be used.</span> <button type="submit" class="quiet">Stop this code</button></form>{% endif %}
+{% endif %}
+{% endif %}
+
+{% if owner and not computers %}
+<h2>Or join another computer</h2>
+<p>Do this on the second computer. Make the code on the main one first.</p>
+<form method="post" action="/settings/sync/join" class="record">{{ csrf() }}
+  <div><label for="address">Address of the main computer</label><input type="text" id="address" name="address" value="{{ typed.address }}" maxlength="60" autocomplete="off" required aria-describedby="address-help">
+    <p class="help" id="address-help">Its Sync page shows it beside the code, such as 192.168.1.20:8443.</p></div>
+  <div><label for="code">Code</label><input type="text" id="code" name="code" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>
+  <div><label><input type="checkbox" name="agree" value="yes" required> This is my own computer. I have looked at What crosses, and it may go to the main computer</label></div>
+  {{ password("join") }}
+  <div class="actions"><button type="submit">Join the main computer</button></div>
+</form>
+{% endif %}
+
+<h2>Turn it off</h2>
+<form method="post" action="/settings/sync/off">{{ csrf() }}<button type="submit" class="quiet">Turn Sync off</button></form>
+{% endif %}
+
+{% if history %}
+<h2>What happened</h2>
+<ul class="history">{% for h in history %}<li>{{ h.at }}: {{ h.who }} {{ h.what }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

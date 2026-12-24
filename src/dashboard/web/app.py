@@ -70,6 +70,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.config["SIGNED_IN"] = users_sign_in.Sessions()  # who is signed in, in memory only (decision 0369)
     from dashboard.core import tls_devices
     app.config["PAIRING"] = tls_devices.Pairing()  # the one-use code for another device, in memory only (0377)
+    from dashboard.core import sync_link
+    app.config["JOINING"] = sync_link.Joining()  # the one-use code that joins another computer, in memory only (0381)
     app.config["DOOR"] = None  # where other devices connect, once server.py starts it (decision 0377)
     app.config["TODAY"] = date.today  # what day it is for questions coming back; tests may set another day
 
@@ -153,6 +155,19 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         except sqlite3.Error:
             return 0
 
+    def waiting_choices() -> int:
+        """How much needs a choice after a sync with another computer (decision 0381), beside "Review" in the menu."""
+        if app.config["DATA_DIR"] is None or not let_in() or not users_sign_in_page.shown():
+            return 0
+        try:
+            if "lists_hidden" not in g:  # as in waiting_suggestions
+                leave_out()
+            from dashboard.core import sync_merge
+            conn = connection()
+            return db.kept_read(conn, ("sync_choices",), lambda: sync_merge.waiting_count(conn, g.lists_hidden))
+        except sqlite3.Error:
+            return 0
+
     def helpers_with_access() -> int:
         """How many helpers can connect now, shown in the mode badge on every page (decision 0082)."""
         if app.config["DATA_DIR"] is None:
@@ -206,7 +221,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     def shared_values():
         # A device that is not paired is never given the page token, even on an error page (decision 0377).
         token = app.config["CSRF_TOKEN"] if let_in() or not tls_pages.other_device() else ""
-        return {"csrf_token": token, "device": g.get("device"), "devices_open": tls_pages.is_open(), "version": __version__, "review_count": waiting_suggestions(),
+        return {"csrf_token": token, "device": g.get("device"), "devices_open": tls_pages.is_open(), "version": __version__, "review_count": waiting_suggestions() + waiting_choices(),
                 "helper_count": helpers_with_access(), "menu_views": menu_views(), "side_menu": menu(), "pin_href": pin_href,
                 "signed_in": g.get("signed_in")}
 
@@ -271,14 +286,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             loaded = app.config["LOADED"]
             if loaded and app.config["DATA_DIR"] is not None:
                 from dashboard.core import settings
-                on = settings.enabled_modules(connection())
-                loaded = [m for m in loaded if m.name in on]
-                while True:  # a module whose required module is switched off is off too
-                    names = {m.name for m in loaded}
-                    kept = [m for m in loaded if all(r in names for r in m.requires)]
-                    if len(kept) == len(loaded):
-                        break
-                    loaded = kept
+                loaded = records.switched_on(loaded, settings.enabled_modules(connection()))
             g.registry = records.build_registry(loaded)
             g.registry = users_owners.without(g.registry, g.get("lists_hidden", set()))
         return g.registry
@@ -471,6 +479,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(password_pages)
     app.register_blueprint(users_sign_in_page.sign_in_pages)  # sign-in on a shared device (decision 0369)
     app.register_blueprint(tls_pages.tls_pages)  # Other devices at home (decision 0377)
+    from dashboard.web.sync_page import sync_pages  # Sync between the household's computers (decision 0381)
+    app.register_blueprint(sync_pages)
     from dashboard.web.encryption_page import encryption_pages  # encrypted records and the Emergency Kit (decision 0376)
     app.register_blueprint(encryption_pages)
     from dashboard.web.users_approval_page import approval_pages  # the second approval (decision 0368)

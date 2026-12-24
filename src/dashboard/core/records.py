@@ -18,8 +18,9 @@ from dashboard.errors import PlainError
 
 # Who made a change. `user:<uid>` names one person in Who uses Dashboard Plus (decision 0309); until sign-in is
 # built nothing writes it, and a "person" line stays as it was: a change made before anyone could sign in.
+# `computer:<uuid>` is a change that came from another computer of the household (decision 0381).
 ACTOR = re.compile(r"^(person|system|agent:[a-z0-9_-]+|module:[a-z0-9_]+|import:[a-z0-9_.-]+"
-                   r"|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$")
+                   r"|(user|computer):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$")
 TRUE_WORDS = {"true", "yes", "y", "1", "on"}
 FALSE_WORDS = {"false", "no", "n", "0", "off"}
 MAX_PAGE = 500
@@ -79,6 +80,17 @@ def _without_retired(info: TableInfo, row: dict) -> dict:
     for name in info.table.retired:
         row.pop(name, None)
     return row
+
+
+def switched_on(modules: list[Module], on: set[str]) -> list[Module]:
+    """The modules that are switched on; one whose required module is switched off is off too."""
+    kept = [m for m in modules if m.name in on]
+    while True:
+        names = {m.name for m in kept}
+        fewer = [m for m in kept if all(r in names for r in m.requires)]
+        if len(fewer) == len(kept):
+            return kept
+        kept = fewer
 
 
 def build_registry(modules: list[Module]) -> dict[str, TableInfo]:
