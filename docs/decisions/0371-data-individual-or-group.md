@@ -62,8 +62,19 @@ Questions that follow, still to put to User 1 before building: whether the data 
 
 So the next stages are: per-person logins and the individual or group choice (this record), then safe sync between computers (encrypted as above), then the phone and tablet apps. Stage order follows the consent plan; the earlier health and access ticks are cleared first (above).
 
+## Answers of 23 December (a walk through the open questions)
+Recorded as User 1 gave them, in the order asked.
+
+- **Library (Decision, User 1):** adding one well-known encryption library is approved: `cryptography`. It is added when the encryption stage is built, not before.
+- **Stored data (Decision, User 1):** "Stored data too, with a Secret Key". Records on each computer are encrypted with a Secret Key plus the password, in the 1Password manner, with a printed Emergency Kit. Losing the Secret Key and the password loses the data, so the plan must say this plainly, make the Emergency Kit part of setup, and keep encrypted backups readable only with the same keys. Proposed (not confirmed): the stored-data encryption is a household setting that can be turned on at setup or later.
+- **TLS certificates (Decision, User 1):** "Both, local first". The hub makes its own certificate, each new device is paired once and trusts it; a certificate for an address the household owns is added later.
+- **Groups (Decision, User 1):** the owner-per-list, named groups, limited sharing and group view direction above is confirmed. Build in stages: owners and groups, then limited sharing, then the group view.
+- **Correlation line (Decision, User 1):** keep the word cut-offs and also show the plain number (for example 0.62).
+- **Stock, Received step (Decision, User 1):** "The receive step should ask for what information is available to be keyed now. With tick boxes." Quantity is always asked and is the only required part. Price and use-by date (and other details) are tick boxes, unticked unless wanted now; unticked stays blank to fill in later. A receipt-based order pre-fills the price from the receipt line and leaves use-by empty. Price stays private. This replaces the proposal in 0343.
+- **Pets, plan and given doses (Decision, User 1):** "Think of this like budgeting, and transactions. You can't modify actions on a budget the budget is the plan. Transactions are actions like giving a tablet." The plan is never edited by giving a dose. Each dose given is its own record (like a transaction) in Treatments given, and Give again by comes from those records. A plan change applies from its start date; the start date may be in the past, with a plain warning; doses already given stay as they were (Decision, User 1: yes to a past start date with a warning). Marks and given doses never move when a plan changes. The pets module starts off until chosen: setup asks whether the household has pets (Decision, User 1).
+
 ## All four consent questions of 23 December are now answered
 1. Which lists belong to one person: chosen, individual or group (above).
 2. Earlier health and access ticks: all turned off (above).
-3. Encryption: TLS in transit and 1Password's standard (above); the specific library awaits User 1's OK.
+3. Encryption: TLS in transit and 1Password's standard, stored data too with a Secret Key, `cryptography` approved (above).
 4. Order: logins, then sync, then phones (above).
