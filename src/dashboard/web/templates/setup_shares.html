@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}What I share · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0378. Only the signed-in person's own lists and shares are named here. #}
+<p class="muted"><a href="/settings">Settings</a> · <a href="/settings/lists">Who sees each list</a> · <a href="/settings/groups">Groups</a> · <a href="/shared-with-me">Shared with me</a></p>
+<h1>What I share</h1>
+<p class="lead">Let other people here read some details of a list that is only yours, without the rest. Nothing is shared until you tick it.</p>
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+{% if not signed_in_now %}
+<p class="notice" role="note">Dashboard Plus has to know who you are for this. Turn on <a href="/settings/sign-in">Sign-in</a> first.</p>
+{% else %}
+<div class="notice" role="note">
+  <p style="margin-top:0">They read the details you tick in <strong>Shared with me</strong>, for every record of the list, also ones you add later. They cannot change them, and they do not see that the list has anything else.</p>
+  <p style="margin-bottom:0">It gives nothing to a connection. What a connection of yours reads is still only what you tick for it in <a href="/settings/connections">Connections</a>, and other people's connections never read what you share.</p>
+</div>
+{% for l in lists %}
+<section class="card" aria-labelledby="share-{{ l.name }}">
+  <h2 id="share-{{ l.name }}" style="margin-top:0">{{ l.title }}</h2>
+  {% if l.shared %}<ul>{% for s in l.shared %}
+    <li><strong>{{ s.who }}</strong>: {{ s.details | join(", ") if s.details else "nothing now" }}
+      {% if s.waiting %}<p class="help">Not shown to them now: {{ s.waiting | join(", ") }}. {{ "It has" if s.waiting | length == 1 else "They have" }} become sensitive since. Choose Change and give your password to share {{ "it" if s.waiting | length == 1 else "them" }} again.</p>{% endif %}
+      <div class="actions">{% if s.can_change %}<a class="button quiet" href="/settings/shares/{{ l.name }}/{{ s.kind }}/{{ s.uid }}" aria-label="Change what {{ s.who }} can read of {{ l.title }}">Change</a>{% endif %}
+        <form method="post" action="/settings/shares/{{ l.name }}/{{ s.kind }}/{{ s.uid }}" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="stop" value="yes"><button type="submit" class="quiet" aria-label="Stop sharing {{ l.title }} with {{ s.who }}">Stop sharing</button></form></div></li>{% endfor %}</ul>
+  {% else %}<p>Shared with nobody.</p>{% endif %}
+  {% if l.others %}<p>Share some details with: {% for o in l.others %}<a href="/settings/shares/{{ l.name }}/{{ o.kind }}/{{ o.uid }}" aria-label="Share some details of {{ l.title }} with {{ o.who }}">{{ o.who }}</a>{{ " · " if not loop.last }}{% endfor %}</p>{% endif %}
+</section>
+{% else %}
+<p class="muted">You have no list that is only yours. Choose <strong>Only me</strong> for one in <a href="/settings/lists">Who sees each list</a> first.</p>
+{% endfor %}
+{% if history %}
+<h2>Changes</h2>
+<ul data-share-history>{% for h in history %}<li><span class="muted">{{ h.at }}</span> · {{ h.who }} · {{ h.what }}</li>{% endfor %}</ul>
+{% endif %}
+{% endif %}
+{% endblock %}

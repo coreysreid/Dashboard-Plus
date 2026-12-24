@@ -85,7 +85,7 @@ title = "Record “{record}” given"
 intro = "Record the day it was given and choose when it is due again. Nothing changes until you save. This is your own record, not advice: follow the label or your vet."
 done = "Recorded as given on {given_on}."
 undo = "Undo this entry"
-adds = { table = "given", link = "treatment", ask = ["given_on", "notes"], add_button = "Add an earlier time it was given (does not change Give again by)" }
+adds = { table = "given", link = "treatment", ask = ["given_on", "notes"], add_note = "Does not change Give again by." }
 latest = { date = "given_on" }
 next_date = { into = "next_due", question = "When is it due again?", repeat = { count = "every_days", every = "days" } }
 help = { given_on = "The day it was given.", notes = "Optional." }

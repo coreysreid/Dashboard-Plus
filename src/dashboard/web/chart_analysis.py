@@ -80,14 +80,14 @@ def _choices(conn, registry: dict) -> list[dict]:
 
 def look_links(registry: dict, key: str, subject_id) -> list[dict]:
     """The links under a chart to the Analysis pages about its own measure (decision 0220), or none when Analysis
-    does not offer it (private, health, money or a running total)."""
+    does not offer it (private, health, money or a running total). `part` is the detail level's name for it (0379)."""
     if analysis.find(registry, key) is None:
         return []
     value = f"{key}:{'' if subject_id is None else int(subject_id)}"
-    return [{"words": "Days of the week", "href": "/analysis/days-of-the-week?" + urlencode({"first": value})},
-            {"words": "When it changed", "href": "/analysis/when-it-changed?" + urlencode({"first": value})},
-            {"words": "Going up or down", "href": "/analysis/up-or-down?" + urlencode({"first": value})},
-            {"words": "Compare with something else", "href": "/analysis?" + urlencode({"first": value})}]
+    return [{"words": "Days of the week", "part": "patterns", "href": "/analysis/days-of-the-week?" + urlencode({"first": value})},
+            {"words": "When it changed", "part": "trends", "href": "/analysis/when-it-changed?" + urlencode({"first": value})},
+            {"words": "Going up or down", "part": "trends", "href": "/analysis/up-or-down?" + urlencode({"first": value})},
+            {"words": "Compare with something else", "part": "side_by_side", "href": "/analysis?" + urlencode({"first": value})}]
 
 
 def note_ask(registry: dict, choice: dict, day: date, style: str) -> dict | None:

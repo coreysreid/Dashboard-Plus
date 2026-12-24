@@ -1,6 +1,6 @@
 # 0371. Data is individual or group, earlier ticks are turned off, encryption follows 1Password, and logins come before sync and phones
 
-- **Status:** Accepted (direction); the first stage of the design below, owners and groups, is built: 0375
+- **Status:** Accepted (direction); the first stage of the design below, owners and groups, is built: 0375; limited sharing and the group view are too: 0378
 - **Date:** 2026-12-23
 - **Decided by:** User 1 (direction); Claude (the proposals below)
 

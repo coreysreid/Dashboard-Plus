@@ -1,7 +1,7 @@
 [tables.accounts]
 home = "main"
 empty = "Add an account you want to keep track of, such as your everyday account or cash in your wallet."
-add_button = "Add an account"
+add_button = "Add to Accounts"
 form = ["name", "kind", "last_digits", "currency", "starting_balance", "starting_on", "status", "notes"]
 list = ["name", "kind", "currency", "starting_on", "status"]
 columns.name = { label = "Account name", help = "Household words you recognise, such as Everyday account, Savings or Cash in wallet. This never connects to a bank." }
@@ -15,7 +15,7 @@ columns.notes = { label = "Private notes", help = "Optional. Never type password
 
 [tables.transactions]
 home = "main"
-add_button = "Add a transaction"
+add_button = "Add to Transactions"
 form = ["account", "happened_on", "direction", "amount", "payee", "category", "tags", "vehicle", "notes"]
 list = ["happened_on", "account", "direction", "category", "tags"]
 columns.account = { label = "Account" }

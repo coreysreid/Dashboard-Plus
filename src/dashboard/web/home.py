@@ -60,6 +60,17 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
     return sorted(groups.values(), key=position)
 
 
+# Home's cards that a detail level may leave out (decision 0379), and the feature each belongs to.
+CARD_FEATURES = {"questions": "questions", "my_view": "my_views", "week": "week", "noticed": "noticed",
+                 "last_month": "months"}
+
+
+def cards_at_level(cards: list[dict]) -> list[dict]:
+    """The cards of Home this person's detail level shows. A saved arrangement keeps the place of one left out."""
+    from dashboard.web.settings_detail_page import shows
+    return [c for c in cards if c["kind"] not in CARD_FEATURES or shows(CARD_FEATURES[c["kind"]])]
+
+
 def days_meter(supply):
     """Days of a supply against its aim as one bar and a dashed line (decision 0266), only when days are worked out;
     the card's own words say the same."""

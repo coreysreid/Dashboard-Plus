@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_status.html" import status %}{% from "_reveal.html" import show as reveal_button %}
+{% block title %}Shared with me · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0378: what others share with the person signed in, on one screen. Every row says whose it is. #}
+<p class="muted"><a href="/">Home</a>{% if not device %} · <a href="/settings/shares">What I share</a>{% endif %}</p>
+<h1>Shared with me</h1>
+<p class="lead">What other people here share with you, and the lists of your groups, on one screen. Every row says whose it is.</p>
+{% if not signed_in_now %}
+<p class="notice" role="note">Dashboard Plus has to know who is looking before anything can be shared with one person.{% if not device %} Turn on <a href="/settings/sign-in">Sign-in</a> first.{% endif %}</p>
+{% elif not sections %}
+<p class="muted">Nothing is shared with you yet.</p>
+<p>When somebody lets you or one of your groups read details of a list of theirs, they show here. Lists that belong to everyone in the household are in the menu.</p>
+{% else %}
+<div class="cards">{% for s in sections %}
+  <section class="card" aria-labelledby="tile-{{ s.key }}">
+    <h2 id="tile-{{ s.key }}"><a href="#{{ s.key }}">{{ s.whose }}</a></h2>
+    <p class="muted" style="margin:.2rem 0">{{ "A group you are in. " if s.group }}{{ s.records }} {{ "record" if s.records == 1 else "records" }} in {{ s.lists | length }} {{ "list" if s.lists | length == 1 else "lists" }}.</p>
+    {% if s.passed or s.coming %}<ul class="status-list">
+      {% if s.passed %}<li>{{ status("issue", s.passed ~ (" date has passed" if s.passed == 1 else " dates have passed")) }}</li>{% endif %}
+      {% if s.coming %}<li>{{ status("warning", s.coming ~ (" date is" if s.coming == 1 else " dates are") ~ " coming up") }}</li>{% endif %}
+    </ul>{% endif %}
+  </section>{% endfor %}
+</div>
+{% for s in sections %}
+<section aria-labelledby="{{ s.key }}">
+  <h2 id="{{ s.key }}">{{ s.whose }}</h2>
+  {% if s.group %}<p class="muted">The people in this group see and change these lists.</p>{% endif %}
+  {% for l in s.lists if l.total or not l.opens %}
+  <h3 id="list-{{ l.name }}">{{ l.title }}</h3>
+  {% if not l.opens %}<p class="muted">{{ l.why }} You can read it, not change it.</p>{% endif %}
+  {% if l.rows %}
+  <div class="scroll" style="position:relative"><table class="grid" aria-label="{{ l.title }}, {{ s.whose }}">
+    <thead><tr><th scope="col">Whose</th>{% if l.opens %}<th scope="col">Record</th>{% endif %}{% for h in l.heads %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in l.rows %}
+      <tr data-whose="{{ s.whose }}"><td><strong>{{ s.whose }}</strong></td>{% if l.opens %}<td><a href="{{ r.href }}">{{ r.name }}</a></td>{% endif %}
+        {% for c in r.cells %}<td>{% if c.waits %}{% if c.show %}{{ reveal_button(c.show, c.column, c.label) }}{% endif %}{% elif c.light and c.text %}{{ status(c.light, c.text) }}<span class="vh">{{ " (passed)" if c.light == "issue" else " (coming up)" }}</span>{% else %}{{ c.text }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    </tbody></table></div>
+  {% elif not l.total %}<p class="muted">{{ empty_words(l.title) }}</p>{% endif %}
+  {% if l.all %}<p><a href="{{ l.all }}">{% if l.opens %}Open {{ l.title }}{% else %}Show all {{ l.total }}{% endif %}</a></p>{% endif %}
+  {% endfor %}
+  {% set empty = s.lists | selectattr("opens") | rejectattr("total") | list %}
+  {% if empty %}<p class="muted">Nothing yet in {% for l in empty %}<a href="/t/{{ l.name }}">{{ l.title }}</a>{{ ", " if not loop.last }}{% endfor %}.</p>{% endif %}
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

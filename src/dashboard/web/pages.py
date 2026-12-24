@@ -7,6 +7,7 @@ from dashboard.core import actions, confirm, dates, calendars_corrections, evide
     schema, settings, suggest, takes_from, users
 from dashboard.core.units import unit_for
 from dashboard.web import cell_links, display, record_page
+from dashboard.web.settings_detail_page import shows
 
 pages = Blueprint("pages", __name__)
 PAGE_SIZE = 50
@@ -42,34 +43,25 @@ def guided(store, info, record: dict | None = None) -> dict | None:
     return None
 
 
-def _sorting(info: records.TableInfo) -> tuple[str, bool]:
-    sort = request.args.get("sort", "id")
-    # Never sort by a private column: the order alone could give its values away. Nor by a link into a list
-    # that is switched off: the order would follow records nobody can see (decision 0115).
-    off = _store().off_links(info)
-    allowed = {"id"} | {c.name for c in display.list_columns(info) if not c.sensitive and c.name not in off}
-    return (sort if sort in allowed else "id"), request.args.get("desc") == "1"
-
-
 def _paths(store, info) -> dict[int, str]:
     """Every record's full path ("Kitchen › Pantry › Shelf 3"), for a table whose records nest."""
     rows = {r["id"]: r for r in store.every(info.name)}  # all of them, not the first 500 (decision 0202)
     return {rid: display.path_name(info, rows, row) for rid, row in rows.items()}
 
 
-def _rows(store, info, offset, sort, desc):
+def _rows(store, info, offset, found):
     formatter = display.Formatter(store)
     columns = display.list_columns(info)
     name_col = display.name_column(info)
     paths = _paths(store, info) if info.table.parent else {}
     checked = bool(evidence.columns(info) & {c.name for c in columns})
-    if paths and not request.args.get("sort"):
+    if paths and not found:
         # Nested records are listed by full path, so each room is followed by what is inside it.
         ordered = sorted(paths, key=lambda rid: paths[rid].lower())[offset:offset + PAGE_SIZE]
         store.prime(info, ordered)  # the page's rows in one go (decision 0202)
         rows = [store.get(info.name, rid) for rid in ordered]
     else:
-        rows = store.page(info.name, offset=offset, limit=PAGE_SIZE, order_by=sort, descending=desc)
+        rows = store.page(info.name, offset=offset, limit=PAGE_SIZE, order=found or [("id", False)])
     formatter.prime(info, rows)  # what the rows link to, once per list rather than once per row (decision 0202)
     ordered = on_order_pages.grid_cells(store, info, [r["id"] for r in rows])  # decision 0324
     at = _on_order_at(info, columns) if ordered is not None else None
@@ -121,12 +113,12 @@ def _private_grid(info, store, show: bool):
     next page behind another pressed button. The rows are never fetched by an address."""
     total = store.count(info.name)
     offset = max(0, request.form.get("offset", 0, type=int)) if show else 0
-    rows = _rows(store, info, offset, "id", True) if show else []
+    rows = _rows(store, info, offset, [("id", True)]) if show else []
     columns = [{"name": c.name, "label": display.column_label(info, c), "sortable": False}
                for c in display.list_columns(info)] if show else []
     after = offset + len(rows)
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
-                           total=total, next_offset=None, sort="id", desc=True, moves_choice=None, moves_review=None,
+                           total=total, next_offset=None, sorting=None, moves_choice=None, moves_review=None,
                            empty=_empty(info),
                            private={"show": show, "words": PRIVATE_WORDS, "offset": offset,
                                     "next": after if show and after < total else None,
@@ -138,11 +130,21 @@ def grid(table):
     info, store = _info(table), _store()
     if info.table.private:
         return _private_grid(info, store, show=False)
-    sort, desc = _sorting(info)
+    return _grid(info, store)
+
+
+def grid_with_problem(info, problem: str):
+    """The list page again after a saved view was refused, with the reason and nothing saved (decision 0380)."""
+    return _grid(info, _store(), problem), 422
+
+
+def _grid(info, store, problem: str | None = None):
+    found = list_sort_pages.levels(info, store)
+    table = info.name
     total = store.count(table)
-    rows = _rows(store, info, 0, sort, desc)
+    rows = _rows(store, info, 0, found)
     off = store.off_links(info)  # a link into a list that is switched off is not sorted by (decision 0115)
-    columns = [{"name": c.name, "label": display.column_label(info, c), "sortable": c.name not in off}
+    columns = [{"name": c.name, "label": display.column_label(info, c), "sortable": c.name not in off and not c.sensitive}
                for c in display.list_columns(info)]
     if on_order.order_tables(store.registry, info):  # its own column beside on hand (decision 0324)
         columns.insert(_on_order_at(info, display.list_columns(info)),
@@ -152,7 +154,8 @@ def grid(table):
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
                            total=total, next_offset=len(rows) if len(rows) < total else None,
                            receipt_link=receipt_offered(store.registry, info),
-                           sort=sort, desc=desc, moves_choice=moves_pages.choice_box(store, info),
+                           sorting=list_sort_pages.panel(info, store, found, problem),
+                           moves_choice=moves_pages.choice_box(store, info),
                            moves_review=moves_pages.review_link(store, info), see_also=_see_also(store, info),
                            guided=guided(store, info), empty=_empty(info))
 
@@ -162,7 +165,7 @@ def _see_also(store, info) -> list[dict]:
     Jobs done per month (decisions 0128 and 0129), if it has them."""
     from dashboard.web.bar_pages import whole_list_links
     found = []
-    if info.table.calendar and not info.table.calendar.get("per"):
+    if info.table.calendar and not info.table.calendar.get("per") and shows("calendars"):
         found.append({"href": f"/calendar/{info.name}", "words": info.table.calendar["title"]})
     from dashboard.core import records_ledger as ledger  # a money ledger's own pages (decision 0147)
     part = ledger.role_of(store.registry, info)
@@ -175,7 +178,8 @@ def _see_also(store, info) -> list[dict]:
             found.append({"href": f"/ledger/{part[0].module}/plan", "words": "Money plan this month"})
     if info.table.estimate_total:  # the private total of the household's own estimates (decision 0267)
         found.append({"href": f"/t/{info.name}/total", "words": info.table.estimate_total["title"]})
-    return found + whole_list_links(store.registry, table=info.name)
+    charts = whole_list_links(store.registry, table=info.name)
+    return found + (charts if charts and shows("charts") else [])
 
 
 @pages.post("/t/<table>/show")
@@ -233,9 +237,8 @@ def more_rows(table):
     info, store = _info(table), _store()
     if info.table.private:
         abort(404)
-    sort, desc = _sorting(info)
     offset = max(0, request.args.get("offset", 0, type=int))
-    rows = _rows(store, info, offset, sort, desc)
+    rows = _rows(store, info, offset, list_sort_pages.levels(info, store))
     total = store.count(table)
     next_offset = offset + len(rows) if offset + len(rows) < total else None
     return render_template("rows.html", info=info, rows=rows, next_offset=next_offset)
@@ -375,10 +378,21 @@ def _read_panels(store, info, record, changes: list[dict], showing_set_aside: bo
             "clinic": clinic_panel(store, info, record)}  # decision 0330
 
 
+# The panels a detail level may leave out (decision 0379), and the feature each belongs to.
+PANEL_FEATURES = {"charts": "charts", "period_bars": "charts", "level": "charts", "month_calendars": "calendars",
+                  "comparisons": "side_by_side", "what_happened": "history"}
+
+
+def _at_level(panels: dict) -> dict:
+    """The panels this person's detail level shows. The Add buttons of a chart left out move beside Edit."""
+    return {k: v if not v or k not in PANEL_FEATURES or shows(PANEL_FEATURES[k]) else type(v)() for k, v in panels.items()}
+
+
 def record_cards(store, info, record) -> list[dict]:
     """The cards one record's read view has, in the program's own order (decisions 0148 and 0149)."""
     changes = store.history(info.name, record["id"])
-    panels = _read_panels(store, info, record, changes)
+    panels = _at_level(_read_panels(store, info, record, changes))
+    changes = changes if changes and shows("history") else []
     return record_page.cards(_batches(store, info, record), _count_href(store, info, record), panels["charts"],
                              panels["feeding"], panels["month_calendars"], panels["period_bars"],
                              panels["what_happened"], panels["under"], changes,
@@ -455,7 +469,9 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                           a["adds"]["table"] == other.table.name and a["adds"]["link"] == column.name), None)
             words = words or display.labels_for(other).get("add_button")  # "Add a reading" (decision 0111)
             plain = not words
-            related.append({"href": f"/t/{other.name}/new?{column.name}={record['id']}",
+            note = next((a["adds"].get("add_note") for a in info.table.actions if a.get("adds") and
+                         a["adds"]["table"] == other.table.name and a["adds"]["link"] == column.name), None)
+            related.append({"note": note, "href": f"/t/{other.name}/new?{column.name}={record['id']}",
                             "label": display.table_title(other), "words": words or display.add_words(other),
                             "plain": plain, "table": other.name,
                             "column": display.column_label(other, column)})
@@ -464,12 +480,15 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
             button["words"] = f"Add to {button['label']} ({button['column'].lower()})"
     looking = reading and not record.get("deleted_at")
     panels = _read_panels(store, info, record, entries, showing_set_aside) if looking else dict.fromkeys(PANELS, [])
+    every_chart = panels["charts"]  # the summary's latest measures stay, whatever the level
+    panels = _at_level(panels) if looking else panels
     charts = panels["charts"]
     layout = None  # the household's arrangement of this kind of page (decision 0149)
     if looking:
         from dashboard.web import arrange_pages
         found = record_page.cards(batches, count_href, charts, panels["feeding"], panels["month_calendars"],
-                                  panels["period_bars"], panels["what_happened"], panels["under"], history,
+                                  panels["period_bars"], panels["what_happened"], panels["under"],
+                                  history if history and shows("history") else [],
                                   comparisons=panels["comparisons"], level=panels["level"],
                                   on_order=panels["on_order"], set_aside=panels["set_aside"], clinic=panels["clinic"])
         layout = arrange_pages.lay_out(store.conn, info, found)
@@ -480,7 +499,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
     held_here = held_detail_page.record_notices(store, info, record) if record else []  # decision 0303
     summary = None
     if reading and not record.get("deleted_at"):
-        summary = record_page.summary(store, info, record, current_app.config["TODAY"](), charts)
+        summary = record_page.summary(store, info, record, current_app.config["TODAY"](), every_chart)
     return render_template("form.html", info=info, title=display.table_title(info), fields=fields, record=record,
                            add_heading=display.add_words(info),
                            reading=reading, summary=summary,
@@ -928,4 +947,5 @@ from dashboard.web import erase_page  # noqa: E402 - Erase for good (decision 03
 from dashboard.web import held_detail_page  # noqa: E402 - Replace this detail (decision 0303)
 from dashboard.web import ledger_set_aside  # noqa: E402 - Set aside on a yearly cost (decision 0326)
 from dashboard.web import on_order_pages  # noqa: E402 - On order and Received (decision 0324)
+from dashboard.web import list_sort_pages  # noqa: E402 - Sort a list by columns and save the sort (decision 0380)
 from dashboard.web import stock_split_pages  # noqa: E402 - Use across batches (decision 0370)

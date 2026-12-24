@@ -6,10 +6,10 @@
 | _style.html | The help pages' look: line length, wrapping at 320px and clean printing | changing how help looks or prints |
 | getting-started.html | Getting started: setup, people to call, places and stock, a printed sheet, Save and exit, backups, updating | the first-use steps change |
 | private-and-show.html | Private details and the Show button | changing what is private or how Show works |
+| detail-levels.html | How much you see: the three levels, switches and Show everything for this page (0379) | changing the detail levels |
 | never-kept.html | What Dashboard Plus never keeps (0141) and Tidy sensitive details | changing the never-kept rule or tidying |
 | sharing.html | What your other computers get (0140, 0145) | changing the sharing choices |
-| calendars.html | Things to do's Calendar, a list's own calendar, the feeding and dose calendars, Not a done day | changing a calendar |
-| charts.html | Weights, bars over time, Food and weight, Spent per month | changing a chart |
+| c[ah][la]*.html | Two pages. Calendars: Things to do's Calendar, a list's own calendar, the feeding and dose calendars, Not a done day. Charts: weights, bars over time, Food and weight, Spent per month | changing a calendar or a chart |
 | timeline.html | What happened, newest first, for a pet, person, car, job or routine | changing the timeline |
 | prices.html | What you paid on a Stock in, Spent per month and money back | changing prices or money back |
 | bring-in.html | Bring in earlier entries, step by step, with one Undo | changing Bring in earlier entries |

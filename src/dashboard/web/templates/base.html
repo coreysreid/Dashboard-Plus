@@ -25,7 +25,9 @@
   <main>
     <span id="main" tabindex="-1"></span>
     {% if page_help %}<p class="page-help"><a href="{{ page_help }}">Help with this page</a></p>{% endif %}
+    {% with note = detail_note() %}{% if note %}<p class="detail-note" role="note">{{ note.words }}{% if device %} You can change this in Settings on the main computer.{% else %} <a href="/settings/detail">Change how much you see</a>{% endif %}</p>{% endif %}{% endwith %}
     {% block body %}{% endblock %}
+    {% with end = detail_ending() %}{% if end %}<p class="detail-note" id="detail-ending">{% if end.names %}Not shown at {{ end.level }}: {{ end.names | join(", ") }}. <a href="{{ end.href }}">Show everything for this page</a>{% else %}Everything is shown on this page, this time only. <a href="{{ end.back }}">Back to {{ end.level }}</a>{% endif %}{% if not device %} · <a href="/settings/detail">How much you see</a>{% endif %}</p>{% endif %}{% endwith %}
   </main>
   <footer>{% if devices_open %}Your records are kept on one computer in your home, and devices paired with it open them over a secure connection. Dashboard Plus sends nothing anywhere else;{% else %}Runs on this computer only. Dashboard Plus itself sends nothing anywhere;{% endif %} a connection sees only what you tick. Version {{ version }}.</footer>
   </div>

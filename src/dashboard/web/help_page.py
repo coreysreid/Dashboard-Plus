@@ -35,6 +35,9 @@ TOPICS = (
           ("Show", "Hide details", "Emergency sheet with private medical details", "Important details",
            "What is sensitive", "Mark as sensitive", "Take off the mark", "Show redacted sheet", "Show detailed sheet",
            "Download redacted records", "Download detailed records")),
+    Topic("detail-levels", "How much you see: Simple, Standard and Advanced",
+          "Choose a level, switch one thing on or off, and find something that is not shown.",
+          ("Settings", "How much you see", "Sign-in", "Save switches", "Charts and bars", "Show everything for this page")),
     Topic("never-kept", "What Dashboard Plus never keeps",
           "Passwords, codes, full card and account numbers and ID are never kept, and what to write instead.",
           ("Tidy sensitive details", "Show what is saved")),
@@ -51,7 +54,7 @@ TOPICS = (
            "Review", "Accept", "Undo", "Mark it Received instead", "Keep it as a separate purchase", "Bring in a receipt", "Receipt lines", "Date on the receipt",
            "Shop (optional)", "Check the lines", "What is it?", "Decide on Review (Choose item there)",
            "Leave this line out", "How much you brought home", "On order", "Add to On order", "Received today",
-           "Change amount or day", "Undo Received", "Cancel")),
+           "Change amount or day", "Undo Received", "Cancel", "I have the use-by date", "I have the price")),
     Topic("needs-attention", "Needs attention",
           "What shows there and why: running low, use-by and due dates, weights you asked about, Stop telling me "
           "with Undo, and This week at a glance.",
@@ -96,7 +99,8 @@ TOPICS = (
            "Add a panel", "Show only", "Order", "Due this month", "Running costs", "Change this view", "Move earlier",
            "Move later", "Remove", "Change or remove this panel", "Print this view", "Delete this view", "Undo",
            "Private view", "Show details", "Pin to a view", "Pin it", "New view", "Who sees it", "Household", "Only me", "Arrange this page", "Hide", "Arrange Home", "This week at a glance",
-           "Hidden on these pages", "Hidden on Home", "Show", "Put back as it was", "Done")),
+           "Hidden on these pages", "Hidden on Home", "Show", "Put back as it was", "Done", "Sort by", "Sorted by:",
+           "Back to the original order", "Name this view", "Save this view", "Rename or delete a saved view")),
     Topic("month-by-month", "Month by month",
           "Counts for each month once you say every entry is in, taking it back, How worked out, printing, one month with its wins, and Recent activity.",
           ("Thrown away or expired", "Home care jobs done", "Garden jobs done", "Month by month",
@@ -114,8 +118,8 @@ TOPICS = (
            "Returned to the shop")),
     Topic("money", "Money: accounts, plans and a year",
           "Accounts and months, monthly plans, bringing in a bank file, money back, a year in Money, and Show.",
-          ("What to track", "Money", "Add an account", "Starting balance", "Starting date", "Last 4 digits (optional)",
-           "Add a transaction", "What was this for?", "Not sorted yet", "Move money between my accounts",
+          ("What to track", "Money", "Add to Accounts", "Starting balance", "Starting date", "Last 4 digits (optional)",
+           "Add to Transactions", "What was this for?", "Not sorted yet", "Move money between my accounts",
            "Money in and out this month", "Show balances", "Show amounts", "Hide amounts",
            "Plan an amount for a month", "Money plan", "Planned", "Money out recorded", "Left in this plan",
            "Carry unused amount into the next month?", "A cost that comes once a year", "Bring in from a bank file",
@@ -181,14 +185,15 @@ TOPICS = (
            "Forgotten password", "Turn sign-in off", "Other devices at home", "Turn on for this home network",
            "Make a pairing code", "Secure connection OK", "Pair this device", "Turn off access",
            "Turn off for every device", "Make a new home certificate", "Who sees each list", "Everyone in the household",
-           "Only me", "A group", "Groups", "Changes")),
+           "Only me", "A group", "Groups", "Changes", "What I share", "Save", "Sensitive details", "Stop sharing",
+           "Shared with me")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
 OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark is sent on (decision 0354)
 # The Help index's plain headings (decision 0195), in a household's order; every topic is in exactly one, and TOPICS
 # follows the same order so each page's "Other help pages" list reads the same way.
 GROUPS = (
-    ("First steps", ("getting-started", "private-and-show", "never-kept")),
+    ("First steps", ("getting-started", "private-and-show", "detail-levels", "never-kept")),
     ("Every day", ("stock-and-batches", "needs-attention", "things-to-do", "calendars", "records", "timeline", "charts",
                    "my-views")),
     ("Money and looking back", ("month-by-month", "prices", "money", "bring-in")),
@@ -307,11 +312,15 @@ PAGE_HELP: dict[str, str | None] = {
     "sharing_pages.sharing_page": "sharing",
     "helper_settings.crossed": "connections-and-review#what-crossed",  # decision 0353
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
+    "detail_pages.page": "detail-levels",  # decision 0379
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "approval_pages.page": "connections-and-review#sensitive-details",  # decision 0368
     "owner_pages.lists_page": "sharing#who-sees-each-list",  # decision 0375
     "owner_pages.list_page": "sharing#who-sees-each-list",
     "owner_pages.groups_page": "sharing#who-sees-each-list",
+    "share_pages.shared_with_me": "sharing#share-some-details",  # decision 0378
+    "share_pages.shares_page": "sharing#share-some-details",
+    "share_pages.share_page": "sharing#share-some-details",
     "sign_in_pages.page": "sharing#signing-in",  # decision 0369
     "sign_in_pages.forgotten": "sharing#signing-in",
     "sign_in_pages.settings_page": "sharing#signing-in",
