@@ -1,4 +1,5 @@
 """Tests for owners and groups (decision 0375): every list starts with the whole household; a private list is nowhere for anybody else, on no page, print, export, count or connection; a group's list is only for its members; and a restore, sign-in turned off or an older data file never opens one."""
+import html
 import io
 import json
 import re
@@ -6,11 +7,12 @@ import zipfile
 from datetime import date
 from unittest import mock
 
-from support import freeze_today
-from test_users_password_0367 import BASE, GOOD, OTHER, THIRD
+from support import ROOT, TempDirTestCase, freeze_today
+from test_users_password_0367 import BASE, GOOD, OTHER, PORT, THIRD
 from test_users_sign_in_0369 import SignInTestCase
-from dashboard.core import (backups, connections, db, helpers, proposals, records, restore, startup, users, users_owners as owning,
+from dashboard.core import (backups, connections, db, helpers, proposals, records, restore, settings, startup, users, users_owners as owning,
                             users_password as passwords, users_sign_in as sign_in)
+from dashboard.web.app import create_app
 
 ITEMS, PEOPLE, INFO, PETS, CARE, PAPERS = ("stock__items", "people__people", "people__important_info", "pets__pets",
                                            "pets__treatments", "documents__documents")
@@ -213,6 +215,66 @@ class PrivateListTests(OwnersTestCase):
         self.assertEqual(self.lists("nobody-there"), set())
 
 
+class RefusedPageTests(OwnersTestCase):
+    def test_a_page_refused_early_does_not_count_a_hidden_list(self):
+        """The count beside Review is on error pages too, also when a press is refused before the page is worked out."""
+        helper, _key = helpers.issue(self.conn, self.data, "Example program", "suggest", ["documents"])
+        proposals.submit(self.conn, self.registry, helper, {"request_key": "invented-2", "why": "Invented", "entries": [
+            {"table": PAPERS, "values": {"name": "Quokka suggestion", "kind": "other"}}]})
+        self.only_rosa()
+        for answer in (self.browsers[self.leo].post(f"/t/{PEOPLE}/new", base_url=BASE, data={"_csrf": "wrong"}),
+                       self.browsers[self.leo].get("/start", base_url=BASE)):
+            self.assertNotIn(' waiting">', answer.get_data(as_text=True))
+
+
+class WholeHouseholdTests(TempDirTestCase):
+    def test_no_page_reached_from_any_other_names_a_hidden_record(self):
+        """Follow the links of a full example household, with several lists given to one person, as anybody else."""
+        import load_example
+        data = self.tmp / "data"
+        load_example.load("nguyen", data, ROOT / "modules")
+        report = startup.prepare(data, ROOT / "modules")
+        registry, conn = records.build_registry(report.loaded), db.connect(data / "dashboard.db")
+        self.addCleanup(conn.close)
+        settings.put(conn, "setup.done", True)
+        owner = users.listing(conn)[0]["uid"]
+        for lead in (PEOPLE, ITEMS, "vehicles__vehicles", "home_care__jobs"):
+            conn.executemany("INSERT INTO core__list_owners VALUES (?, 'person', ?, '2026-01-01')",
+                             [(name, owner) for name in owning.sets(registry)[lead]])
+        conn.commit()
+        out = owning.hidden(conn, registry, owning.EVERYONE)
+
+        def words(names):
+            return {value for name in names for c in registry[name].table.columns.values() if c.type in ("text", "longtext")
+                    for (value,) in conn.execute(f"SELECT {c.name} FROM {name}") if value and len(value) >= 9}
+        shown = "\n".join(words(set(registry) - out))
+        secret = {word for word in words(out) if word not in shown}
+        self.assertGreater(len(secret), 25)
+        app = create_app("t", lambda: None, report, data_dir=data, session_key="k")
+        app.config["PORT"] = PORT
+        client, opened, kinds = app.test_client(), 0, set()
+        client.get("/?key=k", base_url=BASE)
+        waiting = ["/", "/settings", "/recent", "/views", "/review", "/tidy", "/to-do", "/settings/usefulness",
+                   *(f"/t/{name}/{r[0]}" for name in registry if name not in out
+                     for r in conn.execute(f"SELECT id FROM {name} LIMIT 1"))]
+        while waiting:
+            path = html.unescape(waiting.pop(0))
+            kind = re.sub(r"\d+", "N", path.partition("?")[0])
+            if kind in kinds or kind.startswith(("/static", "/help", "/close", "/sign-out", "//")):
+                continue
+            kinds.add(kind)
+            answer = client.get(path, base_url=BASE)
+            self.assertLess(answer.status_code, 500, path)
+            if not answer.content_type.startswith("text/"):
+                continue
+            opened += 1
+            page = html.unescape(answer.get_data(as_text=True))
+            for found in (*secret, *out):
+                self.assertNotRegex(page, rf"(?<!\w){re.escape(found)}(?!\w)", path)
+            waiting += re.findall(r'href="(/[^"#]*)', page)
+        self.assertGreater(opened, 100)
+
+
 class ChangingTests(OwnersTestCase):
     def test_the_page_gives_a_list_and_keeps_one_line_of_history(self):
         answer = self.press(self.rosa, f"/settings/lists/{PAPERS}", owner=f"person:{self.rosa}")
@@ -369,6 +431,12 @@ class ConnectionTests(OwnersTestCase):
         self.only_rosa()
         link = self.links[self.leo][0]
         self.press(self.leo, f"/settings/connections/{link}/consent", lists_shown="yes", lists=[ITEMS, PAPERS])
+        body = {"request_key": "invented-3", "why": "Invented", "entries": [
+            {"table": PAPERS, "values": {"name": "Example", "kind": "other"}}]}
+        answer = self.client.post("/api/v1/proposals", base_url=BASE, json=body,
+                                  headers={"Authorization": f"Bearer {self.links[self.leo][1]}"})
+        self.assertGreaterEqual(answer.status_code, 400)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__proposals").fetchone()[0], 0)
         self.assertNotIn(PAPERS, helpers.get(self.conn, link).lists or ())
         self.assertEqual(self.api(self.leo, f"tables/{PAPERS}/records").status_code, 404)
 
@@ -381,7 +449,7 @@ class ConnectionTests(OwnersTestCase):
         self.assertIn("Quokka suggestion", self.see(self.rosa, "/review"))
         self.assertIn("(1", self.see(self.rosa, "/"))
         self.assertNotIn("Quokka", self.see(self.leo, "/review"))
-        self.assertNotIn("waiting)", self.see(self.leo, "/"))
+        self.assertNotIn(' waiting">', self.see(self.leo, "/"))
 
 
 class ApprovalTests(OwnersTestCase):

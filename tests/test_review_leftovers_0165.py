@@ -348,15 +348,16 @@ class ChangeUnitAtPhoneWidth(TempDirTestCase):
         load_example.load("taylor", data)
         pages = browser_check.phone_pages(data)
         from dashboard.web.help_page import TOPICS
-        self.assertEqual(len(pages), 9 + len(TOPICS))  # and the Help index with every Help page (decision 0189), and Scatter plot (0339)
+        self.assertEqual(len(pages), 12 + len(TOPICS))  # and Who sees each list, one list there and Groups (0375), the Help index with every Help page (decision 0189), and Scatter plot (0339)
         self.assertRegex(pages[0], r"^/t/stock__items/\d+/unit$")
         self.assertEqual(pages[1], "/receipt")  # Bring in a receipt at 320px too (decision 0170)
         self.assertEqual(pages[2:4], ["/settings/backups",  # and the backup list with a preview (decision 0186)
                                       f"/settings/backups/data/daily-{date.today().isoformat()}.db"])
         self.assertEqual(pages[4], "/to-do/seasonal")  # and the seasonal checklists (decision 0188)
         helps = ["/help"] + [f"/help/{t.slug}" for t in TOPICS]
-        self.assertEqual(pages[5:5 + len(helps)], helps)
-        self.assertTrue(pages[5 + len(helps)].startswith("/analysis/scatter-plot"))  # Scatter plot (decision 0339)
+        self.assertEqual(pages[5:8], ["/settings/lists", "/settings/lists/stock__items", "/settings/groups"])  # 0375
+        self.assertEqual(pages[8:8 + len(helps)], helps)
+        self.assertTrue(pages[8 + len(helps)].startswith("/analysis/scatter-plot"))  # Scatter plot (decision 0339)
         self.assertRegex(pages[-2], r"^/t/stock__items/\d+$")  # an item with a late order on it (decision 0324)
         self.assertRegex(pages[-1], r"^/t/stock__orders/\d+/received$")
         driver = (ROOT / "tools" / "browser_check.js").read_text(encoding="utf-8")

@@ -79,4 +79,5 @@ that order: owners and groups first, then limited sharing, then the group view.
 - "Only me" on a view in My views is still a mark (0342). A view about a hidden list is hidden with it.
 
 ## Checks
-`tests/test_owners_groups_0375.py`, with every address that takes a list's name.
+`tests/test_owners_groups_0375.py`, with every address that takes a list's name, and a walk through every kind of page of a
+full example household that looks for anything from a hidden list.

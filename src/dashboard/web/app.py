@@ -131,6 +131,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         if not users_sign_in_page.shown():
             return 0
         try:
+            if "lists_hidden" not in g:  # a page refused, or opened, before that was worked out (decision 0375)
+                leave_out()
             conn = connection()
             return db.kept_read(conn, ("pending_count",), lambda: proposals.pending_count(conn))
         except sqlite3.Error:
@@ -153,6 +155,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                                                                       app.config["SESSION_KEY"]):
             return []
         try:
+            if "lists_hidden" not in g:  # as in waiting_suggestions
+                leave_out()
             from dashboard.web.my_views_pages import menu_views as listed
             return listed(connection(), registry())
         except sqlite3.Error:
