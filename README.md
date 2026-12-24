@@ -523,6 +523,12 @@ for Windows, Mac (preview) and Linux (preview) are on the
   or a PIN for this computer. History then says who did what. Everyone who
   signs in still sees everything. Only a scrambled check of a password or PIN
   is kept, never the password itself, and it is never exported or shared.
+- **Other devices at home**, off until you turn it on in Settings: open
+  Dashboard Plus on a phone, a tablet or another computer in your home, over a
+  secure (TLS) connection that needs no internet. Each device trusts this
+  computer's own certificate once and is paired with a one-use code. A paired
+  device opens the same records, but not Settings, and **Turn off access** stops
+  it. Your records stay on this computer.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.

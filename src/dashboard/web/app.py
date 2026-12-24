@@ -16,7 +16,7 @@ from werkzeug.exceptions import HTTPException
 from dashboard import __version__
 from dashboard.core import backups, db, proposals, questions, records, watch, weight_watch
 from dashboard.core.startup import database_path
-from dashboard.web import display, users_sign_in_page
+from dashboard.web import display, tls_pages, users_sign_in_page
 from dashboard.web.api import QUEUE_LIMIT_KEY, REQUESTS_PER_MINUTE, api_error
 from dashboard.web.questions import REVIEW_WORDS
 
@@ -68,14 +68,25 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.config[QUEUE_LIMIT_KEY] = proposals.MAX_WAITING  # suggestions per helper waiting on Review (decision 0085)
     from dashboard.core import users_sign_in
     app.config["SIGNED_IN"] = users_sign_in.Sessions()  # who is signed in, in memory only (decision 0369)
+    from dashboard.core import tls_devices
+    app.config["PAIRING"] = tls_devices.Pairing()  # the one-use code for another device, in memory only (0377)
+    app.config["DOOR"] = None  # where other devices connect, once server.py starts it (decision 0377)
     app.config["TODAY"] = date.today  # what day it is for questions coming back; tests may set another day
 
     def allowed_hosts() -> set[str]:
         port = app.config["PORT"]
         return {f"127.0.0.1:{port}", f"localhost:{port}"}
 
+    def let_in() -> bool:
+        """Whether this browser is the one Open Dashboard opened here, or a paired device (decision 0377)."""
+        return tls_pages.let_in() or (not tls_pages.other_device() and hmac.compare_digest(
+            request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]))
+
     @app.before_request
     def only_this_computer():
+        if tls_pages.other_device():  # through the encrypted door: its own address, a paired device, its own pages (0377)
+            stop, answer = tls_pages.at_the_door()
+            return answer if stop else what_every_page_asks()
         # Refuse requests that name another host. This blocks "DNS rebinding",
         # where a web page tries to reach this program through a fake address.
         if request.host not in allowed_hosts():
@@ -103,9 +114,11 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             response = redirect(request.path)
             response.set_cookie(SESSION_COOKIE, app.config["SESSION_KEY"], httponly=True, samesite="Strict")
             return response
-        cookie = request.cookies.get(SESSION_COOKIE, "")
-        if not hmac.compare_digest(cookie, app.config["SESSION_KEY"]):
+        if not let_in():
             return redirect("/start")
+        return what_every_page_asks()
+
+    def what_every_page_asks():
         # Every write from a page needs this page's own token. Only /api/v1/ is exempt, because it has no pages
         # or cookies: it checks a helper's key instead (above).
         if request.method == "POST":
@@ -127,7 +140,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         """How many helper suggestions wait for a decision (shown beside "Review" on every page)."""
         if app.config["DATA_DIR"] is None:
             return 0
-        if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
+        if not let_in():
             return 0  # not signed in (for example the "how to get in" page): show nothing about the household
         if not users_sign_in_page.shown():
             return 0
@@ -141,7 +154,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         """How many helpers can connect now, shown in the mode badge on every page (decision 0082)."""
         if app.config["DATA_DIR"] is None:
             return 0
-        if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]) or not users_sign_in_page.shown():
+        if not let_in() or not users_sign_in_page.shown():
             return 0
         try:
             return connection().execute("SELECT COUNT(*) FROM core__connections WHERE kind = 'program' AND revoked_at IS NULL").fetchone()[0]
@@ -150,8 +163,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
 
     def menu_views() -> list[dict]:
         """The household's views for the app menu (decision 0340); none when signed out or before the data is ready."""
-        if app.config["DATA_DIR"] is None or not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""),
-                                                                      app.config["SESSION_KEY"]):
+        if app.config["DATA_DIR"] is None or not let_in():
             return []
         try:
             from dashboard.web.my_views_pages import menu_views as listed
@@ -180,7 +192,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
 
     @app.context_processor
     def shared_values():
-        return {"csrf_token": app.config["CSRF_TOKEN"], "version": __version__, "review_count": waiting_suggestions(),
+        # A device that is not paired is never given the page token, even on an error page (decision 0377).
+        token = app.config["CSRF_TOKEN"] if let_in() or not tls_pages.other_device() else ""
+        return {"csrf_token": token, "device": g.get("device"), "devices_open": tls_pages.is_open(), "version": __version__, "review_count": waiting_suggestions(),
                 "helper_count": helpers_with_access(), "menu_views": menu_views(), "side_menu": menu(), "pin_href": pin_href,
                 "signed_in": g.get("signed_in")}
 
@@ -407,6 +421,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     from dashboard.web.users_password_page import password_pages  # one password per person (decision 0367)
     app.register_blueprint(password_pages)
     app.register_blueprint(users_sign_in_page.sign_in_pages)  # sign-in on a shared device (decision 0369)
+    app.register_blueprint(tls_pages.tls_pages)  # Other devices at home (decision 0377)
     from dashboard.web.users_approval_page import approval_pages  # the second approval (decision 0368)
     app.register_blueprint(approval_pages)
     from dashboard.web.sensitive_page import sensitive_pages  # What is sensitive (decision 0351)

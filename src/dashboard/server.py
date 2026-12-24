@@ -16,6 +16,7 @@ from waitress import create_server
 
 from dashboard.core import backups, db, helper_address, startup
 from dashboard.web.app import create_app
+from dashboard.web.tls_door import Door
 
 HOST = "127.0.0.1"
 log = logging.getLogger("dashboard.server")
@@ -139,6 +140,7 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
     holder["server"] = server
     port = int(server.effective_port)
     app.config["PORT"] = port
+    app.config["DOOR"] = door = Door(app, data_dir)  # other devices at home: shut unless the household has it on (0377)
     state = RunState(port=port, token=token, pid=os.getpid(), session=session)
 
     path = state_file(data_dir)
@@ -166,6 +168,7 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
         backups.daily(data_dir, extra_backup_dir)
     except Exception:  # noqa: BLE001 - a failed backup is reported in Settings, not a reason to stop
         logging.getLogger("dashboard.backups").exception("The first daily backup could not be made")
+    door.start()
     threading.Thread(target=_daily_backups, args=(data_dir, extra_backup_dir, stopping), daemon=True).start()
     if ready:
         ready.set()
@@ -176,6 +179,7 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
         if not stopping.is_set():
             raise
     finally:
+        door.stop()
         try:
             path.unlink()
         except OSError:

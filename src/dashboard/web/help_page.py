@@ -167,7 +167,7 @@ TOPICS = (
            "Set a password", "Who gave it what, and when")),
     Topic("sharing", "What your other computers get",
           "Choosing, list by list, what is kept ready for your other computers and what stays on this one, and who "
-          "uses Dashboard Plus, each with an optional password.",
+          "uses Dashboard Plus, each with an optional password, and opening it on other devices at home.",
           ("What your other computers get", "Shared with your other computers", "Only on this computer",
            "Shared, but not the private details", "Shared, but not the amount", "Not answered yet",
            "Share them or keep them here?", "Share them", "Keep them here", "Share, but not the private details",
@@ -176,7 +176,9 @@ TOPICS = (
            "Who uses Dashboard Plus", "This is me in People", "Add this person", "Turn off",
            "Your password", "Set a password", "Change it", "Remove it", "Forgot it?", "Make a new recovery code",
            "An owner can give a new password", "Sign-in", "Sign in", "Sign out", "Set this PIN",
-           "Forgotten password", "Turn sign-in off")),
+           "Forgotten password", "Turn sign-in off", "Other devices at home", "Turn on for this home network",
+           "Make a pairing code", "Secure connection OK", "Pair this device", "Turn off access",
+           "Turn off for every device", "Make a new home certificate")),
 )
 BY_SLUG = {topic.slug: topic for topic in TOPICS}
 OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark is sent on (decision 0354)
@@ -307,6 +309,7 @@ PAGE_HELP: dict[str, str | None] = {
     "sign_in_pages.page": "sharing#signing-in",  # decision 0369
     "sign_in_pages.forgotten": "sharing#signing-in",
     "sign_in_pages.settings_page": "sharing#signing-in",
+    "tls_pages.page": "sharing#other-devices-at-home",  # decision 0377
     "password_pages.page": "sharing#your-password",  # decision 0367
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",

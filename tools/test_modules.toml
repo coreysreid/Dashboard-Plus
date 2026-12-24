@@ -262,6 +262,7 @@ test_test_selection_0212 = []
 test_ticks_cleared_0372 = ["home_layout", "people", "pets", "stock"]
 test_timeline = "*"
 test_timeline_more = "*"
+test_tls_0377 = "*"
 test_units = ["stock"]
 test_usefulness_report_0231 = ["people", "pets", "wins"]
 test_users_approval_0368 = ["home_layout", "medicine_doses", "people", "pets", "stock"]
