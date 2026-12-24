@@ -55,7 +55,7 @@ def before_connections(conn) -> None:
     for table in ("core__passwords", "core__password_log",  # core 0030 and 0031 (decisions 0367 and 0368)
                   "core__connection_sensitive", "core__connection_crossings_sensitive"):
         conn.execute(f"DROP TABLE IF EXISTS {table}")
-    for table in ("core__list_owners", "core__group_members", "core__groups"):  # core 0032 (decision 0375)
+    for table in ("core__list_views", "core__list_shares", "core__list_owners", "core__group_members", "core__groups"):  # core 0032 to 0034 (0375, 0378, 0380)
         conn.execute(f"DROP TABLE IF EXISTS {table}")
     conn.execute("ALTER TABLE core__connections DROP COLUMN owner_uid")
     conn.execute("DROP TABLE IF EXISTS core__sensitive_marks")  # core 0027 (decision 0351)
@@ -138,11 +138,20 @@ def freeze_today(test: unittest.TestCase, day: date | None = None) -> date:
     return day
 
 
+def show_every_part(test: unittest.TestCase) -> None:
+    """Start this test's household at Advanced, so nothing is left out unless the test asks (decision 0379).
+    tests/test_detail_levels_0379.py puts the real start, Standard, back."""
+    patcher = mock.patch("dashboard.core.detail_levels.DEFAULT", "advanced")
+    patcher.start()
+    test.addCleanup(patcher.stop)
+
+
 class TempDirTestCase(unittest.TestCase):
     """A test with its own temporary folder, removed afterwards, and a fixed "today" (see freeze_today)."""
 
     def setUp(self):
         freeze_today(self)
+        show_every_part(self)
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         # Clean-ups run last-registered-first, so anything a test opens later

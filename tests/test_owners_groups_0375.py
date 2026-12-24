@@ -86,7 +86,7 @@ class StartTests(OwnersTestCase):
         self.assertNotIn("Only me</td>", page)
 
     def test_an_older_data_file_starts_the_same_way(self):
-        for table in ("core__list_owners", "core__group_members", "core__groups"):
+        for table in ("core__list_views", "core__list_shares", "core__list_owners", "core__group_members", "core__groups"):
             self.conn.execute(f"DROP TABLE {table}")
         self.conn.execute("ALTER TABLE core__connections DROP COLUMN owner_uid")
         self.conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 32")

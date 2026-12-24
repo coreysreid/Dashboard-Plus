@@ -4,7 +4,7 @@
 <p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ table_title }}</a> · <a href="{{ record_href }}">{{ record_name }}</a></p>
 <h1>{{ title }}</h1>
 {% if intro %}<p class="lead">{{ intro }}</p>{% endif %}
-{% if warning %}<p class="problem" role="alert" data-same-day>{{ warning }} <a href="{{ older_href }}">{{ older }}</a></p>{% endif %}
+{% if warning %}<p class="problem" role="alert" data-same-day>{{ warning }} <a href="{{ older_href }}">{{ older }}</a>{% if older_note %} <span class="muted">{{ older_note }}</span>{% endif %}</p>{% endif %}
 {% if errors and errors._form %}<p class="problem" role="alert" id="error-summary" tabindex="-1">{{ errors._form }}</p>
 {% elif errors %}
 <div class="problem" role="alert" id="error-summary" tabindex="-1">
@@ -53,7 +53,7 @@
     <a href="{{ back or record_href }}">Cancel</a>
   </div>
 </form>
-<p><a href="{{ older_href }}">{{ older }}</a></p>
+<p><a href="{{ older_href }}">{{ older }}</a>{% if older_note %} <span class="muted" data-add-note>{{ older_note }}</span>{% endif %}</p>
 {% include "_form_script.html" %}
 <script src="/static/action-form.js" defer></script>
 {% endblock %}

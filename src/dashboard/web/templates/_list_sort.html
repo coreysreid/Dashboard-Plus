@@ -1,0 +1,52 @@
+{# Sorting a list like a sheet, and saved views of a sort (decision 0380). Never printed. #}
+<div class="list-sort" data-list-sort>
+{% if sorting.problem %}<p class="problem" role="alert">{{ sorting.problem }}</p>{% endif %}
+{% if sorting.views %}
+<nav aria-label="Saved views of {{ title }}"><ul class="view-chips">
+  <li><a class="chip" href="{{ sorting.reset }}"{% if not sorting.active %} aria-current="true"{% endif %}>Original order</a></li>
+  {% for v in sorting.views %}<li><a class="chip" href="{{ v.href }}"{% if v.current %} aria-current="true"{% endif %}>{{ v.name }}</a></li>{% endfor %}
+</ul></nav>
+{% endif %}
+{% if sorting.active %}
+<p class="muted" data-sorted-by>Sorted by:</p>
+<ol class="sort-levels" aria-label="Sort levels">{% for a in sorting.active %}<li>{{ a.label }}, {{ a.way }}</li>{% endfor %}</ol>
+{% endif %}
+<details class="sort-box"{% if sorting.active and sorting.active|length > 1 %} open{% endif %}>
+  <summary>Sort by</summary>
+  <form method="get" action="/t/{{ info.name }}">
+    <p class="help">Pick a column, then a second and third if you like, such as Type, then Price, then Shelf. A to Z also means low to high for numbers and oldest first for dates.</p>
+    {% for lv in sorting.levels %}
+    <p class="sort-row"><label for="by{{ lv.n }}">{{ "Sort by" if lv.n == 1 else "Then by" }}</label>
+      <select id="by{{ lv.n }}" name="by{{ lv.n }}"><option value="">{{ "Original order" if lv.n == 1 else "Nothing more" }}</option>{% for ch in sorting.choices %}<option value="{{ ch.name }}"{% if lv.name == ch.name %} selected{% endif %}>{{ ch.label }}</option>{% endfor %}</select>
+      <label class="vh" for="dir{{ lv.n }}">Direction {{ lv.n }}</label>
+      <select id="dir{{ lv.n }}" name="dir{{ lv.n }}"><option value="asc">A to Z</option><option value="desc"{% if lv.backwards %} selected{% endif %}>Z to A</option></select></p>
+    {% endfor %}
+    <p class="actions"><button type="submit" class="quiet">Sort</button> {% if sorting.active %}<a href="{{ sorting.reset }}">Back to the original order</a>{% endif %}</p>
+  </form>
+</details>
+{% if sorting.active %}
+<form method="post" action="/t/{{ info.name }}/views" class="save-view">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="sort" value="{{ sorting.encoded }}">
+  <label for="view-name">Name this view</label> <input type="text" id="view-name" name="name" maxlength="40" size="20" autocomplete="off">
+  <button type="submit" class="quiet" data-save-view>Save this view</button>
+  <span class="muted">Keeps this sort for quick recall. It is kept for you only{% if not sorting.person %} (everyone here, until people sign in){% endif %}.</span>
+</form>
+{% endif %}
+{% if sorting.views %}
+<details class="manage-views"><summary>Rename or delete a saved view</summary>
+  {% for v in sorting.views %}
+  <div class="manage-row">
+    <form method="post" action="/t/{{ info.name }}/views/{{ v.id }}/rename" class="actions">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="sort" value="{{ sorting.encoded }}">
+      <label for="rename-{{ v.id }}">Name of {{ v.name }}</label> <input type="text" id="rename-{{ v.id }}" name="name" value="{{ v.name }}" maxlength="40" size="20">
+      <button type="submit" class="quiet">Rename</button>
+    </form>
+    <form method="post" action="/t/{{ info.name }}/views/{{ v.id }}/delete" class="actions">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="sort" value="{{ sorting.encoded }}">
+      <button type="submit" class="quiet danger" aria-label="Delete the saved view {{ v.name }}">Delete</button>
+    </form>
+  </div>
+  {% endfor %}
+</details>
+{% endif %}
+</div>

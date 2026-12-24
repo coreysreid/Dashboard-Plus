@@ -95,7 +95,8 @@ class MarkDoneTests(MarkDoneBase):
         page = self.text(self.get(f"/t/{JOBS}/{self.gutters}"))
         self.assertIn(f'href="/t/{JOBS}/{self.gutters}/do/done"', page)
         self.assertIn("Mark done", page)
-        self.assertIn("Add an earlier time it was done (does not change the job dates)", page)
+        self.assertIn("Add a time the work was done", page)  # the list's normal add words, with the note beside it (0380)
+        self.assertIn("Does not change the job dates.", page)
         before = self.conn.execute("SELECT COUNT(*) FROM core__audit").fetchone()[0]
         form, _ = self.open_form()
         self.assertIn("Mark “Clean the gutters” done", html.unescape(form))
@@ -300,8 +301,8 @@ class MarkDoneTests(MarkDoneBase):
         _, form = self.open_form()
         self.save(form, next_choice="none")
         page, form = self.open_form()
-        words = f"Work done is already recorded for this job on {self.shown(self.day(0))}. Add an earlier time it " \
-                f"was done if you need another note."
+        words = f"Work done is already recorded for this job on {self.shown(self.day(0))}. Add another entry if you need " \
+                f"another note."
         self.assertIn(words, page)
         self.assertIn(words, self.text(self.save(form, next_choice="none")))
         self.assertEqual(len(self.work()), 1)

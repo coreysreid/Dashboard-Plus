@@ -10,6 +10,8 @@ from dashboard.core import analysis, dates, outcomes
 from dashboard.web import charts
 from dashboard.web.chart_analysis import (RANGES, _choices, _note_words, _with_unit, analysis_pages, period)
 
+from dashboard.web.settings_detail_page import shows
+
 LINE_LABEL = "Straight line through the dots"
 SCATTER_CAVEAT = "A scatter plot shows two measures that moved together. It does not show that one caused the other."
 
@@ -33,10 +35,12 @@ def closeness(xs: list[float], ys: list[float]) -> tuple[str, float | None]:
     return f"Across {count} days they move {analysis.closeness_words(r)} (correlation {shown}).", r
 
 
-def scatter_view(conn, registry: dict, x_value: str, y_value: str, range_key: str, today: date) -> dict:
+def scatter_view(conn, registry: dict, x_value: str, y_value: str, range_key: str, today: date,
+                 numbers=lambda: True) -> dict:
     """Everything the page shows for two measures and a date range: the choices, the days with both as dots and as
     table rows, the count, and what was left out. How closely they move together (decision 0356) is one plain sentence, and a straight line is drawn only with
-    enough days; nothing is explained."""
+    enough days; nothing is explained. `numbers` says whether this person's detail level shows the number and that line
+    (decision 0379), and is asked only when there is one."""
     choices = _choices(conn, registry)
     by_value = {c["value"]: c for c in choices}
     result = {"choices": choices, "first": x_value, "second": y_value, "ranges": RANGES,
@@ -82,6 +86,8 @@ def scatter_view(conn, registry: dict, x_value: str, y_value: str, range_key: st
         points.append(charts.Point(x, y, text, f"#{chart_id}-row-{n}"))
     count = len(points)
     close_words, r = closeness([one.values[day] for day in both], [two.values[day] for day in both])
+    if r is not None and not numbers():
+        close_words, r = close_words.rpartition(" (correlation")[0] + ".", None
     fit = analysis.straight_line([one.values[day] for day in both], [two.values[day] for day in both]) if r is not None else None
     result.update({"close": close_words, "line": bool(fit)})
     result.update({"chosen": True, "across": across_name, "up": up_name, "count": count, "rows": rows,
@@ -103,5 +109,6 @@ def scatter_page():
     conn = current_app.config["CONNECT"]()
     registry = current_app.config["REGISTRY_FOR_REQUEST"]()
     shown = scatter_view(conn, registry, request.args.get("first", ""), request.args.get("second", ""),
-                         request.args.get("range", "1y"), current_app.config["TODAY"]())
+                         request.args.get("range", "1y"), current_app.config["TODAY"](),
+                         numbers=lambda: shows("correlation"))
     return render_template("analysis_scatter.html", page=shown), 400 if shown["error"] else 200

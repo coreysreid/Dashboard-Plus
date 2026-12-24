@@ -2,8 +2,8 @@
 {% block title %}Scatter plot · Dashboard Plus{% endblock %}
 {% block body %}
 <h1 id="top">Scatter plot</h1>
-<p class="lead">Pick two things you record day by day, one for across and one for up, and see each day that has both as a dot. For whether they tended to go up and down together, use <a href="/analysis">Compare two measures</a>.</p>
-<form method="get" action="/analysis/scatter-plot" class="card analysis-choose">
+<p class="lead">Pick two things you record day by day, one for across and one for up, and see each day that has both as a dot.{% if shows("side_by_side") %} For whether they tended to go up and down together, use <a href="/analysis">Compare two measures</a>.{% endif %}</p>
+<form method="get" action="/analysis/scatter-plot" class="card analysis-choose">{{ keep_everything() }}
   {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
   {% if not page.choices %}
   <p>Nothing to look at yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to look at; switch them on in <a href="/settings">Settings</a>.</p>
@@ -40,6 +40,7 @@
   <h2>How closely they move together</h2>
   <p id="scatter-close"><strong>{{ page.close }}</strong>{% if page.line %} The line on the picture is a plain straight line through the dots.{% endif %}</p>
   <p class="muted">{{ page.caveat }}</p>
+{% set fold = not shows("tables", menu=True) %}{% if fold %}<details class="numbers-fold" data-print-open><summary>Each day with both, as a table</summary>{% endif %}{# folded unless the detail level opens tables (decision 0379) #}
   <h2>Each day with both</h2>
   <table class="grid chart-table analysis-scatter">{# a card per row on a phone, like every chart table #}
     <caption class="vh">The {{ page.count }} day{{ "" if page.count == 1 else "s" }} with both, with each measure's value</caption>
@@ -54,6 +55,7 @@
     {% endfor %}
     </tbody>
   </table>
+{% if fold %}</details>{% endif %}
   {% else %}
   <p class="muted">{{ page.caveat }}</p>
   <p>There are no days to draw: no day in these dates has a value for both.</p>

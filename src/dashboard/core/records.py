@@ -156,17 +156,25 @@ class Records:
         return db.kept_read(self.conn, ("count", sql), lambda: self.conn.execute(sql).fetchone()[0])
 
     def page(self, name: str, offset: int = 0, limit: int = 50, order_by: str = "id",
-             descending: bool = False, include_deleted: bool = False) -> list[dict]:
-        """Return one page of records, for the grid that loads a page at a time."""
+             descending: bool = False, include_deleted: bool = False, order=None) -> list[dict]:
+        """Return one page of records, for the grid that loads a page at a time. `order` is up to three
+        (column, backwards) levels to sort by, as a person sorts a sheet (decision 0380); it replaces `order_by`."""
         info = self.info(name)
         allowed = {"id", "created_at", "updated_at"} | {c.name for c in info.table.columns.values() if c.type != "links"}
-        if order_by not in allowed:
-            raise ValidationError({"order_by": f"cannot sort by '{order_by}'."})
+        if order is not None:
+            from dashboard.core import list_sorting
+            for column, _ in order:
+                if column not in allowed:
+                    raise ValidationError({"order_by": f"cannot sort by '{column}'."})
+            sort = list_sorting.order_by(self.registry, info, list(order)[:list_sorting.MAX_LEVELS])
+        else:
+            if order_by not in allowed:
+                raise ValidationError({"order_by": f"cannot sort by '{order_by}'."})
+            sort = f"{order_by} {'DESC' if descending else 'ASC'}, id {'DESC' if descending else 'ASC'}"
         limit = max(1, min(int(limit), MAX_PAGE))
         where = "" if include_deleted else " WHERE deleted_at IS NULL"
-        direction = "DESC" if descending else "ASC"
         rows = db.kept_rows(
-            self.conn, f"SELECT * FROM {info.name}{where} ORDER BY {order_by} {direction}, id {direction} LIMIT ? OFFSET ?",
+            self.conn, f"SELECT * FROM {info.name}{where} ORDER BY {sort} LIMIT ? OFFSET ?",
             (limit, max(0, int(offset))))
         return [_without_retired(info, dict(r)) for r in rows]
 

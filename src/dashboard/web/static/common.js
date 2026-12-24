@@ -31,6 +31,15 @@ window.addEventListener("beforeprint", function () {
 });
 window.addEventListener("afterprint", function () { folded.forEach(function (d) { d.open = false; }); folded = []; });
 
+// A dot or bar leads to its row in the table; a folded table (decision 0379) opens for it.
+function openAround() {
+  var row = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  var fold = row && row.closest("details.numbers-fold, details.bars-table");
+  if (fold && !fold.open) { fold.open = true; row.scrollIntoView(); }
+}
+window.addEventListener("hashchange", openAround);
+openAround();
+
 // One press shows every private cell of that list, each still fetched on its own (decision 0059).
 document.addEventListener("click", function (event) {
   var all = event.target.closest("[data-reveal-all]");

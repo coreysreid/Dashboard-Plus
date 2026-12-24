@@ -208,7 +208,7 @@ ACTION_KEYS = ("key", "label", "show_when", "set", "done")
 FORM_ACTION_KEYS = ("title", "intro", "adds", "latest", "next_date", "help", "undo", "messages", "counts_as")
 # What a saved form counts as on Things to do (decision 0107): work done, or a decision to skip this time.
 COUNTS_AS = ("done", "skipped")
-ADDS_KEYS = ("table", "link", "ask", "values", "add_button", "copy")
+ADDS_KEYS = ("table", "link", "ask", "values", "add_button", "add_note", "copy")
 LATEST_KEYS = ("date", "into")
 NEXT_DATE_KEYS = ("into", "question", "repeat", "also_into")
 # `from` steps the repeat from a date of this record (its planned date) instead of the day it was done, and
@@ -3201,6 +3201,9 @@ def _check_form_action(where: str, table: Table, tables: dict[str, Table], actio
     if "add_button" in adds and not _words(adds["add_button"]):
         problems.append(f"{where}, adds: 'add_button' is the words for the ordinary add button, like "
                         f"add_button = \"Add an older entry\".")
+    if "add_note" in adds and not _words(adds["add_note"]):
+        problems.append(f"{where}, adds: 'add_note' is the short note beside the ordinary add button, like "
+                        f"add_note = \"Does not change the job dates.\" (decision 0380).")
     latest = action.get("latest")
     if latest is not None and not isinstance(latest, dict):
         problems.append(f"{where}: write latest like latest = {{ date = \"done_on\", into = \"last_done\" }}.")
@@ -3286,7 +3289,8 @@ def _check_form_action(where: str, table: Table, tables: dict[str, Table], actio
     if len(problems) > count:
         return None
     return {"adds": {"table": other.name, "link": link.name, "ask": list(ask), "values": dict(fixed),
-                     "add_button": (adds.get("add_button") or "").strip() or None, "copy": dict(copy)},
+                     "add_button": (adds.get("add_button") or "").strip() or None,
+                     "add_note": (adds.get("add_note") or "").strip() or None, "copy": dict(copy)},
             "counts_as": counts_as,
             "latest": dict(latest) if latest else None,
             "next_date": {"into": next_date["into"], "question": next_date["question"].strip(),
