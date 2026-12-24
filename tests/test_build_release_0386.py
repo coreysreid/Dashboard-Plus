@@ -198,6 +198,32 @@ class StartingTests(TempDirTestCase):
         with launching.only_one(data) as free:
             self.assertTrue(free, "closing lets go of the data folder")
 
+    def test_opened_again_while_the_last_copy_is_still_closing_waits_and_starts(self):
+        data, ready, closed = self.tmp / "data", threading.Event(), threading.Event()
+
+        def closing():
+            with launching.only_one(data):
+                ready.set()
+                closed.wait(2)
+
+        held = threading.Thread(target=closing, daemon=True)
+        held.start()
+        self.assertTrue(ready.wait(30))
+        started = threading.Event()
+        with redirect_stdout(io.StringIO()) as said:
+            thread = threading.Thread(target=server.serve, args=(data, False, started), daemon=True)
+            thread.start()
+            try:
+                self.assertTrue(started.wait(90))
+            finally:
+                server.close_running(data)
+                thread.join(30)
+        self.assertIn("still starting or closing", said.getvalue())
+        with mock.patch.object(server, "STARTING_SECONDS", -1), launching.only_one(data), redirect_stdout(io.StringIO()), \
+                self.assertRaises(PlainError) as caught:
+            server.serve(data, False)
+        self.assertIn("your records are safe", str(caught.exception))
+
     def test_the_folder_can_be_copied_while_it_is_held(self):
         with launching.only_one(self.tmp) as first, launching.only_one(self.tmp) as second:
             self.assertEqual((first, second), (True, False))

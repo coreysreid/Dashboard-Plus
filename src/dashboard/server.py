@@ -105,25 +105,25 @@ def serve(data_dir: Path, open_browser: bool = True, ready: threading.Event | No
     """
     data_dir = Path(data_dir)
     launching.prepare_folder(data_dir)
-    if _open_the_running_one(data_dir, open_browser, ready):
-        return
-    with launching.only_one(data_dir) as first:
-        if not first:
-            # Opened twice in a row, before the first copy had finished starting (decision 0386).
-            print("Dashboard Plus is already starting. Waiting for it...")
-            deadline = time.monotonic() + STARTING_SECONDS
-            while time.monotonic() < deadline:
-                if _open_the_running_one(data_dir, open_browser, ready):
-                    return
-                time.sleep(0.5)
+    deadline, waited = time.monotonic() + STARTING_SECONDS, False
+    while not _open_the_running_one(data_dir, open_browser, ready):
+        with launching.only_one(data_dir) as first:
+            if first:
+                handler = setup_logging(data_dir)
+                try:
+                    _serve(data_dir, open_browser, ready, modules_dir, extra_backup_dir, keys_dir)
+                finally:
+                    release_logging(handler)
+                return
+        # Opened twice in a row, or again before the last copy had finished closing (decision 0386).
+        if not waited:
+            print("Another copy of Dashboard Plus is still starting or closing. Waiting for it...")
+            waited = True
+        if time.monotonic() > deadline:
             raise launching.StartError(
                 "Another copy of Dashboard Plus has these records open, but it is not answering. Wait a minute and try "
                 "again. If this keeps happening, restart the computer; your records are safe.")
-        handler = setup_logging(data_dir)
-        try:
-            _serve(data_dir, open_browser, ready, modules_dir, extra_backup_dir, keys_dir)
-        finally:
-            release_logging(handler)
+        time.sleep(0.5)
 
 
 def _open_the_running_one(data_dir: Path, open_browser: bool, ready: threading.Event | None) -> bool:
