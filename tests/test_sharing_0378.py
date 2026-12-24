@@ -106,6 +106,8 @@ class NothingElseTests(SharingTestCase):
         self.assertNotIn(PAPERS, self.lists(self.leo))
         checked = 0
         for rule in self.app.url_map.iter_rules():
+            if rule.endpoint == "share_pages.seeing":  # Stop seeing is about what is shared with them (0383)
+                continue
             if rule.rule.startswith("/api/") or not re.search(r"<(table|name)>", rule.rule):
                 continue
             path = re.sub(r"<(?:\w+:)?(\w+)>", lambda m: {"table": PAPERS, "name": PAPERS, "kind": "person", "uid": self.rosa,
@@ -284,8 +286,9 @@ class ChangingTests(SharingTestCase):
 class DataFileTests(SharingTestCase):
     def test_an_older_data_file_starts_with_nothing_shared(self):
         before_sync(self.conn)
-        self.conn.execute("DROP TABLE core__list_views")
-        self.conn.execute("DROP TABLE core__list_shares")
+        for table in ("core__unit_conversions", "core__list_offers", "core__shares_put_away",
+                      "core__list_views", "core__list_shares"):
+            self.conn.execute(f"DROP TABLE {table}")
         self.conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 33")
         self.conn.commit()
         self.assertEqual(owning.rows(self.conn)[owning.SHARES], [])

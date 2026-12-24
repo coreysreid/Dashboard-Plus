@@ -393,7 +393,12 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                               daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
                               my_views=my_views, week=week, noticed=noticed, last_month=last_month,
                               plan_count=plan_count)
-        return {"month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
+        offered, viewer = 0, app.config["VIEWER"]()
+        if viewer.uid is not None:  # a list somebody asks this person to take over (decision 0383)
+            from dashboard.core import users_offers
+            lists = app.config["LISTS_FOR_REQUEST"]()
+            offered = len(users_offers.waiting(connection(), getattr(lists, "every", lists), viewer))
+        return {"offered": offered, "month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
                 "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy,
                 "my_home": my_home}  # None when Set up my home is off; the welcome notice reads it (decision 0270)
@@ -467,6 +472,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(home_setup)
     app.register_blueprint(helper_settings)
     app.register_blueprint(export_pages)
+    from dashboard.web.units_custom_page import conversion_pages  # My own conversions (decision 0383)
+    app.register_blueprint(conversion_pages)
     app.register_blueprint(sharing_pages)
     app.register_blueprint(usefulness_pages)
     from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)

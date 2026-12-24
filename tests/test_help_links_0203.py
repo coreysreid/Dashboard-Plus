@@ -203,6 +203,7 @@ class HelpLinksTest(TempDirTestCase):
             "owner_pages.lists_page": ("/settings/lists", ok), "owner_pages.groups_page": ("/settings/groups", ok),  # 0375
             "owner_pages.list_page": ("/settings/lists/stock__items", ok),
             "share_pages.shared_with_me": ("/shared-with-me", ok), "share_pages.shares_page": ("/settings/shares", ok),  # 0378
+            "conversion_pages.page": ("/settings/conversions", ok),  # decision 0383
             "share_pages.share_page": ("/settings/shares/stock__items/group/household", 404),  # needs sign-in and a list of one's own
             "encryption_pages.page": ("/settings/encryption", ok),  # decision 0376
             "password_pages.page": ("/settings/password", ok),  # decision 0367

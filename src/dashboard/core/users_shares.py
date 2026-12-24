@@ -5,7 +5,7 @@ import json
 import sqlite3
 from dataclasses import dataclass
 
-from dashboard.core import connections, db, sensitive, users, users_owners as owning, users_password
+from dashboard.core import connections, db, sensitive, users, users_offers, users_owners as owning, users_password
 from dashboard.core.modules import Column
 from dashboard.core.schema import join_table_name
 
@@ -77,16 +77,20 @@ def _works(conn, registry: dict, row: dict, marks, mine: dict[str, set[str]]) ->
     return row["kind"] == owning.PERSON or row["to_uid"] in owning.groups_of(conn, owner) | {owning.HOUSEHOLD}
 
 
-def shared_with(conn: sqlite3.Connection, registry: dict, viewer: owning.Viewer) -> list[Part]:
+def shared_with(conn: sqlite3.Connection, registry: dict, viewer: owning.Viewer, away: bool = False) -> list[Part]:
     """Everything others share with `viewer`, by themselves or by a group they are in, a list at a time. This is the one
     place that decides it. The lists stay hidden everywhere else (users_owners.hidden): on every page, in search, prints,
-    exports and counts, and for a connection. `registry` is every list, also the ones the viewer cannot see."""
+    exports and counts, and for a connection. `registry` is every list, also the ones the viewer cannot see. What they chose to stop
+    seeing is left out, or with `away` is all there is (decision 0383)."""
     person = users.get(conn, viewer.uid) if viewer.uid else None
     if person is None or person["disabled_at"]:
         return []
     to = {(owning.PERSON, viewer.uid), (owning.GROUP, owning.HOUSEHOLD),
           *((owning.GROUP, uid) for uid in owning.groups_of(conn, viewer.uid))}
     rows = [r for r in _rows(conn, "shared_by != ?", (viewer.uid,)) if (r["kind"], r["to_uid"]) in to]
+    if rows:
+        gone = users_offers.put_away(conn, viewer.uid)
+        rows = [r for r in rows if ((r["list_name"], r["shared_by"]) in gone) == away]
     marks, mine, found = sensitive.marks(conn), {}, {}
     for row in rows:
         if _works(conn, registry, row, marks, mine):

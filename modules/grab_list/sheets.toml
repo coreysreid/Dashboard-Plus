@@ -1,7 +1,7 @@
 [[sheet]]
 name = "grab_list"
 title = "Grab list"
-intro = "Follow current local instructions. This is the list your household wrote. Every row is printed. The redacted sheet leaves off a place you kept private and private notes; the detailed sheet, which you choose each time, prints a private place. Notes are never printed. Check this list after a move, a new household member or a changed plan."
+intro = "Follow current local instructions. This is the list your household wrote. Every row is printed. The redacted sheet leaves off a place you kept private and private notes; the detailed sheet, which you choose each time, prints a private place. Notes are printed only if you tick them for that one print. Check this list after a move, a new household member or a changed plan."
 
 [[sheet.section]]
 title = "Take first"

@@ -5,7 +5,7 @@ from datetime import date
 
 from flask import Blueprint, abort, current_app, jsonify, make_response, redirect, render_template, request, url_for
 
-from dashboard.core import (connections, dates, records, sensitive, users, users_owners as owning, users_password as passwords,
+from dashboard.core import (connections, dates, records, sensitive, users, users_offers as offers, users_owners as owning, users_password as passwords,
                             users_shares as sharing, watch)
 from dashboard.core.schema import target_table
 from dashboard.web import display
@@ -13,6 +13,8 @@ from dashboard.web import display
 share_pages = Blueprint("share_pages", __name__)
 DONE = {"changed": "Saved. It holds from now.", "same": "Nothing was changed: it was already like that.",
         "stopped": "Stopped. They cannot read it from now on. What they read before cannot be taken back."}
+SEEN = {"yes": "It is yours now: only you see it.", "no": "You said no. Nothing changed for you.",
+        "away": "Put away. You do not see it any more; nothing changed for anyone else.", "again": "You see it again."}
 ROWS = 100  # of one list, before "Show all"
 GROUP_ROWS = 20  # of a group's own list, which its people can open
 
@@ -113,7 +115,7 @@ def _shared_part(conn, words: _Words, part: sharing.Part, whose: str, today: dat
             rows.append({"cells": cells, "href": None})
     more = len(rows) if len(rows) > ROWS and request.args.get("all") != part.name else 0
     return {"name": part.name, "title": display.table_title(info), "why": _why(conn, part.via, whose), "total": len(rows),
-            "heads": [display.column_label(info, c) for c in columns], "rows": rows[:ROWS] if more else rows,
+            "heads": [display.column_label(info, c) for c in columns], "rows": rows[:ROWS] if more else rows, "owner": part.owner,
             "all": f"/shared-with-me?all={part.name}#list-{part.name}" if more else None, "opens": False}
 
 
@@ -177,7 +179,44 @@ def _sections(conn, lists: dict, viewer: owning.Viewer) -> list[dict]:
 def shared_with_me():
     conn, viewer = _conn(), _viewer()
     return render_template("shared_with_me.html", signed_in_now=viewer.uid is not None,
-                           sections=_sections(conn, _on(), viewer) if viewer.uid else [])
+                           sections=_sections(conn, _on(), viewer) if viewer.uid else [], waiting=_waiting(conn, viewer),
+                           away=_away(conn, viewer), done=SEEN.get(request.args.get("done", "")))
+
+
+def _waiting(conn, viewer: owning.Viewer) -> list[dict]:
+    """Lists somebody asks this person to take over (decision 0383): the lists' names and who asks, nothing in them."""
+    every, names = _every(_lists()), _names(conn)
+    return [{"list": o["list"], "by": o["by"], "who": names.get(o["by"], "Somebody"),
+             "titles": ", ".join(display.table_title(every[n]) for n in o["lists"])} for o in offers.waiting(conn, every, viewer)]
+
+
+def _away(conn, viewer: owning.Viewer) -> list[dict]:
+    every, names = _every(_on()), _names(conn)
+    return [{"name": p.name, "owner": p.owner, "title": display.table_title(every[p.name]), "whose": names.get(p.owner, "")}
+            for p in sharing.shared_with(conn, every, viewer, away=True)]
+
+
+@share_pages.post("/shared-with-me/offer/<name>")
+def answer_offer(name: str):
+    """Yes or no to taking over a list (decision 0383)."""
+    said = request.form.get("answer")
+    if said not in ("yes", "no"):
+        abort(404)
+    try:
+        offers.answer(_conn(), _every(_lists()), _viewer(), name, said == "yes", request.form.get("by", ""))
+    except owning.OwnerError as error:  # the same answer whether there is such a list or not
+        return render_template("error.html", message=str(error)), 404
+    return redirect(url_for("share_pages.shared_with_me", done=said))
+
+
+@share_pages.post("/shared-with-me/seeing/<name>/<owner>")
+def seeing(name: str, owner: str):
+    """Stop seeing a list somebody shares, or see it again; only for the person who presses it (decision 0383)."""
+    conn, viewer, away = _conn(), _viewer(), request.form.get("see") != "again"
+    if not any((p.name, p.owner) == (name, owner) for p in sharing.shared_with(conn, _every(_on()), viewer, away=not away)):
+        return render_template("error.html", message=offers.NOT_SHARED), 404
+    offers.stop_seeing(conn, viewer, name, owner, away)
+    return redirect(url_for("share_pages.shared_with_me", done="away" if away else "again"))
 
 
 @share_pages.post("/shared-with-me/show/<name>/<owner>/<record>")

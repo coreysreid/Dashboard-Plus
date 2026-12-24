@@ -91,7 +91,7 @@ BY_KEY = {feature.key: feature for feature in FEATURES}
 NEVER_HIDDEN = ("/settings", "/settings/detail", "/settings/backups", "/settings/export", "/settings/import",
                 "/settings/sharing", "/settings/sensitive", "/settings/connections", "/settings/who-uses",
                 "/settings/password", "/settings/sign-in", "/settings/devices", "/settings/sync", "/settings/lists",
-                "/settings/groups", "/settings/encryption", "/review", "/tidy", "/questions", "/drills", "/exit-sketch", "/country-pack",
+                "/settings/groups", "/settings/conversions", "/settings/encryption", "/review", "/tidy", "/questions", "/drills", "/exit-sketch", "/country-pack",
                 "/attention", "/to-do", "/close", "/help", "/all-modules")
 
 

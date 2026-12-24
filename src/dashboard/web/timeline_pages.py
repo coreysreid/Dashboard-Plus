@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, render_template, request
 
-from dashboard.core import daily, dates, records, timeline
+from dashboard.core import daily, dates, records, timeline, units_custom
 from dashboard.core.modules import TIMELINE_WORD
 from dashboard.core.schema import target_table
 from dashboard.web import display
@@ -116,7 +116,8 @@ def _line(store: records.Records, formatter: display.Formatter, item: timeline.I
         daily_rule = info.table.daily
         same = bool(daily_rule) and daily_rule["per"] == rule["per"] and daily_rule["when"] == rule["when"]
         if same and not info.table.private:  # food put out by unit, never added across units (decision 0110)
-            result = daily.add_up(daily_rule, item.day.isoformat(), item.rows)
+            result = daily.add_up(daily_rule, item.day.isoformat(), item.rows,
+                                  units_custom.turner(store.conn, info))
             if result.totals:
                 said += " · " + daily.totals_words(daily_rule, result)
             else:

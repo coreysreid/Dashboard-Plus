@@ -5,19 +5,22 @@
 <h1>{{ sheet.title }}</h1>
 {% if confirm %}
 <div class="card" data-sheet-confirm>
-  <h2 style="margin-top:0">Show the detailed sheet?</h2>
-  <p>It will include {{ held | join(", ") }}. Anyone holding the printed paper, or looking at this screen, can read them.</p>
+  <h2 style="margin-top:0">{{ "Show the detailed sheet?" if held else "Print private Notes on this sheet?" }}</h2>
+  {% if held %}<p>It will include {{ held | join(", ") }}.</p>{% endif %}
+  {% if notes %}<p data-notes-warning><strong>It will also print private Notes: {{ notes | join(", ") }}.</strong> Notes are printed word for word, and may say more than you remember writing.</p>{% endif %}
+  <p>Anyone holding the printed paper, or looking at this screen, can read them.</p>
   <div class="actions">
     <form method="post" action="/sheet/{{ module }}/{{ name }}">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input type="hidden" name="version" value="detailed">
       <input type="hidden" name="confirm" value="yes">
-      <button class="button" type="submit">Yes, show the detailed sheet</button>
+      {% if notes %}<input type="hidden" name="notes" value="yes">{% endif %}
+      <button class="button" type="submit">{{ "Yes, show the detailed sheet" if held else "Yes, show it with Notes" }}</button>
     </form>
     <form method="post" action="/sheet/{{ module }}/{{ name }}">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input type="hidden" name="version" value="redacted">
-      <button class="button quiet" type="submit">No, show the redacted sheet</button>
+      <button class="button quiet" type="submit">{{ "No, show the redacted sheet" if held else "No, leave Notes out" }}</button>
     </form>
   </div>
 </div>
@@ -40,6 +43,7 @@
   <form method="post" action="/sheet/{{ module }}/{{ name }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <input type="hidden" name="version" value="detailed">
+    {% if notes %}<p><label style="font-weight:400"><input type="checkbox" name="notes" value="yes"> Also print private Notes: {{ notes | join(", ") }}</label></p>{% endif %}
     <button class="button quiet" type="submit">Show detailed sheet</button>
   </form>
 </div>

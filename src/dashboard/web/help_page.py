@@ -34,7 +34,8 @@ TOPICS = (
           "Which details wait behind Show, where they never appear, and where to keep them.",
           ("Show", "Hide details", "Emergency sheet with private medical details", "Important details",
            "What is sensitive", "Mark as sensitive", "Take off the mark", "Show redacted sheet", "Show detailed sheet",
-           "Download redacted records", "Download detailed records")),
+           "Download redacted records", "Download detailed records", "Print it with private Notes",
+           "Also print private Notes", "Detailed health download")),
     Topic("detail-levels", "How much you see: Simple, Standard and Advanced",
           "Choose a level, switch one thing on or off, and find something that is not shown.",
           ("Settings", "How much you see", "Sign-in", "Save switches", "Charts and bars", "Show everything for this page")),
@@ -42,12 +43,13 @@ TOPICS = (
           "Passwords, codes, full card and account numbers and ID are never kept, and what to write instead.",
           ("Tidy sensitive details", "Show what is saved")),
     Topic("stock-and-batches", "Stock and batches",
-          "Stock in and out, batches and use-by dates, using more than one batch at once, On order, Count this batch, Change unit, running low, the "
+          "Stock in and out, batches and use-by dates, using more than one batch at once, On order, Count this batch, Change unit, My own conversions, running low, the "
           "Shopping list and bringing in a receipt.",
           ("Stock items", "Amount on hand", "Keep at least", "Where it is", "Batches", "Amount in this batch", "Use by",
            "Stock in and out", "Bought or added", "Thrown away", "Returned to the shop", "Amount to add or use",
            "Which batch", "Where you put it", "Save and add another", "Confirm and record", "Go back", "Count this batch", "You counted",
            "Review count", "Save correction", "Change unit", "New unit", "Change the unit", "Undo this unit change",
+           "My own conversions", "See what it means", "Save this conversion", "Changes",
            "Running low", "Needs attention", "Shopping list", "Make a shopping list", "Add what is running low",
            "Add something", "One of your Stock items", "Or type it", "Add to the list", "Tick", "Got it", "Take off",
            "Put it back", "Print the list", "We're home: bring these in", "Day you shopped", "Send to Review",
@@ -97,7 +99,7 @@ TOPICS = (
           "Your own pages, as many as you like, each up to twelve tiles, private views, and moving or hiding cards on a page and on Home.",
           ("My views", "Make a new view", "Show a card for it on Home", "Make this view", "Add this panel",
            "Add a panel", "Show only", "Order", "Due this month", "Running costs", "Change this view", "Move earlier",
-           "Move later", "Remove", "Change or remove this panel", "Print this view", "Delete this view", "Undo",
+           "Move later", "Remove", "Change or remove this panel", "Print this view", "Print detailed…", "Delete this view", "Undo",
            "Private view", "Show details", "Pin to a view", "Pin it", "New view", "Who sees it", "Household", "Only me", "Arrange this page", "Hide", "Arrange Home", "This week at a glance",
            "Hidden on these pages", "Hidden on Home", "Show", "Put back as it was", "Done", "Sort by", "Sorted by:",
            "Back to the original order", "Name this view", "Save this view", "Rename or delete a saved view")),
@@ -155,7 +157,7 @@ TOPICS = (
     Topic("backups", "Backups and restore",
           "Where the daily copies are, looking at one first, putting it back, Undo restore, and encrypting your records.",
           ("Save and exit", "Backups", "Also keep a copy on this computer", "Export my records",
-           "Also include my health lists", "Download redacted records", "Download detailed records", "Usefulness report", "Save the usefulness report",
+           "Also include my health lists", "Download redacted records", "Download detailed records", "Detailed health download", "Usefulness report", "Save the usefulness report",
            "Restore from a backup", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
            "What is in it", "What will happen", "Restore this backup", "Keep my records as they are",
            "Undo restore", "Keep the restored records", "Encryption", "Make my Emergency Kit",
@@ -177,6 +179,7 @@ TOPICS = (
           ("What your other computers get", "Shared with your other computers", "Only on this computer",
            "Shared, but not the private details", "Shared, but not the amount", "Not answered yet",
            "Share them or keep them here?", "Share them", "Keep them here", "Share, but not the private details",
+           "Show all", "Yes, take it over", "Take it back", "Stop seeing", "See it again",
            "Share all of these", "Start sharing these private things?",
            "Undo", "Earlier sharing choices", "Held on this computer", "Replace this detail", "Keep it held",
            "Who uses Dashboard Plus", "This is me in People", "Add this person", "Turn off",
@@ -321,6 +324,7 @@ PAGE_HELP: dict[str, str | None] = {
     "owner_pages.list_page": "sharing#who-sees-each-list",
     "owner_pages.groups_page": "sharing#who-sees-each-list",
     "share_pages.shared_with_me": "sharing#share-some-details",  # decision 0378
+    "conversion_pages.page": "stock-and-batches#my-own-conversions",  # decision 0383
     "share_pages.shares_page": "sharing#share-some-details",
     "share_pages.share_page": "sharing#share-some-details",
     "sign_in_pages.page": "sharing#signing-in",  # decision 0369

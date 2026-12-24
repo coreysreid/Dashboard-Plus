@@ -20,6 +20,7 @@
   details, is left out. <em>Good:</em> safer to email, keep in Downloads or hand to someone. <em>Not so good:</em> it is
   not the whole record, so it is no use for something that needs every detail.</p>
   <p><strong>Detailed download:</strong> the private columns are in it{% if held %} ({{ held | join(", ") }}){% endif %}.
+  {% if health %}Private details of health lists are never in it.{% endif %}
   <em>Good:</em> complete, for example to give an insurer. <em>Not so good:</em> anyone who opens the file can read your private details.
   We ask once more before it downloads.</p>
   <p>Passwords, ID numbers and full card or account numbers are never kept, so they are in neither. The program's own keys
@@ -52,4 +53,19 @@
   <div class="actions"><button type="submit" class="primary-expected" name="version" value="redacted">Download redacted records</button>
     <button type="submit" name="version" value="detailed" class="quiet">Download detailed records</button> <a href="/settings">Cancel</a></div>
 </form>
+{% if health %}
+<div class="card" id="health" data-health-export>
+  <h2 style="margin-top:0">Detailed health download</h2>
+  <p>A separate file with only the health lists you tick, private details included, for example for a new doctor or vet. It asks for
+  a password every time. Neither download above ever has the private details of a health list.</p>
+  {% if health_problem %}<p class="problem" role="alert">{{ health_problem }}</p>{% endif %}
+  <form method="post" action="/settings/export/health">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    {% for h in health %}<p><label style="font-weight:400"><input type="checkbox" name="list" value="{{ h.name }}"> {{ h.title }} <span class="muted">({{ h.module }}){% if h.private %}, with {{ h.private | join(", ") }}{% endif %}</span></label></p>{% endfor %}
+    <p><label style="font-weight:400"><input type="checkbox" name="include_deleted" value="yes"> Also include records I deleted</label></p>
+    <div class="actions"><button type="submit" class="quiet">Next: type a password</button></div>
+  </form>
+  {% if health_done %}<h3>Earlier</h3><ul data-health-done>{% for h in health_done %}<li><span class="muted">{{ h.at }}</span> · {{ h.who }} said yes: {{ h.lists }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
 {% endblock %}

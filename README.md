@@ -548,7 +548,15 @@ for Windows, Mac (preview) and Linux (preview) are on the
   that is only theirs can let a person or a group read just the details they
   tick, such as a name and an emergency phone number. Sensitive ones need a
   password. **Shared with me** shows it all on one screen, with whose it is on
-  every row.
+  every row. **Stop seeing** puts away what you do not want to see, and a list
+  somebody gives you is yours only after you say yes (decision 0383).
+- **My own conversions** (decision 0383): the usual units convert by
+  themselves (g and kg, ml and cups). Add your own, such as 1 scoop = 25 g for
+  the dog food, and it is used when food comes off Stock and in totals. You see
+  what it means before saving, and can remove it.
+- **Printing private details** (decision 0383): a view of yours has *Print
+  detailed…*, and a sheet can carry private Notes. Both name what would be on
+  the paper and ask first, every time.
 - **Lists that sort like a sheet** (decision 0380): press a heading for A to Z,
   again for Z to A, add a second and third column in **Sort by**, and
   **Save this view** to keep a sort as a button above the list, for you only.
@@ -652,7 +660,9 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
   back. Connection keys are not part of a backup, and a restore never brings back
   a sharing, connection or pairing yes you took back since.
 - *Export my records* in Settings makes spreadsheet files. Lists of health
-  details are left out unless you tick *Also include my health lists*.
+  details are left out unless you tick *Also include my health lists*, and
+  their private details are only in the separate *Detailed health download*,
+  which asks for a password every time (decision 0383).
 - To **update**, close the dashboard, then replace everything in the
   `Dashboard Plus` folder **except the `data` folder**. The next start backs up
   your data before changing anything.
