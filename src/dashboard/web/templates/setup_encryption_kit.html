@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Emergency Kit · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0376: the Secret Key is in this one reply only. The sheet has the look of the other printed sheets. #}
+<style>
+  .sheet h1 { font-size: 1.5rem; }
+  .sheet h2 { font-size: 1.1rem; margin: 1rem 0 .3rem; }
+  .sheet .secret-key { font-family: monospace; font-size: 1.3rem; border: 2px solid var(--fg); border-radius: 8px; padding: .8rem; overflow-wrap: anywhere; }
+  .sheet .write-here { border-bottom: 1px solid var(--fg); height: 2.4rem; }
+  @page { margin: 12mm; }
+  @media print {
+    header, footer, .no-print { display: none !important; }
+    body { background: #fff; color: #000; font-size: 11pt; line-height: 1.35; }
+    .sheet h1 { font-size: 16pt; margin: 0 0 4pt; }
+    .sheet h2 { font-size: 12pt; margin: 12pt 0 3pt; }
+    .sheet .secret-key { font-size: 15pt; border-color: #000; }
+    .sheet .write-here { border-color: #000; }
+    main { padding: 0; max-width: none; }
+    a { color: #000; text-decoration: none; }
+  }
+</style>
+<p class="muted no-print"><a href="/settings/encryption">Encryption</a></p>
+{% if problem %}<p class="problem no-print" role="alert">{{ problem }}</p>{% endif %}
+{% if mode == "new" %}<p class="notice no-print" role="status"><strong>Print this now, or copy it by hand.</strong> Nothing is encrypted yet. The last step is below the sheet.</p>{% endif %}
+<div class="actions no-print">
+  <button type="button" data-print>Print</button>
+  <span class="muted">One page. Do not take a photo of it or save it as a file on this computer.</span>
+</div>
+<div class="sheet card">
+  <h1>Dashboard Plus Emergency Kit</h1>
+  <p>Keep this paper somewhere safe, away from the computer, such as with your important documents. Printed {{ printed }}. Kit {{ kit }}.</p>
+  <h2>Secret Key</h2>
+  <p class="secret-key" data-secret-key>{{ secret }}</p>
+  <p>There is no letter O, I or L in it: those are the numbers 0 and 1.</p>
+  <h2>A hint for the password</h2>
+  <p>Write a hint only you understand. Never write the password itself here: together they open everything.</p>
+  <div class="write-here"></div>
+  <h2>If you lose both</h2>
+  <p><strong>Your records can only be opened with the password and this Secret Key together. If you lose the password and this key, all your records and backups are lost for good. Nobody can recover them.</strong></p>
+  <h2>How to use it</h2>
+  <p>Open Dashboard Plus, type the password and then this Secret Key. The page shows the kit number, so you can check this is the right paper. The same two open an encrypted backup on another computer, in Settings, Restore from a backup.</p>
+</div>
+{% if mode == "new" %}
+<div class="no-print">
+<h2>Last step: encrypt my records</h2>
+<form method="post" action="/settings/encryption/on" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="kit-last">The last group of five on the paper</label>
+    <input type="text" id="kit-last" name="last" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" required aria-describedby="kit-last-help">
+    <p class="help" id="kit-last-help">Read it from the paper, not the screen. It shows the paper can be read. This page waits {{ minutes }} minutes.</p></div>
+  <div><label><input type="checkbox" name="kept" value="yes" required> I have the Emergency Kit on paper.</label></div>
+  {% if can_remember %}<div><label><input type="checkbox" name="remember" value="yes"> Remember the Secret Key on this computer</label>
+    <p class="help">Then only the password is asked for here. It is kept in a file only your account on this computer can open, in <span style="overflow-wrap:anywhere">{{ keys_dir }}</span>, never in the data folder. Leave it unticked on a shared computer.</p></div>{% endif %}
+  <div class="actions"><button type="submit">Encrypt my records now</button></div>
+</form>
+<form method="post" action="/settings/encryption/stop"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Stop, and change nothing</button></form>
+</div>
+{% else %}
+<p class="no-print"><a href="/settings/encryption">Done</a></p>
+{% endif %}
+{% endblock %}

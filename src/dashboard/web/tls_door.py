@@ -25,7 +25,9 @@ IDLE_SECONDS = 120
 LOOK_AGAIN_SECONDS = 30  # how often the addresses, the networks and the certificate's end are looked at
 MOST_CONNECTIONS, MOST_EACH = 60, 16
 MOST_HEAD = 8192
-MOST_BODY = 16 * 1024 * 1024  # a bank file is the largest thing a page takes; Waitress keeps a body on disk first
+MOST_BODY = 16 * 1024 * 1024  # a bank file is the largest thing a page takes
+# Waitress would put a large page or upload in a temporary file, where encrypted records must never be (decision 0376).
+IN_MEMORY = {"inbuf_overflow": 256 * 1024 * 1024, "outbuf_overflow": 256 * 1024 * 1024}
 FIRST_LINE = re.compile(rb"^(GET|HEAD) (/[!-~]*) HTTP/1\.[01]\r\n")
 HOST_LINE = re.compile(rb"\r\nhost:[ \t]*([A-Za-z0-9.-]{1,253})(?::[0-9]{1,5})?[ \t]*\r\n", re.IGNORECASE)
 
@@ -153,7 +155,7 @@ class Door:
         """Start the second Waitress and the thread that carries connections, the first time they are needed."""
         if self._inner is None:
             self._inner = create_server(marked(self.app), host=HERE, port=0, threads=4, url_scheme="https",
-                                        max_request_body_size=MOST_BODY)
+                                        max_request_body_size=MOST_BODY, **IN_MEMORY)
             threading.Thread(target=self._run_inner, args=(self._inner,), daemon=True).start()
         if self._loop is None:
             # The selector loop on every system: Windows' own default loop cannot look at a first byte without taking it.

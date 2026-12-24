@@ -47,7 +47,8 @@ sheet of who to call.
   dates, stock in and out with a reason, emergency water days of cover.
 - Data entry is typing, made fast (keyboard-friendly forms, add-another,
   sensible defaults). Receipt entry, CSV import and photos come later.
-- A plain warning that the data folder is not encrypted, so the USB stick should
+- A plain warning that the data folder is not encrypted (unless the household
+  turns that on, decision 0376), so the USB stick should
   be kept safe.
 
 **M1 is done (17 December 2026, decision 0254).** Everything a machine can check

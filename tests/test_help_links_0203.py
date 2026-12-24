@@ -28,6 +28,7 @@ NOT_A_PAGE = {
     "tls_pages.how": "for a device that is not paired yet: it stands alone, with no way into Help",  # decision 0377
     "tls_pages.check": "for a device that is not paired yet, as above",
     "tls_pages.certificate": "a file, not a page",
+    "encryption_pages.already_open": "only sends on to Home: the page there while records are locked stands alone",  # 0376
 }
 NOT_A_PAGE_PREFIXES = {"helper_api.": "the helper API answers programs, not people"}
 # Full pages reached only straight after a pressed button (a bring-in, a bank file, a restore, a receipt line, an
@@ -196,6 +197,7 @@ class HelpLinksTest(TempDirTestCase):
             "sign_in_pages.page": ("/sign-in", ok), "sign_in_pages.forgotten": ("/sign-in/forgotten", ok),  # 0369
             "sign_in_pages.settings_page": ("/settings/sign-in", ok),
             "tls_pages.page": ("/settings/devices", ok),  # decision 0377
+            "encryption_pages.page": ("/settings/encryption", ok),  # decision 0376
             "password_pages.page": ("/settings/password", ok),  # decision 0367
             "helper_settings.crossed": (f"/settings/connections/{helper}/crossed", ok),  # decision 0353
             "sensitive_pages.page": ("/settings/sensitive", ok),  # decision 0351

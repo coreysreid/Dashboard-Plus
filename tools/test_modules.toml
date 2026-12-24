@@ -71,6 +71,7 @@ test_done_history = "*"
 test_done_history_and_move_in = ["garden", "lent_out", "people", "stock", "vehicles"]
 test_drafts_import_restore_0206 = "*"
 test_drafts_views_helpers_0206 = ["medicine_doses", "people", "pet_feeding", "pets", "routines", "stock"]
+test_encryption_0376 = ["people", "stock"]
 test_erase_for_good_0335 = ["documents", "people", "pet_feeding", "pets", "stock"]
 test_example_garden = ["garden"]
 test_example_nguyen_0192 = "*"

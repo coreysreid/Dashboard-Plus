@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Encryption · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0376. Nothing typed here is ever put back into a box. #}
+<p class="muted"><a href="/settings">Settings</a> · <a href="/settings/backups">Restore from a backup</a> · <a href="/settings/devices">Other devices at home</a></p>
+<h1>Encryption</h1>
+<p class="lead">Scramble your records on this computer or USB stick, so a lost stick or a copied folder is no use to anyone. {% if on %}<strong>This is on.</strong>{% else %}<strong>This is off.</strong> Anyone who has the data folder can read your records.{% endif %}</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+{% if failed %}<p class="problem" role="alert">{{ failed }} {{ "backup" if failed == 1 else "backups" }} could not be rewritten and {{ "is" if failed == 1 else "are" }} as before.</p>{% endif %}
+{% macro box(id, name, label, autocomplete, help="") %}
+  <div><label for="{{ id }}">{{ label }}</label>
+    <input type="password" class="secret-box" id="{{ id }}" name="{{ name }}" autocomplete="{{ autocomplete }}" required{% if help %} aria-describedby="{{ id }}-help"{% endif %}>
+    {% if help %}<p class="help" id="{{ id }}-help">{{ help }}</p>{% endif %}</div>
+{% endmacro %}
+{% macro form(action) %}<form method="post" action="/settings/encryption/{{ action }}" class="record"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endmacro %}
+{% set new_help = "At least " ~ least ~ " characters. Four ordinary words that do not belong together work well." %}
+
+{% if not may %}
+<p>While sign-in is on, only an owner can change this.</p>
+{% elif not on %}
+<h2>What turning it on does</h2>
+<ul>
+  <li>Your records and their backups on this computer are encrypted, with the same kind of encryption 1Password uses.</li>
+  <li>Opening Dashboard Plus then takes two things: a <strong>password</strong> you choose now, and a <strong>Secret Key</strong> that is made for you and printed on a sheet, your Emergency Kit. Each time it opens you type the password. The Secret Key can be remembered on this computer.</li>
+  <li>Everyone who opens Dashboard Plus here uses this one password. It is separate from each person's own password in <a href="/settings/password">Your password</a>.</li>
+  <li>Print one Emergency Kit before you go on. Have a printer or a pen and paper ready.</li>
+</ul>
+<p class="problem" role="note"><strong>If you lose the password and the Secret Key, your records are gone.</strong> You need both every time. Nobody can open them for you, not even the people who made Dashboard Plus. There is no recovery code and no reset file for this.</p>
+{{ form("start") }}
+  {{ box("enc-new", "password", "Password for your records", "new-password", new_help) }}
+  {{ box("enc-again", "again", "The same password again", "new-password") }}
+  {% if approvers %}
+  <div><label for="enc-by">Owner</label>
+    <select id="enc-by" name="by">{% for a in approvers %}<option value="{{ a.uid }}"{% if me and a.uid == me.uid %} selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
+  {{ box("enc-owner", "owner_password", "The owner's own password", "current-password") }}
+  {% endif %}
+  <div><label><input type="checkbox" name="understand" value="yes" required> I understand: without both the password and the Secret Key, my records cannot be opened by anyone.</label></div>
+  <div class="actions"><button type="submit">Make my Emergency Kit</button></div>
+  <p class="help">Nothing is encrypted yet. You see the kit first.</p>
+</form>
+{% else %}
+{% if plain %}
+<div class="problem" role="alert"><p style="margin-top:0"><strong>{{ plain }} {{ "backup is" if plain == 1 else "backups are" }} not encrypted.</strong> Anyone who has {{ "it" if plain == 1 else "them" }} can read {{ "it" if plain == 1 else "them" }}.</p>
+  <form method="post" action="/settings/encryption/copies"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit">Encrypt {{ "it" if plain == 1 else "them" }} too</button></form></div>
+{% endif %}
+<p>Your records are open now because somebody typed the password. They are locked again when Dashboard Plus closes.</p>
+{% if front %}<form method="post" action="/settings/encryption/lock" class="actions"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit">Lock now</button></form>{% endif %}
+
+<h2>Lock by itself</h2>
+{{ form("idle") }}
+  <div><label for="enc-idle">When nobody has opened a page for</label>
+    <select id="enc-idle" name="minutes">{% for m in idle_choices %}<option value="{{ m }}"{% if m == idle %} selected{% endif %}>{{ "Never: only when it closes" if not m else (m ~ " minutes" if m < 60 else (m // 60) ~ (" hour" if m == 60 else " hours")) }}</option>{% endfor %}</select>
+    <p class="help">Something half typed is lost when it locks. While it is locked, no connection and no paired device can open anything.</p></div>
+  <div class="actions"><button type="submit" class="quiet">Save</button></div>
+</form>
+
+<h2>Print the Emergency Kit again</h2>
+{{ form("kit") }}
+  {{ box("kit-current", "current", "Password for your records", "current-password") }}
+  <div class="actions"><button type="submit" class="quiet">Show the Emergency Kit</button></div>
+</form>
+
+{% if can_remember %}
+<h2>The Secret Key on this computer</h2>
+{% if remembered %}
+<p>It is remembered here, so only the password is asked for. It is in a file only your account on this computer can open, in <code style="overflow-wrap:anywhere">{{ keys_dir }}</code>, never in the data folder.</p>
+{{ form("remember") }}<input type="hidden" name="answer" value="forget">
+  <div class="actions"><button type="submit" class="quiet">Stop remembering it</button></div></form>
+{% else %}
+<p>It is not remembered, so you type it from the Emergency Kit each time Dashboard Plus opens. Remembering it keeps it in a file only your account on this computer can open, in <code style="overflow-wrap:anywhere">{{ keys_dir }}</code>, never in the data folder.</p>
+{{ form("remember") }}
+  {{ box("remember-current", "current", "Password for your records", "current-password") }}
+  <div class="actions"><button type="submit" class="quiet">Remember it on this computer</button></div></form>
+{% endif %}
+{% endif %}
+
+<h2>Change the password</h2>
+<p>The Secret Key and the Emergency Kit stay the same. The backups on this computer change with it. A copy you put somewhere else still opens with the password it had. If somebody may have both your password and your Secret Key, turn encryption off and on again instead, which makes new keys.</p>
+{{ form("password") }}
+  {{ box("change-current", "current", "Password now", "current-password") }}
+  {{ box("change-new", "password", "New password for your records", "new-password", new_help) }}
+  {{ box("change-again", "again", "The new password again", "new-password") }}
+  <div class="actions"><button type="submit" class="quiet">Change the password</button></div>
+</form>
+
+<h2>Turn it off</h2>
+<p>Your records and the backups on this computer become ordinary files again. Anyone who has the data folder can read them.</p>
+{{ form("off") }}
+  {{ box("off-current", "current", "Password for your records", "current-password") }}
+  <div class="actions"><button type="submit" class="danger">Turn encryption off</button></div>
+</form>
+{% endif %}
+
+<h2>What it does not cover</h2>
+<ul>
+  <li>While your records are open, they are open to anyone at this computer. <a href="/settings/sign-in">Sign-in</a> and your computer's own lock are for that.</li>
+  <li>Your exports and printed sheets are ordinary files and paper. So are the keys of <a href="/settings/connections">Connections</a> and of <a href="/settings/devices">Other devices at home</a>, which stay in the data folder.</li>
+  <li>A drive can keep traces of a file that was replaced, so somebody with special tools might still find parts of your records from before it was turned on. A new USB stick, or your computer's own disk encryption, avoids that.</li>
+</ul>
+
+{% if history %}
+<h2>What happened</h2>
+<ul class="history">{% for h in history %}<li>{{ h.at }}: {{ h.who }} {{ h.what }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

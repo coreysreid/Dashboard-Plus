@@ -63,8 +63,11 @@ def main(argv: list[str] | None = None) -> int:
         modules_dir = Path(args.modules).resolve() if args.modules else None
         from dashboard.core.backups import default_extra_dir
 
+        from dashboard.core.encryption import default_keys_dir
+
         extra = None if args.no_extra_backup else default_extra_dir()
-        server.serve(data_dir, open_browser=not args.no_browser, modules_dir=modules_dir, extra_backup_dir=extra)
+        server.serve(data_dir, open_browser=not args.no_browser, modules_dir=modules_dir, extra_backup_dir=extra,
+                     keys_dir=default_keys_dir())
         return 0
     except KeyboardInterrupt:
         return 0

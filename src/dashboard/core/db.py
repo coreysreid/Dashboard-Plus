@@ -15,10 +15,53 @@ from dashboard.errors import PlainError
 
 BUSY_TIMEOUT_MS = 5000
 MADE_AT = "backups.made_at"  # kept only inside a backup copy: when it was made (decision 0327)
+ENCRYPTED = b"Dashboard Plus encrypted 1\n"  # how an encrypted data file or backup begins (decision 0376)
 
 
 class DatabaseError(PlainError):
     """The database could not be opened or used safely."""
+
+
+class LockedError(DatabaseError):
+    """The records are encrypted and nobody has typed the password since Dashboard Plus opened or was locked (0376)."""
+
+    def __init__(self) -> None:
+        super().__init__("Your records are locked. Type the password to open them.")
+
+
+# Encrypted data files that are open now (decision 0376), by full path: each is an encryption_store.Store, which keeps
+# the records in memory and writes only the encrypted file. Everything that opens a data file by path goes through here.
+_open_stores: dict[str, object] = {}
+
+
+def _file_key(path: Path) -> str:
+    return os.path.normcase(str(Path(path).resolve()))
+
+
+def store_for(path: Path):
+    """The open encrypted store for this data file, or None (not encrypted, or locked)."""
+    return _open_stores.get(_file_key(path)) if _open_stores else None
+
+
+def open_stores() -> list:
+    return list(_open_stores.values())
+
+
+def set_store(path: Path, store) -> None:
+    """Records of this data file are now read and written through `store`, or, with None, from the file itself."""
+    if store is None:
+        _open_stores.pop(_file_key(path), None)
+    else:
+        _open_stores[_file_key(path)] = store
+
+
+def is_encrypted(path: Path) -> bool:
+    """Whether this file begins as an encrypted data file or backup of ours."""
+    try:
+        with open(path, "rb") as handle:
+            return handle.read(len(ENCRYPTED)) == ENCRYPTED
+    except OSError:
+        return False
 
 
 def keep_private(*paths: Path) -> None:
@@ -47,6 +90,11 @@ def connect(path: Path) -> sqlite3.Connection:
     The connection uses explicit transactions (see `transaction`).
     """
     path = Path(path)
+    store = store_for(path)
+    if store is not None:
+        return store.connect()
+    if is_encrypted(path):
+        raise LockedError()
     path.parent.mkdir(parents=True, exist_ok=True)
     keep_private(path.parent)
     try:
@@ -202,16 +250,18 @@ def backup_to(conn: sqlite3.Connection, destination: Path) -> Path:
     The copy is written under a temporary name and only renamed into place once it passes its
     check, so a failed or interrupted backup never leaves a file that looks like a good one. The time it
     was made is written inside the new copy (never in the records in use), so it survives a move to another
-    computer (decision 0327)."""
+    computer (decision 0327). A copy of encrypted records is encrypted too, with nothing plain on the way (0376)."""
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     keep_private(destination.parent)
+    if getattr(conn, "store", None) is not None:
+        return conn.store.back_up(conn, destination)
     partial = destination.with_name(destination.name + ".partial")
     target = sqlite3.connect(partial)
     keep_private(partial)
     try:
         conn.backup(target)
-        _keep_made_time(target)
+        keep_made_time(target)
         ok = integrity_ok(target)
     except BaseException:
         target.close()
@@ -225,11 +275,16 @@ def backup_to(conn: sqlite3.Connection, destination: Path) -> Path:
     return destination
 
 
-def _keep_made_time(copy: sqlite3.Connection) -> None:
+def made_now() -> str:
+    """The time as a backup keeps it."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def keep_made_time(copy: sqlite3.Connection) -> None:
     """Write when a copy was made inside it. A data file from before settings existed has nowhere to keep it."""
     if not copy.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'core__settings'").fetchone():
         return
-    now = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    now = made_now()
     copy.execute("INSERT OR REPLACE INTO core__settings (key, value, updated_at) VALUES (?, ?, ?)",
                  (MADE_AT, json.dumps(now), now))
     copy.commit()
@@ -289,6 +344,6 @@ _gates_lock = threading.Lock()
 
 def gate(path: Path) -> Gate:
     """The one gate for a data file in this program, found by its full path."""
-    key = os.path.normcase(str(Path(path).resolve()))
+    key = _file_key(path)
     with _gates_lock:
         return _gates.setdefault(key, Gate())

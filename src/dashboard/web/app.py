@@ -396,6 +396,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(password_pages)
     app.register_blueprint(users_sign_in_page.sign_in_pages)  # sign-in on a shared device (decision 0369)
     app.register_blueprint(tls_pages.tls_pages)  # Other devices at home (decision 0377)
+    from dashboard.web.encryption_page import encryption_pages  # encrypted records and the Emergency Kit (decision 0376)
+    app.register_blueprint(encryption_pages)
     from dashboard.web.users_approval_page import approval_pages  # the second approval (decision 0368)
     app.register_blueprint(approval_pages)
     from dashboard.web.sensitive_page import sensitive_pages  # What is sensitive (decision 0351)
