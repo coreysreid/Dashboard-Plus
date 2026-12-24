@@ -193,18 +193,55 @@ TOPICS = (
            "Only me", "A group", "Groups", "Changes", "What I share", "Save", "Sensitive details", "Stop sharing",
            "Shared with me")),
 )
-BY_SLUG = {topic.slug: topic for topic in TOPICS}
+# The pages written for desktop 2.0 (decision 0388), in plain words, each with its own short page
+NEW_TOPICS = (
+    Topic("read-and-edit", 'Reading without changing anything: Read and Edit', 'Look around without changing anything by accident, and switch back.',
+          ('Switch to Read', 'Switch to Edit', 'Show')),
+    Topic("whats-new", "What's new in 2.0", 'Where to find each new part of Dashboard Plus 2.0, in plain words.',
+          ()),
+    Topic("after-an-update", 'When Dashboard Plus is updated', 'The copy made before an update, what Home says, backing up first and going back.',
+          ('Dashboard Plus was updated.', 'See your backups', 'Save and exit', 'Saved and closed', 'Is my data healthy?', 'Restore from a backup')),
+    Topic("sorting-and-saved-views", 'Sorting a list and saving the order', 'Press a heading to sort, sort by more than one column, and keep an order under a name.',
+          ('Sort by', 'Sorted by:', 'Back to the original order', 'Name this view', 'Save this view', 'Rename or delete a saved view')),
+    Topic("my-own-conversions", 'My own conversions', 'Say what a scoop, a box or your own cup holds, so amounts still add up.',
+          ('My own conversions', 'See what it means', 'Save this conversion', 'Changes')),
+    Topic("pets-plan-and-doses", "A pet's plan and its doses", 'The plan says what should be given; the doses say what was given.',
+          ('What to track', 'Treatments and medicine', 'Plan from', 'Pet treatment plans', 'Record it given', 'Go back', 'Save the plan', 'Undo')),
+    Topic("go-back-by", 'Go back by', 'A date saved with a visit, a reminder on Needs attention, and Dismiss one visit at a time.',
+          ('Add a visit', 'Go back by', 'Remind me before Go back by', 'Dismiss', 'Show', 'Undo')),
+    Topic("data-health", 'Is my data healthy?', 'One line that says all is well or what to look at, and two safe repairs.',
+          ('Is my data healthy?', 'What was checked', 'Problem', 'Check', 'Rebuild the quick-find lists', 'Make a backup now', 'Restore from a backup')),
+    Topic("encrypted-records", 'Encrypted records: the password and the Secret Key', 'Turn encryption on, print the Emergency Kit, and what happens if both are lost.',
+          ('If you lose both the password and the Secret Key, your records are gone for good.', 'Encryption', 'Make my Emergency Kit', 'Encrypt my records now', 'Remember the Secret Key on this computer', 'Lock now', 'Change the password', 'Show the Emergency Kit', 'Turn encryption off')),
+    Topic("printing-and-health-download", 'Printing and the detailed health download', 'Redacted or detailed sheets, downloading your records, and the detailed health download.',
+          ('Emergency sheet with private medical details', 'Show redacted sheet', 'Show detailed sheet', 'Print it with private Notes', 'Download redacted records', 'Download detailed records', 'Also include my health lists', 'Detailed health download')),
+    Topic("owners-and-groups", 'Owners and groups: who sees each list', 'Everyone, only one person or a group, and how to make a group.',
+          ('Sign-in', 'Who sees each list', 'Everyone in the household', 'Only me', 'A group', 'Groups', 'Yes, take it over', 'Changes')),
+    Topic("limited-sharing", 'Sharing some details, and Shared with me', 'Let someone read a few details of a list that is only yours, and see what others share with you.',
+          ('Only me', 'What I share', 'Save', 'Shared with me', 'Stop seeing', 'See it again', 'Sensitive details', 'Stop sharing')),
+    Topic("other-devices-at-home", 'Other devices at home', 'Open your records on a phone or tablet at home, with a secure connection and a pairing code.',
+          ('Other devices at home', 'Turn on for this home network', 'Secure connection OK', 'Make a pairing code', 'Pair this device', 'Turn off access', 'Turn off for every device', 'Make a new home certificate')),
+    Topic("sync-between-computers", 'Sync between computers', 'Keep the same records on two or more computers at home, and what to do when both changed the same thing.',
+          ('Sign-in', 'Other devices at home', 'Sync', 'Share them or keep them here?', 'Add a computer to this one', 'What crosses', 'Make a code', 'Join the main computer', 'Sync now', 'Needs a choice', 'Take off the list')),
+)
 OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark is sent on (decision 0354)
 # The Help index's plain headings (decision 0195), in a household's order; every topic is in exactly one, and TOPICS
 # follows the same order so each page's "Other help pages" list reads the same way.
 GROUPS = (
-    ("First steps", ("getting-started", "private-and-show", "detail-levels", "never-kept")),
-    ("Every day", ("stock-and-batches", "needs-attention", "things-to-do", "calendars", "records", "timeline", "charts",
-                   "my-views")),
+    ("First steps", ("getting-started", "whats-new", "after-an-update", "read-and-edit", "detail-levels",
+                     "private-and-show", "never-kept")),
+    ("Every day", ("stock-and-batches", "my-own-conversions", "needs-attention", "things-to-do", "calendars",
+                   "sorting-and-saved-views", "my-views", "charts")),
+    ("People, pets and vehicles", ("records", "pets-plan-and-doses", "go-back-by", "timeline")),
     ("Money and looking back", ("month-by-month", "prices", "money", "bring-in")),
-    ("Being ready", ("emergencies", "backups")),
-    ("Connections and other computers", ("connections-and-review", "sharing")),
+    ("Being ready", ("emergencies", "backups", "data-health", "encrypted-records", "printing-and-health-download")),
+    ("Connections and other computers", ("connections-and-review", "sharing", "owners-and-groups", "limited-sharing",
+                                         "other-devices-at-home", "sync-between-computers")),
 )
+# Every topic in the order of the groups, so each page's "Other help pages" list reads like the index
+_ORDER = [slug for _, slugs in GROUPS for slug in slugs]
+TOPICS = tuple(sorted(TOPICS + NEW_TOPICS, key=lambda topic: _ORDER.index(topic.slug)))
+BY_SLUG = {topic.slug: topic for topic in TOPICS}
 
 
 @help_pages.get("/help")
@@ -320,30 +357,31 @@ PAGE_HELP: dict[str, str | None] = {
     "detail_pages.page": "detail-levels",  # decision 0379
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "approval_pages.page": "connections-and-review#sensitive-details",  # decision 0368
-    "owner_pages.lists_page": "sharing#who-sees-each-list",  # decision 0375
-    "owner_pages.list_page": "sharing#who-sees-each-list",
-    "owner_pages.groups_page": "sharing#who-sees-each-list",
-    "share_pages.shared_with_me": "sharing#share-some-details",  # decision 0378
-    "conversion_pages.page": "stock-and-batches#my-own-conversions",  # decision 0383
-    "share_pages.shares_page": "sharing#share-some-details",
-    "share_pages.share_page": "sharing#share-some-details",
+    "owner_pages.lists_page": "owners-and-groups",  # decision 0375
+    "owner_pages.list_page": "owners-and-groups",
+    "owner_pages.groups_page": "owners-and-groups",
+    "share_pages.shared_with_me": "limited-sharing#shared-with-me",  # decision 0378
+    "conversion_pages.page": "my-own-conversions",  # decision 0383
+    "share_pages.shares_page": "limited-sharing",
+    "share_pages.share_page": "limited-sharing",
     "sign_in_pages.page": "sharing#signing-in",  # decision 0369
     "sign_in_pages.forgotten": "sharing#signing-in",
     "sign_in_pages.settings_page": "sharing#signing-in",
-    "tls_pages.page": "sharing#other-devices-at-home",  # decision 0377
-    "sync_pages.page": "sharing#sync",  # decision 0381
+    "tls_pages.page": "other-devices-at-home",  # decision 0377
+    "sync_pages.page": "sync-between-computers",  # decision 0381
     "password_pages.page": "sharing#your-password",  # decision 0367
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",
     "erase.confirm": "records#deleting-a-record",  # decision 0335
-    "export_pages.export_page": "backups#where-the-copies-are",
+    "export_pages.export_page": "printing-and-health-download#downloading-your-records",
     "usefulness_pages.usefulness_page": "backups#where-the-copies-are",
-    "integrity_pages.page": "backups#is-my-data-healthy",  # decision 0382
-    "integrity_pages.preview": "backups#is-my-data-healthy",
+    "whats_new_pages.page": "whats-new",  # decision 0388
+    "integrity_pages.page": "data-health",  # decision 0382
+    "integrity_pages.preview": "data-health",
     "restore.backup_list": "backups#where-the-copies-are",
     "restore.preview": "backups#look-at-a-copy-first",
     "restore.restored": "backups#undo-a-restore",
-    "encryption_pages.page": "backups#encrypting-your-records",  # decision 0376
+    "encryption_pages.page": "encrypted-records",  # decision 0376
 }
 # Pages that show one list or one of its records (the grid, a record's page, its forms, a daily page) point to the
 # topic for that list: a "module__table" entry first, then the module's own entry.
@@ -361,7 +399,7 @@ LIST_HELP: dict[str, str] = {
     "person_visits": "records#visits-to-a-doctor-dentist-or-other-clinic",
     "medicine_plan": "records#a-medicine-plan",
     "medicine_doses": "records#a-medicine-plan",
-    "pet_treatment_plan": "records#a-pets-treatment-plan",
+    "pet_treatment_plan": "pets-plan-and-doses",
     "vehicles": "records#a-records-page",
     "vehicle_running": "records#a-records-page",
     "routines": "things-to-do#routines",

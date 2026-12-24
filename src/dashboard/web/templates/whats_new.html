@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}What's new in 2.0 · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0388: the same news as docs/releases/v2.0.0.md, in plain words, with nothing technical. #}
+<p class="muted"><a href="/">Home</a></p>
+<h1>What's new in 2.0</h1>
+<p class="lead">Dashboard Plus 2.0 is easier to look at, lets more than one person use it, and keeps your records safer. Everything you saved before is still here.</p>
+<div class="card">
+  <h2 class="mt-0">Easier to look at</h2>
+  <ul>
+    <li>A new look: white and grey, a menu down the left, and colour only where something needs you.</li>
+    <li><a href="/settings/detail">How much you see</a>: Simple, Standard or Advanced. Everyone starts at Standard. Nothing was removed.</li>
+    <li>Lists sort when you press a heading, and you can keep an order under a name.</li>
+    <li><strong>Switch to Read</strong> lets you look around without changing anything by accident.</li>
+  </ul>
+  <h2>Who sees what</h2>
+  <ul>
+    <li>Each list can belong to everyone, one person or a group.</li>
+    <li>You can let someone read just a few details of a list that is only yours. <a href="/shared-with-me">Shared with me</a> shows what others share with you.</li>
+  </ul>
+  <h2>Safer records</h2>
+  <ul>
+    <li>Encryption is off until you turn it on. If you do, keep your Emergency Kit safe: <strong>if you lose both the password and the Secret Key, the records are gone for good.</strong></li>
+    <li><a href="/settings/health">Is my data healthy?</a> says all is well, or what to look at. It never changes a record.</li>
+    <li>Before an update, Dashboard Plus makes a copy of your records and tells you where it is.</li>
+  </ul>
+  <h2>More than one computer</h2>
+  <ul>
+    <li>A phone or tablet at home can open your records in its web browser. Nothing goes over the internet.</li>
+    <li>Two computers at home can each keep a full copy and swap changes when you press <strong>Sync now</strong>.</li>
+    <li>Both are off until you turn them on, and need sign-in first.</li>
+  </ul>
+  <h2>Everyday help</h2>
+  <ul>
+    <li>Amounts in different units add up together. You can add your own, such as 1 box = 12 cans.</li>
+    <li>A pet's plan is kept apart from the doses given. Go back by can be put away one visit at a time.</li>
+    <li>Printed sheets leave private details out unless you ask for them each time.</li>
+  </ul>
+</div>
+<h2>Not in 2.0</h2>
+<ul>
+  <li>Phone and tablet apps. A phone can use its browser at home.</li>
+  <li>Automatic sync. You press <strong>Sync now</strong>.</li>
+</ul>
+<p>Each part has a short page in <a href="/help/whats-new">Help</a>.</p>
+{% if whats_new_link(report) %}
+<form method="post" action="/whats-new/dismiss"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <button type="submit" class="quiet">Do not show this on Home again</button></form>
+{% endif %}
+{% endblock %}

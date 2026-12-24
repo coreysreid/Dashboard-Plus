@@ -1,0 +1,24 @@
+{% extends "help/_help.html" %}
+{% block help %}
+<p class="lead">When you put a new version of Dashboard Plus in place, it makes a copy of your records first, then updates them. Home tells you it did.</p>
+
+<h2 id="what-you-will-see">What you will see</h2>
+<p>The first time you open the new version, Home says <strong>Dashboard Plus was updated.</strong> It also says where the copy from just before is kept, called "Before an update". Press <strong>See your backups</strong> to find it.</p>
+
+<h2 id="before-you-update">Before you update</h2>
+<ol>
+  <li>Press <strong>Save and exit</strong> in the old version and wait for <strong>Saved and closed</strong>.</li>
+  <li>Copy your whole data folder somewhere safe, such as a USB stick.</li>
+  <li>Put the new program in place, but keep your data folder as it is.</li>
+</ol>
+
+<h2 id="what-it-does-and-does-not-do">What it does and does not do</h2>
+<ul>
+  <li>It keeps all your records and changes them only as the new version needs.</li>
+  <li>An older version cannot open records the new version has updated. It says so and leaves them alone.</li>
+  <li>To go back, put the old program in place again and use the data folder you copied. Anything added since is not in that copy.</li>
+</ul>
+
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p>Open <strong>Is my data healthy?</strong> in Settings. If it finds a problem, <strong>Restore from a backup</strong> lets you look at a copy first. Nothing changes until you choose. See <a href="/help/data-health">Is my data healthy?</a> and <a href="/help/backups">Backups and restore</a>.</p>
+{% endblock %}

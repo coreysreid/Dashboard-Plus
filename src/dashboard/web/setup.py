@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, g, redirect, render_template, request, url_for
 
-from dashboard.core import checklist, erase, questions, records, settings
+from dashboard.core import checklist, detail_levels, erase, questions, records, settings
 from datetime import datetime
 
 from dashboard.core import backups
@@ -217,6 +217,7 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
                            fuel_table=_fuel_table(),
                            currencies=list(settings.HOUSEHOLD_CHOICES["currency"].items()),
                            erase_choices=list(settings.HOUSEHOLD_CHOICES["erase_for_good"].items()),
+                           first_levels=[(level.key, level.name, level.words) for level in detail_levels.LEVELS],  # decision 0388
                            data_backups=current_app.config["DATA_DIR"] / "backups",
                            extra_backups=default_extra_dir(),
                            backup=backup_report(current_app.config["DATA_DIR"])), status
@@ -355,6 +356,10 @@ def _save(form, mode: str):
     for module in current_app.config["LOADED"]:
         settings.set_module_enabled(conn, module.name, module.name in chosen_modules)
     if mode == "setup":
+        # Decision 0388: two optional answers. A level that is missing or not one of the three changes nothing (Standard).
+        level = form.get("detail_level")
+        if level in detail_levels.ORDER and level != detail_levels.DEFAULT:
+            detail_levels.choose_level(conn, None, level)
         settings.put(conn, "setup.done", True)
         # Decision 0309: the household's first owner in Who uses Dashboard Plus, by the same rule as an upgrade
         # (the only person who lives here, otherwise "Me"); renamed or linked in Settings. The wizard asks nothing new.
@@ -398,6 +403,7 @@ def _form_values(form) -> dict:
             "erase_for_good": form.get("erase_for_good", "off"),
             "erase_for_good_was": form.get("erase_for_good_was", ""),
             "names": [form.get(f"name_{i}", "") for i in range(1, NAME_SLOTS + 1)],
+            "detail_level": form.get("detail_level", ""), "who_uses": form.get("who_uses", ""),
             "pet_names": [form.get(f"pet_{i}", "") for i in range(1, PET_SLOTS + 1)],
             "pet_kinds": [form.get(f"pet_kind_{i}", "") for i in range(1, PET_SLOTS + 1)]}
 
@@ -415,7 +421,8 @@ def setup_save():
     g.pop("registry", None)  # the modules just chosen decide what Home offers next
     # Home next, where Start here offers the first thing to add; Set up my home is offered there as optional
     # (decision 0270: a newcomer landed on rooms and doors before adding anything).
-    return redirect(url_for("home", welcome="1"))
+    several = request.form.get("who_uses") == "several"  # only a pointer on Home: nobody is asked for a password here (0388)
+    return redirect(url_for("home", welcome="1", several="1") if several else url_for("home", welcome="1"))
 
 
 @setup_pages.get("/settings")

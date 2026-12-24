@@ -3,16 +3,50 @@
 **Look after what your household has.**
 Know what you have, where it is, and when it's running out.
 
-A free, portable, local-first "CRM for a home". Track the pantry and when to
-reorder, the weekly shopping, emergency water, the tools and screws you have
-stacked away, your pets, and anything else you care about: an art project, an electronics
-hobby, Lego sets you flip, a wine collection. See it in charts, and
-get gentle questions that help you understand *why* numbers change. The habit
-of looking after what you have is what makes a home resilient.
+## What it is
 
-Everything stays on your own computer. Nothing is sent anywhere unless you
-choose to: make a connection (a program or AI assistant you give a key) or keep
-another computer of your own in step over your home network (Sync).
+Dashboard Plus is a free program for your own computer. It keeps track of
+what your home has: the pantry and when to reorder, emergency water, tools,
+your pets, the people to call in an emergency, and anything else you care
+about. It shows you in plain pictures and gentle questions what is running low
+and what needs doing. You do not need to be good with computers.
+
+## What 2.0 includes
+
+- A cleaner look, and **How much you see**: Simple, Standard or Advanced.
+- **Read and Edit**, so you can look around without changing anything.
+- Lists you can sort and keep in your own order.
+- **Who sees what**: each list can belong to everyone, one person or a group,
+  and you can share just a few details of a list.
+- **Encrypted records** (optional), **Is my data healthy?**, and a copy made
+  before every update.
+- **Other devices at home** (a phone's browser) and **Sync** between your own
+  computers, both optional and kept inside your home.
+- Your own unit conversions, a pet's plan kept apart from its doses, printing
+  that leaves private details out unless you ask, and short **Help** pages for
+  every part. After an update, Home links to **What's new in 2.0**.
+
+## How to install it
+
+Windows, Mac and Linux each have their own step-by-step guide below:
+[Windows](#using-it-on-windows), [Mac](#on-a-mac-preview-not-signed-yet) and
+[Linux](#on-linux-preview). Downloads are on the
+[Releases page](https://github.com/coreysreid/Dashboard-Plus/releases). Unzip it,
+open it, and answer a few short questions. Already using an earlier version?
+Press **Save and exit** and copy your data folder somewhere safe first; the
+[release notes](docs/releases/v2.0.0.md) say how to update.
+
+## Our promise about your privacy
+
+- **Your records stay on your own computer.** Nothing is sent anywhere unless
+  you choose: give a program or AI assistant a key, or keep another computer of
+  your own in step over your home network.
+- **No passwords, ID numbers or full card or bank numbers are ever kept.** It
+  asks who to call, where something is kept, or only the last four digits.
+- There is no account, no company server and no advertising.
+- Encryption is off until you turn it on. If you do, keep the Emergency Kit
+  safe: if you lose both the password and the Secret Key, the records cannot be
+  opened by anyone.
 
 **See it first:** [`docs/EXAMPLES.md`](docs/EXAMPLES.md) shows four made-up
 households (a family with pets in Australia, three generations in the United
@@ -20,12 +54,11 @@ States, one person in the United Kingdom, and the Nguyens with four years of
 records for charts and timelines) at every stage, from the first start
 to saving and exiting. To load the fourth: `python tools/load_example.py nguyen --data <an empty folder>`.
 
-**Status: beta.** It works, but it is new: keep a copy of anything important
-somewhere else too, and tell us what goes wrong on the
-[Issues page](https://github.com/coreysreid/Dashboard-Plus/issues). Downloads
-for Windows, Mac (preview) and Linux (preview) are on the
-[Releases page](https://github.com/coreysreid/Dashboard-Plus/releases), each marked as a beta (decision 0291). Version
-2.0 is being made ready for all three ([release notes](docs/releases/v2.0.0.md), decision 0386). See
+**Status:** version 2.0 is being made ready for Windows, Mac (preview) and Linux
+(preview) ([release notes](docs/releases/v2.0.0.md), decision 0386). It works, but
+it is new: keep a copy of anything important somewhere else too, and tell us
+what goes wrong on the
+[Issues page](https://github.com/coreysreid/Dashboard-Plus/issues). See
 [`docs/ROADMAP.md`](docs/ROADMAP.md) for what comes next.
 
 ## What it does today
@@ -43,12 +76,12 @@ for Windows, Mac (preview) and Linux (preview) are on the
   to call*, in order; important details such as allergies, hidden on screen
   until you choose to show them.
 - **Help:** short pages, one task each, from **Help** at the top of every page
-  or in Settings, under five plain headings: getting started, private details
+  or in Settings, under six plain headings: getting started, what is new in 2.0, updates, Read and Edit, private details
   and Show, what is never kept, stock and batches with the Shopping list and
   receipts, Needs attention, Things to do and routines, calendars, records for
   people, pets and vehicles, the timeline, charts, My views, Month by month,
   prices, Money, bringing in an old tracker, getting ready for emergencies,
-  backups, connections and Review, and sharing. They work without the internet and
+  backups, Is my data healthy?, encrypted records, connections and Review, sharing, owners and groups, other devices at home and sync. They work without the internet and
   print cleanly.
 - **How much you see:** choose Simple, Standard or Advanced in **Settings**, and
   switch single things on or off. Each person has their own with sign-in on.

@@ -4,7 +4,7 @@
 <h1>Look after what your household has</h1>
 <p class="lead">Know what you have, where it is, and when it's running out.</p>
 {% if request.args.get("welcome") == "1" and not arranging %}{# straight after the first questions (decision 0270) #}
-<p class="notice" role="status" id="welcome-saved"><strong>Setup is saved.</strong> Start by adding a few things you keep{% if my_home is not none %}. Your rooms and cupboards can wait: <a href="/set-up-home">Set up my home</a> is optional, and it stays on Home and in Settings{% endif %}.</p>
+<p class="notice" role="status" id="welcome-saved"><strong>Setup is saved.</strong> Start by adding a few things you keep{% if my_home is not none %}. Your rooms and cupboards can wait: <a href="/set-up-home">Set up my home</a> is optional, and it stays on Home and in Settings{% endif %}.{% if request.args.get("several") == "1" %} You said several of you use this computer: <a href="/settings/who-uses">add the others</a>, then turn on <a href="/settings/sign-in">Sign-in</a> so each person has their own. It needs a password for each person.{% endif %}</p>
 {% endif %}
 {% if arranging %}{# Arrange Home (decision 0153): plain buttons that post with the session check, saved straight away #}
 <div class="notice arrange-bar" role="status" id="arrange-bar" tabindex="-1">
@@ -26,7 +26,9 @@
 <p class="muted" id="attention-hidden">Needs attention is hidden on Home. <a href="/attention">See what needs attention</a> · <a href="/?mode=arrange">Arrange Home</a> to show it again.</p>
 {% endif %}
 {% if offered %}<p class="notice" role="status" data-offered><a href="/shared-with-me">{{ "A list is" if offered == 1 else offered ~ " lists are" }} waiting for your yes</a>: somebody asks you to take {{ "it" if offered == 1 else "them" }} over.</p>{% endif %}
-{% if report and report.backup %}<p class="notice" role="status" id="updated-backup"><strong>Dashboard Plus was updated.</strong> Your records are here, and a copy from just before the update is kept as "Before an update". <a href="/settings/backups">See your backups</a></p>{% endif %}
+{% if report and report.backup %}<p class="notice" role="status" id="updated-backup"><strong>Dashboard Plus was updated.</strong> Your records are here, and a copy from just before the update is kept as "Before an update". <a href="/settings/backups">See your backups</a></p>
+{% if whats_new_link(report) %}<div class="notice" role="status" id="whats-new-note">There is something new to read. <a href="/whats-new">What's new in 2.0</a>
+  <form method="post" action="/whats-new/dismiss" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Not now</button></form></div>{% endif %}{% endif %}
 {% if data_alert %}<p class="{{ 'problem' if data_alert.state == 'problem' else 'problem status-warning' }}" role="alert" id="data-alert"><strong>{{ data_alert.word }}:</strong> something about your data needs a look. <a href="/settings/health">Is my data healthy?</a></p>{% endif %}
 {% if to_tidy %}<p class="notice" role="status">{{ to_tidy }} saved code{{ "" if to_tidy == 1 else "s" }} or full number{{ "" if to_tidy == 1 else "s" }} from before are no longer kept here, and are hidden until you choose what to do. <a href="/tidy">Tidy sensitive details</a></p>{% endif %}
 {% if layout %}
