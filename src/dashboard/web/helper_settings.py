@@ -12,7 +12,7 @@ from flask import Blueprint, abort, current_app, redirect, render_template, requ
 
 import dashboard
 from dashboard.connector.config import ADDRESS_FILE_VARIABLE, KEY_VARIABLE, URL_VARIABLE
-from dashboard.core import connections_approval, connections_crossed, dates, helper_address, helpers, proposals, records, settings, users
+from dashboard.core import connections_approval, connections_cleared, connections_crossed, dates, helper_address, helpers, proposals, records, settings, users
 from dashboard.errors import PlainError
 from dashboard.web import display, helper_guide, users_approval_page
 
@@ -311,7 +311,8 @@ ACCESS_LINES = {
     "helper_add": "made this connection", "helper_off": "turned its access off", "helper_rotate": "gave it a new key",
     "helper_health_yes": "let it use health lists", "helper_health_no": "took back health lists",
     "helper_hints_yes": "let it read access hints", "helper_hints_no": "took back access hints",
-    "helper_narrowed": "kept its access as it was before a restore"}
+    "helper_narrowed": "kept its access as it was before a restore",
+    connections_cleared.ACTION: "turned off some access given before passwords existed"}
 
 
 def _list_names(names, registry: dict) -> str:
@@ -322,7 +323,10 @@ def _list_names(names, registry: dict) -> str:
 def _access_lines(conn, helper_id: int, registry: dict, style: str) -> list[dict]:
     """Who gave this connection what and when, newest first, by names of lists only (decision 0368)."""
     several, found = users.more_than_one(conn), []
-    for line in connections_approval.history(conn, helper_id):
+    lines, earlier = connections_approval.history(conn, helper_id), connections_cleared.line_for(conn, helper_id)
+    if earlier is not None:  # one line for every connection it was about (decision 0372), put in its place by time
+        lines = sorted([*lines, {**dict(earlier), "after": {}}], key=lambda line: line["at"], reverse=True)
+    for line in lines:
         after = line["after"]
         given, back = after.get("given", []), after.get("taken_back", [])
         words = [ACCESS_LINES[line["action"]]] if line["action"] in ACCESS_LINES else []
@@ -413,6 +417,7 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
                            saved_words=_consent_words(saved, bool(set(saved.modules) & hint_parts)) if saved else None,
                            allowed=allowed, allowed_limit=proposals.limit_today(conn, allowed) if allowed else None,
                            allow_error=allow_error, allow_more=proposals.ALLOW_MORE,
+                           earlier_off=connections_cleared.notice(conn),
                            key_error=key_error, turned_off=turned_off, form_token=_new_form_token(),
                            changed=changed, changed_on=_when(changed.rotated_at) if changed else None,
                            not_finished=NOT_FINISHED, key_shown=False, **_connection()), status
@@ -421,6 +426,13 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
 @helper_settings.get("/settings/connections")
 def helpers_page():
     return _render()
+
+
+@helper_settings.post("/settings/connections/earlier-access/seen")
+def earlier_seen():
+    """Got it, under the notice that earlier access was turned off (decision 0372): it is not shown again."""
+    connections_cleared.dismiss(current_app.config["CONNECT"]())
+    return redirect(url_for("helper_settings.helpers_page"))
 
 
 @helper_settings.get("/settings/helpers", defaults={"helper_id": None})

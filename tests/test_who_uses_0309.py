@@ -49,7 +49,8 @@ def snapshot(path) -> dict:
         found["history"] = conn.execute("SELECT * FROM core__audit WHERE table_name != 'core__users' "
                                         "ORDER BY id").fetchall()
         found["changes"] = conn.execute("SELECT * FROM core__sync_changes ORDER BY rowid").fetchall()
-        found["settings"] = conn.execute("SELECT key, value FROM core__settings ORDER BY key").fetchall()
+        found["settings"] = conn.execute("SELECT key, value FROM core__settings WHERE key != "
+                                         "'connections.earlier_ticks' ORDER BY key").fetchall()  # 0372's own mark
         return found
     finally:
         conn.close()
