@@ -2468,7 +2468,7 @@ only to choose which pack applies; nothing is looked up online.
 ### Mac app (unsigned preview)
 
 Decision 0096. `tools/build_macos.py`, run on a Mac, makes `Dashboard Plus.app`
-for that Mac's processor (Apple silicon or Intel) and zips it with a read-me.
+for Apple silicon (no Intel app, decision 0386) and zips it with a read-me.
 
 - **Inside the app:** `Contents/Resources/python` is python-build-standalone's
   CPython 3.12.10 (the same version as Windows), pinned with its checksum in

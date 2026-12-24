@@ -1,4 +1,4 @@
-"""Build the unsigned Mac app and zip (Dashboard Plus.app) for this Mac's processor: bundled Python, libraries, launcher."""
+"""Build the unsigned Mac app and zip (Dashboard Plus.app) for Apple silicon (no Intel app, decision 0386): bundled Python, libraries, launcher."""
 from __future__ import annotations
 
 import argparse
