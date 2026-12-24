@@ -9,12 +9,12 @@
 
 <div class="card">
   {% if coverage.not_fit == 0 %}
-  <p style="margin-top:0"><strong>{{ coverage.looked_at }} of {{ coverage.fit }} questions looked at.</strong></p>
+  <p class="mt-0"><strong>{{ coverage.looked_at }} of {{ coverage.fit }} questions looked at.</strong></p>
   {% else %}
-  <p style="margin-top:0"><strong>{{ coverage.looked_at }} of {{ coverage.fit }} questions that fit your household looked at.</strong></p>
+  <p class="mt-0"><strong>{{ coverage.looked_at }} of {{ coverage.fit }} questions that fit your household looked at.</strong></p>
   <p>{{ coverage.not_fit }} do not fit the settings you gave. <a href="/settings">Change your settings</a> if your home or household has changed.</p>
   {% endif %}
-  <p class="muted" style="margin-bottom:0">Looked at means someone answered a question. It does not say whether your household is safe or ready.</p>
+  <p class="muted mb-0">Looked at means someone answered a question. It does not say whether your household is safe or ready.</p>
 </div>
 
 <nav class="question-filters" aria-label="Show questions">

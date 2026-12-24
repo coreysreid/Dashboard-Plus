@@ -37,32 +37,32 @@
 {% if arranging %}{{ arrange.arrange_tools(card, loop.first, loop.last, "/arrange-home") }}{% endif %}
 {% if card.kind == "start" %}
   <div class="muted" id="{{ name_id }}">Start here</div>
-  <h2 style="margin-top:.2rem">{{ item.empty }}</h2>
+  <h2 class="mt-1">{{ item.empty }}</h2>
   <a class="button" href="/t/{{ item.name }}/new">{{ item.add }}</a>
 {% elif card.kind == "helpers" %}
   <div class="muted" id="{{ name_id }}">Waiting on Review</div>
-  <h2 style="margin-top:.2rem"><a href="/review">{{ suggestions }} suggestion{{ " needs" if suggestions == 1 else "s need" }} a look</a></h2>
-  <p class="muted" style="margin:.2rem 0">Nothing is added until you accept it.</p>
+  <h2 class="mt-1"><a href="/review">{{ suggestions }} suggestion{{ " needs" if suggestions == 1 else "s need" }} a look</a></h2>
+  <p class="muted my-1">Nothing is added until you accept it.</p>
 {% elif card.kind == "questions" %}
   <div class="muted" id="{{ name_id }}">Have you thought about…?</div>
   {% for q in asked %}
   <div class="asked-one">
-    <h2 style="margin:.3rem 0">{{ q.prompt.question }}</h2>
-    <p class="muted" style="margin:.2rem 0">{{ review_words[q.review_reason] if q.state == "review" else q.prompt.why }}</p>
+    <h2 class="my-15">{{ q.prompt.question }}</h2>
+    <p class="muted my-1">{{ review_words[q.review_reason] if q.state == "review" else q.prompt.why }}</p>
     <div class="asked-actions"><a class="button" href="/questions/{{ q.module }}/{{ q.prompt.id }}" aria-label="Look at this: {{ q.prompt.question }}">Look at this</a>
       <form method="post" action="/questions/{{ q.module }}/{{ q.prompt.id }}/not-now">
         <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="back" value="/">
         <button type="submit" class="quiet" aria-label="Not now: {{ q.prompt.question }}">Not now</button></form></div>
   </div>
   {% endfor %}
-  <p class="muted" style="margin-bottom:0"><a href="/questions/{{ asked[0].module }}">See all the questions</a></p>
+  <p class="muted mb-0"><a href="/questions/{{ asked[0].module }}">See all the questions</a></p>
 {% elif card.kind == "daily" %}
   <div class="muted" id="{{ name_id }}">{{ item.title }}</div>
   <ul class="daily-home">
     {% for line in item.lines %}<li><a href="{{ line.href }}">{{ line.name }}</a> · {{ line.words }}</li>{% endfor %}
   </ul>
-  {% if item.more %}<p class="muted" style="margin:.2rem 0">And {{ item.more }} more on the log.</p>{% endif %}
-  <p class="muted" style="margin:.2rem 0">Entries you saved, not food eaten. <a href="{{ item.href }}">See {{ item.entry_one }} log</a></p>
+  {% if item.more %}<p class="muted my-1">And {{ item.more }} more on the log.</p>{% endif %}
+  <p class="muted my-1">Entries you saved, not food eaten. <a href="{{ item.href }}">See {{ item.entry_one }} log</a></p>
 {% elif card.kind == "my_view" %}{% set v = item %}{# a view pinned on Home (decision 0155): titles, a private panel as "Private view", and the first chart or bars of a view with nothing private drawn small (decision 0265) #}
   <div class="muted">My view</div>
   <h2 style="margin-top:.2rem;overflow-wrap:anywhere" id="{{ name_id }}"><a href="{{ v.href }}">{{ v.name }}</a></h2>
@@ -70,10 +70,10 @@
     {{ v.picture.svg }}
     <figcaption><strong>{{ v.picture.title }}:</strong> {{ v.picture.summary }} <a href="{{ v.picture.href }}">The table and dates are on the view</a></figcaption>
   </figure>{% endif %}
-  {% if v.panels %}<ul style="margin:.2rem 0;padding-left:1.2rem">{% for t in v.panels %}<li style="overflow-wrap:anywhere">{{ t }}</li>{% endfor %}</ul>{% else %}<p class="muted" style="margin:.2rem 0">Nothing in {{ v.name }} yet.</p>{% endif %}
-  <p style="margin:.4rem 0 0" data-home-view><a href="{{ v.href }}" aria-label="Open view: {{ v.name }}">Open view</a> · <a href="{{ v.href }}/edit" aria-label="Change {{ v.name }}">Change</a></p>
+  {% if v.panels %}<ul style="margin:.2rem 0;padding-left:1.2rem">{% for t in v.panels %}<li class="wrap-any">{{ t }}</li>{% endfor %}</ul>{% else %}<p class="muted my-1">Nothing in {{ v.name }} yet.</p>{% endif %}
+  <p class="mt-2 mb-0 mx-0" data-home-view><a href="{{ v.href }}" aria-label="Open view: {{ v.name }}">Open view</a> · <a href="{{ v.href }}/edit" aria-label="Change {{ v.name }}">Change</a></p>
 {% elif card.kind in ("to_do", "my_home", "supplies", "attention", "week", "noticed", "last_month", "plan_count", "area") %}{% with card=card, item=item, name_id=name_id %}{% include "_home_tile.html" %}{% endwith %}
-{% if not arranging and shows("my_views") %}<p class="pin-tools" style="margin:.4rem 0 0"><a href="/pin?tile=card:{{ card.key | urlencode }}&amp;back=/" aria-label="Pin {{ card.title }} to a view">Pin to a view</a></p>{% endif %}
+{% if not arranging and shows("my_views") %}<p class="pin-tools mt-2 mb-0 mx-0"><a href="/pin?tile=card:{{ card.key | urlencode }}&amp;back=/" aria-label="Pin {{ card.title }} to a view">Pin to a view</a></p>{% endif %}
 {% endif %}
 </section>
 {% endfor %}

@@ -30,8 +30,8 @@
 <p class="problem" role="alert" id="earlier-copies">The second copy on this computer has a new folder, but nothing could be put in it: {{ earlier.problem }}. The second copies you already have are still listed here, and the copy in your data folder is fine. Dashboard Plus will keep trying.</p>
 {% elif earlier and not earlier.listed %}
 <div class="card" id="earlier-copies">
-  <p style="margin-top:0"><strong>Older second copies are in another folder.</strong> The second copy on this Mac now goes to your Application Support folder. {{ earlier.count }} older {{ "copy is" if earlier.count == 1 else "copies are" }} no longer listed here, but still on this Mac. Nothing was deleted.</p>
-  <p>To find {{ "it" if earlier.count == 1 else "them" }}: in Finder choose <strong>Go</strong>, then <strong>Go to Folder</strong>, and paste <code style="overflow-wrap:anywhere">{{ earlier.shown }}</code></p>
+  <p class="mt-0"><strong>Older second copies are in another folder.</strong> The second copy on this Mac now goes to your Application Support folder. {{ earlier.count }} older {{ "copy is" if earlier.count == 1 else "copies are" }} no longer listed here, but still on this Mac. Nothing was deleted.</p>
+  <p>To find {{ "it" if earlier.count == 1 else "them" }}: in Finder choose <strong>Go</strong>, then <strong>Go to Folder</strong>, and paste <code class="wrap-any">{{ earlier.shown }}</code></p>
 </div>
 {% endif %}
 <h2>A backup from another computer</h2>

@@ -12,12 +12,12 @@
 {% endif %}
 {% for g in groups %}
 <section class="card" aria-labelledby="group-{{ g.uid }}">
-  <h2 id="group-{{ g.uid }}" style="margin-top:0">{{ g.name }}</h2>
+  <h2 class="mt-0" id="group-{{ g.uid }}">{{ g.name }}</h2>
   {% if g.household %}
-  <p style="margin:.1rem 0">Everyone in <a href="/settings/who-uses">Who uses Dashboard Plus</a>. Its owners look after it. Every list belongs here until someone chooses otherwise.</p>
-  <p style="margin:.1rem 0">{% for m in g.members if m.on %}{{ m.name }}{% if m.role == "leader" %} (owner){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  <p class="my-05">Everyone in <a href="/settings/who-uses">Who uses Dashboard Plus</a>. Its owners look after it. Every list belongs here until someone chooses otherwise.</p>
+  <p class="my-05">{% for m in g.members if m.on %}{{ m.name }}{% if m.role == "leader" %} (owner){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
   {% else %}
-  <p style="margin:.1rem 0">Its lists: {% if g.lists %}{{ g.lists | join(", ") }}{% else %}none yet. Give it one in <a href="/settings/lists">Who sees each list</a>{% endif %}.</p>
+  <p class="my-05">Its lists: {% if g.lists %}{{ g.lists | join(", ") }}{% else %}none yet. Give it one in <a href="/settings/lists">Who sees each list</a>{% endif %}.</p>
   <ul>{% for m in g.members %}<li>{{ m.name }}{% if m.me %} (you){% endif %} · {{ m.role_words }}{% if not m.on %} · turned off{% endif %}
     {% if g.leads or m.me %}<div class="actions">
       {% if g.leads %}<form method="post" action="/settings/groups/{{ g.uid }}/role" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="person" value="{{ m.uid }}"><input type="hidden" name="role" value="{{ 'member' if m.role == 'leader' else 'leader' }}"><button type="submit" class="quiet" aria-label="Make {{ m.name }} a {{ 'member' if m.role == 'leader' else 'leader' }} of {{ g.name }}">Make {{ "a member" if m.role == "leader" else "a leader" }}</button></form>{% endif %}

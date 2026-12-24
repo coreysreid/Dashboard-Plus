@@ -23,9 +23,9 @@
 <form class="record" method="post">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   {% if candidates %}
-  <fieldset class="card" style="margin-top:0">
-    <legend style="font-weight:600">You already recorded this. Does it answer the question?</legend>
-    <p class="help" style="margin-top:0">Choose the record if it does, then press Yes. Nothing is answered until you choose.</p>
+  <fieldset class="card mt-0">
+    <legend class="strong">You already recorded this. Does it answer the question?</legend>
+    <p class="help mt-0">Choose the record if it does, then press Yes. Nothing is answered until you choose.</p>
     {% for c in candidates %}
     <label style="font-weight:400;display:block;margin:.4rem 0"><input type="radio" name="record" value="{{ c.key }}" {% if values.record == c.key %}checked{% endif %}>
       {% if c.private %}You have a private record that may relate to this question.{% else %}{{ c.text }}{% endif %}

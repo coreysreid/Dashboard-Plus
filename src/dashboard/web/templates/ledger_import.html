@@ -31,7 +31,7 @@
 {% endif %}
 {% if recent %}
 <h2>Brought in before</h2>
-<ul style="list-style:none;padding:0">{% for r in recent %}
+<ul class="bare-list">{% for r in recent %}
   <li style="padding:.3rem 0;border-top:1px solid var(--line)">{{ r.day }}: {{ r.count }} transaction{{ "" if r.count == 1 else "s" }}{% if r.undone %} · undone{% elif r.can_undo %} · <a href="{{ base }}/done/{{ r.id }}">Undo…</a>{% endif %}</li>
 {% endfor %}</ul>
 {% endif %}
@@ -51,30 +51,30 @@
   <input type="hidden" name="operation" value="{{ operation }}">
 
   <h2>Which column is which</h2>
-  {% if layout.remembered %}<p class="muted" style="margin-top:0">These are the columns you chose last time for this account.</p>{% else %}<p class="muted" style="margin-top:0">Guessed from the headings. Change any that are wrong; they are remembered for this account's next file.</p>{% endif %}
+  {% if layout.remembered %}<p class="muted mt-0">These are the columns you chose last time for this account.</p>{% else %}<p class="muted mt-0">Guessed from the headings. Change any that are wrong; they are remembered for this account's next file.</p>{% endif %}
   <div class="scroll"><table class="grid">
     <thead><tr><th scope="col">Row</th>{% for h in headers %}<th scope="col"><bdi>{{ h }}</bdi></th>{% endfor %}</tr></thead>
     <tbody>{% for number, cells in first_rows %}<tr><td>{{ number }}</td>{% for cell in cells %}<td><bdi>{{ cell }}</bdi></td>{% endfor %}</tr>{% endfor %}</tbody>
   </table></div>
   {% macro pick(name, label, chosen, help="") %}
-    <div><label for="{{ name }}" style="font-weight:600">{{ label }}</label>
+    <div><label class="strong" for="{{ name }}">{{ label }}</label>
       <select id="{{ name }}" name="{{ name }}">
         <option value="">None</option>
         {% for h in headers %}<option value="{{ loop.index0 }}"{% if chosen == loop.index0 %} selected{% endif %}>{{ h }}</option>{% endfor %}
-      </select>{% if help %}<p class="help" style="margin:.2rem 0 0">{{ help }}</p>{% endif %}</div>
+      </select>{% if help %}<p class="help mt-1 mb-0 mx-0">{{ help }}</p>{% endif %}</div>
   {% endmacro %}
   <div class="record" style="display:grid;gap:.8rem;max-width:36rem">
     {{ pick("col_date", "Date", layout.date) }}
-    <div><label for="order" style="font-weight:600">Date order</label>
+    <div><label class="strong" for="order">Date order</label>
       <select id="order" name="order">{% for key, words in orders.items() %}<option value="{{ key }}"{% if layout.order == key %} selected{% endif %}>{{ words }}</option>{% endfor %}</select></div>
     {{ pick("col_description", "Description (becomes Who or what it was)", layout.description) }}
-    <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Amounts</legend>
+    <fieldset class="bare-box"><legend class="strong">Amounts</legend>
       <label><input type="radio" name="amounts" value="one"{% if layout.amounts == "one" %} checked{% endif %}> One amount column, with a minus sign</label><br>
       <label><input type="radio" name="amounts" value="two"{% if layout.amounts == "two" %} checked{% endif %}> Separate Money in and Money out columns</label></fieldset>
     {{ pick("col_amount", "Amount column (if one)", layout.amount) }}
-    <div><label for="signs" style="font-weight:600">The minus sign (if one column)</label>
+    <div><label class="strong" for="signs">The minus sign (if one column)</label>
       <select id="signs" name="signs">{% for key, words in signs.items() %}<option value="{{ key }}"{% if layout.signs == key %} selected{% endif %}>{{ words }}</option>{% endfor %}</select>
-      <p class="help" style="margin:.2rem 0 0">Most banks show money out with a minus. Some credit card files show money in with a minus instead.</p></div>
+      <p class="help mt-1 mb-0 mx-0">Most banks show money out with a minus. Some credit card files show money in with a minus instead.</p></div>
     {{ pick("col_in", "Money in column (if two)", layout.money_in) }}
     {{ pick("col_out", "Money out column (if two)", layout.money_out) }}
   </div>
@@ -84,8 +84,8 @@
 
   {% if plan %}
   <section class="card" aria-labelledby="preview">
-    <h2 id="preview" style="margin-top:0">{{ sending }} transaction{{ "" if sending == 1 else "s" }} ticked to bring in</h2>
-    <p class="muted" style="margin:.2rem 0" data-bank-counts>Nothing has been added yet.{% if counts.repeat %} {{ counts.repeat }} likely already recorded, left unticked.{% endif %}{% if counts.early %} {{ counts.early }} before the starting date, left unticked.{% endif %}{% if counts.problem %} {{ counts.problem }} can't be brought in.{% endif %}</p>
+    <h2 class="mt-0" id="preview">{{ sending }} transaction{{ "" if sending == 1 else "s" }} ticked to bring in</h2>
+    <p class="muted my-1" data-bank-counts>Nothing has been added yet.{% if counts.repeat %} {{ counts.repeat }} likely already recorded, left unticked.{% endif %}{% if counts.early %} {{ counts.early }} before the starting date, left unticked.{% endif %}{% if counts.problem %} {{ counts.problem }} can't be brought in.{% endif %}</p>
     {% if plan.either_way %}<p class="notice" role="note">Every date in this file could be read either way, so they are read as {{ orders[layout.order] }}. Check a few against your statement; change the date order above if they are wrong.</p>{% endif %}
     <datalist id="money-categories">{% for c in categories %}<option value="{{ c }}"></option>{% endfor %}</datalist>
     <div class="scroll"><table class="grid" data-bank-rows>
@@ -100,9 +100,9 @@
         <td>{% if r.can_tick %}<input type="text" name="cat_{{ r.number }}" list="money-categories" value="{{ r.category }}" aria-label="What was row {{ r.number }} for?" style="min-width:10rem">{% if r.category_problem %}<br><span class="problem">{{ r.category_problem }}</span>{% endif %}{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
-    <p class="muted" style="margin:.4rem 0">Tick or untick any row. A category is optional: leave it blank for Not sorted yet. Ticked rows are brought in as you see them when you press the button.</p>
+    <p class="muted my-2">Tick or untick any row. A category is optional: leave it blank for Not sorted yet. Ticked rows are brought in as you see them when you press the button.</p>
     {% if rows %}<div class="actions"><button type="submit" class="primary-expected" formaction="{{ base }}/add" data-bring-in-bank>Bring in the ticked rows</button></div>{% endif %}
-    <p class="muted" style="margin:0">They are added at once, each with its own history. One Undo on the next page takes them all off again.</p>
+    <p class="muted m-0">They are added at once, each with its own history. One Undo on the next page takes them all off again.</p>
   </section>
   {% endif %}
 </form>

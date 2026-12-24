@@ -8,8 +8,8 @@
 {% if errors and errors._form %}<p class="problem" role="alert" id="error-summary" tabindex="-1">{{ errors._form }}</p>
 {% elif errors %}
 <div class="problem" role="alert" id="error-summary" tabindex="-1">
-  <p style="margin:0">Nothing was saved. Check these answers:</p>
-  <ul style="margin:.3rem 0 0">{% for f in fields if f.error %}<li><a href="#f-{{ f.name }}">{{ f.label }}</a></li>{% endfor %}
+  <p class="m-0">Nothing was saved. Check these answers:</p>
+  <ul class="mt-15 mb-0 mx-0">{% for f in fields if f.error %}<li><a href="#f-{{ f.name }}">{{ f.label }}</a></li>{% endfor %}
   {% if next_box and next_box.error %}<li><a href="#next-choices">{{ next_box.question }}</a></li>{% endif %}</ul>
 </div>
 {% endif %}
@@ -29,21 +29,21 @@
   {% endfor %}
   {% endwith %}
   {% if next_box %}
-  <fieldset id="next-choices" class="{% if next_box.error %}has-error{% endif %}" style="border:0;padding:0;margin:0"
+  <fieldset id="next-choices" class="{% if next_box.error %}has-error{% endif %} bare-box"
             data-repeat-count="{{ next_box.count or '' }}" data-repeat-unit="{{ next_box.unit or '' }}" data-date-from="f-{{ date_field }}" data-style="{{ style }}">
     <legend style="font-weight:600;margin-bottom:.25rem">{{ next_box.question }}</legend>
-    {% if next_box.current %}<p class="help" style="margin-top:0">Current reminder: {{ next_box.current }}. Saving will replace it.</p>{% endif %}
-    <label style="font-weight:400"><input type="radio" name="next_choice" value="date" id="next-date-choice"{% if next_box.choice == "date" %} checked{% endif %}> Choose a date</label>
+    {% if next_box.current %}<p class="help mt-0">Current reminder: {{ next_box.current }}. Saving will replace it.</p>{% endif %}
+    <label class="plain"><input type="radio" name="next_choice" value="date" id="next-date-choice"{% if next_box.choice == "date" %} checked{% endif %}> Choose a date</label>
     <div style="margin:.25rem 0 .5rem 1.6rem">
       <label for="f-next_date">{{ next_box.label }}</label>
       <input type="text" id="f-next_date" name="next_date" value="{{ next_box.date }}" inputmode="numeric" autocomplete="off" size="12" data-date-style="{{ style }}"{% if next_box.error %} aria-invalid="true" aria-describedby="next-error"{% endif %}>
       <span class="date-preview help" id="f-next_date-preview" aria-live="polite"></span>
-      <p class="help" style="margin:.2rem 0 0">{{ next_box.hint }}</p>
+      <p class="help mt-1 mb-0 mx-0">{{ next_box.hint }}</p>
     </div>
     {% if next_box.has_repeat %}
-    <label style="font-weight:400"><input type="radio" name="next_choice" value="repeat"{% if next_box.choice == "repeat" %} checked{% endif %}> <span id="repeat-words">{% if next_box.offered %}Use {{ next_box.offered }} from your repeat{% else %}Use the date from your repeat{% endif %}</span></label>
+    <label class="plain"><input type="radio" name="next_choice" value="repeat"{% if next_box.choice == "repeat" %} checked{% endif %}> <span id="repeat-words">{% if next_box.offered %}Use {{ next_box.offered }} from your repeat{% else %}Use the date from your repeat{% endif %}</span></label>
     {% endif %}
-    <label style="font-weight:400"><input type="radio" name="next_choice" value="none"{% if next_box.choice == "none" %} checked{% endif %}> No date yet{% if next_box.current %} — remove the current reminder{% endif %}</label>
+    <label class="plain"><input type="radio" name="next_choice" value="none"{% if next_box.choice == "none" %} checked{% endif %}> No date yet{% if next_box.current %} — remove the current reminder{% endif %}</label>
     {% if next_box.error %}<p class="error" id="next-error">{{ next_box.error }}</p>{% endif %}
     <p class="help">You choose the date. A blank reminder will not be guessed.</p>
   </fieldset>

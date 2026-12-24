@@ -8,8 +8,8 @@
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
 {% if signed_in %}
 <div class="notice" role="note">
-  <p style="margin-top:0">A list that is <strong>only for one person</strong> is not shown to anyone else who signs in: not in menus, search, counts, prints, exports or what their connections read. You can still let others read some details of it, in <a href="/settings/shares">What I share</a>. A list of <strong>a group</strong> is seen and changed by the people in it.</p>
-  <p style="margin-bottom:0">You see here only the lists you can see yourself. The records and the backups are still one file on this computer, so somebody with this computer's own administrator login can open it.</p>
+  <p class="mt-0">A list that is <strong>only for one person</strong> is not shown to anyone else who signs in: not in menus, search, counts, prints, exports or what their connections read. You can still let others read some details of it, in <a href="/settings/shares">What I share</a>. A list of <strong>a group</strong> is seen and changed by the people in it.</p>
+  <p class="mb-0">You see here only the lists you can see yourself. The records and the backups are still one file on this computer, so somebody with this computer's own administrator login can open it.</p>
 </div>
 {% else %}
 <p class="notice" role="note">Dashboard Plus has to know who is looking before a list can be for one person or a group. Turn on <a href="/settings/sign-in">Sign-in</a> first. While sign-in is off, a list that belongs to one person or a group is not shown to anyone.</p>
@@ -19,7 +19,7 @@
   <h2 id="part-{{ loop.index }}">{{ g.title }}</h2>
   <div class="scroll"><table class="grid"><thead><tr><th scope="col">List</th><th scope="col">Who sees it</th>{% if signed_in %}<th scope="col">Change</th>{% endif %}</tr></thead>
     <tbody>{% for l in g.lists %}
-      <tr><th scope="row" style="font-weight:400">{{ l.title }}</th><td>{{ l.seen_by }}{% if l.asked %}<br><span class="muted">Waiting for {{ l.asked }} to say yes.</span>{% endif %}</td>{% if signed_in %}<td>{% if l.mine %}<a href="/settings/lists/{{ l.name }}" aria-label="Change who sees {{ l.short }}">Change</a>{% else %}<a href="/settings/lists/{{ l.name }}" aria-label="Who can change who sees {{ l.short }}">Who can change it</a>{% endif %}</td>{% endif %}</tr>{% endfor %}
+      <tr><th class="plain" scope="row">{{ l.title }}</th><td>{{ l.seen_by }}{% if l.asked %}<br><span class="muted">Waiting for {{ l.asked }} to say yes.</span>{% endif %}</td>{% if signed_in %}<td>{% if l.mine %}<a href="/settings/lists/{{ l.name }}" aria-label="Change who sees {{ l.short }}">Change</a>{% else %}<a href="/settings/lists/{{ l.name }}" aria-label="Who can change who sees {{ l.short }}">Who can change it</a>{% endif %}</td>{% endif %}</tr>{% endfor %}
     </tbody></table></div>
 </section>
 {% endfor %}

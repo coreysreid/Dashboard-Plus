@@ -41,7 +41,7 @@
 </form>
 {% else %}
 {% if plain %}
-<div class="problem" role="alert"><p style="margin-top:0"><strong>{{ plain }} {{ "backup is" if plain == 1 else "backups are" }} not encrypted.</strong> Anyone who has {{ "it" if plain == 1 else "them" }} can read {{ "it" if plain == 1 else "them" }}.</p>
+<div class="problem" role="alert"><p class="mt-0"><strong>{{ plain }} {{ "backup is" if plain == 1 else "backups are" }} not encrypted.</strong> Anyone who has {{ "it" if plain == 1 else "them" }} can read {{ "it" if plain == 1 else "them" }}.</p>
   <form method="post" action="/settings/encryption/copies"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit">Encrypt {{ "it" if plain == 1 else "them" }} too</button></form></div>
 {% endif %}
 <p>Your records are open now because somebody typed the password. They are locked again when Dashboard Plus closes.</p>
@@ -64,11 +64,11 @@
 {% if can_remember %}
 <h2>The Secret Key on this computer</h2>
 {% if remembered %}
-<p>It is remembered here, so only the password is asked for. It is in a file only your account on this computer can open, in <code style="overflow-wrap:anywhere">{{ keys_dir }}</code>, never in the data folder.</p>
+<p>It is remembered here, so only the password is asked for. It is in a file only your account on this computer can open, in <code class="wrap-any">{{ keys_dir }}</code>, never in the data folder.</p>
 {{ form("remember") }}<input type="hidden" name="answer" value="forget">
   <div class="actions"><button type="submit" class="quiet">Stop remembering it</button></div></form>
 {% else %}
-<p>It is not remembered, so you type it from the Emergency Kit each time Dashboard Plus opens. Remembering it keeps it in a file only your account on this computer can open, in <code style="overflow-wrap:anywhere">{{ keys_dir }}</code>, never in the data folder.</p>
+<p>It is not remembered, so you type it from the Emergency Kit each time Dashboard Plus opens. Remembering it keeps it in a file only your account on this computer can open, in <code class="wrap-any">{{ keys_dir }}</code>, never in the data folder.</p>
 {{ form("remember") }}
   {{ box("remember-current", "current", "Password for your records", "current-password") }}
   <div class="actions"><button type="submit" class="quiet">Remember it on this computer</button></div></form>

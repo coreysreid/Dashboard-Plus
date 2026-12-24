@@ -11,7 +11,7 @@ This page lists any that were saved before, so you can tidy each one.</p>
 
 {% if items %}
 <div class="card">
-  <h2 style="margin-top:0">{{ items | length }} saved detail{{ "" if items | length == 1 else "s" }} to tidy</h2>
+  <h2 class="mt-0">{{ items | length }} saved detail{{ "" if items | length == 1 else "s" }} to tidy</h2>
   <p>Until you tidy them, these are hidden everywhere: on lists and sheets, in exports, from connections and from your other
   computers. Each choice makes a backup first and can be undone below.</p>
   {% if not show %}
@@ -24,7 +24,7 @@ This page lists any that were saved before, so you can tidy each one.</p>
 </div>
 {% for item in items %}
 <div class="card">
-  <h3 style="margin-top:0">{{ item.list }}: {{ item.name }}{% if item.deleted %} (deleted){% endif %}</h3>
+  <h3 class="mt-0">{{ item.list }}: {{ item.name }}{% if item.deleted %} (deleted){% endif %}</h3>
   <p class="muted">{{ item.field }} · {{ item.kind }}</p>
   {% if show %}<p><strong>Saved now:</strong> {{ item.value }}</p>{% else %}<p class="muted">Hidden. Press Show what is saved to see it.</p>{% endif %}
   <form method="post" action="/tidy/do" class="record">
@@ -40,7 +40,7 @@ This page lists any that were saved before, so you can tidy each one.</p>
 </div>
 {% endfor %}
 {% else %}
-<div class="card"><p style="margin-top:0">Nothing to tidy. No codes, full card numbers or full account numbers are saved.</p></div>
+<div class="card"><p class="mt-0">Nothing to tidy. No codes, full card numbers or full account numbers are saved.</p></div>
 {% endif %}
 
 {% if done %}
@@ -50,7 +50,7 @@ This page lists any that were saved before, so you can tidy each one.</p>
   <li>{{ entry.at[:16] | replace("T", " ") }}: {{ entry.list }}, {{ entry.name }}, {{ entry.field }}. {{ entry.words }}
   {% if entry.undone %}<span class="muted">Undone.</span>
   {% elif not entry.forgotten %}
-  <form method="post" action="/tidy/undo" style="display:inline">
+  <form class="d-inline" method="post" action="/tidy/undo">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <button type="submit" name="tidy" value="{{ entry.id }}" class="quiet">Undo</button>
   </form>{% endif %}</li>

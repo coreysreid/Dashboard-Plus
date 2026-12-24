@@ -12,8 +12,8 @@
 <p class="muted">Written for {{ country }}, with links to national sources. Where advice differs by place, follow your state or local emergency service. These are reminders to look, not a forecast: the weather can come outside any season.</p>
 {% for c in lists %}
 <section class="card seasonal-list" aria-labelledby="s-{{ c.key }}">
-  <h2 id="s-{{ c.key }}" style="margin-top:.2rem">{{ c.title }}</h2>
-  <p style="margin-top:0"><strong>{{ c.months }}.</strong> {{ c.about }}</p>
+  <h2 class="mt-1" id="s-{{ c.key }}">{{ c.title }}</h2>
+  <p class="mt-0"><strong>{{ c.months }}.</strong> {{ c.about }}</p>
   <p class="muted">{% if c.on %}Switched on{% if c.now %}: showing under This month now{% else %}: it shows under This month from {{ c.months }}{% endif %}.{% else %}Switched off.{% endif %}</p>
   <form method="post" action="/to-do/seasonal/switch">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ path }}">

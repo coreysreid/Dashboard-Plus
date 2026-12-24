@@ -6,26 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ {"start": "Open Dashboard Plus", "close": "Close", "closed": "Dashboard closed"}.get(step, "Open your records") }} · Dashboard Plus</title>
   <style>
-    :root { --bg: #f7f6f2; --fg: #1f2420; --muted: #5c645e; --accent: #2f6b4f; --card: #ffffff; --line: #dcdcd4; --field: #80857e; --issue: #a3361f; --issue-bg: #fbeee9; --soft-bg: #e8f3ec; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #161a17; --fg: #e8ebe7; --muted: #a3aba5; --accent: #7cc4a0; --card: #1f2420; --line: #343a35; --field: #7a817b; --issue: #f0a08a; --issue-bg: #3a221c; --soft-bg: #1f3328; } }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-    h1 { font-size: 1.6rem; margin: 0 0 .25rem; } h2 { font-size: 1.2rem; margin: 1.5rem 0 .5rem; }
-    a { color: var(--accent); }
-    code { overflow-wrap: anywhere; }
-    .notice, .problem { border-radius: 8px; padding: .6rem .9rem; margin: 1rem 0; background: var(--soft-bg); }
-    .problem { background: var(--issue-bg); color: var(--issue); }
-    .button, button { display: inline-block; background: var(--accent); color: var(--bg); border: 1px solid transparent; border-radius: 8px; padding: .6rem 1rem; font: inherit; text-decoration: none; cursor: pointer; }
-    summary { cursor: pointer; color: var(--accent); padding: .45rem .2rem; font-weight: 600; }
-    li { margin: .3rem 0; }
-    label { font-weight: 600; display: block; margin-bottom: .25rem; }
-    input { width: 100%; max-width: 26rem; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--field); border-radius: 8px; padding: .5rem .6rem; }
-    .help { color: var(--muted); font-size: .9rem; margin: .2rem 0 1rem; }
-    a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+{% include "_standalone.css" %}
   </style>
 </head>
 <body>
+<div class="stand-name">Dashboard+</div>
 <main>
 {% if step == "start" %}
 <h1>Please open Dashboard Plus from its shortcut</h1>
@@ -36,7 +21,7 @@
 {% elif step == "close" %}
 <h1>Close Dashboard Plus</h1>
 <p>Your records are saved and locked. Closing stops the program, so it is safe to unplug a USB drive.</p>
-<form method="post" action="/api/shutdown"><input type="hidden" name="token" value="{{ token }}"><button type="submit">Close now</button></form>
+<form method="post" action="/api/shutdown"><input type="hidden" name="token" value="{{ token }}"><button type="submit" class="primary-expected">Close now</button></form>
 <p><a href="/unlock">Go back</a></p>
 {% else %}
 <h1>Open your records</h1>
@@ -54,9 +39,9 @@
   <input type="text" id="unlock-secret" name="secret" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="80"{% if not kept %} required{% endif %}>
   <p class="help">{% if kept %}It is remembered on this computer, so you can leave this blank.{% else %}On the paper Emergency Kit{% if kit %} with the kit number {{ kit }}{% endif %}. It starts with DP1. Capitals and dashes do not matter.{% endif %}</p>
   {% if kept %}</details>{% elif can_remember %}
-  <p><label style="font-weight:400"><input type="checkbox" name="remember" value="yes" style="width:auto"> Remember the Secret Key on this computer, in a file only my account here can open</label></p>
+  <p><label class="plain"><input type="checkbox" name="remember" value="yes" style="width:auto"> Remember the Secret Key on this computer, in a file only my account here can open</label></p>
   {% endif %}
-  <p><button type="submit">Open my records</button></p>
+  <p><button type="submit" class="primary-expected">Open my records</button></p>
 </form>
 <details><summary>I cannot find the password or the Secret Key</summary>
   <p>Look for the Emergency Kit, the paper you printed when encryption was turned on. It has the Secret Key and a place for a hint about the password. Another computer that opens these records may remember the Secret Key.</p>

@@ -4,7 +4,7 @@
 <p class="muted"><a href="/">Home</a></p>
 <h1>Needs attention</h1>
 <p class="lead">What is running low, what expires or falls due soon, how long your supplies would last, and details worth filling in.</p>
-{% if shows("my_views") %}<p class="pin-tools" style="margin:.4rem 0"><a href="{{ pin_href('card:needs-attention') }}" aria-label="Pin Needs attention to a view">Pin to a view</a></p>{% endif %}
+{% if shows("my_views") %}<p class="pin-tools my-2"><a href="{{ pin_href('card:needs-attention') }}" aria-label="Pin Needs attention to a view">Pin to a view</a></p>{% endif %}
 
 {% if go_back_words or go_back_said %}
 <div class="notice" role="status" data-go-back>

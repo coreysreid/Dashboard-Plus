@@ -7,8 +7,8 @@
 {% if errors and errors._form %}<p class="problem" role="alert" id="error-summary" tabindex="-1">{{ errors._form }}</p>
 {% elif errors %}
 <div class="problem" role="alert" id="error-summary" tabindex="-1">
-  <p style="margin:0">Nothing was saved. Check these answers:</p>
-  <ul style="margin:.3rem 0 0">{% for name, message in errors.items() %}<li><a href="#f-{{ name }}">{{ message }}</a></li>{% endfor %}</ul>
+  <p class="m-0">Nothing was saved. Check these answers:</p>
+  <ul class="mt-15 mb-0 mx-0">{% for name, message in errors.items() %}<li><a href="#f-{{ name }}">{{ message }}</a></li>{% endfor %}</ul>
 </div>
 {% endif %}
 {% if ordered %}
@@ -26,14 +26,14 @@
     <legend>What else do you have now?</legend>
     <p class="help">Only how much came is needed. Tick anything else you can key in now; what is not ticked stays blank, to fill in later on the Stock in.</p>
     <div class="field{% if errors.day %} has-error{% endif %}">
-      <p style="margin:.3rem 0"><input type="checkbox" id="t-day" name="has_day" value="1"{% if values.has_day %} checked{% endif %} data-tick="f-day"> <label for="t-day">The day it came is not today</label></p>
+      <p class="my-15"><input type="checkbox" id="t-day" name="has_day" value="1"{% if values.has_day %} checked{% endif %} data-tick="f-day"> <label for="t-day">The day it came is not today</label></p>
       <label for="f-day">The day it came</label>
       <input type="text" id="f-day" name="day" value="{{ values.day }}" inputmode="numeric" autocomplete="off" size="12"{% if errors.day %} aria-invalid="true" aria-describedby="f-day-error"{% endif %}>
       {% if errors.day %}<p class="error" id="f-day-error">{{ errors.day }}</p>{% endif %}
       <p class="help">{{ hint }}. Unticked, it is dated today. It can't be after today.</p>
     </div>
     <div class="field{% if errors.expires %} has-error{% endif %}">
-      <p style="margin:.3rem 0"><input type="checkbox" id="t-expires" name="has_expires" value="1"{% if values.has_expires %} checked{% endif %} data-tick="f-expires"> <label for="t-expires">I have the use-by date</label></p>
+      <p class="my-15"><input type="checkbox" id="t-expires" name="has_expires" value="1"{% if values.has_expires %} checked{% endif %} data-tick="f-expires"> <label for="t-expires">I have the use-by date</label></p>
       <label for="f-expires">Use by</label>
       <input type="text" id="f-expires" name="expires" value="{{ values.expires }}" inputmode="numeric" autocomplete="off" size="12"{% if errors.expires %} aria-invalid="true" aria-describedby="f-expires-error"{% endif %}>
       {% if errors.expires %}<p class="error" id="f-expires-error">{{ errors.expires }}</p>{% endif %}
@@ -41,13 +41,13 @@
     </div>
     {% if price_offer %}
     <div class="field" data-received-price>
-      <p style="margin:.3rem 0"><input type="checkbox" id="t-price" name="has_price" value="1"{% if values.has_price %} checked{% endif %} data-tick="f-price f-price_basis f-currency"> <label for="t-price">I have the price</label></p>
+      <p class="my-15"><input type="checkbox" id="t-price" name="has_price" value="1"{% if values.has_price %} checked{% endif %} data-tick="f-price f-price_basis f-currency"> <label for="t-price">I have the price</label></p>
       <p class="help">Saved with the Stock in as its price. It stays private on this computer and is shown only after Show. Unticked, no price is saved.</p>
-      <p style="margin:.3rem 0"><label for="f-price">What you paid</label> <input type="text" id="f-price" name="price" value="{{ values.price }}" inputmode="decimal" autocomplete="off" size="8"></p>
+      <p class="my-15"><label for="f-price">What you paid</label> <input type="text" id="f-price" name="price" value="{{ values.price }}" inputmode="decimal" autocomplete="off" size="8"></p>
       {% if errors.price %}<p class="error">{{ errors.price }}</p>{% endif %}
-      <p style="margin:.3rem 0"><label for="f-price_basis">That price is</label> <select id="f-price_basis" name="price_basis"><option value="">Choose one</option>{% for key, label in price_offer.basis %}<option value="{{ key }}"{% if values.price_basis == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></p>
+      <p class="my-15"><label for="f-price_basis">That price is</label> <select id="f-price_basis" name="price_basis"><option value="">Choose one</option>{% for key, label in price_offer.basis %}<option value="{{ key }}"{% if values.price_basis == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></p>
       {% if errors.price_basis %}<p class="error">{{ errors.price_basis }}</p>{% endif %}
-      <p style="margin:.3rem 0"><label for="f-currency">Currency (optional)</label> <input type="text" id="f-currency" name="currency" value="{{ values.currency }}" autocomplete="off" size="4" maxlength="3"> <span class="muted">{% if price_offer.currency %}Blank means {{ price_offer.currency }}.{% else %}Blank uses the usual currency in Settings.{% endif %}</span></p>
+      <p class="my-15"><label for="f-currency">Currency (optional)</label> <input type="text" id="f-currency" name="currency" value="{{ values.currency }}" autocomplete="off" size="4" maxlength="3"> <span class="muted">{% if price_offer.currency %}Blank means {{ price_offer.currency }}.{% else %}Blank uses the usual currency in Settings.{% endif %}</span></p>
       {% if errors.currency %}<p class="error">{{ errors.currency }}</p>{% endif %}
     </div>
     {% endif %}

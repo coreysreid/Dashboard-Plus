@@ -61,7 +61,7 @@
 </div>{% endif %}
 {% for h in limits %}
 <section class="card" aria-label="Today's limit for {{ h.name }}">
-  <p style="margin:0">{{ h.name }} has used {{ h.used }} of its {{ h.limit }} suggestions for today{% if h.left %}, so it has {{ h.left }} left{% else %} and cannot send more today{% endif %}. If you expect more from it today, for example while moving your records in, you can allow more. Tomorrow its limit is back to {{ day_limit }}.</p>
+  <p class="m-0">{{ h.name }} has used {{ h.used }} of its {{ h.limit }} suggestions for today{% if h.left %}, so it has {{ h.left }} left{% else %} and cannot send more today{% endif %}. If you expect more from it today, for example while moving your records in, you can allow more. Tomorrow its limit is back to {{ day_limit }}.</p>
   <form method="post" action="/settings/connections/{{ h.id }}/allow-more" class="actions" style="margin:.6rem 0 0">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <input type="hidden" name="allow_token" value="{{ h.allow_token }}">
@@ -81,18 +81,18 @@
 {% set ready = b.proposals | length + b.changes | length %}
 <section class="card review-batch" aria-labelledby="batch-{{ b.id }}">
   {% if b.typed %}{# a receipt the household typed or pasted itself (decision 0170) #}
-  <h2 id="batch-{{ b.id }}" style="margin-top:0">{{ b.helper }} · {{ ready }} row{{ "" if ready == 1 else "s" }} waiting{% if b.lines %} · {{ b.lines | length }} receipt line{{ "" if b.lines | length == 1 else "s" }}{% endif %}</h2>
-  {% if b.from_list %}<p class="muted" style="margin:.2rem 0" data-typed-receipt data-from-list>You brought these in from your shopping list{% if b.receipt.shop_label %} (<bdi>{{ b.receipt.shop_label }}</bdi>){% endif %}, bought on {{ b.bought }}, and sent them here on {{ b.when }}. Check each row before you accept: nothing is added to your Stock until you do.</p>
-  {% else %}<p class="muted" style="margin:.2rem 0" data-typed-receipt>You typed this receipt{% if b.receipt.shop_label %} from <bdi>{{ b.receipt.shop_label }}</bdi>{% endif %}, bought on {{ b.bought }}, and sent it here on {{ b.when }}. Check each row before you accept: nothing is added to your Stock until you do.</p>{% endif %}
-  {% if b.lines_waiting %}<p style="margin:.4rem 0"><strong>{{ ready }} row{{ " is" if ready == 1 else "s are" }} ready to check; {{ b.lines_waiting }} line{{ " needs" if b.lines_waiting == 1 else "s need" }} your choice. Nothing has been added.</strong></p>{% endif %}
+  <h2 class="mt-0" id="batch-{{ b.id }}">{{ b.helper }} · {{ ready }} row{{ "" if ready == 1 else "s" }} waiting{% if b.lines %} · {{ b.lines | length }} receipt line{{ "" if b.lines | length == 1 else "s" }}{% endif %}</h2>
+  {% if b.from_list %}<p class="muted my-1" data-typed-receipt data-from-list>You brought these in from your shopping list{% if b.receipt.shop_label %} (<bdi>{{ b.receipt.shop_label }}</bdi>){% endif %}, bought on {{ b.bought }}, and sent them here on {{ b.when }}. Check each row before you accept: nothing is added to your Stock until you do.</p>
+  {% else %}<p class="muted my-1" data-typed-receipt>You typed this receipt{% if b.receipt.shop_label %} from <bdi>{{ b.receipt.shop_label }}</bdi>{% endif %}, bought on {{ b.bought }}, and sent it here on {{ b.when }}. Check each row before you accept: nothing is added to your Stock until you do.</p>{% endif %}
+  {% if b.lines_waiting %}<p class="my-2"><strong>{{ ready }} row{{ " is" if ready == 1 else "s are" }} ready to check; {{ b.lines_waiting }} line{{ " needs" if b.lines_waiting == 1 else "s need" }} your choice. Nothing has been added.</strong></p>{% endif %}
   {% elif b.kind == "import" %}
-  <h2 id="batch-{{ b.id }}" style="margin-top:0">{{ b.helper }} · {{ ready }} row{{ "" if ready == 1 else "s" }} waiting</h2>
-  <p class="muted" style="margin:.2rem 0">You imported these rows from the spreadsheet <bdi>{{ b.source_name }}</bdi> on {{ b.when }}{% if b.receipt %}, as one receipt{% endif %}. Check them before you accept: each is added as a new record.</p>
+  <h2 class="mt-0" id="batch-{{ b.id }}">{{ b.helper }} · {{ ready }} row{{ "" if ready == 1 else "s" }} waiting</h2>
+  <p class="muted my-1">You imported these rows from the spreadsheet <bdi>{{ b.source_name }}</bdi> on {{ b.when }}{% if b.receipt %}, as one receipt{% endif %}. Check them before you accept: each is added as a new record.</p>
   {% else %}
-  <h2 id="batch-{{ b.id }}" style="margin-top:0">{{ b.helper }} · {{ ready }} suggestion{{ "" if ready == 1 else "s" }}{% if b.lines %} · {{ b.lines | length }} receipt line{{ "" if b.lines | length == 1 else "s" }}{% endif %}</h2>
-  <p class="muted" style="margin:.2rem 0">Suggested {{ b.when }}. The reason and the values below were written by {{ b.helper }}, not by Dashboard Plus: check them before you accept.</p>
-  {% if b.lines_waiting %}<p style="margin:.4rem 0"><strong>{{ b.helper }} read {{ ready + b.lines_waiting }} good{{ "" if ready + b.lines_waiting == 1 else "s" }}{% if b.receipt %} from one receipt{% endif %}. {{ ready }} row{{ " is" if ready == 1 else "s are" }} ready to check; {{ b.lines_waiting }} line{{ " needs" if b.lines_waiting == 1 else "s need" }} your choice. Nothing has been added.</strong></p>{% endif %}
-  <figure class="helper-text" style="margin:.4rem 0">
+  <h2 class="mt-0" id="batch-{{ b.id }}">{{ b.helper }} · {{ ready }} suggestion{{ "" if ready == 1 else "s" }}{% if b.lines %} · {{ b.lines | length }} receipt line{{ "" if b.lines | length == 1 else "s" }}{% endif %}</h2>
+  <p class="muted my-1">Suggested {{ b.when }}. The reason and the values below were written by {{ b.helper }}, not by Dashboard Plus: check them before you accept.</p>
+  {% if b.lines_waiting %}<p class="my-2"><strong>{{ b.helper }} read {{ ready + b.lines_waiting }} good{{ "" if ready + b.lines_waiting == 1 else "s" }}{% if b.receipt %} from one receipt{% endif %}. {{ ready }} row{{ " is" if ready == 1 else "s are" }} ready to check; {{ b.lines_waiting }} line{{ " needs" if b.lines_waiting == 1 else "s need" }} your choice. Nothing has been added.</strong></p>{% endif %}
+  <figure class="helper-text my-2">
     <figcaption class="muted">{{ b.helper }} says why:</figcaption>
     <blockquote style="margin:.2rem 0;padding:.3rem .8rem;border-left:3px solid var(--line);white-space:pre-line"><bdi>{{ b.why }}</bdi></blockquote>
   </figure>
@@ -102,10 +102,10 @@
   {% set r = b.repeat %}
   {% if r and r.level == "repeat" and not r.kept %}
   <div class="repeat-warning" role="alert" data-repeat>
-    <p style="margin:0"><strong>This may be the same receipt again. Nothing from this copy has been added.</strong></p>
-    <p style="margin:.3rem 0">These {{ r.goods }} good{{ "" if r.goods == 1 else "s" }}, amounts and purchase date match a receipt put on Review on {{ r.when }} <bdi>{{ r.who }}</bdi>. It may still be waiting, or may already be in your Stock. Check the earlier receipt before accepting this one.</p>
-    <p style="margin:.3rem 0"><strong>{{ r.state }}</strong></p>
-    <div class="actions" style="margin:.4rem 0 0">
+    <p class="m-0"><strong>This may be the same receipt again. Nothing from this copy has been added.</strong></p>
+    <p class="my-15">These {{ r.goods }} good{{ "" if r.goods == 1 else "s" }}, amounts and purchase date match a receipt put on Review on {{ r.when }} <bdi>{{ r.who }}</bdi>. It may still be waiting, or may already be in your Stock. Check the earlier receipt before accepting this one.</p>
+    <p class="my-15"><strong>{{ r.state }}</strong></p>
+    <div class="actions mt-2 mb-0 mx-0">
       <a class="button quiet" href="{% if r.on_review %}#batch-{{ r.earlier }}{% else %}/review/batch/{{ r.earlier }}{% endif %}">Open earlier receipt</a>
       <form method="post" action="/review/batch/{{ b.id }}/reject-copy"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit">Reject this copy</button></form>
       <form method="post" action="/review/batch/{{ b.id }}/keep"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Keep this as another purchase</button></form>
@@ -115,11 +115,11 @@
   <p class="muted" data-repeat-kept>You chose to keep this as another purchase, separate from the receipt put on Review on {{ r.when }} <bdi>{{ r.who }}</bdi>. Check each row before accepting.</p>
   {% elif r and r.level == "similar" %}
   <div class="repeat-warning" role="status" data-repeat-similar>
-    <p style="margin:0"><strong>Some lines look like an earlier receipt.</strong> {{ r.matched }} of these {{ r.goods }} good{{ "" if r.goods == 1 else "s" }} match a receipt put on Review on {{ r.when }} <bdi>{{ r.who }}</bdi>. {{ r.state }} Check the differences before you accept: this may be another purchase.</p>
-    {% if r.only_here %}<p style="margin:.3rem 0">Only in this copy: {% for t in r.only_here %}<bdi>{{ t }}</bdi>{% if not loop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
-    {% if r.only_there %}<p style="margin:.3rem 0">Only in the earlier receipt: {% for t in r.only_there %}<bdi>{{ t }}</bdi>{% if not loop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
-    {% if b.lines_waiting %}<p style="margin:.3rem 0">Choose or skip the receipt lines below before you decide.</p>{% endif %}
-    <p style="margin:.3rem 0 0"><a href="{% if r.on_review %}#batch-{{ r.earlier }}{% else %}/review/batch/{{ r.earlier }}{% endif %}">Open earlier receipt</a></p>
+    <p class="m-0"><strong>Some lines look like an earlier receipt.</strong> {{ r.matched }} of these {{ r.goods }} good{{ "" if r.goods == 1 else "s" }} match a receipt put on Review on {{ r.when }} <bdi>{{ r.who }}</bdi>. {{ r.state }} Check the differences before you accept: this may be another purchase.</p>
+    {% if r.only_here %}<p class="my-15">Only in this copy: {% for t in r.only_here %}<bdi>{{ t }}</bdi>{% if not loop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
+    {% if r.only_there %}<p class="my-15">Only in the earlier receipt: {% for t in r.only_there %}<bdi>{{ t }}</bdi>{% if not loop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
+    {% if b.lines_waiting %}<p class="my-15">Choose or skip the receipt lines below before you decide.</p>{% endif %}
+    <p class="mt-15 mb-0 mx-0"><a href="{% if r.on_review %}#batch-{{ r.earlier }}{% else %}/review/batch/{{ r.earlier }}{% endif %}">Open earlier receipt</a></p>
   </div>
   {% elif r and r.level == "undone" %}
   <p class="muted" data-repeat-undone>These goods match a receipt put on Review on {{ r.when }} <bdi>{{ r.who }}</bdi>. {{ r.state }} Check this one as usual.</p>
@@ -133,9 +133,9 @@
       <summary class="button" role="button">{% if b.lines_waiting %}Accept {{ ready }} ready row{{ "" if ready == 1 else "s" }}; {{ b.lines_waiting }} line{{ " still needs" if b.lines_waiting == 1 else "s still need" }} your choice{% else %}Accept all {{ ready }}{% endif %}</summary>
       <div class="confirm-box" role="group" aria-label="Accept all {{ ready }}: check first">
         {% if b.changes %}{# changes to records already there (decision 0173) #}
-        <p style="margin:0">This changes {{ ready }} record{{ "" if ready == 1 else "s" }} as {{ b.helper }} suggested, one at a time. A change whose record has changed since {{ b.helper }} read it is skipped and stays waiting, and you are told how many. A change with a check to answer stays waiting until you press Save as entered on it.</p>
+        <p class="m-0">This changes {{ ready }} record{{ "" if ready == 1 else "s" }} as {{ b.helper }} suggested, one at a time. A change whose record has changed since {{ b.helper }} read it is skipped and stays waiting, and you are told how many. A change with a check to answer stays waiting until you press Save as entered on it.</p>
         {% else %}
-        <p style="margin:0">This adds {{ ready }} new record{{ "" if ready == 1 else "s" }}: {{ b.adds }}. Rows marked "Added together" go in together. If one of them cannot be added, its whole group stays waiting with the reason shown, and the others still go in.{% if b.twice %} <strong>{{ b.twice }} Stock in{{ "" if b.twice == 1 else "s" }} below may count a new item's starting amount twice: check {{ "it" if b.twice == 1 else "them" }} first, and reject {{ "it" if b.twice == 1 else "them" }} if the starting amount is already what is on hand.</strong>{% endif %}{% if b.lines_waiting %} The {{ b.lines_waiting }} receipt line{{ "" if b.lines_waiting == 1 else "s" }} that need{{ "s" if b.lines_waiting == 1 else "" }} your choice stay{{ "s" if b.lines_waiting == 1 else "" }} waiting; nothing is added for {{ "it" if b.lines_waiting == 1 else "them" }}.{% endif %}</p>
+        <p class="m-0">This adds {{ ready }} new record{{ "" if ready == 1 else "s" }}: {{ b.adds }}. Rows marked "Added together" go in together. If one of them cannot be added, its whole group stays waiting with the reason shown, and the others still go in.{% if b.twice %} <strong>{{ b.twice }} Stock in{{ "" if b.twice == 1 else "s" }} below may count a new item's starting amount twice: check {{ "it" if b.twice == 1 else "them" }} first, and reject {{ "it" if b.twice == 1 else "them" }} if the starting amount is already what is on hand.</strong>{% endif %}{% if b.lines_waiting %} The {{ b.lines_waiting }} receipt line{{ "" if b.lines_waiting == 1 else "s" }} that need{{ "s" if b.lines_waiting == 1 else "" }} your choice stay{{ "s" if b.lines_waiting == 1 else "" }} waiting; nothing is added for {{ "it" if b.lines_waiting == 1 else "them" }}.{% endif %}</p>
         {% endif %}
         <form method="post" action="/review/batch/{{ b.id }}/accept-all" class="actions" style="margin:.6rem 0 0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit">Yes, accept {{ "these" if b.lines_waiting else "all" }} {{ ready }}</button></form>
       </div>
@@ -197,28 +197,28 @@
       {% if p.text.notes or (p.source and p.source.line) %}{{ no_secrets() }}{% endif %}{# beside a program's notes or other free text, once (decisions 0146, 0152) #}
       {% if p.source %}<p class="muted helper-text more">{% if b.from_list %}As on your shopping list:{% elif b.typed %}As you typed it:{% else %}From the receipt or paper, as {{ b.helper }} read it:{% endif %}{% if p.source.line %} <q><bdi>{{ p.source.line }}</bdi></q>{% endif %}{% if p.source.price %} · Price: <bdi>{{ p.source.price }}</bdi>{% endif %}. Shown for checking only; it is not saved in your records.</p>{% endif %}
       {% if p.price_offer %}{# a price only a person can type, saved with the press of Accept (decision 0133) #}
-      <details class="price-offer" data-price-offer style="margin:.4rem 0"><summary>Save a price with this Stock in?</summary>
-        <p class="muted" style="margin:.3rem 0">Optional. Type what you paid, from the paper or what you remember.{% if p.source and p.source.price %} The paper shows <bdi>{{ p.source.price }}</bdi>, for checking: it is never copied in for you.{% endif %} It is saved only when you press Accept, stays on this computer and is shown only after Show. Leave it blank to save no price.</p>
-        <p style="margin:.3rem 0"><label for="price-{{ p.id }}">What you paid</label> <input type="text" id="price-{{ p.id }}" name="price" form="accept-{{ p.id }}" inputmode="decimal" autocomplete="off" size="8"></p>
-        <p style="margin:.3rem 0"><label for="basis-{{ p.id }}">That price is</label> <select id="basis-{{ p.id }}" name="price_basis" form="accept-{{ p.id }}"><option value="">Choose one</option>{% for key, label in p.price_offer.basis %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></p>
-        <p style="margin:.3rem 0"><label for="currency-{{ p.id }}">Currency (optional)</label> <input type="text" id="currency-{{ p.id }}" name="currency" form="accept-{{ p.id }}" autocomplete="off" size="4" maxlength="3"> <span class="muted">{% if p.price_offer.currency %}Blank means {{ p.price_offer.currency }}.{% else %}Blank uses the usual currency in Settings.{% endif %}</span></p>
+      <details class="price-offer my-2" data-price-offer><summary>Save a price with this Stock in?</summary>
+        <p class="muted my-15">Optional. Type what you paid, from the paper or what you remember.{% if p.source and p.source.price %} The paper shows <bdi>{{ p.source.price }}</bdi>, for checking: it is never copied in for you.{% endif %} It is saved only when you press Accept, stays on this computer and is shown only after Show. Leave it blank to save no price.</p>
+        <p class="my-15"><label for="price-{{ p.id }}">What you paid</label> <input type="text" id="price-{{ p.id }}" name="price" form="accept-{{ p.id }}" inputmode="decimal" autocomplete="off" size="8"></p>
+        <p class="my-15"><label for="basis-{{ p.id }}">That price is</label> <select id="basis-{{ p.id }}" name="price_basis" form="accept-{{ p.id }}"><option value="">Choose one</option>{% for key, label in p.price_offer.basis %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></p>
+        <p class="my-15"><label for="currency-{{ p.id }}">Currency (optional)</label> <input type="text" id="currency-{{ p.id }}" name="currency" form="accept-{{ p.id }}" autocomplete="off" size="4" maxlength="3"> <span class="muted">{% if p.price_offer.currency %}Blank means {{ p.price_offer.currency }}.{% else %}Blank uses the usual currency in Settings.{% endif %}</span></p>
       </details>
       {% endif %}
       {% if p.needs %}<p class="muted more">{% if p.needs | length == 1 %}Accepting this {{ p.text.noun }} also adds its new {{ p.needs_nouns[0] }} above.{% else %}Accepting this also adds the {{ p.needs | length }} new records above that it needs.{% endif %}</p>{% endif %}
       {% if p.needed_by %}<p class="muted more">Accepting only this leaves the {{ p.needed_by }} row{{ "" if p.needed_by == 1 else "s" }} below waiting. Rejecting this also rejects the {{ p.needed_by }} row{{ "" if p.needed_by == 1 else "s" }} below that need{{ "s" if p.needed_by == 1 else "" }} it.</p>{% endif %}
-      {% if p.twice %}<p class="problem" role="status" data-count-twice style="margin:.4rem 0"><bdi>{{ p.twice }}</bdi></p>{% endif %}
+      {% if p.twice %}<p class="problem my-2" role="status" data-count-twice><bdi>{{ p.twice }}</bdi></p>{% endif %}
       {% if p.private %}<p class="problem" role="status" data-private-copy style="margin:.4rem 0">{{ p.private }}</p>{% endif %}
-      {% if p.exists %}<p class="problem" role="status" style="margin:.4rem 0"><bdi>{{ p.exists }}</bdi></p>{% endif %}
-      {% if p.will_say %}<p class="muted more" data-will-say style="margin:.4rem 0">{{ p.will_say }}{% if not p.text.off and not b.held %} · <a href="/review/{{ p.id }}/change">Change then accept</a>{% endif %}</p>{% endif %}
-      {% if p.future %}<p class="problem" role="status" data-future-date style="margin:.4rem 0">{{ p.future }}</p>{% endif %}
-      {% if p.order %}<div class="problem" role="status" data-order-match style="margin:.4rem 0"><p style="margin:0">{{ p.order.words }}</p>
-        <p style="margin:.2rem 0 0">Choose one. Marking it Received counts the goods once; keeping it as a separate purchase counts them as well as the order, so use that only if this is a second delivery.</p></div>{% endif %}
-      {% if p.repeat %}<div class="problem" role="status" style="margin:.4rem 0"><p style="margin:0"><strong>{{ p.repeat.title }}.</strong> It looks like:</p>
-        <ul style="margin:.2rem 0">{% for m in p.repeat.matches %}<li><bdi>{{ m }}</bdi></li>{% endfor %}</ul>
-        <p style="margin:0">{{ p.repeat.words }}</p></div>{% endif %}
-      {% if p.checks %}<div class="problem" role="status" data-gentle-check style="margin:.4rem 0">{% for w in p.checks %}<p style="margin:0">{{ w.message }}</p>{% endfor %}
-        <p style="margin:.2rem 0 0">If it is right, such as a new odometer or a corrected record, press Save as entered. Otherwise reject it.</p></div>{% endif %}
-      {% if p.reason %}<p class="problem" role="alert" style="margin:.4rem 0">{{ p.reason }}</p>{% endif %}
+      {% if p.exists %}<p class="problem my-2" role="status"><bdi>{{ p.exists }}</bdi></p>{% endif %}
+      {% if p.will_say %}<p class="muted more my-2" data-will-say>{{ p.will_say }}{% if not p.text.off and not b.held %} · <a href="/review/{{ p.id }}/change">Change then accept</a>{% endif %}</p>{% endif %}
+      {% if p.future %}<p class="problem my-2" role="status" data-future-date>{{ p.future }}</p>{% endif %}
+      {% if p.order %}<div class="problem my-2" role="status" data-order-match><p class="m-0">{{ p.order.words }}</p>
+        <p class="mt-1 mb-0 mx-0">Choose one. Marking it Received counts the goods once; keeping it as a separate purchase counts them as well as the order, so use that only if this is a second delivery.</p></div>{% endif %}
+      {% if p.repeat %}<div class="problem my-2" role="status"><p class="m-0"><strong>{{ p.repeat.title }}.</strong> It looks like:</p>
+        <ul class="my-1">{% for m in p.repeat.matches %}<li><bdi>{{ m }}</bdi></li>{% endfor %}</ul>
+        <p class="m-0">{{ p.repeat.words }}</p></div>{% endif %}
+      {% if p.checks %}<div class="problem my-2" role="status" data-gentle-check>{% for w in p.checks %}<p class="m-0">{{ w.message }}</p>{% endfor %}
+        <p class="mt-1 mb-0 mx-0">If it is right, such as a new odometer or a corrected record, press Save as entered. Otherwise reject it.</p></div>{% endif %}
+      {% if p.reason %}<p class="problem my-2" role="alert">{{ p.reason }}</p>{% endif %}
       </div>
       <div class="decide">
         {% if p.text.off %}
@@ -253,12 +253,12 @@
         {% endfor %}
       </ul>
       {% endif %}
-      {% if c.stale %}<p class="problem" role="status" data-change-stale style="margin:.4rem 0">{{ c.stale }}</p>
+      {% if c.stale %}<p class="problem my-2" role="status" data-change-stale>{{ c.stale }}</p>
       {% elif not c.off %}<p class="muted more">Only these fields change, and only when you accept. Nothing is deleted.</p>{% endif %}
-      {% if c.checks %}<div class="problem" role="status" data-gentle-check style="margin:.4rem 0">{% for w in c.checks %}<p style="margin:0">{{ w.message }}</p>{% endfor %}
-        {% if c.checks | selectattr('clear') | list %}<p style="margin:.2rem 0 0">Choose one to accept the change, or reject it. Either way the earlier details stay in the record's history.</p>
-        {% else %}<p style="margin:.2rem 0 0">If it is right, such as a new odometer or a corrected record, press Save as entered. Otherwise reject it.</p>{% endif %}</div>{% endif %}
-      {% if c.reason and not c.stale %}<p class="problem" role="alert" style="margin:.4rem 0">{{ c.reason }}</p>{% endif %}
+      {% if c.checks %}<div class="problem my-2" role="status" data-gentle-check>{% for w in c.checks %}<p class="m-0">{{ w.message }}</p>{% endfor %}
+        {% if c.checks | selectattr('clear') | list %}<p class="mt-1 mb-0 mx-0">Choose one to accept the change, or reject it. Either way the earlier details stay in the record's history.</p>
+        {% else %}<p class="mt-1 mb-0 mx-0">If it is right, such as a new odometer or a corrected record, press Save as entered. Otherwise reject it.</p>{% endif %}</div>{% endif %}
+      {% if c.reason and not c.stale %}<p class="problem my-2" role="alert">{{ c.reason }}</p>{% endif %}
       </div>
       <div class="decide">
         {% if c.off %}
@@ -279,7 +279,7 @@
   </ul>
   {% if b.finishing %}
   <div class="confirm-box" data-finish>
-    <p style="margin:0">Every row and line of this receipt is decided: {{ b.outcome }} Press Finish receipt review when you are done. After that, skipped lines stay skipped.</p>
+    <p class="m-0">Every row and line of this receipt is decided: {{ b.outcome }} Press Finish receipt review when you are done. After that, skipped lines stay skipped.</p>
     <form method="post" action="/review/batch/{{ b.id }}/finish" class="actions" style="margin:.6rem 0 0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit">Finish receipt review</button></form>
   </div>
   {% endif %}

@@ -1,6 +1,6 @@
 {% if season.notice %}
-<div class="{{ 'problem' if season.notice.problem else 'notice' }}" role="{{ 'alert' if season.notice.problem else 'status' }}"><p style="margin:0">{{ season.notice.words }}</p>
-  {% if season.notice.undo %}<form method="post" action="/to-do/seasonal/undo" style="margin:.4rem 0 0">
+<div class="{{ 'problem' if season.notice.problem else 'notice' }}" role="{{ 'alert' if season.notice.problem else 'status' }}"><p class="m-0">{{ season.notice.words }}</p>
+  {% if season.notice.undo %}<form class="mt-2 mb-0 mx-0" method="post" action="/to-do/seasonal/undo">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ path }}"><input type="hidden" name="row" value="{{ season.notice.undo.row }}">
     <button type="submit" class="quiet">Undo</button></form>{% endif %}
 </div>
