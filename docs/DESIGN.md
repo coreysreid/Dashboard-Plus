@@ -2371,6 +2371,16 @@ only to choose which pack applies; nothing is looked up online.
   wrong tries (a growing wait from the fifth) and nothing else. No export,
   sync, connection or log reads it; a restore keeps today's. A household with
   none is never asked. `remove-passwords.txt` in the data folder clears them.
+- **Conversions** (decision 0383). `core.units_custom` is the one place that says
+  whether two units convert: standard units by country, then the household's own
+  rows in `core__unit_conversions`, an item's before a general one. Private and
+  health lists never use it. Nothing saved is rewritten when one changes.
+- **Consent between people** (decision 0383). The page hands a list to another
+  person through `core.users_offers`: a row in `core__list_offers` that only they
+  can answer. `core__shares_put_away` keeps what a person stopped seeing.
+- **Detailed health export** (decision 0383). `export.build` never writes a
+  health list's private columns; `export.build_health` does, after
+  `export.approve_health` checked a password for that one download.
 - **The second approval** (decision 0368). `connections.may_cross` lets a
   sensitive detail cross only with a row in `core__connection_sensitive`, one
   for each detail, which only an owner's password on `/settings/connections/

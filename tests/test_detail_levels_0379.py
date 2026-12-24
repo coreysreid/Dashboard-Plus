@@ -304,7 +304,8 @@ class PageTests(TempDirTestCase):
             links = self.get("/settings")
             for path in ("/settings/backups", "/settings/export", "/settings/sharing", "/settings/sensitive", "/settings/import",
                          "/settings/who-uses", "/settings/password", "/settings/sign-in", "/settings/devices", "/settings/lists",
-                         "/settings/groups", "/settings/encryption", "/settings/connections", "/settings/detail"):
+                         "/settings/groups", "/settings/encryption", "/settings/connections", "/settings/detail",
+                         "/settings/conversions"):
                 self.assertIn(f'href="{path}"', links, f"{path} at {level}")
             self.assertIn('id="erase_for_good"', links)
             export = self.get("/settings/export")

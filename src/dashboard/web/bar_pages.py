@@ -358,7 +358,8 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
                                     drawn, axis, unit_words, whole=not is_sum)
     caveat = " ".join(c for c in (rule.get("caveat"), (
         "Each bar adds up the amounts written down, in one unit only; other units are never converted or added in."
-        if is_sum else "Each bar counts the days something was marked done. Undone presses and days you took off "
+        if is_sum and turner is None else "Each bar adds up the amounts written down, in one unit; another unit is added only "
+        "where a conversion for it is known." if is_sum else "Each bar counts the days something was marked done. Undone presses and days you took off "
                        "the calendar are not counted." if rule.get("history")
         else "Each bar counts the entries written down.")
         + " A period with nothing recorded only means nothing was written down.") if c)

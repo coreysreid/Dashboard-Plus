@@ -105,6 +105,8 @@ class NothingElseTests(SharingTestCase):
         self.assertNotIn(PAPERS, self.lists(self.leo))
         checked = 0
         for rule in self.app.url_map.iter_rules():
+            if rule.endpoint == "share_pages.seeing":  # Stop seeing is about what is shared with them (0383)
+                continue
             if rule.rule.startswith("/api/") or not re.search(r"<(table|name)>", rule.rule):
                 continue
             path = re.sub(r"<(?:\w+:)?(\w+)>", lambda m: {"table": PAPERS, "name": PAPERS, "kind": "person", "uid": self.rosa,
