@@ -5,6 +5,7 @@ import json
 import re
 import zipfile
 
+from support import before_sync
 from test_owners_groups_0375 import HOME, INFO, ITEMS, PAPERS, PEOPLE, PETS, OwnersTestCase
 from test_users_password_0367 import BASE, GOOD, OTHER, THIRD
 from dashboard.core import (backups, connections, helpers, restore, sensitive, startup, users, users_owners as owning,
@@ -282,6 +283,7 @@ class ChangingTests(SharingTestCase):
 
 class DataFileTests(SharingTestCase):
     def test_an_older_data_file_starts_with_nothing_shared(self):
+        before_sync(self.conn)
         self.conn.execute("DROP TABLE core__list_views")
         self.conn.execute("DROP TABLE core__list_shares")
         self.conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 33")

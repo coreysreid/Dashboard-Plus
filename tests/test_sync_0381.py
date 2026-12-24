@@ -5,7 +5,7 @@ import shutil
 import unittest
 from unittest import mock
 
-from support import ROOT, freeze_today
+from support import ROOT, before_sync, freeze_today
 from test_tls_0377 import HERE, free_port
 from test_users_password_0367 import BASE, GOOD, PORT, PasswordTestCase
 from dashboard.core import backups, db, encryption_store, records, restore, settings, startup, sync_consent, sync_exchange as exchange
@@ -534,8 +534,7 @@ class OlderFileTests(PasswordTestCase):
         self.conn.execute("INSERT INTO core__sync_peers (link_id, name) VALUES ('x', 'gone after this')")
         store = records.Records(self.conn, self.registry)
         store.create("stock__places", {"name": "Pantry shelf"})
-        for table in ("peers", "base", "unconfirmed", "choices"):
-            self.conn.execute(f"DROP TABLE core__sync_{table}")
+        before_sync(self.conn)
         self.assertEqual(merging.waiting(self.conn, self.registry), [])
         self.conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 35")
         self.conn.close()
