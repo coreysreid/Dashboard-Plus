@@ -428,7 +428,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   and Home layout's access hints are kept from it too, whichever parts you
   tick, unless you tick **Let it use health lists** or **Let it read access
   hints** for that connection; both start unticked, and unticking takes the yes back
-  at once (decisions 0301 and 0305). Medicine doses, medicine plans and doctor
+  at once (decisions 0301 and 0305). Those ticked before passwords existed were
+  turned off once, to be ticked again (decision 0372). Medicine doses, medicine plans and doctor
   visits stay private and are never given. **Settings, What is sensitive** lists
   every private detail with its reason, and lets you mark more, such as where
   something is kept, so no connection is sent it (decision 0351). Each connection

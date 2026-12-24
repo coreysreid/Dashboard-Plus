@@ -49,7 +49,7 @@ given, and an owner types their password. Taking it back is one press and needs 
 - The plan spoke of a new API version. An extra word on the same address gives the same promise (an older program sees
   what it always did) without two copies of every route.
 - Existing health and access hint yeses are not paused until confirmed with a password. The plan suggested that; User
-  1 has not answered it, so nothing changes for them.
+  1 has not answered it, so nothing changes for them. (Answered on 23 December 2026, "Turn them all off": 0372.)
 - Any owner can say yes. The design's rule that every owner says yes waits until a household can have two.
 
 ## Why we chose it

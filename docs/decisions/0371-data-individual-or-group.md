@@ -46,7 +46,7 @@ Some connections were given ticks to read health lists or access hints before pa
 
 **Decision (User 1), 23 December 2026:** "Turn them all off".
 
-So every such tick is cleared, and each person ticks again from scratch, now behind the second approval with a password (0368). Proposed way to build it (not built yet): one step at the next start that clears the health-list ticks and the access-hint ticks of every connection, writes one line in History saying so, and tells the household on the Connections page that these ticks need to be given again. Ticks for other lists, and any tick given after passwords exist, are left alone. This changes what connections can read, so it is described to the household before and after, and is not repeated on later starts.
+So every such tick is cleared, and each person ticks again from scratch, now behind the second approval with a password (0368). Proposed way to build it (since built, 0372): one step at the next start that clears the health-list ticks and the access-hint ticks of every connection, writes one line in History saying so, and tells the household on the Connections page that these ticks need to be given again. Ticks for other lists, and any tick given after passwords exist, are left alone. This changes what connections can read, so it is described to the household before and after, and is not repeated on later starts.
 
 ## Encryption: TLS in transit, 1Password's standard for what is stored
 **Decision (User 1), 23 December 2026**, after a short survey of how several well-known services handle encryption: "Okay I would like TLS for data in transit. And I would like to copy 1Passwords standard".
