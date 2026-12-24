@@ -53,6 +53,8 @@ def before_sync(conn) -> None:
     """Undo what core step 35 made (decision 0381), for tests that turn a data file into an older one."""
     for table in ("peers", "base", "unconfirmed", "choices"):  # core 0035 (decision 0381)
         conn.execute(f"DROP TABLE IF EXISTS core__sync_{table}")
+    for table in ("unit_conversions", "list_offers", "shares_put_away"):  # core 0036 (decision 0383), made after 0035
+        conn.execute(f"DROP TABLE IF EXISTS core__{table}")
 
 
 def before_connections(conn) -> None:
