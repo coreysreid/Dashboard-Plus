@@ -15,8 +15,8 @@
   <thead><tr><th scope="col">Made</th><th scope="col">Kind</th><th scope="col">Where</th><th scope="col">Size</th><th scope="col">Check</th><th scope="col"><span class="muted">Look</span></th></tr></thead>
   <tbody>{% for c in copies %}
   <tr>
-    <td>{{ when(c.made) }}{% if c.made_from == "change" %} <span class="muted">(last change in it)</span>{% elif c.made_from == "file" %} <span class="muted">(the file's own time)</span>{% endif %}{% if c.renamed or c.made_from != "inside" %}<br><span class="muted">{{ c.name }}{% if c.renamed %} (renamed copy){% endif %}</span>{% endif %}</td><td>{{ c.kind }}</td><td>{{ c.where }}</td><td>{{ size(c.size) }}</td>
-    <td>{% if c.usable %}Check passed{% if c.state == "update" %} (older version){% endif %}{% else %}{{ status("issue", "Cannot use this copy") }}{% endif %}</td>
+    <td>{{ when(c.made) }}{% if c.made_from == "change" %} <span class="muted">(last change in it)</span>{% elif c.made_from == "file" %} <span class="muted">(the file's own time)</span>{% endif %}{% if c.renamed or c.made_from != "inside" %}<br><span class="muted">{{ c.name }}{% if c.renamed %} (renamed copy){% endif %}</span>{% endif %}</td><td>{{ c.kind }}{% if c.encrypted %} <span class="muted">(encrypted)</span>{% endif %}</td><td>{{ c.where }}</td><td>{{ size(c.size) }}</td>
+    <td>{% if c.usable %}Check passed{% if c.state == "update" %} (older version){% endif %}{% elif c.state == "locked" %}Encrypted with other keys{% else %}{{ status("issue", "Cannot use this copy") }}{% endif %}</td>
     <td><a href="/settings/backups/{{ c.place }}/{{ c.name | urlencode }}" aria-label="See what is in the backup {{ "with changes up to" if c.made_from == "change" else "made" }} {{ when(c.made) }}">See what is in it</a></td>
   </tr>{% endfor %}</tbody>
 </table></div>

@@ -14,9 +14,10 @@ from pathlib import Path
 
 from waitress import create_server
 
-from dashboard.core import backups, db, helper_address, startup
+from dashboard.core import backups, db, encryption_store, helper_address, startup
 from dashboard.web.app import create_app
-from dashboard.web.tls_door import Door
+from dashboard.web.encryption_unlock import Front
+from dashboard.web.tls_door import IN_MEMORY, Door
 
 HOST = "127.0.0.1"
 log = logging.getLogger("dashboard.server")
@@ -87,17 +88,18 @@ def release_logging(handler: logging.Handler) -> None:
 
 
 def serve(data_dir: Path, open_browser: bool = True, ready: threading.Event | None = None,
-          modules_dir: Path | None = None, extra_backup_dir: Path | None = None) -> None:
+          modules_dir: Path | None = None, extra_backup_dir: Path | None = None, keys_dir: Path | None = None) -> None:
     """Run the dashboard until a safe close is requested. Blocks until then.
 
     `extra_backup_dir` is the second backup folder on the computer (decision 0006);
-    None means backups are kept in the data folder only.
+    None means backups are kept in the data folder only. `keys_dir` is where a Secret Key may be remembered
+    on this computer (decision 0376); None means it is never offered.
     """
     data_dir = Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
     handler = setup_logging(data_dir)
     try:
-        _serve(data_dir, open_browser, ready, modules_dir, extra_backup_dir)
+        _serve(data_dir, open_browser, ready, modules_dir, extra_backup_dir, keys_dir)
     finally:
         release_logging(handler)
 
@@ -106,14 +108,15 @@ def _daily_backups(data_dir: Path, extra_dir: Path | None, stopping: threading.E
     """Make today's backup now, then check again every hour until the program closes."""
     while not stopping.is_set():
         try:
-            backups.daily(data_dir, extra_dir)
+            if not encryption_store.is_locked(data_dir):  # locked records wait for their password (decision 0376)
+                backups.daily(data_dir, extra_dir)
         except Exception:  # noqa: BLE001 - a failed backup is logged and retried, never fatal
             log.exception("The daily backup could not be made")
         stopping.wait(3600)
 
 
 def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
-           modules_dir: Path | None, extra_backup_dir: Path | None) -> None:
+           modules_dir: Path | None, extra_backup_dir: Path | None, keys_dir: Path | None = None) -> None:
     existing = read_state(data_dir)
     if existing and is_responding(existing):
         print("Dashboard is already open. Opening it in your browser.")
@@ -123,7 +126,9 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
             ready.set()
         return
 
-    report = startup.prepare(data_dir, modules_dir)
+    encryption_store.settle(data_dir)
+    # Encrypted records are opened by whoever types the password, on the page `Front` shows until then (decision 0376).
+    report = None if encryption_store.is_on(data_dir) else startup.prepare(data_dir, modules_dir)
     token = secrets.token_urlsafe(32)
     session = secrets.token_urlsafe(32)
     stopping = threading.Event()
@@ -134,13 +139,19 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
         # Close from another thread so the current reply can finish first.
         threading.Timer(0.3, lambda: holder["server"].close()).start()
 
-    app = create_app(token, request_shutdown, report, data_dir=data_dir, session_key=session,
-                     extra_backup_dir=extra_backup_dir)
-    server = create_server(app, host=HOST, port=0, threads=4)
+    def open_records(report):
+        """The app for records that are open: at the start, and again each time locked records are opened."""
+        app = create_app(token, request_shutdown, report, data_dir=data_dir, session_key=session,
+                         extra_backup_dir=extra_backup_dir)
+        app.config.update(PORT=port, HELPER_ADDRESS_RUN=run_id, KEYS_DIR=keys_dir)
+        app.config["DOOR"] = Door(app, data_dir)  # other devices at home: shut unless the household has it on (0377)
+        return app
+
+    front = Front(data_dir, open_records, lambda: startup.prepare(data_dir, modules_dir), token, request_shutdown,
+                  session, keys_dir)
+    server = create_server(front, host=HOST, port=0, threads=4, **IN_MEMORY)
     holder["server"] = server
-    port = int(server.effective_port)
-    app.config["PORT"] = port
-    app.config["DOOR"] = door = Door(app, data_dir)  # other devices at home: shut unless the household has it on (0377)
+    port = front.port = int(server.effective_port)
     state = RunState(port=port, token=token, pid=os.getpid(), session=session)
 
     path = state_file(data_dir)
@@ -156,19 +167,23 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
     except OSError:
         run_id = None
         log.warning("The connections' address file could not be written")
-    app.config["HELPER_ADDRESS_RUN"] = run_id
+    if report is not None:
+        front.show(open_records(report))
     log.info("Dashboard started on %s", state.url)
 
     print("Dashboard Plus is running.")
     print(f"It is open in your browser at {state.url}")
     print("Keep this window open. To stop, use 'Save and exit'.")
+    if report is None:
+        print("Your records are encrypted. Type the password in your browser to open them.")
     if open_browser:
         webbrowser.open(state.launch_url)
     try:
-        backups.daily(data_dir, extra_backup_dir)
+        if report is not None:
+            backups.daily(data_dir, extra_backup_dir)
     except Exception:  # noqa: BLE001 - a failed backup is reported in Settings, not a reason to stop
         logging.getLogger("dashboard.backups").exception("The first daily backup could not be made")
-    door.start()
+    front.start(stopping, lambda: backups.daily(data_dir, extra_backup_dir))
     threading.Thread(target=_daily_backups, args=(data_dir, extra_backup_dir, stopping), daemon=True).start()
     if ready:
         ready.set()
@@ -179,7 +194,7 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
         if not stopping.is_set():
             raise
     finally:
-        door.stop()
+        front.stop()
         try:
             path.unlink()
         except OSError:
@@ -188,11 +203,17 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
             helper_address.remove(data_dir, run_id)
         log.info("Dashboard stopped")
     stopping.set()
+    if encryption_store.is_locked(data_dir):
+        print("Closed. Your records are encrypted and were already locked. You can unplug the drive now.")
+        return
     try:
         backups.on_close(data_dir, extra_backup_dir)
     except Exception:  # noqa: BLE001 - say so, but still finish closing
         log.exception("The backup on close could not be made")
         print("Note: the backup on close could not be made. Your data is still saved.")
+    if encryption_store.is_on(data_dir) and not encryption_store.close(data_dir):
+        print("Note: your last change could not be saved to the drive. If a backup was made as it closed, the change is in it.")
+        return
     print("Saved and closed. You can unplug the drive now.")
 
 

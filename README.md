@@ -612,8 +612,12 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
 ### Where your data is
 
 - Your records are in the `data` folder inside `Dashboard Plus`. **This folder
-  is not encrypted:** anyone who has the folder (or the USB stick) can read it.
-  Keep the stick somewhere safe.
+  is not encrypted unless you turn that on:** anyone who has the folder (or the
+  USB stick) can read it. Keep the stick somewhere safe.
+- To **encrypt your records and backups**, open Settings, then *Encryption*. You
+  choose a password and print an Emergency Kit with a Secret Key. Opening the
+  records then takes both. **If you lose both, the records are gone for good**
+  (decision 0376).
 - Backups are kept in two places: `data\backups`, and on the computer itself in
   `%LOCALAPPDATA%\Dashboard Plus\backups` (paste that into the File Explorer
   address bar to open it). The last 14 daily backups and 10 closing backups

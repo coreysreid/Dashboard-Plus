@@ -32,8 +32,20 @@
 <form method="post" action="/settings/backups/{{ copy.place }}/{{ copy.name | urlencode }}/restore" class="actions">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <input type="hidden" name="seen" value="{{ copy.stamp }}">
+  {% if copy.encrypted != encrypted_now %}<p style="flex-basis:100%;margin:0"><label><input type="checkbox" name="encryption_seen" value="yes" required> {% if encrypted_now %}This backup is not encrypted. Encrypt its records with my password and Secret Key as they are put back.{% else %}My records here are not encrypted. Put these back as an ordinary file that anyone with the data folder can read.{% endif %}</label></p>{% endif %}
   <button type="submit" class="danger confirm">Restore this backup</button>
   <a href="/settings/backups">Keep my records as they are</a>
+</form>
+{% elif copy.state == "locked" %}
+<p>{{ copy.reason }} It opens with the password it had and the Secret Key on its Emergency Kit. Without both, nobody can open it.</p>
+<form method="post" action="/settings/backups/{{ copy.place }}/{{ copy.name | urlencode }}/open" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="copy-password">Password of this backup</label>
+    <input type="password" class="secret-box" id="copy-password" name="password" autocomplete="off" required></div>
+  <div><label for="copy-secret">Secret Key</label>
+    <input type="text" id="copy-secret" name="secret" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="80" required>
+    <p class="help">From the Emergency Kit. It starts with DP1.</p></div>
+  <div class="actions"><button type="submit">Open this backup</button> <a href="/settings/backups">Back to backups</a></div>
 </form>
 {% else %}
 <p class="problem" role="alert"><strong>Cannot restore this copy.</strong> {{ copy.reason }}</p>

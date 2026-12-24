@@ -13,7 +13,7 @@ from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path, PurePath
 
-from dashboard.core import db
+from dashboard.core import db, encryption
 from dashboard.data_location import mac_application_support
 
 log = logging.getLogger("dashboard.backups")
@@ -232,15 +232,19 @@ def _moment(text) -> datetime | None:
 @lru_cache(maxsize=512)
 def _read_times(path: str, size: int, changed: int) -> tuple[datetime | None, datetime | None]:
     """(when a copy was made, the last change recorded in it), read from inside it without changing it. The size
-    and change time are only there so that an unchanged file is read once."""
+    and change time are only there so that an unchanged file is read once. An encrypted copy says when it was made in
+    the open, so its keys are not needed (decision 0376)."""
     try:
+        if db.is_encrypted(Path(path)):
+            head = encryption.read_head(Path(path))
+            return _moment(head.made) if head.made else None, None
         with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as conn:
             made = conn.execute("SELECT value FROM core__settings WHERE key = ?", (db.MADE_AT,)).fetchone()
             if made and (moment := _moment(json.loads(made[0]))):
                 return moment, None
             last = [conn.execute(f"SELECT MAX({column}) FROM {table}").fetchone()[0] for table, column in
                     (("core__settings", "updated_at"), ("core__migrations", "applied_at"), ("core__audit", "at"))]
-    except (sqlite3.Error, OSError, ValueError):
+    except (sqlite3.Error, OSError, ValueError, encryption.EncryptionError):
         return None, None
     return None, max((m for m in map(_moment, last) if m), default=None)
 

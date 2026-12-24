@@ -149,12 +149,14 @@ TOPICS = (
            "Emergency numbers", "Drinking water", "One question for your household", "Due for a re-check",
            "Seasonal checklists you can switch on or off", "Switch on")),
     Topic("backups", "Backups and restore",
-          "Where the daily copies are, looking at one first, putting it back, and Undo restore.",
+          "Where the daily copies are, looking at one first, putting it back, Undo restore, and encrypting your records.",
           ("Save and exit", "Backups", "Also keep a copy on this computer", "Export my records",
            "Also include my health lists", "Download redacted records", "Download detailed records", "Usefulness report", "Save the usefulness report",
            "Restore from a backup", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
            "What is in it", "What will happen", "Restore this backup", "Keep my records as they are",
-           "Undo restore", "Keep the restored records")),
+           "Undo restore", "Keep the restored records", "Encryption", "Make my Emergency Kit",
+           "Encrypt my records now", "Remember the Secret Key on this computer", "Lock now", "Lock by itself",
+           "Change the password", "Show the Emergency Kit", "Turn encryption off", "Open this backup")),
     Topic("connections-and-review", "Connections and Review",
           "What a connection is, Look only or suggest, its key in Settings, accepting or rejecting on Review with Undo, "
           "and what a connection never sees.",
@@ -323,6 +325,7 @@ PAGE_HELP: dict[str, str | None] = {
     "restore.backup_list": "backups#where-the-copies-are",
     "restore.preview": "backups#look-at-a-copy-first",
     "restore.restored": "backups#undo-a-restore",
+    "encryption_pages.page": "backups#encrypting-your-records",  # decision 0376
 }
 # Pages that show one list or one of its records (the grid, a record's page, its forms, a daily page) point to the
 # topic for that list: a "module__table" entry first, then the module's own entry.
