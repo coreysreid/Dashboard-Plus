@@ -97,7 +97,9 @@ def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, dail
         return {"key": key, "kind": kind, "id": id_, "title": title, "width": 1, "item": item}
 
     found = []
-    start = next((t for t in tables if t["empty"] and t["count"] == 0), None)
+    # Only an area's main list is a first step: one that fills up by itself, such as Money back, is not (decision 0387).
+    later = {t["name"] for g in groups for t in g.get("more", ())}
+    start = next((t for t in tables if t["name"] not in later and t["empty"] and t["count"] == 0), None)
     if start:
         found.append(card("start-here", "start", "start-here", "Start here", start))
     if suggestions:
