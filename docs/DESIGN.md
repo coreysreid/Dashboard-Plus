@@ -1009,7 +1009,9 @@ owed = ["credit_card", "loan"] # kinds whose minus balance reads "250.00 AUD owe
 - Pages (`/ledger/<module>`): accounts and balances, one account's entries newest first with the balance after
   each, a month's money in and out by group and category (a server-drawn bar chart and an equal table), and the
   categories. Amounts, payees and last 4 digits appear only after a pressed Show (a POST, `no-store`).
-- `starts_on = false` in module.toml leaves a module switched off where it is first seen (Money says so).
+- `starts_on = false` in module.toml leaves a module switched off where it is first seen (Money and, since decision 0385, the pet modules).
+- `keeps` (decision 0385) copies text from the linked record onto an entry once, when it is made, so a dose given never changes with its
+  plan. A `confirm` with `when = "past"` warns, never blocks, when a saved plan is changed with a first day already gone.
 - Optional `layouts = "bank_layouts"` (decision 0150): a table with `account` (link), `date_column`,
   `description_column`, `amount_column`, `in_column`, `out_column` (column headings, text), `date_order`
   (dmy/mdy/ymd) and `signs` (minus_out/minus_in), Only on this computer, one per account. It remembers how an

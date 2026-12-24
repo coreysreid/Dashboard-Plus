@@ -5,7 +5,7 @@ import shutil
 import unittest
 from unittest import mock
 
-from support import ROOT, before_sync, freeze_today
+from support import ROOT, before_sync, freeze_today, pets_chosen
 from test_tls_0377 import HERE, free_port
 from test_users_password_0367 import BASE, GOOD, PORT, PasswordTestCase
 from dashboard.core import backups, db, encryption_store, records, restore, settings, startup, sync_consent, sync_exchange as exchange
@@ -88,6 +88,7 @@ class SyncTestCase(unittest.TestCase):
         import tempfile
         from pathlib import Path
         freeze_today(self)
+        pets_chosen(self)  # both computers chose Pets (decision 0385)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.tmp = Path(folder.name)

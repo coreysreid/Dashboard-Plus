@@ -38,7 +38,11 @@ TABLE_KEYS = ("title", "description", "columns", "watch", "adjusts", "parent", "
               "pair", "suggestions", "chart", "daily", "confirm", "takes_over", "calendar", "private", "bars", "timeline",
               "price", "refund", "bring_in", "travels", "health", "ledger", "compare", "unit_change", "takes_from", "weight_watch", "plan",
               "outcomes", "chart_note", "in_time", "ask_win", "near_shift", "estimate_total", "chart_event", "level",
-              "on_order", "set_aside", "tag")
+              "on_order", "set_aside", "tag", "keeps")
+# What an entry keeps from the record it links to, as it was when the entry was made (decision 0385), so a dose given
+# never changes when the plan does. `columns` maps this table's own optional text columns to the linked record's; the
+# ones in `dated` are kept only when the entry's `when` is on or after the linked record's `since` date.
+KEEPS_KEYS = ("link", "columns", "dated", "when", "since")
 # Taken from Stock (decision 0182): by the household's choice, food by food, an entry's amount may be taken off one
 # record of another module's list with `adjusts` (a Stock item) as the entry's own Stock out. `link` is the entry's
 # link to that Stock out, filled in only by the program; `choices` is this module's list of the household's choices
@@ -138,7 +142,7 @@ TIMELINE_KEYS = ("when", "per", "entry", "words", "look", "summarise", "change",
 # Bring in earlier entries (decision 0137): a person's own spreadsheet of a dated log, added at once with one Undo.
 # `when` is the entry's date or time and `per` what it is about; two rows with the same of both are possible repeats.
 BRING_IN_KEYS = ("when", "per", "entry")
-PLAN_KEYS = ("log", "per", "group", "times", "days", "starts", "ends", "amount", "unit", "window", "marks")
+PLAN_KEYS = ("log", "per", "group", "times", "days", "starts", "ends", "amount", "unit", "window", "marks", "past")
 PLAN_MARKS = {"not_needed", "missed"}  # what a person may say about a planned time (decision 0329)
 TIMELINE_LOOKS = ("recorded", "done", "measured", "visit")
 # A money ledger (decision 0147), declared on its transactions table: the tables of its accounts, its moves between
@@ -180,16 +184,18 @@ TIMELINE_WORD = re.compile(r"\{([^{}]*)\}")
 # A gentle check before a form saves, such as an odometer reading lower than the last one: Go back, or Save as
 # entered. Never a block, and nothing is worked out from it (decision 0111).
 CONFIRM_KEYS = ("key", "when", "column", "per", "order", "among", "message", "later", "values", "link", "reads",
-                "match", "was", "now", "clear", "clear_words", "keep")
+                "match", "was", "now", "clear", "clear_words", "keep", "with")
 # "linked" (decision 0165) asks when this record's choice (`column` in `values`) disagrees with what the record it
 # links to says (`reads`, a choice column there, in `match`), read from that record or the nearest one it is inside,
 # like a first aid kit "At home" in a place the household left off its home's sketch.
-CONFIRM_WHEN = ("lower", "different", "linked", "reverted")
+CONFIRM_WHEN = ("lower", "different", "linked", "reverted", "past")
 CONFIRM_LINKED_ONLY = ("values", "link", "reads", "match")
 # "reverted" (decision 0174) asks when a saved choice (`column` in `was`) is changed to one in `now` while the
 # columns in `clear` still hold details of the earlier state, like a sale date and price after Sold goes back to
 # Owned: Clear them (`clear_words`) or Keep them (`keep`). History keeps the earlier values either way.
 CONFIRM_REVERTED_ONLY = ("was", "now", "clear", "clear_words", "keep")
+# "past" (decision 0385) asks when a saved plan is changed with a first day (`column`) before today: that day itself, or
+# one of the columns in `with`. The sentence says what stays as it was; the change is never refused.
 CHART_KINDS = ("dots",)
 # Daily totals of one subject's timed entries by the household's own day, like a pet's feedings (decision 0110).
 DAILY_KEYS = ("when", "per", "amount", "unit", "entry", "what", "verb", "add", "sheet", "caveat", "repeat", "group")
@@ -333,6 +339,7 @@ class Table:
     chart_event: dict = field(default_factory=dict)  # checked `chart_event`: entries marked on a record's charts (0288)
     daily: dict = field(default_factory=dict)  # checked `daily`: totals by the household's own day (0110)
     confirm: list = field(default_factory=list)  # checked gentle checks before a form saves (decision 0111)
+    keeps: dict = field(default_factory=dict)  # checked `keeps`: what an entry keeps of its linked record (0385)
     takes_over: dict = field(default_factory=dict)  # checked `takes_over`: one reminder per policy (0117)
     calendar: dict = field(default_factory=dict)  # checked `calendar`: a month grid by the household's day (0119)
     bars: list = field(default_factory=list)  # checked `bars`: how often or how much per day, week or month (0124)
@@ -1284,7 +1291,7 @@ def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[di
         if not isinstance(key, str) or not CHOICE_KEY.match(key) or key in keys:
             problems.append(f"{where}: each check needs its own 'key', lower-case letters and underscores.")
         if when not in CONFIRM_WHEN:
-            problems.append(f"{where}: 'when' must be \"lower\", \"different\", \"linked\" or \"reverted\", "
+            problems.append(f"{where}: 'when' must be \"lower\", \"different\", \"linked\", \"reverted\" or \"past\", "
                             f"not {when!r}.")
         if when == "reverted":
             if len(problems) == before:
@@ -1294,7 +1301,15 @@ def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[di
             keys.add(key)
             checks.append({k: rule.get(k) for k in CONFIRM_KEYS})
             continue
-        for extra in CONFIRM_REVERTED_ONLY:
+        if when == "past":
+            if len(problems) == before:
+                _check_confirm_past(where, table, rule, problems)
+            if len(problems) > before:
+                continue
+            keys.add(key)
+            checks.append({k: rule.get(k) for k in CONFIRM_KEYS})
+            continue
+        for extra in CONFIRM_REVERTED_ONLY + ("with",):
             if extra in rule:
                 problems.append(f"{where}: '{extra}' only applies to a \"reverted\" check.")
         if when == "linked":
@@ -1333,6 +1348,61 @@ def _check_confirm(file: str, table: Table, raw, problems: list[str]) -> list[di
         keys.add(key)
         checks.append({k: rule.get(k) for k in CONFIRM_KEYS})
     return checks
+
+
+def _check_confirm_past(where: str, table: Table, rule: dict, problems: list[str]) -> None:
+    """A "past" check (decision 0385): `column` is the plan's first day, a date column of this table, `with` the other
+    columns that are the plan, and `message` and `keep` the sentence and the button in plain words."""
+    column = table.columns.get(rule.get("column")) if isinstance(rule.get("column"), str) else None
+    if column is None or column.type != "date" or column.sensitive:
+        problems.append(f"{where}: a \"past\" check's 'column' must name a date column that is not private.")
+    plan = rule.get("with")
+    if not isinstance(plan, list) or not plan or not all(
+            isinstance(c, str) and c in table.columns and c != rule.get("column") for c in plan):
+        problems.append(f"{where}: a \"past\" check's 'with' must list the other columns of this table that are the plan.")
+    for extra in set(rule) - {"key", "when", "column", "with", "message", "keep"}:
+        problems.append(f"{where}: '{extra}' does not apply to a \"past\" check.")
+    for name in ("message", "keep"):
+        if not (isinstance(rule.get(name), str) and rule[name].strip()):
+            problems.append(f"{where}: a \"past\" check needs '{name}' in plain words.")
+
+
+def _check_keeps(file: str, table: Table, tables: dict[str, Table], raw, problems: list[str]) -> dict:
+    """Check `keeps` (decision 0385): what an entry keeps from the record of this module it links to."""
+    where = f"In {file}, table '{table.name}', keeps"
+    if not isinstance(raw, dict):
+        problems.append(f'{where}: write it as keeps = {{ link = "treatment", columns = {{ dose = "dose" }} }}.')
+        return {}
+    before = len(problems)
+    problems.extend(_unknown_keys(where, raw, KEEPS_KEYS))
+    link = table.columns.get(raw.get("link")) if isinstance(raw.get("link"), str) else None
+    linked = tables.get(link.to) if link is not None and link.type == "link" and link.required else None
+    if linked is None:
+        problems.append(f"{where}: 'link' must name a required link to a list of this module.")
+        return {}
+    pairs = raw.get("columns")
+    if not isinstance(pairs, dict) or not pairs:
+        problems.append(f"{where}: 'columns' must say which column is kept from which, like {{ dose = \"dose\" }}.")
+        return {}
+    for own, theirs in pairs.items():
+        mine = table.columns.get(own)
+        source = linked.columns.get(theirs) if isinstance(theirs, str) else None
+        if mine is None or mine.type != "text" or mine.required or source is None or source.type != "text" \
+                or source.sensitive and not mine.sensitive:
+            problems.append(f"{where}: '{own}' must be an optional text column, kept from a text column of "
+                            f"'{linked.name}', and private if that one is.")
+    dated = raw.get("dated", [])
+    if not isinstance(dated, list) or not all(isinstance(c, str) and c in pairs for c in dated):
+        problems.append(f"{where}: 'dated' must list some of the columns kept.")
+    if dated:
+        for key, holder in (("when", table), ("since", linked)):
+            day = holder.columns.get(raw.get(key)) if isinstance(raw.get(key), str) else None
+            if day is None or day.type != "date":
+                problems.append(f"{where}: '{key}' must name a date column of '{holder.name}'.")
+    if len(problems) > before:
+        return {}
+    return {"link": raw["link"], "columns": dict(pairs), "dated": list(dated), "when": raw.get("when"),
+            "since": raw.get("since"), "table": f"{linked.name}"}
 
 
 def _check_confirm_reverted(where: str, table: Table, rule: dict, problems: list[str]) -> None:
@@ -2539,7 +2609,8 @@ def _check_plan(file: str, module: str, table: Table, tables: dict[str, Table], 
     """Check `plan` (decision 0184): a private health table of the household's own planned times for one private log,
     such as medicine doses. It names the log (a table of a module this one requires), the person, the link the log
     groups by, a text column of times of day, an optional text column of weekdays, and a start and optional end date. `window` is an
-    optional column of hours either side, and `marks` this module's table of what a person marked (decision 0329)."""
+    optional column of hours either side, and `marks` this module's table of what a person marked (decision 0329).
+    `past` lets a change start on a day already gone, after a plain warning (decision 0385)."""
     where = f"In {file}, table '{table.name}', plan"
     if not isinstance(raw, dict):
         problems.append(f'{where}: write it as [tables.plans.plan] with log = "medicine_doses.doses", per = "person", '
@@ -2560,6 +2631,8 @@ def _check_plan(file: str, module: str, table: Table, tables: dict[str, Table], 
         if column is None or column.type not in kinds or (needed and not column.required):
             problems.append(f"{where}: '{key}' must name {'a required' if needed else 'a'} {kinds[0]} column of this "
                             f"table.")
+    if not isinstance(raw.get("past", False), bool):
+        problems.append(f"{where}: 'past' must be true or false.")
     if not (table.private and table.health):
         problems.append(f"{where}: a plan is health information, so its table must say private = true and "
                         f"health = true.")
@@ -2577,7 +2650,7 @@ def _check_plan(file: str, module: str, table: Table, tables: dict[str, Table], 
     return {"log": log.replace(".", "__", 1), "per": raw["per"], "group": raw["group"], "times": raw["times"],
             "days": raw.get("days"), "starts": raw["starts"], "ends": raw.get("ends"),
             "amount": raw.get("amount"), "unit": raw.get("unit"), "window": raw.get("window"),
-            "marks": f"{module}__{raw['marks']}" if "marks" in raw else None}
+            "marks": f"{module}__{raw['marks']}" if "marks" in raw else None, "past": raw.get("past") is True}
 
 
 def _check_own_calendar(where: str, table: Table, raw: dict, problems: list[str]) -> dict:
@@ -2804,6 +2877,8 @@ def _check_tables(module: str, data: dict, requires: list[str], problems: list[s
                                                          problems)
             if "confirm" in raw:
                 tables[tname].confirm = _check_confirm(file, tables[tname], raw["confirm"], problems)
+            if "keeps" in raw:
+                tables[tname].keeps = _check_keeps(file, tables[tname], tables, raw["keeps"], problems)
             if "takes_over" in raw:
                 tables[tname].takes_over = _check_takes_over(file, tables[tname], raw["takes_over"], requires,
                                                              list(optional), problems)

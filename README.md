@@ -61,7 +61,13 @@ for Windows, Mac (preview) and Linux (preview) are on the
   United States so far): national emergency numbers, national bodies and the
   drinking water amount an official page gives, each linked to that page with
   the day it was checked, ending with a question to check with your local
-  authority. Other countries see "No country pack yet".
+  authority. Other countries see "No country pack yet". When a state or council
+  is chosen, its numbers print on the emergency sheet too; none has been checked
+  and added yet (decision 0385).
+- **Pets are off until chosen:** naming a pet in the welcome questions switches
+  Pets on. A treatment's plan (what, how much, how often, from when) is kept
+  apart from each dose given, so changing the plan never changes a dose
+  (decision 0385).
 - **Set up my home:** one page, offered after the welcome questions and always
   on Home and in Settings, to add your rooms and areas, the storage spots inside
   them (Kitchen › Pantry › Shelf 3), and which rooms connect, through a door,
@@ -285,8 +291,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   on, Needs attention shows one line such as "2 visits to go back to soon", or
   that a Go back by day has passed. It never names a person, clinic, reason or
   date, links to the closed Visits list and shows nothing when the count is zero.
-  **Dismiss** puts it away, with **Undo**; it returns only if a date is edited
-  (decision 0350).
+  Each visit has its own **Dismiss**, which puts away that visit only, with
+  **Undo**; it returns only if its date is edited (decisions 0350 and 0385).
 - **Money back and a price on Review:** on a Stock in with a price, **Record
   money back** saves a refund tied to it, in the same currency and never more
   than was paid unless you tick that it is. **Spent per month** says it in

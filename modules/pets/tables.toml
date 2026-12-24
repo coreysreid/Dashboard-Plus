@@ -72,8 +72,19 @@ columns.kind = { type = "choice", required = true, default = "flea", choices = [
 ] }
 columns.dose = { type = "text" }
 columns.every_days = { type = "integer", min = 1, max = 3650 }
+# The plan (decision 0385): what, how much, how often and from when. It is separate from Treatments given, as a budget is
+# from transactions: changing it changes no dose already given, and giving a dose changes nothing in it.
+columns.plan_from = { type = "date", default = "today" }
 columns.next_due = { type = "date" }
 columns.notes = { type = "text" }
+
+[[tables.treatments.confirm]]
+key = "past_start"
+when = "past"
+column = "plan_from"
+with = ["name", "dose", "every_days"]
+message = "This plan starts on a day that has already passed. Doses already given stay exactly as they were recorded. If the change starts on another day, go back and change Plan from."
+keep = "Save the plan"
 
 # Record it given (decision 0163): one save adds a Treatments given entry and asks for the next Give again by: a
 # date, the household's own Every (days) offered as a choice, or no date yet. Nothing is worked out as advice, and
@@ -85,10 +96,10 @@ title = "Record “{record}” given"
 intro = "Record the day it was given and choose when it is due again. Nothing changes until you save. This is your own record, not advice: follow the label or your vet."
 done = "Recorded as given on {given_on}."
 undo = "Undo this entry"
-adds = { table = "given", link = "treatment", ask = ["given_on", "notes"], add_note = "Does not change Give again by." }
+adds = { table = "given", link = "treatment", ask = ["given_on", "dose", "notes"], add_note = "Does not change Give again by." }
 latest = { date = "given_on" }
 next_date = { into = "next_due", question = "When is it due again?", repeat = { count = "every_days", every = "days" } }
-help = { given_on = "The day it was given.", notes = "Optional." }
+help = { given_on = "The day it was given.", dose = "Leave blank to copy the plan's dose, for a day the plan covers. Changing the plan later never changes this.", notes = "Optional." }
 messages = { stale = "This treatment changed while you were recording it. Check its dates and try again. Nothing was saved.", undo_refused = "This treatment has changed since that entry. Nothing was undone. Check Give again by and Treatments given before changing them." }
 
 [tables.treatments.watch]
@@ -100,7 +111,12 @@ description = "Each time a treatment or medicine is given."
 health = true  # decision 0145: a pet's health, kept here until the household answers
 columns.treatment = { type = "link", to = "treatments", required = true, on_delete = "cascade" }
 columns.given_on = { type = "date", required = true, default = "today" }
+# What was given and how much, kept with the dose itself (decision 0385): copied from the plan when the dose is recorded and
+# never changed by a later change to the plan. A dose given before the plan's first day copies no amount.
+columns.what = { type = "text" }
+columns.dose = { type = "text" }
 columns.notes = { type = "text" }
+keeps = { link = "treatment", columns = { what = "name", dose = "dose" }, dated = ["dose"], when = "given_on", since = "plan_from" }
 # Bring in earlier entries (decision 0245): times a treatment was given, from the household's own old tracker. Each row
 # is matched to a treatment already recorded, by its exact name or the person's choice; nothing new is made, and no
 # Give again by date changes. One Undo removes them all.
@@ -230,5 +246,5 @@ look = "recorded"
 when = "given_on"
 per = "treatment.pet"
 entry = ["treatment given", "treatments given"]
-words = "{treatment}"
+words = "{what}"
 look = "done"

@@ -151,7 +151,7 @@ def _note_words(record: str, note, style: str) -> str:
 
 def headline(first: str, second: str, lag: analysis.Lag | None, most: int, same: str | None = None) -> str:
     """The one sentence a household reads first: not enough days yet, nothing that changes, no clear association,
-    or the direction and strength in words, always "tended to" and never a cause."""
+    or the direction and strength in words with the number beside them (decision 0385), always "tended to" and never a cause."""
     if lag is None and same:
         return (f"Nothing to compare yet: “{same}” was the same on every day it has. A day with nothing recorded is "
                 f"left out, unless you say every entry is in for those dates.")
@@ -161,11 +161,11 @@ def headline(first: str, second: str, lag: analysis.Lag | None, most: int, same:
                 f"both. At least {analysis.MINIMUM_DAYS} are needed, so {short} more.")
     if not lag.clear:
         return (f"No clear association between {first} and {second} over {len(lag.pairs)} days: they did not move "
-                f"together more than chance would allow.")
+                f"together more than chance would allow (correlation {analysis.number_words(lag.rho)}).")
     way = "higher" if lag.rho > 0 else "lower"
     when = "on the same day" if lag.days == 0 else _lag_words(lag.days)
     return (f"When {first} was higher, {second} tended to be {way} {when}: a {analysis.strength(lag.rho)} "
-            f"association over {len(lag.pairs)} days.")
+            f"association (correlation {analysis.number_words(lag.rho)}) over {len(lag.pairs)} days.")
 
 
 def _side(conn, which: str, choice: dict, part: analysis.Series, style: str, today: date, error: str | None,

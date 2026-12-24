@@ -280,6 +280,11 @@ def closeness_words(r: float) -> str:
     return f"in opposite directions, {how}" if r < 0 else how
 
 
+def number_words(r: float) -> str:
+    """The number itself beside its words, to two places: "0.62", "-0.45", never "-0.00" (decision 0385)."""
+    return f"{round(r, 2):.2f}".replace("-0.00", "0.00")
+
+
 def spearman(xs: list[float], ys: list[float]) -> float | None:
     return pearson(ranks(xs), ranks(ys))
 

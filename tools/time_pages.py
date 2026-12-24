@@ -35,6 +35,8 @@ def build(data: Path, modules_dir: Path, scale: float = 1.0) -> dict:
     conn.execute("PRAGMA synchronous=OFF")  # a throwaway folder: speed matters more than a crash-proof save
     settings.put(conn, "household.time_zone", "UTC")
     settings.put(conn, "setup.done", True)
+    for name in MODULES:  # some modules start off until a household chooses them (decisions 0147 and 0385)
+        settings.set_module_enabled(conn, name, True)
     clock = {"at": f"{TODAY.isoformat()}T12:00:00+00:00"}
     store = records.Records(conn, records.build_registry(report.loaded), clock=lambda: clock["at"])
     counts: dict[str, int] = {}

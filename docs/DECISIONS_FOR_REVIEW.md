@@ -97,6 +97,25 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Stop seeing, on Shared with me, does not tell the owner. | Tell the owner. | 0383 |
 | A restore drops waiting offers and keeps what a person put away today. | Restore everything as it was. | 0383 |
 
+## Pets, Go back by, correlation and region numbers (0385)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Earlier doses keep a blank amount. | Fill in today's plan amount, which may be wrong for that day. | 0385 |
+| Give again by is a reminder and is still set when a dose is recorded. | Work it out from the doses alone. | 0385 |
+| One plan line for each treatment, with earlier versions in its History. For a change that starts later, add it on that day, or use Pet treatment plans. | Keep every version of a plan as its own line. | 0385 |
+| The warning also appears when the dose changes but Plan from is still an old day. | Warn only when the date itself is changed. | 0385 |
+| Only a pet's plan may start its change in the past. A person's Medicine plan still starts today or later. | Allow it for people's medicine too. | 0385 |
+| A dose's own details can still be corrected by a person, with History. | Lock a dose once saved. | 0385 |
+| Pet feeding log and Pet treatment plan start off with Pets. | Leave them on, waiting for Pets. | 0385 |
+| Go back by lines name nothing, so you open one to see which visit it is. | Show the date or the clinic on the line. | 0385 |
+| The reminder itself stays off until chosen, with 3 days suggested. | Turn it on at 3 days for everyone. | 0385 |
+| The number shows at every detail level; the straight line and the full table stay at Advanced. | Keep the number at Advanced, as 0379 had it. | 0385 |
+| "No clear association" shows its number. | Leave the number out when it could be chance. | 0385 |
+| Food and weight still gives no number, because it makes no claim about a link. | Work out a number there too. | 0385 |
+| Only numbers print on the sheet; a place's guidance links stay on the pack page. | Print the links too. | 0385 |
+| With a region chosen but nothing checked for it, the sheet says nothing extra. | Print a line saying there is nothing yet. | 0385 |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.

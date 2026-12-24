@@ -1,4 +1,4 @@
-"""Dismiss the Go back by line on Needs attention, and Undo (decision 0350): pressed buttons that remember a dismissal for each visit counted, by its date."""
+"""Dismiss one Go back by visit on Needs attention, and Undo (decisions 0350 and 0385): pressed buttons that remember a dismissal for that visit only, by its date."""
 from __future__ import annotations
 
 from flask import Blueprint, current_app, redirect, request
@@ -15,13 +15,13 @@ def _days(conn) -> int | None:
 
 @go_back_pages.post("/attention/go-back/dismiss")
 def dismiss():
-    """Dismiss every visit now counted (the household's own press, with the session check). A visit whose Go back by
+    """Dismiss the one visit whose button was pressed (decision 0385; the household's own press, with the session check). A visit whose Go back by
     date is changed later is counted again."""
     conn = current_app.config["CONNECT"]()
     days = _days(conn)
-    ids = watch.go_back_dismiss(conn, current_app.config["REGISTRY_FOR_REQUEST"](), current_app.config["TODAY"](),
-                                days) if days is not None else []
-    return redirect("/attention?go_back=dismissed&ids=" + ",".join(map(str, ids)), 303)
+    done = watch.go_back_dismiss(conn, current_app.config["REGISTRY_FOR_REQUEST"](), current_app.config["TODAY"](),
+                                 days, request.form.get("visit", type=int)) if days is not None else None
+    return redirect(f"/attention?go_back=dismissed&ids={done}" if done is not None else "/attention", 303)
 
 
 @go_back_pages.post("/attention/go-back/undo")

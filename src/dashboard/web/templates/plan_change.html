@@ -19,10 +19,14 @@
 <p>When the dose or the times change, write the new ones here and choose the day they start. Earlier days keep the plan they had, and so do the marks on them. Nothing on this page shows what the plan says now; press Show on the plan's own page to read it.</p>
 <form method="post" action="/plan/{{ table }}/{{ plan_id }}/change" data-once>
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if warn %}<div class="problem" role="alert" data-plan-past>
+    <p style="margin:0"><strong>{{ warn.from }} has already passed.</strong> Treatments already recorded are not changed. The calendar will show the new plan from that day, and marks on the earlier plan's times from that day stay saved but are no longer shown.</p>
+    <p class="actions" style="margin-bottom:0"><button type="submit" name="confirm_past" value="{{ warn.day }}" class="primary-expected">Change from {{ warn.from }}</button><a href="/t/{{ table }}/{{ plan_id }}">Cancel</a></p>
+  </div>{% endif %}
   <div class="{% if errors.from %}has-error{% endif %}"><label for="pc-from">New plan starts on <span class="muted">({{ hint }})</span></label>
     <input type="text" id="pc-from" name="from" value="{{ typed.from }}" inputmode="numeric" autocomplete="off" size="12">
     {% if errors.from %}<p class="error">{{ errors.from }}</p>{% endif %}
-    <p class="help">Today or a later day. Today is {{ today_text }}.</p></div>
+    <p class="help">{% if past %}Any day after this plan's first day. If it has already passed, you are asked once more before anything is saved.{% else %}Today or a later day.{% endif %} Today is {{ today_text }}.</p></div>
   <div class="{% if errors.times %}has-error{% endif %}"><label for="pc-times">Times of day</label>
     <input type="text" id="pc-times" name="times" value="{{ typed.times }}" autocomplete="off">
     {% if errors.times %}<p class="error">{{ errors.times }}</p>{% endif %}
@@ -39,7 +43,7 @@
     <input type="text" id="pc-window" name="window" value="{{ typed.window }}" inputmode="decimal" autocomplete="off" size="6">
     {% if errors.window_hours %}<p class="error">{{ errors.window_hours }}</p>{% endif %}
     <p class="help">Leave blank to keep this plan's own hours.</p></div>{% endif %}
-  <div class="actions"><button type="submit" class="primary-expected">Change from that day</button><a href="/t/{{ table }}/{{ plan_id }}">Cancel</a></div>
+  <div class="actions"><button type="submit"{% if not warn %} class="primary-expected"{% endif %}>{{ "Check a different day" if warn else "Change from that day" }}</button><a href="/t/{{ table }}/{{ plan_id }}">Cancel</a></div>
 </form>
 {% endif %}
 {% endblock %}

@@ -1,4 +1,4 @@
-"""Change a plan's dose or times from a day on (decision 0349): the earlier plan ends the day before, a new one starts, and Undo."""
+"""Change a plan's dose or times from a day on (decision 0349): the earlier plan ends the day before, a new one starts, and Undo; a pet's plan may start its change on a day already gone, after a plain warning (decision 0385)."""
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
@@ -37,11 +37,12 @@ def link(store: records.Records, info: records.TableInfo, record: dict) -> dict 
     return None
 
 
-def _form(info, plan_id: int, status: int = 200, typed=None, errors=None, done=None, today=None, style="dmy"):
+def _form(info, plan_id: int, status: int = 200, typed=None, errors=None, done=None, today=None, style="dmy", warn=None):
     return render_template("plan_change.html", title="Change a plan from a day on", table=info.name, plan_id=plan_id,
                            typed=typed or {}, errors=errors or {}, done=done, hint=dates.SHORT[style],
                            today_text=dates.show(today.isoformat(), style) if today else "",
-                           window_set=bool(info.table.plan.get("window"))), status
+                           window_set=bool(info.table.plan.get("window")), past=info.table.plan.get("past"),
+                           warn=warn), status
 
 
 @plan_change.get("/plan/<table>/<int:plan_id>/change")
@@ -63,7 +64,7 @@ def _checked(store, info, row: dict, form, today: date, style: str) -> tuple[dic
     if start is not None:
         first = date.fromisoformat(str(row[rule["starts"]])[:10])
         last = date.fromisoformat(str(row[rule["ends"]])[:10]) if rule["ends"] and row[rule["ends"]] else None
-        if start < today:
+        if start < today and not rule.get("past"):
             errors["from"] = "Choose today or a later day, so earlier days keep the plan they had."
         elif start <= first:
             errors["from"] = "Choose a day after this plan's first day. To correct the plan itself, use Edit."
@@ -101,6 +102,10 @@ def save_change(table, plan_id):
     today, style = _today(store), dates.household_style(store.conn)
     typed = {k: request.form.get(k, "").strip() for k in ("from", "times", "days", "amount", "unit", "window")}
     values, errors, start = _checked(store, info, row, request.form, today, style)
+    if not errors and start < today and request.form.get("confirm_past") != start.isoformat():
+        # Nothing is saved yet: the plain warning first, answered for this very day (decision 0385).
+        return _form(info, plan_id, typed=typed, today=today, style=style,
+                     warn={"day": start.isoformat(), "from": dates.show(start.isoformat(), style)})
     if not errors:
         values = {k: (None if v == "" else v) for k, v in values.items()}
         new = {name: row[name] for name in info.table.columns if name in row}

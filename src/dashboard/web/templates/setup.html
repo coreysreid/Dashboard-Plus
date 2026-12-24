@@ -42,7 +42,7 @@
   {% endif %}
   {% if pets_table and mode == "setup" and not pet_count %}
   <div><span style="font-weight:600">Pets (if you have any)</span>
-    <p class="help" style="margin-top:0">A name and what kind of animal. You can add their vet and other details later.</p></div>
+    <p class="help" style="margin-top:0">A name and what kind of animal. {% if pets_offered %}The Pets list is off until you choose it: naming a pet here switches it on. No pets? Leave this blank. {% endif %}You can add their vet and other details later.</p></div>
   {% for i in range(1, pet_slots + 1) %}
   {% set typed = (values.pet_names or [])[i-1] if values.pet_names else '' %}
   {% set kind = (values.pet_kinds or [])[i-1] if values.pet_kinds else '' %}

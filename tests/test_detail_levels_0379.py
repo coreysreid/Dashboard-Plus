@@ -234,7 +234,7 @@ class PageTests(TempDirTestCase):
             views = [chart_scatter.scatter_view(self.conn, self.registry, food, weight, "all", TODAY, numbers=lambda on=on: on)
                      for on in (True, False)]
         self.assertIn("(correlation 0.72)", views[0]["close"])
-        self.assertEqual(views[1]["close"], "Across 40 days they move closely together.")
+        self.assertEqual(views[1]["close"], views[0]["close"])  # the number shows at every level (decision 0385)
         self.assertFalse(views[1]["line"])
 
     def test_links_between_analysis_pages_follow_the_level(self):

@@ -1,4 +1,5 @@
 """Shared helpers for tests: temporary folders and made-up (synthetic) modules."""
+import re
 import sys
 import tempfile
 import unittest
@@ -64,8 +65,7 @@ def before_connections(conn) -> None:
                   "core__connection_sensitive", "core__connection_crossings_sensitive"):
         conn.execute(f"DROP TABLE IF EXISTS {table}")
     before_sync(conn)
-    for table in ("core__unit_conversions", "core__list_offers", "core__shares_put_away",  # core 0036 (decision 0383)
-                  "core__list_views", "core__list_shares", "core__list_owners", "core__group_members", "core__groups"):  # core 0032 to 0034 (0375, 0378, 0380)
+    for table in ("core__list_views", "core__list_shares", "core__list_owners", "core__group_members", "core__groups"):  # core 0032 to 0034 (0375, 0378, 0380)
         conn.execute(f"DROP TABLE IF EXISTS {table}")
     conn.execute("ALTER TABLE core__connections DROP COLUMN owner_uid")
     conn.execute("DROP TABLE IF EXISTS core__sensitive_marks")  # core 0027 (decision 0351)
@@ -118,6 +118,29 @@ def stock_before_unit_history(folder: Path) -> None:
     (folder / "labels.toml").write_text(labels + "\n", encoding="utf-8")
 
 
+def pets_before_0385(folder: Path) -> None:
+    """Make a copy of the Pets module as it was before decision 0385: no plan start, nothing kept on a dose.
+    For tests that start a household on an older Pets."""
+    (folder / "migrations" / "0007_plan_apart_from_doses.sql").unlink()
+    path = folder / "tables.toml"
+    text = path.read_text(encoding="utf-8")
+    start, end = text.index("[[tables.treatments.confirm]]"), text.index("# Record it given (decision 0163)")
+    text = text[:start] + text[end:]
+    text = re.sub(r'(?m)^(columns\.plan_from|columns\.what|keeps) = .*\n', "", text)
+    given = text.index("[tables.given]")
+    text = text[:given] + text[given:].replace('columns.dose = { type = "text" }\n', "", 1)
+    text = text.replace('"given_on", "dose", "notes"', '"given_on", "notes"').replace('words = "{what}"', 'words = "{treatment}"')
+    text = re.sub(r' dose = "Leave blank[^"]*",', "", text)
+    path.write_text(text, encoding="utf-8")
+    labels = folder / "labels.toml"
+    text = labels.read_text(encoding="utf-8").replace('"plan_from", ', "").replace('"given_on", "dose", "notes"', '"given_on", "notes"')
+    text = text.replace('"given_on", "what", "dose", ', '"given_on", ')
+    text = re.sub(r'(?m)^columns\.(plan_from|what|dose) = .*\n', "", text)
+    labels.write_text(text, encoding="utf-8")
+    sheets = folder / "sheets.toml"
+    sheets.write_text(sheets.read_text(encoding="utf-8").replace('"plan_from", ', ""), encoding="utf-8")
+
+
 def freeze_today(test: unittest.TestCase, day: date | None = None) -> date:
     """Fix "today" for one test, so the app and the test cannot disagree if midnight passes mid-run.
 
@@ -156,12 +179,33 @@ def show_every_part(test: unittest.TestCase) -> None:
     test.addCleanup(patcher.stop)
 
 
+PETS_OFF = frozenset({"pets", "pet_feeding", "pet_treatment_plan"})  # they start off until chosen (decision 0385)
+
+
+def pets_chosen(test: unittest.TestCase) -> None:
+    """Start this test's household with the pet modules chosen, as they were before decision 0385, so tests about pets
+    need not switch them on. tests/test_pets_plan_0385.py puts the real start, off, back."""
+    from dashboard.core import modules
+    load = modules.load_module
+
+    def chosen(*args, **kwargs):
+        module = load(*args, **kwargs)
+        if module.name in PETS_OFF:
+            module.starts_on = True
+        return module
+
+    patcher = mock.patch.object(modules, "load_module", chosen)
+    patcher.start()
+    test.addCleanup(patcher.stop)
+
+
 class TempDirTestCase(unittest.TestCase):
     """A test with its own temporary folder, removed afterwards, and a fixed "today" (see freeze_today)."""
 
     def setUp(self):
         freeze_today(self)
         show_every_part(self)
+        pets_chosen(self)
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         # Clean-ups run last-registered-first, so anything a test opens later

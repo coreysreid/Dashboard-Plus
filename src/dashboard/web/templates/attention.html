@@ -9,10 +9,13 @@
 {% if go_back_words or go_back_said %}
 <div class="notice" role="status" data-go-back>
 {% if go_back_words %}<div><a href="{{ go_back_href }}">{{ go_back_words }}</a>.
-<form method="post" action="/attention/go-back/dismiss" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" data-go-back-dismiss>Dismiss</button></form></div>{% endif %}
-{% if go_back_said == "dismissed" %}<div>Dismissed. It comes back only if a Go back by date is changed.
+<ul data-go-back-visits>{% for v in go_back_lines %}
+<li><a href="{{ v.href }}" aria-label="{{ v.words }}, visit {{ loop.index }} of {{ go_back_lines | length }}">{{ v.words }}</a>
+<form method="post" action="/attention/go-back/dismiss" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="visit" value="{{ v.id }}"><button type="submit" data-go-back-dismiss aria-label="Dismiss visit {{ loop.index }} of {{ go_back_lines | length }}">Dismiss</button></form></li>{% endfor %}
+</ul></div>{% endif %}
+{% if go_back_said == "dismissed" %}<div>Dismissed for this visit only. It comes back only if its Go back by date is changed.
 <form method="post" action="/attention/go-back/undo" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="ids" value="{{ go_back_ids }}"><button type="submit" data-go-back-undo>Undo</button></form></div>
-{% elif go_back_said == "undone" %}<div>Undone. The line is back if the dates still call for it.</div>{% endif %}
+{% elif go_back_said == "undone" %}<div>Undone. The visit is back if its date still calls for it.</div>{% endif %}
 </div>
 {% endif %}
 

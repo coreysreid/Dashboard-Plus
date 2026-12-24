@@ -1,10 +1,11 @@
 name = "pet_feeding"
 title = "Pet feeding log"
-version = "1.1.0"
+version = "1.1.1"
 description = "Record food put in a pet's bowl or given as a treat, one entry at a time, with honest daily totals."
 core_api = "1"
 kind = "declarative"
 requires = ["pets"]
 outbound_hosts = []
+starts_on = false  # it needs Pets, which starts off until chosen (decision 0385)
 # Household stock is optional (decision 0182): only to take food put out off a Stock item, by the household's choice.
 optional_requires = ["stock"]

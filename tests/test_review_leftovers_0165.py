@@ -5,7 +5,7 @@ import shutil
 from datetime import date, timedelta
 from pathlib import Path
 
-from support import ROOT, TempDirTestCase, freeze_today
+from support import ROOT, TempDirTestCase, freeze_today, pets_before_0385
 from dashboard.core import bars_compare as compare, db, modules, records, settings, startup
 from dashboard.web.app import create_app
 from dashboard.web.bar_compare_pages import _missing
@@ -228,6 +228,7 @@ class OlderWeighInsSayKg(TempDirTestCase):
         for name in ("people", "pets"):
             shutil.copytree(ROOT / "modules" / name, folder / name)
         pets = folder / "pets"
+        pets_before_0385(pets)  # nor a plan kept apart from its doses
         (pets / "migrations" / "0002_weight_unit_kept.sql").unlink()
         (pets / "migrations" / "0003_tell_me_if_the_weight_crosses.sql").unlink()  # the older module had neither (0183)
         (pets / "migrations" / "0004_notes_on_charts.sql").unlink()  # nor notes on charts (0214)

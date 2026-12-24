@@ -184,7 +184,7 @@ class PageTests(_Household):
         page = self.page(f"?first={FOOD}:{self.pet}&second={WEIGHT}:{self.pet}&range=all")
         words = self.text(page)
         self.assertRegex(words, r"When “[^”]*Food put out” was higher, “[^”]*Weight” tended to be (higher|lower) "
-                                r"(on the same day|\d days? later): a (weak|moderate|strong) association over \d+ days\.")
+                                r"(on the same day|\d days? later): a (weak|moderate|strong) association \(correlation -?\d\.\d\d\) over \d+ days\.")
         self.assertIn("It can't tell whether one caused the other", words)
         for word in ("caused by", "because", "leads to", "makes"):
             self.assertNotIn(word, words.split("It can't tell")[0])

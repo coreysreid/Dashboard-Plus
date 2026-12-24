@@ -53,6 +53,7 @@
 {% for layer in layers %}
 <section class="card pack-part" aria-labelledby="pack-layer-{{ loop.index }}" data-pack-layer="{{ layer.kind }}">
   <h2 id="pack-layer-{{ loop.index }}" style="margin-top:.2rem">{{ layer.area }} ({{ "state or territory" if layer.kind == "state" else "local council" }})</h2>
+  {% if layer.status %}<p data-pack-draft><strong>{{ layer.status }}.</strong></p>{% endif %}
   <p class="muted">Checked {{ layer.checked }}.{% if layer.due %} <strong data-pack-due>Due for a re-check.</strong> The links still go to the official pages, which have the current advice.{% endif %}</p>
   <ul class="pack-items">{% for n in layer.numbers %}
     <li data-pack-item><strong>{{ n.number }}</strong> {{ n.service }}. <a href="{{ n.source.url }}" rel="noopener noreferrer">{{ n.source.site }}</a> <span class="muted">checked {{ n.source.checked }}</span></li>{% endfor %}{% for b in layer.bodies %}
@@ -66,7 +67,7 @@
 <section class="card pack-part" aria-labelledby="pack-area" data-pack-area>
   <h2 id="pack-area" style="margin-top:.2rem">Your state and council (optional)</h2>
   {% if message %}<p role="status"><strong>{{ message }}</strong></p>{% endif %}
-  <p>Until you pick, only the national numbers and bodies above show. Your choice is kept on this computer only. It is never sent anywhere and never put in anything you share.</p>
+  <p>Until you pick, only the national numbers and bodies above show. Once you pick, the numbers for your state and council also print on the emergency sheet, after the national ones. Your choice is kept on this computer only. It is never sent anywhere or put in a file you share; a printed sheet names the state and council, so mind who you give it to.</p>
   <form method="post" action="/country-pack/area">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <p><label for="area-state">State or territory</label><br>

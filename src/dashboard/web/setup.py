@@ -81,6 +81,17 @@ def _pets_info():
     return info if info and {"name", "species"} <= set(info.table.columns) else None
 
 
+def _pets_offered():
+    """The Pets table while that module is installed and off (decision 0385): the first-run questions ask about pets
+    anyway, and naming one switches Pets on. None once it is on, or when this person may not see the list."""
+    from dashboard.core.schema import table_name
+    module = next((m for m in current_app.config["LOADED"] if table_name(m.name, "pets") == PETS_TABLE), None)
+    if module is None or _pets_unseen() or module.name in settings.enabled_modules(_conn()):
+        return None
+    info = records.build_registry(current_app.config["LOADED"]).get(PETS_TABLE)
+    return info if info and {"name", "species"} <= set(info.table.columns) else None
+
+
 def _pets_unseen() -> bool:
     """Whether the Pets list is there and this person may not see it (decision 0375): then Settings neither shows nor
     changes how many pets there are."""
@@ -183,10 +194,12 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
         people_count = conn.execute(
             f"SELECT COUNT(*) FROM {PEOPLE_TABLE} WHERE deleted_at IS NULL AND lives_here = 1").fetchone()[0]
     pets_info = _pets_info()
+    offered = _pets_offered() if mode == "setup" and pets_info is None else None  # decision 0385
+    pets_info = pets_info or offered
     pet_kinds = [(c.key, c.label) for c in pets_info.table.columns["species"].choices] if pets_info else []
     return render_template("setup.html", mode=mode, values=values, errors=errors, saved=saved,
                            sharing_questions=_sharing_questions(conn) if mode == "settings" else [],
-                           pets_table=bool(pets_info), pets_unseen=_pets_unseen(), pet_count=_pet_count(conn) if pets_info else 0,
+                           pets_table=bool(pets_info), pets_offered=bool(offered), pets_unseen=_pets_unseen(), pet_count=_pet_count(conn) if pets_info else 0,
                            pet_slots=PET_SLOTS, pet_kinds=pet_kinds, home_setup=_home_setup_on(),
                            modules=modules, people_table=_people_table_ready(), people_count=people_count,
                            name_slots=NAME_SLOTS, home_types=HOME_TYPES, hazards=HAZARDS, countries=COUNTRIES,
@@ -217,6 +230,9 @@ def _save(form, mode: str):
     names = [n for n in names if n]
     use_people_table = mode == "setup" and _people_table_ready() and not _existing_people(conn)
     pets_info = _pets_info()
+    chosen_modules = set(form.getlist("modules"))
+    if pets_info is None and mode == "setup":
+        pets_info = _pets_offered()
     new_pets = []
     if pets_info is not None:
         kinds = {c.key for c in pets_info.table.columns["species"].choices}
@@ -226,6 +242,8 @@ def _save(form, mode: str):
                 if name:
                     new_pets.append({"name": name[:80], "species": kind if kind in kinds else "other"})
         pets = None
+        if new_pets:  # naming a pet is choosing Pets, and Pets needs People for vets (decision 0385)
+            chosen_modules |= {pets_info.module.name, *pets_info.module.requires}
     else:
         pets = _whole(form.get("pets"), 0, 50, "Number of pets", errors, "pets")
     storeys = _whole(form.get("storeys"), 1, 20, "Number of storeys", errors, "storeys")
@@ -276,7 +294,6 @@ def _save(form, mode: str):
     # needs a page that showed off, and a page that already showed off changes nothing by still saying off.
     erase_was = form.get("erase_for_good_was")
     erase_changed = erase_was == "off" if erase_choice == "on" else erase_was != "off"
-    chosen_modules = set(form.getlist("modules"))
     for module in current_app.config["LOADED"]:
         needed = [r for r in module.requires if r not in chosen_modules]
         if module.name in chosen_modules and needed:
@@ -291,8 +308,8 @@ def _save(form, mode: str):
         for name in names:
             store.create(PEOPLE_TABLE, {"name": name, "lives_here": True})
         people = len(names)
-    if new_pets:
-        store = records.Records(conn, current_app.config["REGISTRY_FOR_REQUEST"]())
+    if new_pets:  # Pets may only now be switching on, so its list is read from every module installed
+        store = records.Records(conn, records.build_registry(current_app.config["LOADED"]))
         for pet in new_pets:
             store.create(PETS_TABLE, pet)
     if pets is None:  # the Pets module counts the pets itself

@@ -421,8 +421,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         from dashboard.web.country_pack_pages import view as pack_view  # the pack's water amount (decision 0193)
         from dashboard.core import settings as household_settings
         days = household_settings.household_choice(conn, "go_back_days")  # the optional nudge, off until chosen (0350)
-        counts = watch.go_back_soon(conn, tables, app.config["TODAY"](), int(days)) if days != "off" else watch.GoBack(0, 0)
-        return render_template("attention.html", go_back_words=watch.go_back_words(counts),
+        visits = watch.go_back_open(conn, tables, app.config["TODAY"](), int(days)) if days != "off" else []
+        return render_template("attention.html", go_back_words=watch.go_back_words(watch.go_back_counts(visits)),
+                               go_back_lines=watch.go_back_lines(visits),  # each with its own Dismiss (0385)
                                go_back_href=f"/t/{watch.GO_BACK_TABLE}", go_back_said=request.args.get("go_back"),
                                go_back_ids=",".join(i for i in request.args.get("ids", "").split(",") if i.isdigit()),
                                low=watch.running_low(conn, tables),

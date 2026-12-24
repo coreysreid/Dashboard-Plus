@@ -198,6 +198,7 @@ test_outcomes_waiting_0190 = ["garden", "home_care", "people", "stock"]
 test_owners_groups_0375 = "*"
 test_person_visits_drafts_0209 = ["people", "person_visits"]
 test_pet_treatment_plan_0347 = ["people", "pet_treatment_plan", "pets"]
+test_pets_plan_0385 = ["people", "pet_feeding", "pet_treatment_plan", "pets"]
 test_plan_change_0349 = ["medicine_doses", "medicine_plan", "people", "pet_treatment_plan", "pets"]
 test_planned_doses_home_0348 = ["medicine_doses", "medicine_plan", "people", "pet_treatment_plan", "pets"]
 test_polish_0127 = []
