@@ -199,6 +199,7 @@ class HelpLinksTest(TempDirTestCase):
             "sign_in_pages.page": ("/sign-in", ok), "sign_in_pages.forgotten": ("/sign-in/forgotten", ok),  # 0369
             "sign_in_pages.settings_page": ("/settings/sign-in", ok),
             "tls_pages.page": ("/settings/devices", ok),  # decision 0377
+            "sync_pages.page": ("/settings/sync", ok),  # decision 0381
             "owner_pages.lists_page": ("/settings/lists", ok), "owner_pages.groups_page": ("/settings/groups", ok),  # 0375
             "owner_pages.list_page": ("/settings/lists/stock__items", ok),
             "share_pages.shared_with_me": ("/shared-with-me", ok), "share_pages.shares_page": ("/settings/shares", ok),  # 0378

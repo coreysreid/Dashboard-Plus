@@ -11,8 +11,8 @@ get gentle questions that help you understand *why* numbers change. The habit
 of looking after what you have is what makes a home resilient.
 
 Everything stays on your own computer. Nothing is sent anywhere unless you
-choose to: make a connection (a program or AI assistant you give a key) or, later, pair
-another computer of your own.
+choose to: make a connection (a program or AI assistant you give a key) or keep
+another computer of your own in step over your home network (Sync).
 
 **See it first:** [`docs/EXAMPLES.md`](docs/EXAMPLES.md) shows four made-up
 households (a family with pets in Australia, three generations in the United
@@ -513,7 +513,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   lists start on this computer only, and codes and access details are never shared.
   Keeping something here happens at once; starting to share something private
   asks first, says what will start going, and has **Undo**. Nothing is sent
-  yet: this decides what your computers get once they can be paired.
+  until you turn on **Sync** and connect a computer.
 - **Who uses Dashboard Plus:** in Settings, the people who use the program on
   this computer, each an owner or a member (decision 0309). Rename a person,
   link them to their own People record with **This is me in People**, add a
@@ -533,6 +533,13 @@ for Windows, Mac (preview) and Linux (preview) are on the
   computer's own certificate once and is paired with a one-use code. A paired
   device opens the same records, but not Settings, and **Turn off access** stops
   it. Your records stay on this computer.
+- **Sync** (decision 0381), off until you turn it on in Settings: two or more
+  computers in one home each keep a full copy of the lists you share, and swap
+  changes over your home network when you press **Sync now**. No internet, no
+  company and no server. If the same detail was changed on both, **Needs a
+  choice** on Review shows both and you pick; nothing is overwritten silently.
+  Another person's computer never gets a list that is only yours. Money, files
+  and group lists do not sync yet.
 - **Who sees each list and Groups** (decision 0375): with Sign-in on, a list
   can belong to everyone, to **Only me**, or to a group, such as the leaders of
   a scout troop. Nobody else sees it: not in menus, search, counts, prints,

@@ -3,7 +3,7 @@
 {% block body %}
 <p class="muted"><a href="/settings">Settings</a></p>
 <h1>What your other computers get</h1>
-<p class="lead">Choose, list by list, what your household's other computers get from this one when your computers are paired.</p>
+<p class="lead">Choose, list by list, what your household's other computers get from this one in a <a href="/settings/sync">Sync</a>.</p>
 
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if undone %}<p class="notice" role="status">Undone. Those things are kept on this computer again.</p>{% endif %}
@@ -24,10 +24,10 @@
 <div class="card">
   <h2>How these choices work</h2>
   <ul>
-    <li>Nothing is sent yet. Pairing your computers is not built yet; these choices decide what is kept ready to go to them.</li>
+    <li>Nothing is sent until you turn on Sync and connect a computer; these choices decide what may go then.</li>
     <li>Keeping something on this computer happens at once, and anything already waiting to go is held back too.</li>
     <li>Starting to share something private asks you first, says what will start going, and can be undone.</li>
-    <li>Choices count from now on. Anything another computer already has is not taken back from it. When your computers are paired, the first full copy they get follows the choices you have then.</li>
+    <li>Choices count from now on. Anything another computer already has is not taken back from it. Keeping something here holds from the next sync. Sharing more waits until an owner says yes on the Sync page.</li>
     <li>Nothing goes to your other computers until someone in your household says yes to it. Each list starts "Not answered yet, so only on this computer". A list its part of the program keeps here, such as money, starts "Only on this computer". Codes and access details are never shared.</li>
   </ul>
   <p>Connections (programs and AI assistants you gave a key) have their own permissions: <a href="/settings/connections">Settings, Connections</a>.</p>

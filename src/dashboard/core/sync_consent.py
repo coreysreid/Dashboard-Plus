@@ -1,4 +1,4 @@
-"""Pairing consent (decision 0302): the sharing rules a household agreed to for one other computer, kept here; nothing is sent.
+"""Pairing consent (decision 0302): the sharing rules a household agreed to for one other computer, kept here, and held to by every sync (0381).
 
 When pairing is built (sync stage 2, workbench/drafts/sync/PAIRING.md), its step "What it will get" ends with a yes.
 This keeps that yes: for a pairing (a random local ID and the household's own name for the other computer, such as
