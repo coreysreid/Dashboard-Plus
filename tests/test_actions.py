@@ -243,7 +243,7 @@ class FormActionLoadingTests(TempDirTestCase):
         module = modules.load_module(self.make_module(tables=FORM_TABLES, labels=None))
         action = module.tables["jobs"].actions[0]
         self.assertEqual(action["adds"], {"table": "work", "link": "job", "ask": ["done_on", "note"],
-                                          "values": {"kind": "check"}, "add_button": None, "copy": {}})
+                                          "values": {"kind": "check"}, "add_button": None, "add_note": None, "copy": {}})
         self.assertEqual(action["next_date"]["repeat"], {"count": "every", "unit": "unit"})
         self.assertEqual((action["show_when"], action["set"]), ({}, {}))  # neither is needed
         self.assertIn("Nothing was saved", action["messages"]["stale"])

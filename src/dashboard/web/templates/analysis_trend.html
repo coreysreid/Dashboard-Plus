@@ -11,8 +11,8 @@
     <button type="submit" class="quiet" data-analysis-undo>Undo</button></form>{% endif %}
 </div>
 {% endif %}
-<p class="lead">Pick one thing you record day by day and see whether it has tended to go up or down over the dates you choose, and about how fast. To find the one day its level shifted instead, use <a href="/analysis/when-it-changed">When it changed</a>; to even out the ups and downs of day-by-day values, use <a href="/analysis/smoothed">Smoothed</a>; to line two things up, use <a href="/analysis">Compare two measures</a>.</p>
-<form method="get" action="/analysis/up-or-down" class="card analysis-choose">
+<p class="lead">Pick one thing you record day by day and see whether it has tended to go up or down over the dates you choose, and about how fast. To find the one day its level shifted instead, use <a href="/analysis/when-it-changed">When it changed</a>{% if shows("smoothed") %}; to even out the ups and downs of day-by-day values, use <a href="/analysis/smoothed">Smoothed</a>{% endif %}{% if shows("side_by_side") %}; to line two things up, use <a href="/analysis">Compare two measures</a>{% endif %}.</p>
+<form method="get" action="/analysis/up-or-down" class="card analysis-choose">{{ keep_everything() }}
   {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
   {% if not page.choices %}
   <p>Nothing to look at yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to look at; switch them on in <a href="/settings">Settings</a>.</p>

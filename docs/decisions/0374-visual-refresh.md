@@ -31,7 +31,7 @@ Every page now has a menu on the left, more space, and white cards that float sl
 7. **Area pictures** are redrawn in two of blue, red, yellow and green, on 52px tiles on Home. This replaces the single-colour outlines of 0169. The grid button of 0337 is now All modules in the menu.
 8. **Left without purple on purpose:** agreeing to share something, and choosing the detailed version of a sheet or export, so the look never nudges anyone to share more (0140).
 
-**Agreed for later, not built.** A detail level the household chooses: Simple, Standard or Advanced, each including the one before, with optional switches under each. A Read or Edit choice for pages. Page-by-page polish.
+**Agreed for later.** A detail level: Simple, Standard or Advanced, each including the one before, with optional switches under each (now built, 0379). Not built yet: a Read or Edit choice for pages. Page-by-page polish.
 
 **Open question: the name.** The product name may change later. Steward, Indexed, Accounted, Filed and Dashboard+ are being considered. Nothing is decided, and nothing is renamed now.
 

@@ -2,13 +2,13 @@
 {% block title %}Who sees each list · Dashboard Plus{% endblock %}
 {% block body %}
 {# Decision 0375. Only lists this person may see are named here. #}
-<p class="muted"><a href="/settings">Settings</a> · <a href="/settings/groups">Groups</a> · <a href="/settings/sign-in">Sign-in</a></p>
+<p class="muted"><a href="/settings">Settings</a> · <a href="/settings/shares">What I share</a> · <a href="/settings/groups">Groups</a> · <a href="/settings/sign-in">Sign-in</a></p>
 <h1>Who sees each list</h1>
 <p class="lead">Each list belongs to everyone in the household, to one person, or to a group you choose. Every list starts with everyone, and nothing changes until you change it.</p>
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
 {% if signed_in %}
 <div class="notice" role="note">
-  <p style="margin-top:0">A list that is <strong>only for one person</strong> is not shown to anyone else who signs in: not in menus, search, counts, prints, exports or what their connections read. A list of <strong>a group</strong> is seen and changed by the people in it.</p>
+  <p style="margin-top:0">A list that is <strong>only for one person</strong> is not shown to anyone else who signs in: not in menus, search, counts, prints, exports or what their connections read. You can still let others read some details of it, in <a href="/settings/shares">What I share</a>. A list of <strong>a group</strong> is seen and changed by the people in it.</p>
   <p style="margin-bottom:0">You see here only the lists you can see yourself. The records and the backups are still one file on this computer, so somebody with this computer's own administrator login can open it.</p>
 </div>
 {% else %}

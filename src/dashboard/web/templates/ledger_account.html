@@ -27,7 +27,7 @@
 </div>
 <div class="actions">
   {% if account.status != "closed" %}
-  <a class="button primary-expected" href="{{ add }}">Add a transaction</a>
+  <a class="button primary-expected" href="{{ add }}">Add to Transactions</a>
   <a class="button quiet" href="{{ move }}">Move money from this account</a>
   <a class="button quiet" href="/ledger/{{ led.module }}/account/{{ account.id }}/bring-in" data-bank-file-link>Bring in from a bank file</a>
   {% endif %}

@@ -69,7 +69,7 @@ class PageTests(_Household):
         change = self.client.get("/analysis/when-it-changed", base_url=BASE).get_data(as_text=True)
         self.assertIn('<a href="/analysis/up-or-down">Going up or down</a>', change)
         links = look_links(self.registry, FOOD, self.pet)
-        self.assertIn({"words": "Going up or down", "href": f"/analysis/up-or-down?first={FOOD}%3A{self.pet}"},
+        self.assertIn({"words": "Going up or down", "part": "trends", "href": f"/analysis/up-or-down?first={FOOD}%3A{self.pet}"},
                       links)
         self.assertNotIn("analysis-headline", self.trend(""))
 

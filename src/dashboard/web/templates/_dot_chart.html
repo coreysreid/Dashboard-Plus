@@ -10,7 +10,7 @@
 {% else %}
 <p class="chart-headline" id="{{ view.chart_id }}-heading"><strong>{{ view.summary }}</strong></p>
 {% if view.changes %}<ul class="chart-changes">{% for c in view.changes %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
-{% if view.trend %}<p class="chart-trend">{{ view.trend.words }} <a href="{{ view.trend.href }}">See Going up or down</a></p>{% endif %}
+{% if view.trend and shows("trends") %}<p class="chart-trend">{{ view.trend.words }} <a href="{{ view.trend.href }}">See Going up or down</a></p>{% endif %}
 {% if view.note %}<p class="muted">{{ view.note }}</p>{% endif %}
 <p class="muted">{{ view.caveat }}</p>
 <figure class="chart">
@@ -18,6 +18,7 @@
   <figcaption class="muted">{{ view.caption }}</figcaption>
 </figure>
 {% include "_analysis_links.html" %}
+{% set fold = not shows("tables", menu=True) %}{% if fold %}<details class="numbers-fold" data-print-open><summary>{{ view.heading }}, as a table</summary>{% endif %}{# folded unless the detail level opens tables (decision 0379) #}
 <h3>{{ view.heading }}</h3>
 <table class="grid chart-table">
   <thead><tr><th scope="col">{{ view.x_label }}</th><th scope="col">{{ view.y_label }}</th><th scope="col">Record</th></tr></thead>
@@ -31,6 +32,7 @@
   {% endfor %}
   </tbody>
 </table>
+{% if fold %}</details>{% endif %}
 {% if view.between %}{# a running total such as a meter (decision 0248): the average a day between readings #}
 <h3 id="{{ view.between.id }}-heading">Average a day between readings</h3>
 <p class="muted">Each bar is how much the number went up between two readings, divided by the days between them: an average, not the amount on any one day, and not a bill or a cost.</p>

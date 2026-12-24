@@ -159,8 +159,7 @@ def _groups_page(problem: str | None = None, status: int = 200, typed: str = "")
                      "leads": owning.leads(conn, viewer.uid, uid), "lists": _titles(lists, belongs),
                      "members": [m | {"role_words": owning.ROLES[m["role"]], "me": m["uid"] == viewer.uid} for m in inside],
                      "others": [u for u in everybody if u["uid"] not in {m["uid"] for m in inside}],
-                     "asks": owning.sensitive(conn, _every(), {n for s in owning.sets(_every()).values()
-                                                               if s[0] in belongs for n in s}),
+                     "asks": owning.joining_asks(conn, _every(), uid),
                      "history": [{"at": dates.show(h["at"][:10], style),
                                   "who": display.actor_text(h["actor"], conn, several),
                                   "what": GROUP_WORDS[h["action"]].format(

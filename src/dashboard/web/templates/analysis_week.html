@@ -11,8 +11,8 @@
     <button type="submit" class="quiet" data-analysis-undo>Undo</button></form>{% endif %}
 </div>
 {% endif %}
-<p class="lead">Pick one thing you record day by day and see whether some days of the week tend to be higher or lower than others. To line two things up instead, use <a href="/analysis">Compare two measures</a>; to see it by month of the year, use <a href="/analysis/months-of-the-year">Months of the year</a>; to find when one shifted, use <a href="/analysis/when-it-changed">When it changed</a>.</p>
-<form method="get" action="/analysis/days-of-the-week" class="card analysis-choose">
+<p class="lead">Pick one thing you record day by day and see whether some days of the week tend to be higher or lower than others. {% if shows("side_by_side") %}To line two things up instead, use <a href="/analysis">Compare two measures</a>. {% endif %}To see it by month of the year, use <a href="/analysis/months-of-the-year">Months of the year</a>{% if shows("trends") %}; to find when one shifted, use <a href="/analysis/when-it-changed">When it changed</a>{% endif %}.</p>
+<form method="get" action="/analysis/days-of-the-week" class="card analysis-choose">{{ keep_everything() }}
   {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
   {% if not page.choices %}
   <p>Nothing to look at yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to look at; switch them on in <a href="/settings">Settings</a>.</p>

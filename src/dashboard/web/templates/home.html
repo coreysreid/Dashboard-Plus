@@ -71,7 +71,7 @@
   {% if v.panels %}<ul style="margin:.2rem 0;padding-left:1.2rem">{% for t in v.panels %}<li style="overflow-wrap:anywhere">{{ t }}</li>{% endfor %}</ul>{% else %}<p class="muted" style="margin:.2rem 0">Nothing in {{ v.name }} yet.</p>{% endif %}
   <p style="margin:.4rem 0 0" data-home-view><a href="{{ v.href }}" aria-label="Open view: {{ v.name }}">Open view</a> · <a href="{{ v.href }}/edit" aria-label="Change {{ v.name }}">Change</a></p>
 {% elif card.kind in ("to_do", "my_home", "supplies", "attention", "week", "noticed", "last_month", "plan_count", "area") %}{% with card=card, item=item, name_id=name_id %}{% include "_home_tile.html" %}{% endwith %}
-{% if not arranging %}<p class="pin-tools" style="margin:.4rem 0 0"><a href="/pin?tile=card:{{ card.key | urlencode }}&amp;back=/" aria-label="Pin {{ card.title }} to a view">Pin to a view</a></p>{% endif %}
+{% if not arranging and shows("my_views") %}<p class="pin-tools" style="margin:.4rem 0 0"><a href="/pin?tile=card:{{ card.key | urlencode }}&amp;back=/" aria-label="Pin {{ card.title }} to a view">Pin to a view</a></p>{% endif %}
 {% endif %}
 </section>
 {% endfor %}
@@ -103,12 +103,12 @@
   <p><strong>Nothing is switched on yet.</strong> Choose what to track in <a href="/settings">Settings</a>.</p>
 </div>
 {% endif %}
-{% if groups %}<p class="muted" id="recent-activity"><a href="/recent">Recent activity</a>: what was added, changed, marked done or removed in the last 30 days, by day.</p>{% endif %}
-{% if month_by_month %}<p class="muted" id="month-by-month"><a href="/outcomes">Month by month</a>: how many entries your lists hold each month, once you say every entry is in. <a href="/outcomes/month">What your records did</a>: last month on one page, with the times you said your records helped.</p>{% endif %}
-{% if compare %}<p class="muted" id="compare-two"><a href="/analysis">Compare two measures</a>: whether two things you record day by day tended to go up and down together. <a href="/analysis/noticed">Noticed in your records</a>: clear shifts in the last 3 months, and readings that tended to go up or down, asked about, never explained.</p>{% endif %}
+{% if groups and shows("history") %}<p class="muted" id="recent-activity"><a href="/recent">Recent activity</a>: what was added, changed, marked done or removed in the last 30 days, by day.</p>{% endif %}
+{% if month_by_month and shows("months") %}<p class="muted" id="month-by-month"><a href="/outcomes">Month by month</a>: how many entries your lists hold each month, once you say every entry is in. <a href="/outcomes/month">What your records did</a>: last month on one page, with the times you said your records helped.</p>{% endif %}
+{% if compare %}{% set two, seen = shows("side_by_side"), shows("noticed") %}{% if two or seen %}<p class="muted" id="compare-two">{% if two %}<a href="/analysis">Compare two measures</a>: whether two things you record day by day tended to go up and down together.{% endif %}{% if seen %} <a href="/analysis/noticed">Noticed in your records</a>: clear shifts in the last 3 months, and readings that tended to go up or down, asked about, never explained.{% endif %}</p>{% endif %}{% endif %}
 {% if last_backup %}<p class="muted">Last backup: {{ last_backup[1].strftime("%d %b %Y %H:%M") }}.</p>{% endif %}
 {% if backup and backup.second_state == "failed" %}<p class="problem" role="alert">The second backup copy on this computer could not be made. Your data folder copy is fine. <a href="/settings#backup-status">See Settings</a>.</p>{% endif %}
-{% if report %}
+{% if report and shows("data_details") %}
 <p class="muted">Your data file is ready{% if report.version %} (version {{ report.version }}){% endif %}.
 {% if groups %}You are tracking: {{ groups | map(attribute="title") | join(", ") }}.{% elif not report.modules %}Nothing to track is installed yet.{% endif %}</p>
 {% endif %}

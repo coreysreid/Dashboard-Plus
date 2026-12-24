@@ -11,8 +11,8 @@
     <button type="submit" class="quiet" data-analysis-undo>Undo</button></form>{% endif %}
 </div>
 {% endif %}
-<p class="lead">Pick two things you record day by day, such as food put out and a weight, and see whether they tended to go up and down together, on the same day or up to a week later. To see one thing by day of the week, use <a href="/analysis/days-of-the-week">Days of the week</a>; by month of the year, <a href="/analysis/months-of-the-year">Months of the year</a>; to find when one shifted, use <a href="/analysis/when-it-changed">When it changed</a>; to see two things as dots, one for each day, use <a href="/analysis/scatter-plot">Scatter plot</a>.</p>
-<form method="get" action="/analysis" class="card analysis-choose">
+<p class="lead">Pick two things you record day by day, such as food put out and a weight, and see whether they tended to go up and down together, on the same day or up to a week later.{% if shows("patterns") %} To see one thing by day of the week, use <a href="/analysis/days-of-the-week">Days of the week</a>; by month of the year, <a href="/analysis/months-of-the-year">Months of the year</a>.{% endif %}{% if shows("trends") %} To find when one shifted, use <a href="/analysis/when-it-changed">When it changed</a>.{% endif %}{% if shows("smoothed") %} To even out the ups and downs, use <a href="/analysis/smoothed">Smoothed</a>.{% endif %}{% if shows("scatter") %} To see two things as dots, one for each day, use <a href="/analysis/scatter-plot">Scatter plot</a>.{% endif %}</p>
+<form method="get" action="/analysis" class="card analysis-choose">{{ keep_everything() }}
   {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
   {% if not page.choices %}
   <p>Nothing to compare yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to compare; switch them on in <a href="/settings">Settings</a>.</p>
@@ -66,12 +66,13 @@
     </form>
   </details>
   {% endfor %}
-  {% if page.chart %}
+  {% if page.chart and shows("scatter") %}
   <figure class="chart">
     {{ page.chart }}
     <figcaption class="muted">Each dot is one day: {{ page.first_name }} across and {{ page.second_name }} up{% if not page.same_day %}, {{ page.lag_words }}{% endif %}. Nothing is drawn between the dots.</figcaption>
   </figure>
   {% endif %}
+  {% if shows("correlation") %}
   <h2>How they lined up</h2>
   <table class="grid chart-table analysis-lags">{# a card per row on a phone, like every chart table #}
     <caption class="vh">Each way of lining the days up, with the days with both and the correlations</caption>
@@ -89,7 +90,9 @@
     </tbody>
   </table>
   <p class="muted">A correlation runs from −1 to +1: near 0 means they did not move together, + means up together, − means one up as the other went down. A lag needs {{ page.minimum }} days with both, and some change in each, to be tested.</p>
+  {% endif %}
   {% if page.rows %}
+{% set fold = not shows("tables", menu=True) %}{% if fold %}<details class="numbers-fold" data-print-open><summary>The days shown, as a table</summary>{% endif %}{# folded unless the detail level opens tables (decision 0379) #}
   <h2>The days shown</h2>
   <table class="grid chart-table">
     <caption class="vh">The days used, with both values</caption>
@@ -100,6 +103,7 @@
     {% endfor %}
     </tbody>
   </table>
+{% if fold %}</details>{% endif %}
   {% endif %}
 </section>
 {% endif %}

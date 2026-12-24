@@ -13,6 +13,7 @@ from dashboard.core.schema import table_name, target_table
 from dashboard.errors import PlainError
 
 GROUPS, MEMBERS, OWNERS = "core__groups", "core__group_members", "core__list_owners"
+SHARES = "core__list_shares"  # details of a list its owner lets others read (decision 0378, users_shares)
 HOUSEHOLD = "household"  # the uid of the one group that holds everyone who uses Dashboard Plus
 PERSON, GROUP = "person", "group"
 LEADER, MEMBER = "leader", "member"
@@ -321,12 +322,19 @@ def rename_group(conn: sqlite3.Connection, viewer: Viewer, group_uid, name, acto
     return True
 
 
+def joining_asks(conn: sqlite3.Connection, registry: dict, group_uid: str) -> bool:
+    """Whether somebody new in a group would see something sensitive: in one of its lists, or in the details one of its
+    members shares with it (decision 0378)."""
+    return any(sensitive(conn, registry, names) for names in _lists_of(conn, registry, GROUP, group_uid)) or bool(
+        conn.execute(f"SELECT 1 FROM {SHARES} WHERE kind = ? AND to_uid = ? AND approved = 1", (GROUP, group_uid)).fetchone())
+
+
 def add_member(conn: sqlite3.Connection, registry: dict, viewer: Viewer, group_uid, uid, password=None,
                actor: str = "person") -> None:
-    """Let a person into a group: from now they see every list that belongs to it. Asks for the leader's own password
-    when one of those lists holds something sensitive (decision 0368)."""
+    """Let a person into a group: from now they see every list that belongs to it, and what is shared with it. Asks for
+    the leader's own password when that holds something sensitive (decision 0368)."""
     _led(conn, viewer, group_uid)
-    if any(sensitive(conn, registry, names) for names in _lists_of(conn, registry, GROUP, group_uid)):
+    if joining_asks(conn, registry, group_uid):
         users_password.check(conn, viewer.uid, password)
     with db.transaction(conn):
         found, person = _led(conn, viewer, group_uid), _on(conn, uid)
@@ -350,7 +358,8 @@ def _keeps_a_leader(conn, group_uid: str, without) -> None:
 
 
 def remove_member(conn: sqlite3.Connection, viewer: Viewer, group_uid, uid, actor: str = "person") -> None:
-    """Take a person out of a group, or leave it: from now they do not see its lists."""
+    """Take a person out of a group, or leave it: from now they do not see its lists, and the group no longer sees the
+    details they shared with it (decision 0378)."""
     with db.transaction(conn):
         if viewer.uid is not None and uid == viewer.uid:  # anyone may leave
             found = group(conn, group_uid)
@@ -364,6 +373,7 @@ def remove_member(conn: sqlite3.Connection, viewer: Viewer, group_uid, uid, acto
             raise OwnerError(LAST_LEADER)
         conn.execute(f"DELETE FROM {MEMBERS} WHERE group_uid = ? AND user_uid = ?", (found["uid"], uid))
         _history(conn, actor, "group_member_removed", GROUPS, found["id"], {"user": uid}, None)
+        stop_shares(conn, actor, "shared_by = ? AND kind = ? AND to_uid = ?", (uid, GROUP, found["uid"]))
 
 
 def set_role(conn: sqlite3.Connection, viewer: Viewer, group_uid, uid, role, actor: str = "person") -> bool:
@@ -435,7 +445,7 @@ def set_owner(conn: sqlite3.Connection, registry: dict, viewer: Viewer, name, ow
     """Give a list, with the lists that work as one with it, to a person or a group. Only whoever looks after it may, by
     their own password when it holds something sensitive (decision 0368). One line in history. A list the viewer cannot
     see reads as not there. Every connection's tick for these lists is taken off, since the yes was given by whoever
-    looked after them before. Returns the lists changed, or none when it was like that already."""
+    looked after them before, and what its earlier owner shared of them stops (decision 0378). Returns the lists changed, or none when it was like that already."""
     if viewer.uid is None:
         raise OwnerError(NEEDS_SIGN_IN)
 
@@ -465,7 +475,25 @@ def set_owner(conn: sqlite3.Connection, registry: dict, viewer: Viewer, name, ow
         _history(conn, actor, "list_owner", OWNERS, 0, {"lists": names, "owner": now},
                  {"lists": names, "owner": owner})
         _stop_connections(conn, set(names), actor)
+        for each in names:
+            stop_shares(conn, actor, "list_name = ?", (each,))
     return names
+
+
+def share_history(conn, actor: str, name: str, owner: str, to: tuple[str, str], before, after) -> None:
+    """The one line of history for a change to what is shared of a list with one person or group: names of details only."""
+    who = {"list": name, "owner": owner, "to": to}
+    _history(conn, actor, "list_share", SHARES, 0, who | {"details": sorted(before)}, who | {"details": sorted(after)})
+
+
+def stop_shares(conn, actor: str, where: str, values: tuple) -> None:
+    """Stop every share that matches, one line in history for each list and person or group."""
+    stopped = defaultdict(list)
+    for r in conn.execute(f"SELECT * FROM {SHARES} WHERE {where} ORDER BY list_name, kind, to_uid", values):
+        stopped[r["list_name"], r["shared_by"], (r["kind"], r["to_uid"])].append(r["detail"])
+    conn.execute(f"DELETE FROM {SHARES} WHERE {where}", values)
+    for (name, owner, to), details in stopped.items():
+        share_history(conn, actor, name, owner, to, details, [])
 
 
 def _stop_connections(conn, names: set[str], actor: str) -> None:
@@ -501,19 +529,27 @@ def history(conn: sqlite3.Connection, registry: dict, viewer: Viewer, limit: int
 # ----- a restore never opens a list -----------------------------------------------------------------------------------
 
 def rows(conn: sqlite3.Connection) -> dict:
-    """Today's owners, groups and members, whose connection each is, and the people they name, for `put_rows`."""
+    """Today's owners, groups and members, what is shared of a list, whose connection each is, and the people they name,
+    for `put_rows`."""
     if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (OWNERS,)).fetchone():
         return {}
     found = {table: [dict(r) for r in conn.execute(f"SELECT * FROM {table}")] for table in (GROUPS, MEMBERS, OWNERS)}
+    shared = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (SHARES,)).fetchone()
+    found[SHARES] = [dict(r) for r in conn.execute(f"SELECT * FROM {SHARES}")] if shared else []
     named = {r["user_uid"] for r in found[MEMBERS]} | {r["owner_uid"] for r in found[OWNERS] if r["kind"] == PERSON}
+    named |= {r["shared_by"] for r in found[SHARES]} | {r["to_uid"] for r in found[SHARES] if r["kind"] == PERSON}
     links = {r[0]: r[1] for r in conn.execute("SELECT key_id, owner_uid FROM core__connections")}
     return {**found, "people": [u for u in users.listing(conn) if u["uid"] in named], "links": links}
+
+
+def _shared_rows(conn) -> set[tuple]:
+    return {tuple(r) for r in conn.execute(f"SELECT list_name, detail, kind, to_uid, approved FROM {SHARES}")}
 
 
 def put_rows(conn: sqlite3.Connection, today: dict, actor: str) -> None:
     """Into a prepared copy: today's groups, members and owners hold, so an older copy never shows a list to more people
     than today. A list the copy says is somebody's, and that is the household's today, stays theirs: the copy's records
-    are from that time. Somebody who owns a list or is in a group, and was added since the copy, is kept."""
+    are from that time. What is shared of a list is exactly what is shared today (decision 0378). Somebody who owns a list or is in a group, and was added since the copy, is kept."""
     if not today:
         return
     with db.transaction(conn):
@@ -538,5 +574,12 @@ def put_rows(conn: sqlite3.Connection, today: dict, actor: str) -> None:
         changed = sorted(n for n in after if before.get(n) != after[n])
         if changed:
             _history(conn, actor, "list_owner_kept", OWNERS, 0, None, {"lists": changed})
+        before = _shared_rows(conn)
+        conn.execute(f"DELETE FROM {SHARES}")
+        conn.executemany(f"INSERT INTO {SHARES} (list_name, detail, kind, to_uid, shared_by, approved, shared_at) VALUES "
+                         "(:list_name, :detail, :kind, :to_uid, :shared_by, :approved, :shared_at)", today[SHARES])
+        changed = sorted({row[0] for row in before ^ _shared_rows(conn)})
+        if changed:
+            _history(conn, actor, "list_share_kept", SHARES, 0, None, {"lists": changed})
         conn.executemany("UPDATE core__connections SET owner_uid = ? WHERE key_id = ?",
                          [(owner, key) for key, owner in today["links"].items()])
