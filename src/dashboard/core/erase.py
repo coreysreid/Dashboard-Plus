@@ -163,10 +163,11 @@ def erase(store: Records, name: str, record_id: int, typed: str, actor: str = "p
 def _compact(conn) -> bool:
     """Rebuild the data file, so text left in its unused parts by earlier changes is gone too. SQLite does this all
     or nothing; if it cannot now (another page is reading, or the drive is full) the erase itself still stands."""
-    views = conn.execute("SELECT name, sql FROM sqlite_temp_master WHERE type = 'view'").fetchall()
+    views = []
     try:
         # While a list is hidden from whoever erases, views stand in front of tables (users_owners.shade), and SQLite
         # refuses to rebuild a file under them: they step aside for the rebuild and are put back (decision 0387).
+        views = conn.execute("SELECT name, sql FROM sqlite_temp_master WHERE type = 'view'").fetchall()
         for name, _ in views:
             conn.execute(f'DROP VIEW temp."{name}"')
         conn.execute("VACUUM")
