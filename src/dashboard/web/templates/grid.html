@@ -30,7 +30,7 @@
   <thead><tr>
     {% for c in columns %}
     {% set head = sorting.heads.get(c.name) if sorting else None %}
-    <th{% if head and head.state %} aria-sort="{{ head.state }}"{% endif %}>{% if not c.sortable or not head %}{{ c.label }}{% else %}<a href="{{ head.href }}" data-sort-by="{{ c.name }}">{{ c.label }}{% if head.arrow %} <span aria-hidden="true">{{ head.arrow }}</span>{% endif %}<span class="vh"> ({{ head.spoken }})</span></a>{% endif %}</th>
+    <th{% if head and head.state %} aria-sort="{{ head.state }}"{% endif %}>{% if not c.sortable or not head %}{{ c.label }}{% else %}<a href="{{ head.href }}" data-sort-by="{{ c.name }}" title="{{ head.spoken|capitalize }}">{{ c.label }}{% if head.arrow %} <span aria-hidden="true">{{ head.arrow }}</span>{% endif %}</a>{% endif %}</th>
     {% endfor %}
     <th></th>
   </tr></thead>
