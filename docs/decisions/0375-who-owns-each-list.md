@@ -1,6 +1,6 @@
 # 0375. Each list belongs to everyone, one person or a group
 
-- **Status:** Accepted, first of three steps built
+- **Status:** Accepted, first of three steps built; the other two are 0378
 - **Date:** 2026-12-24
 - **Decided by:** User 1 for the shape; Claude for how it is built (delegated)
 - **Builds on:** 0371 (the answer this carries out), 0115 (links into a part that is off), 0351 to 0353 (what is

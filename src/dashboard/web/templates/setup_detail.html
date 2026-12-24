@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}How much you see · Dashboard Plus{% endblock %}
+{% block body_class %} class="wide"{% endblock %}
+{% block body %}
+{# Decision 0379: three levels, each with the switches it adds. The switches are one form, reached with form="switches". #}
+<p class="muted"><a href="/settings">Settings</a></p>
+<h1>How much do you want to see?</h1>
+<p class="lead">Pick a level, then switch single things on or off. Your records never change, and nothing is removed: a page left out still opens from its address or a bookmark.</p>
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<p id="whose">{% if signed_in %}This is only for you, {{ signed_in.name }}.{% else %}This is for everyone who uses this computer. With <a href="/settings/sign-in">Sign-in</a> on, each person has their own.{% endif %} Your level is <strong>{{ level_name }}</strong>.</p>
+<div class="cards detail-levels">
+{% for p in parts %}
+<section class="card{% if p.mine %} detail-mine{% endif %}" aria-labelledby="level-{{ p.level.key }}">
+  <h2 id="level-{{ p.level.key }}">{{ p.level.name }}</h2>
+  <p>{{ p.level.words }}</p>
+  {% if p.mine %}<p><strong>Your level now</strong></p>{% else %}
+  <form method="post" action="/settings/detail/level" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" name="level" value="{{ p.level.key }}">Use {{ p.level.name }}</button></form>{% endif %}
+  {% if p.level.key == "simple" %}<ul class="detail-always">{% for words in always %}<li>{{ words }}</li>{% endfor %}</ul>{% endif %}
+  <fieldset><legend>{% if p.level.key == "simple" %}You can switch off{% else %}{{ p.level.name }} adds{% endif %}</legend>
+    {% for f in p.features %}
+    <label class="detail-switch"><input type="checkbox" name="on" value="{{ f.key }}" form="switches" autocomplete="off"{% if f.on %} checked{% endif %}>
+      <span><strong>{{ f.name }}</strong>{% if f.own %} <span class="muted">(you chose this)</span>{% endif %}<br><span class="muted">{{ f.words }}</span></span></label>
+    {% endfor %}
+  </fieldset>
+</section>
+{% endfor %}
+</div>
+<form method="post" action="/settings/detail/switches" id="switches">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="level" value="{{ now.level }}">
+  <div class="actions"><button type="submit" class="primary-expected">Save switches</button> <a href="/">See Home</a></div>
+</form>
+{% if now.switches %}
+<form method="post" action="/settings/detail/follow">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <p><button type="submit" class="quiet">Put every switch back to {{ level_name }}</button> <span class="muted">A switch you chose stays as it is when you change level.</span></p>
+</form>
+{% endif %}
+{% endblock %}

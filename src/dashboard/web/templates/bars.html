@@ -15,7 +15,7 @@
 {% endif %}
 <h2>{% if chosen %}{{ chosen.name }}{% else %}{{ view.name }}{% endif %} · {{ view.title }}</h2>
 {% with bv = view, level = 3 %}{% include "_bars.html" %}{% endwith %}
-{% if chosen and not view.private %}<p class="pin-tools" style="margin:.4rem 0"><a href="{{ pin_href('display:bars:' ~ view.table ~ ':' ~ view.key ~ ':' ~ chosen.id ~ ':' ~ view.by) }}" aria-label="Pin this chart to a view">Pin to a view</a></p>{% endif %}
+{% if chosen and not view.private and shows("my_views") %}<p class="pin-tools" style="margin:.4rem 0"><a href="{{ pin_href('display:bars:' ~ view.table ~ ':' ~ view.key ~ ':' ~ chosen.id ~ ':' ~ view.by) }}" aria-label="Pin this chart to a view">Pin to a view</a></p>{% endif %}
 {% if subject_href %}<p><a href="{{ subject_href }}">{% if view.private and not view.show %}Open the person's page{% else %}Back to {{ chosen.name }}{% endif %}</a></p>{% endif %}
 {% endif %}
 {% endblock %}

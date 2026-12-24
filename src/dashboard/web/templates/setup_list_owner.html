@@ -20,6 +20,7 @@
     <p class="help">Another group? Make it in <a href="/settings/groups">Groups</a> first.</p></fieldset>
   {% if needed %}<p>It needs {{ needed | join(" and ") }}, so only people who can see {{ "that" if needed | length == 1 else "those" }} too will see it.</p>{% endif %}
   {% if goes_with %}<p>These lists need this one, so whoever cannot see it will not see them either: {{ goes_with | join(", ") }}.</p>{% endif %}
+  <p class="help">To let others read only some details of a list, make it only yours and choose them in <a href="/settings/shares">What I share</a>. Giving a list to somebody else stops what was shared of it.</p>
   <p class="help">Changing this takes the tick for it off every connection. Tick it again in <a href="/settings/connections">Connections</a> where it is still wanted.</p>
   {% if asks %}<div><label for="owner-password">Your password</label>
     <input type="password" class="secret-box" id="owner-password" name="password" autocomplete="current-password" aria-describedby="owner-help">

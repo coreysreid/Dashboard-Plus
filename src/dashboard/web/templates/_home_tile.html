@@ -86,7 +86,7 @@
         <span class="muted">Calm practice runs for a few situations</span></span></li>{% endif %}
     </ul>
     {% endif %}
-    {% if g.charts %}{# charts of a whole list, like Spent per month (decision 0128) #}
+    {% if g.charts and shows("charts") %}{# charts of a whole list, like Spent per month (decision 0128) #}
     <ul class="main-lists">
       {% for c in g.charts %}<li><span><a class="list-name" href="{{ c.href }}">{{ c.words }}</a>
         <span class="muted">Bars over time</span></span></li>{% endfor %}
@@ -104,7 +104,7 @@
       {% endfor %}
     </ul>
     {% endif %}
-    {% if g.sheets %}
+    {% if g.sheets and shows("print_sheets") %}
     <ul class="more-lists sheets" aria-label="Sheets to print for {{ g.title }}">
       {% for s in g.sheets %}<li><a href="/sheet/{{ s.module }}/{{ s.name }}">Print: {{ s.title }}</a></li>
       {% endfor %}

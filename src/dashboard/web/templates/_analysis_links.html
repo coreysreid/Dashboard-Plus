@@ -1,2 +1,2 @@
 {# Under a chart: the Analysis pages about its own measure (decision 0220). Needs `view` with `analysis`. #}
-{% if view.analysis %}<p class="muted chart-analysis-links">Look closer in Analysis: {% for a in view.analysis %}<a href="{{ a.href }}">{{ a.words }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% set looks = [] %}{% for a in view.analysis or [] if shows(a.part) %}{{ looks.append(a) or "" }}{% endfor %}{% if looks %}<p class="muted chart-analysis-links">Look closer in Analysis: {% for a in looks %}<a href="{{ a.href }}">{{ a.words }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}

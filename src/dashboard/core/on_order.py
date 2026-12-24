@@ -11,6 +11,7 @@ A bought Stock in dated after today is refused with a pointer to On order.
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -433,10 +434,28 @@ def receive_for_suggestion(conn, registry: dict, proposal_id: int, order_id: int
                          row["batch_id"])
 
     seen = int(token.rsplit("-", 1)[1])
-    try:
-        return receive(store, match["table"], int(order_id), seen, actions.new_operation(), amount=values[rule["amount"]],
-                       day=day if day and dates.is_stored(str(day)) else None, today=date.today(), inside=decided)
-    except ActionNotAvailable as error:
-        raise PlainError(str(error)) from None
-    except ValidationError as error:
-        raise PlainError(" ".join(error.problems.values())) from None
+    source = json.loads(row["source_json"]) if row["source_json"] else {}
+    price = receipt_line_price(source.get("price"))  # decision 0380: the receipt line's price is kept, privately
+    for attempt in ((price, {}) if price else ({},)):
+        try:
+            return receive(store, match["table"], int(order_id), seen, actions.new_operation(),
+                           amount=values[rule["amount"]], day=day if day and dates.is_stored(str(day)) else None,
+                           today=date.today(), inside=decided, price=attempt or None)
+        except ActionNotAvailable as error:
+            raise PlainError(str(error)) from None
+        except ValidationError as error:
+            if attempt:  # a price that cannot be saved is left blank; the goods are still counted once
+                continue
+            raise PlainError(" ".join(error.problems.values())) from None
+
+
+def receipt_line_price(text) -> dict:
+    """The price printed on a receipt line as a private price for the Stock in (decision 0380), or {} when the line
+    has none or it is not a plain amount. It is the line's total, in the household's usual currency; use-by is never
+    guessed. A price a person types is checked the same way as any other."""
+    if not isinstance(text, str):
+        return {}
+    cleaned = text.strip().lstrip("$£€").replace(",", "")
+    if not re.fullmatch(r"\d{1,7}(\.\d{1,2})?", cleaned):
+        return {}
+    return {"price": cleaned, "price_basis": "total"}

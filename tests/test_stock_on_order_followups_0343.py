@@ -35,12 +35,12 @@ class ReceivedCarriesTests(OrderCase):
         order = self.order()
         client = self.client()
         form = self.page(client, f"/t/{ORDERS}/{order}/received")
-        self.assertIn("Use by (optional)", words(form))
-        self.assertIn("What you paid (optional)", words(form))
+        self.assertIn("I have the use-by date", words(form))  # a tick box each (decision 0380)
+        self.assertIn("I have the price", words(form))
         seen = actions.revision(self.store, self.registry[ORDERS], order)
         response = self.post(client, f"/t/{ORDERS}/{order}/received", operation=actions.new_operation(),
                              revision=str(seen), amount="6", day="21/03/27", expires="31/01/28", price=SENTINEL,
-                             price_basis="total", currency="AUD")
+                             price_basis="total", currency="AUD", has_day="1", has_expires="1", has_price="1")
         self.assertEqual(response.status_code, 302)
         page = self.page(client, response.headers["Location"].replace(BASE, ""))
         self.assertNotIn(SENTINEL, page)
@@ -52,7 +52,8 @@ class ReceivedCarriesTests(OrderCase):
         client = self.client()
         seen = actions.revision(self.store, self.registry[ORDERS], order)
         response = self.post(client, f"/t/{ORDERS}/{order}/received", operation=actions.new_operation(),
-                             revision=str(seen), amount="6", day="21/03/27", expires="soon")
+                             revision=str(seen), amount="6", day="21/03/27", expires="soon", has_day="1",
+                             has_expires="1")
         self.assertEqual(response.status_code, 422)
         self.assertEqual(self.store.get(ORDERS, order)["status"], "ordered")
 

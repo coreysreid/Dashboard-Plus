@@ -6,14 +6,14 @@
 <h1>{{ title }}: accounts and balances</h1>
 <p class="lead">{{ intro }}</p>
 <div class="actions">
-  <a class="button primary-expected" href="/t/{{ led.table('transactions') }}/new">Add a transaction</a>
+  <a class="button primary-expected" href="/t/{{ led.table('transactions') }}/new">Add to Transactions</a>
   <a class="button quiet" href="/t/{{ led.table('transfers') }}/new">Move money between my accounts</a>
-  <a class="button quiet" href="/t/{{ led.table('accounts') }}/new">Add an account</a>
+  <a class="button quiet" href="/t/{{ led.table('accounts') }}/new">Add to Accounts</a>
 </div>
 <p class="muted"><a href="/ledger/{{ led.module }}/month">Money in and out this month</a> · <a href="/ledger/{{ led.module }}/year">A year in Money</a> · <a href="/ledger/{{ led.module }}/categories">Categories</a> · <a href="/t/{{ led.table('tags') }}">Tags</a> · <a href="/t/{{ led.table('transactions') }}">Every transaction</a> · <a href="/t/{{ led.table('transfers') }}">Every move</a></p>
 {% if not open and not closed %}
 <div class="card"><p><strong>Nothing in Accounts yet.</strong> This is for tracking your own accounts and transactions; it does not connect to a bank.</p>
-<p><a class="button primary-expected" href="/t/{{ led.table('accounts') }}/new">Add an account</a></p></div>
+<p><a class="button primary-expected" href="/t/{{ led.table('accounts') }}/new">Add to Accounts</a></p></div>
 {% else %}
 {% for part, heading in ((open, "Open accounts"), (closed, "Closed accounts")) %}{% if part %}
 <h2>{{ heading }}</h2>
