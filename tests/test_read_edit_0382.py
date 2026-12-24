@@ -57,6 +57,7 @@ class ReadTests(SmithTestCase):
         self.assertIn("Editing", page)
         self.assertIn("Switch to Read", page)
         self.assertEqual(read_mode.mode(self.conn), read_mode.EDIT)
+        self.assertIn("read-edit-side", page)  # the same switch inside the Menu, which is where a phone finds it
 
     def test_read_says_so_and_offers_edit_on_every_page(self):
         self.post("/settings/read-edit", mode="read")

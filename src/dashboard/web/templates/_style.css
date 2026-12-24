@@ -29,6 +29,8 @@
     /* Read or Edit, in the top bar (decision 0382) */
     .read-edit { display: inline-flex; align-items: center; gap: .4rem; margin: 0 0 0 auto; font-size: .9rem; } .read-edit + .menu-button { margin-left: .5rem; }
     .read-edit button { padding: .3rem .7rem; min-height: 36px; } .read-edit-now { font-weight: 700; }
+    .read-edit-side { display: none; margin: .6rem .8rem; }
+    @media (max-width: 56rem) { .top .read-edit { display: none; } .read-edit-side { display: flex; } }
     .read-off { color: var(--muted); cursor: not-allowed; font-style: italic; }
     @media print { .read-edit, .read-note { display: none; } }
     .mode { font-size: .85rem; color: var(--muted); text-decoration: none; } .mode:hover { text-decoration: underline; }
