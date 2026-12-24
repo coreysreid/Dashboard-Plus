@@ -2358,7 +2358,10 @@ only to choose which pack applies; nothing is looked up online.
   for each detail, which only an owner's password on `/settings/connections/
   approve/<token>` writes, and only when the request says `include=sensitive`.
   It can be read, never suggested. Once anyone has a password, new health and
-  access hint yeses ask too. Taking back asks nobody.
+  access hint yeses ask too. Taking back asks nobody. Health and access hint
+  ticks that no password stood behind were cleared once, at the first start
+  after decision 0372 or as an older backup is put back
+  (`core/connections_cleared.py`).
 - **Sign-in** (decision 0369), off until an owner turns it on. Its state and
   each PIN's hash are in `data/secrets/sign-in.json`, on this device only; who
   is signed in is in memory only. While on, every page but Sign in, Help and

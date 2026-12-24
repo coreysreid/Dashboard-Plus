@@ -65,6 +65,7 @@ def before_connections(conn) -> None:
     for column in ("kind", "every_list"):
         conn.execute(f"ALTER TABLE core__connections DROP COLUMN {column}")
     conn.execute("ALTER TABLE core__connections RENAME TO core__helpers")
+    conn.execute("DELETE FROM core__settings WHERE key = 'connections.earlier_ticks'")  # a start-up step (decision 0372)
 
 
 def stock_before_on_order(folder: Path) -> None:
