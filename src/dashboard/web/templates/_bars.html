@@ -30,7 +30,8 @@
 </figure>
 {% endif %}
 {% with view = bv %}{% include "_analysis_links.html" %}{% endwith %}
-{% if bv.full %}<details class="bars-table"><summary>{{ bv.heading }}, as a table</summary>{% else %}
+{% set fold = bv.full or not shows("tables", menu=True) %}{# the detail level opens tables on a chart's own page (decision 0379) #}
+{% if fold %}<details class="bars-table"{% if not bv.full %} data-print-open{% endif %}><summary>{{ bv.heading }}, as a table</summary>{% else %}
 <h{{ level or 3 }}>{{ bv.heading }}</h{{ level or 3 }}>{% endif %}
 <table class="grid chart-table">
   <thead><tr><th scope="col">Period</th><th scope="col">{{ bv.value_label }}</th><th scope="col">More</th></tr></thead>
@@ -44,7 +45,7 @@
   {% endfor %}
   </tbody>
 </table>
-{% if bv.full %}</details>{% endif %}
+{% if fold %}</details>{% endif %}
 {% if bv.private %}{# private history (decision 0121): counts only until a pressed Show, never a link #}
 {% if bv.show %}{% if bv.hide %}<p><a class="button quiet" href="{{ bv.hide }}" data-hide-details>Hide details</a></p>{% endif %}
 {% elif bv.can_show %}<p class="muted" data-private-words>{{ bv.private_words }}</p>

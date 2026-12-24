@@ -2,8 +2,8 @@
 {% block title %}Smoothed over N days · Dashboard Plus{% endblock %}
 {% block body %}
 <h1 id="top">Smoothed over N days</h1>
-<p class="lead">Pick one thing you record day by day and see it with a thick line over the dots that evens out the ups and downs. For which way it tended to go, use <a href="/analysis/up-or-down">Going up or down</a>; to line two things up, use <a href="/analysis">Compare two measures</a>.</p>
-<form method="get" action="/analysis/smoothed" class="card analysis-choose">
+<p class="lead">Pick one thing you record day by day and see it with a thick line over the dots that evens out the ups and downs.{% if shows("trends") %} For which way it tended to go, use <a href="/analysis/up-or-down">Going up or down</a>.{% endif %}{% if shows("side_by_side") %} To line two things up, use <a href="/analysis">Compare two measures</a>.{% endif %}</p>
+<form method="get" action="/analysis/smoothed" class="card analysis-choose">{{ keep_everything() }}
   {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
   {% if not page.choices %}
   <p>Nothing to look at yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to look at; switch them on in <a href="/settings">Settings</a>.</p>
@@ -37,6 +37,7 @@
     {{ page.chart }}
     <figcaption class="muted">Each dot is one day's value. The thick line, named “{{ page.label }}” on the chart, is the average. Each dot goes to its row in the table.</figcaption>
   </figure>
+{% set fold = not shows("tables", menu=True) %}{% if fold %}<details class="numbers-fold" data-print-open><summary>Each day, as a table</summary>{% endif %}{# folded unless the detail level opens tables (decision 0379) #}
   <table class="grid chart-table analysis-smooth">{# a card per row on a phone, like every chart table #}
     <caption class="vh">Each day with a value and its {{ page.label|lower }}</caption>
     <thead><tr><th scope="col">Day</th><th scope="col">Value</th><th scope="col">{{ page.label }}</th></tr></thead>
@@ -50,6 +51,7 @@
     {% endfor %}
     </tbody>
   </table>
+{% if fold %}</details>{% endif %}
   {% endif %}
   {% if page.unit %}<p class="muted">Values are in {{ page.unit }}.</p>{% endif %}
 </section>

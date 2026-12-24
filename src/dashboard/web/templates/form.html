@@ -200,6 +200,7 @@
 {% if item.keep %}<p class="muted">{{ item.keep }}</p>{% endif %}
 {% if item.units %}<p class="muted">{{ item.units }}</p>{% endif %}
 <p class="muted">{{ item.late }}</p>
+{% set fold = not shows("tables", menu=True) %}{% if fold %}<details class="numbers-fold" data-print-open><summary>{{ item.title }}, as a table</summary>{% endif %}
 <table class="grid chart-table">
   <thead><tr><th scope="col">Day</th><th scope="col">{{ item.what }}</th>{% if item.keep_label %}<th scope="col">Compared with {{ item.keep_label }}</th>{% endif %}</tr></thead>
   <tbody>
@@ -207,7 +208,7 @@
   <tr id="{{ r.id }}"><td data-label="Day">{{ r.day }}</td><td data-label="{{ item.what }}">{{ r.amount }}</td>{% if item.keep_label %}<td data-label="Compared with {{ item.keep_label }}">{{ r.compared }}</td>{% endif %}</tr>
   {% endfor %}
   </tbody>
-</table>
+</table>{% if fold %}</details>{% endif %}
 </div>
 {% elif card.kind == "on_order" %}{# On order, its own card beside on hand: words, a forecast line for water (decision 0344) and an equal table (decision 0324) #}
 <div data-on-order>

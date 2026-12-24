@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, render_template
 
 from dashboard.web.home import home_groups
+from dashboard.web.settings_detail_page import shows
 
 all_modules_pages = Blueprint("all_modules", __name__)
 
@@ -37,4 +38,5 @@ def page():
     everyday = [row for row in EVERYDAY if stock_on or row[1] != "/shopping"]  # the list belongs to Stock
     if current_app.config["VIEWER"]().uid is not None:  # needs to know who is looking (decision 0378)
         everyday.append(("Shared with me", "/shared-with-me", "what others here share with you, on one screen"))
+    everyday = [row for row in everyday if row[1] != "/views" or shows("my_views")]  # the detail level (decision 0379)
     return render_template("all_modules.html", everyday=everyday, modules=modules(), at_the_end=ALWAYS_AT_THE_END)

@@ -100,7 +100,8 @@ def reset(table):
 
 def _home_cards() -> list[dict]:
     """Home's cards as they are now; with no data folder or nothing switched on there is nothing to arrange."""
-    cards = current_app.config["HOME_CONTEXT"]()["cards"]
+    from dashboard.web.home import cards_at_level
+    cards = cards_at_level(current_app.config["HOME_CONTEXT"]()["cards"])
     if not cards:
         abort(404)
     return cards

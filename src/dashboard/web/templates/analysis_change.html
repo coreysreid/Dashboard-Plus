@@ -11,8 +11,8 @@
     <button type="submit" class="quiet" data-analysis-undo>Undo</button></form>{% endif %}
 </div>
 {% endif %}
-<p class="lead">Pick one thing you record day by day and see whether, and around which day, its level shifted up or down and stayed there. To line two things up instead, use <a href="/analysis">Compare two measures</a>; to see it by day of the week, use <a href="/analysis/days-of-the-week">Days of the week</a>; to see whether it tended to go up or down, use <a href="/analysis/up-or-down">Going up or down</a>. <a href="/analysis/noticed">Noticed in your records</a> checks everything at once.</p>
-<form method="get" action="/analysis/when-it-changed" class="card analysis-choose">
+<p class="lead">Pick one thing you record day by day and see whether, and around which day, its level shifted up or down and stayed there. {% if shows("side_by_side") %}To line two things up instead, use <a href="/analysis">Compare two measures</a>. {% endif %}{% if shows("patterns") %}To see it by day of the week, use <a href="/analysis/days-of-the-week">Days of the week</a>. {% endif %}To see whether it tended to go up or down, use <a href="/analysis/up-or-down">Going up or down</a>.{% if shows("noticed") %} <a href="/analysis/noticed">Noticed in your records</a> checks everything at once.{% endif %}</p>
+<form method="get" action="/analysis/when-it-changed" class="card analysis-choose">{{ keep_everything() }}
   {% if page.error %}<p class="error" role="alert" id="analysis-error">{{ page.error }}</p>{% endif %}
   {% if not page.choices %}
   <p>Nothing to look at yet. Pets, Pet feeding, Routines, Vehicle running log and other lists with charts give you things to look at; switch them on in <a href="/settings">Settings</a>.</p>

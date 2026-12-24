@@ -1,7 +1,8 @@
-"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views with running costs month by month shown at 320px, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a pet weight line on Needs attention stopped and undone at 320px, Month by month at 320px with a month said complete, taken back and undone, its How worked out list and its printable view on one A4 and one Letter page, a 320px width sweep of the main pages and the seasonal checklists, Change unit, the backup list and a backup's preview in all three households, medicine doses at 320px, a medicine plan beside them on the Dose calendar at 320px, adding a visit from a person's page at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px and printed on one A4 and one Letter page, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, food put out taken from Stock when pressed at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, the emergency sheet with its country pack number on one printed page in all three households, vehicle running log, fuel and distance at 320px with a month taken back and checked again, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing), read every page it opened for accessibility in the light and dark colours (names, pictures, links, headings, contrast, target size and focus, decision 0201), Tab through the key journeys, read a page of each kind with forced colours and at 200% and 400% zoom with wider text spacing, and check the message after every form sent (decision 0204), and fail loudly."""
+"""Click through the real dashboard in Chromium (setup, Set up my home, dates, stock in, stocktake, Mark returned, Mark done, a sold item put back to Owned at 320px, Things to do with This week at a glance on Home, spreadsheet import with its unused column named at 320px, Review keys and buttons, bringing in a typed receipt at 320px, the Shopping list filled, ticked and brought in at 320px, readiness questions, Think it through drills, charts, the way-out sketch, pet feeding at 320px, calendars, weight trends, arranging a pet page, building, opening at 320px and deleting one of My views with running costs month by month shown at 320px, arranging Home, bars over time and the timeline at 320px, food and weight at 320px with "Do you know why?" answered and undone, a pet weight line on Needs attention stopped and undone at 320px, Month by month at 320px with a month said complete, taken back and undone, its How worked out list and its printable view on one A4 and one Letter page, a 320px width sweep of the main pages and the seasonal checklists, Change unit, the backup list and a backup's preview in all three households, medicine doses at 320px, a medicine plan beside them on the Dose calendar at 320px, adding a visit from a person's page at 320px, bringing in earlier doses with Undo, bringing in a bank file into Money with Undo, the Money plan at 320px and printed on one A4 and one Letter page, undoing and linking money back to a purchase at 320px, a year in Money and its tax time list at 320px, a helper's suggested change on Review at 320px with Undo, food put out taken from Stock when pressed at 320px with Undo, Site plans' short first form at 320px, the Home inventory sheet at 320px, the Grab list sheet at 320px, the emergency sheet with its country pack number on one printed page in all three households, how much each detail level shows at 320px, vehicle running log, fuel and distance at 320px with a month taken back and checked again, Bills and a moved car insurance reminder, Utilities with Our home off, private details, closing), read every page it opened for accessibility in the light and dark colours (names, pictures, links, headings, contrast, target size and focus, decision 0201), Tab through the key journeys, read a page of each kind with forced colours and at 200% and 400% zoom with wider text spacing, and check the message after every form sent (decision 0204), and fail loudly."""
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
@@ -19,7 +20,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import a11y  # noqa: E402
 import load_example  # noqa: E402
 from make_screenshots import wizard_steps  # noqa: E402
-from dashboard.core import db, helpers, modules, proposals, proposals_change, records  # noqa: E402
+from dashboard.core import db, detail_levels, helpers, modules, proposals, proposals_change, records  # noqa: E402
 from dashboard.web import help_page  # noqa: E402
 
 DRIVER = ROOT / "tools" / "browser_check.js"
@@ -330,6 +331,12 @@ def money_back_plan(conn) -> dict:
     return {"moneyIn": row["money_in"], "moneyOut": row["money_out"], "amount": "6.80"}
 
 
+def show_everything(conn) -> None:
+    """Set the household to Advanced, for the runs that check parts Standard leaves out (decision 0379). The United
+    Kingdom run stays at the real start, and checks the levels themselves."""
+    detail_levels.choose_level(conn, None, "advanced")
+
+
 def run_au(work: Path, executable: str | None) -> list[str]:
     """Australia: answer the setup wizard in the browser, add the Smiths' records, then check everything."""
     example = load_example.read(AU["household"])
@@ -345,6 +352,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
             found, _ = modules.discover(ROOT / "modules")
             registry = records.build_registry(found)
             load_example.load_records(conn, registry, example)
+            show_everything(conn)
             whiskers = conn.execute("SELECT id FROM pets__pets WHERE name = ?", (AU["weightWatch"]["pet"],)).fetchone()
             records.Records(conn, registry).update("pets__pets", whiskers["id"], {
                 "weight_below": AU["weightWatch"]["below"], "weight_watch_unit": "kg"})
@@ -375,6 +383,8 @@ def run_us(work: Path, executable: str | None) -> list[str]:
     """United States: the Garcias, loaded directly, type and read dates month first."""
     data_dir = work / "us" / "data"
     load_example.load(US["household"], data_dir)
+    with contextlib.closing(db.connect(data_dir / "dashboard.db")) as conn:
+        show_everything(conn)
     suggest_change(data_dir)
     from_stock = food_from_stock(data_dir)
     pages = phone_pages(data_dir)
@@ -402,7 +412,7 @@ def run_uk(work: Path, executable: str | None) -> list[str]:
     closed = False
     try:
         done = drive({"base": base, "launch": launch, "locale": UK["locale"], "timezone": UK["timezone"],
-                      "executablePath": executable, "dates": UK["dates"], "widths": 91, "widthPages": pages,
+                      "executablePath": executable, "dates": UK["dates"], "detailLevels": True, "widths": 91, "widthPages": pages,
                       "emergencySheet": {"number": "999", "formats": ["A4"]}}, work, "main")
         closed = True
     finally:
@@ -414,6 +424,8 @@ def run_years(work: Path, executable: str | None) -> list[str]:
     """Australia, the Nguyens with four years of records, loaded directly; only the 320px width sweep (decision 0332)."""
     data_dir = work / "years" / "data"
     load_example.load(AU_YEARS["household"], data_dir)
+    with contextlib.closing(db.connect(data_dir / "dashboard.db")) as conn:
+        show_everything(conn)
     pages = phone_pages(data_dir)
     process, base, launch = start_server(data_dir, server_env(work))
     closed = False

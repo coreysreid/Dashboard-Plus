@@ -5,7 +5,7 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
-from support import ROOT, freeze_today
+from support import ROOT, freeze_today, show_every_part
 from dashboard.core import analysis, db, records, startup
 from dashboard.web.app import create_app
 import load_example
@@ -106,6 +106,7 @@ class _Household(unittest.TestCase):
 
     def setUp(self):
         freeze_today(self, TODAY)
+        show_every_part(self)
         self.conn = db.connect(self.data / "dashboard.db")
         self.addCleanup(self.conn.close)
         self.pet = self.conn.execute("SELECT id FROM pets__pets ORDER BY id").fetchone()[0]

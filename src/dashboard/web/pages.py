@@ -7,6 +7,7 @@ from dashboard.core import actions, confirm, dates, calendars_corrections, evide
     schema, settings, suggest, takes_from, users
 from dashboard.core.units import unit_for
 from dashboard.web import cell_links, display, record_page
+from dashboard.web.settings_detail_page import shows
 
 pages = Blueprint("pages", __name__)
 PAGE_SIZE = 50
@@ -162,7 +163,7 @@ def _see_also(store, info) -> list[dict]:
     Jobs done per month (decisions 0128 and 0129), if it has them."""
     from dashboard.web.bar_pages import whole_list_links
     found = []
-    if info.table.calendar and not info.table.calendar.get("per"):
+    if info.table.calendar and not info.table.calendar.get("per") and shows("calendars"):
         found.append({"href": f"/calendar/{info.name}", "words": info.table.calendar["title"]})
     from dashboard.core import records_ledger as ledger  # a money ledger's own pages (decision 0147)
     part = ledger.role_of(store.registry, info)
@@ -175,7 +176,8 @@ def _see_also(store, info) -> list[dict]:
             found.append({"href": f"/ledger/{part[0].module}/plan", "words": "Money plan this month"})
     if info.table.estimate_total:  # the private total of the household's own estimates (decision 0267)
         found.append({"href": f"/t/{info.name}/total", "words": info.table.estimate_total["title"]})
-    return found + whole_list_links(store.registry, table=info.name)
+    charts = whole_list_links(store.registry, table=info.name)
+    return found + (charts if charts and shows("charts") else [])
 
 
 @pages.post("/t/<table>/show")
@@ -375,10 +377,21 @@ def _read_panels(store, info, record, changes: list[dict], showing_set_aside: bo
             "clinic": clinic_panel(store, info, record)}  # decision 0330
 
 
+# The panels a detail level may leave out (decision 0379), and the feature each belongs to.
+PANEL_FEATURES = {"charts": "charts", "period_bars": "charts", "level": "charts", "month_calendars": "calendars",
+                  "comparisons": "side_by_side", "what_happened": "history"}
+
+
+def _at_level(panels: dict) -> dict:
+    """The panels this person's detail level shows. The Add buttons of a chart left out move beside Edit."""
+    return {k: v if not v or k not in PANEL_FEATURES or shows(PANEL_FEATURES[k]) else type(v)() for k, v in panels.items()}
+
+
 def record_cards(store, info, record) -> list[dict]:
     """The cards one record's read view has, in the program's own order (decisions 0148 and 0149)."""
     changes = store.history(info.name, record["id"])
-    panels = _read_panels(store, info, record, changes)
+    panels = _at_level(_read_panels(store, info, record, changes))
+    changes = changes if changes and shows("history") else []
     return record_page.cards(_batches(store, info, record), _count_href(store, info, record), panels["charts"],
                              panels["feeding"], panels["month_calendars"], panels["period_bars"],
                              panels["what_happened"], panels["under"], changes,
@@ -464,12 +477,15 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
             button["words"] = f"Add to {button['label']} ({button['column'].lower()})"
     looking = reading and not record.get("deleted_at")
     panels = _read_panels(store, info, record, entries, showing_set_aside) if looking else dict.fromkeys(PANELS, [])
+    every_chart = panels["charts"]  # the summary's latest measures stay, whatever the level
+    panels = _at_level(panels) if looking else panels
     charts = panels["charts"]
     layout = None  # the household's arrangement of this kind of page (decision 0149)
     if looking:
         from dashboard.web import arrange_pages
         found = record_page.cards(batches, count_href, charts, panels["feeding"], panels["month_calendars"],
-                                  panels["period_bars"], panels["what_happened"], panels["under"], history,
+                                  panels["period_bars"], panels["what_happened"], panels["under"],
+                                  history if history and shows("history") else [],
                                   comparisons=panels["comparisons"], level=panels["level"],
                                   on_order=panels["on_order"], set_aside=panels["set_aside"], clinic=panels["clinic"])
         layout = arrange_pages.lay_out(store.conn, info, found)
@@ -480,7 +496,7 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
     held_here = held_detail_page.record_notices(store, info, record) if record else []  # decision 0303
     summary = None
     if reading and not record.get("deleted_at"):
-        summary = record_page.summary(store, info, record, current_app.config["TODAY"](), charts)
+        summary = record_page.summary(store, info, record, current_app.config["TODAY"](), every_chart)
     return render_template("form.html", info=info, title=display.table_title(info), fields=fields, record=record,
                            add_heading=display.add_words(info),
                            reading=reading, summary=summary,

@@ -28,7 +28,7 @@
 <table class="grid">
   <thead><tr>
     {% for c in columns %}
-    <th>{% if c.sortable is sameas false %}{{ c.label }}{% else %}<a href="?sort={{ c.name }}{% if sort == c.name and not desc %}&desc=1{% endif %}">{{ c.label }}{% if sort == c.name %} {{ "↓" if desc else "↑" }}{% endif %}</a>{% endif %}</th>
+    <th>{% if c.sortable is sameas false or not shows("sorting") %}{{ c.label }}{% else %}<a href="?sort={{ c.name }}{% if sort == c.name and not desc %}&desc=1{% endif %}">{{ c.label }}{% if sort == c.name %} {{ "↓" if desc else "↑" }}{% endif %}</a>{% endif %}</th>
     {% endfor %}
     <th></th>
   </tr></thead>
