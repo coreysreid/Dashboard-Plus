@@ -156,7 +156,7 @@ TOPICS = (
           "Where the daily copies are, looking at one first, putting it back, Undo restore, and encrypting your records.",
           ("Save and exit", "Backups", "Also keep a copy on this computer", "Export my records",
            "Also include my health lists", "Download redacted records", "Download detailed records", "Usefulness report", "Save the usefulness report",
-           "Restore from a backup", "Is my data healthy?", "Rebuild the quick-find lists", "Make a backup now", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
+           "Restore from a backup", "Is my data healthy?", "What was checked", "Problem", "Check", "Rebuild the quick-find lists", "Make a backup now", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
            "What is in it", "What will happen", "Restore this backup", "Keep my records as they are",
            "Undo restore", "Keep the restored records", "Encryption", "Make my Emergency Kit",
            "Encrypt my records now", "Remember the Secret Key on this computer", "Lock now", "Lock by itself",

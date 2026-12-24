@@ -30,6 +30,7 @@ class Check:
     words: str  # what was found, in plain words
     detail: str = ""  # the technical lines, shown at Advanced
     fix: str | None = None  # a key of FIXES, when a safe repair exists
+    quiet: bool = False  # worth saying on the page but not worth an alert on Home
 
 
 @dataclass
@@ -41,6 +42,12 @@ class Report:
     @property
     def state(self) -> str:
         states = {c.state for c in self.checks}
+        return PROBLEM if PROBLEM in states else WARNING if WARNING in states else OK
+
+    @property
+    def home_state(self) -> str:
+        """What Home is told: as `state`, leaving out what is only worth saying on the page."""
+        states = {c.state for c in self.checks if not c.quiet}
         return PROBLEM if PROBLEM in states else WARNING if WARNING in states else OK
 
     @property
@@ -60,8 +67,8 @@ FIXES = {"indexes": {"button": "Rebuild the quick-find lists",
                      "undo": "A backup only adds a copy. You can delete it from the backups folder if you do not want it."}}
 
 
-def run(conn: sqlite3.Connection, data_dir: Path | None, registry: dict, today: date) -> Report:
-    """Every check, now. Reads only; nothing is written."""
+def run(conn: sqlite3.Connection, data_dir: Path | None, registry: dict, today: date, count: bool = True) -> Report:
+    """Every check, now. Reads only; nothing is written. Home's daily check passes count=False, which only looks that each list is there."""
     lines = [r[0] for r in conn.execute("PRAGMA integrity_check(50)").fetchall()]
     bad = [line for line in lines if line != "ok"]
     index_lines = [line for line in bad if "index" in line.lower()]
@@ -73,7 +80,7 @@ def run(conn: sqlite3.Connection, data_dir: Path | None, registry: dict, today: 
         Check("indexes", PROBLEM if index_lines else OK,
               "A quick-find list does not match your records. Rebuilding it is safe." if index_lines
               else "All match.", "\n".join(index_lines), "indexes" if index_lines else None),
-        _links(conn), _counts(conn, registry), _backups(data_dir, today), _history(conn)]
+        _links(conn), _counts(conn, registry, count), _backups(data_dir, today), _history(conn)]
     return Report(checks, today.isoformat(), datetime.now().strftime("%d %b %Y %H:%M"))
 
 
@@ -89,8 +96,12 @@ def _links(conn) -> Check:
                  "\n".join(f"{name}: {n}" for name, n in sorted(tables.items())))
 
 
-def _counts(conn, registry: dict) -> Check:
-    found = restore.counts(conn, list(registry))
+def _counts(conn, registry: dict, count: bool) -> Check:
+    if not count:  # one question instead of one for each list
+        have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        found = {name: (0 if name in have else None) for name in registry}
+    else:
+        found = restore.counts(conn, list(registry))
     missing = sorted(name for name, n in found.items() if n is None)
     if missing:
         return Check("counts", PROBLEM, f"{len(missing)} list{'s' if len(missing) != 1 else ''} could not be opened.",
@@ -102,7 +113,7 @@ def _counts(conn, registry: dict) -> Check:
 def _backups(data_dir: Path | None, today: date) -> Check:
     newest = backups.latest(data_dir) if data_dir is not None else None
     if newest is None:
-        return Check("backups", WARNING, "No backup has been made yet.", "", "backups")
+        return Check("backups", WARNING, "No backup has been made yet.", "", "backups", quiet=True)  # a new household has none until the first day ends
     name, when = newest
     age = (today - when.date()).days
     if age > STALE_DAYS:
@@ -128,8 +139,8 @@ def _history(conn) -> Check:
 
 def remember(conn: sqlite3.Connection, report: Report) -> None:
     """Keep the result and the day it was found, for the page's first line and for Home."""
-    settings.put(conn, LAST, {"day": report.day, "at": report.at, "state": report.state,
-                              "found": [{"key": c.key, "state": c.state} for c in report.problems]})
+    settings.put(conn, LAST, {"day": report.day, "at": report.at, "state": report.home_state,
+                              "found": [{"key": c.key, "state": c.state} for c in report.problems if not c.quiet]})
 
 
 def last(conn: sqlite3.Connection) -> dict | None:
@@ -143,7 +154,7 @@ def alert(conn: sqlite3.Connection, data_dir: Path | None, registry: dict, today
     saved = last(conn)
     if saved is None or saved.get("day") != today.isoformat():
         try:
-            report = run(conn, data_dir, registry, today)
+            report = run(conn, data_dir, registry, today, count=False)
             remember(conn, report)
             saved = last(conn)
         except sqlite3.Error:

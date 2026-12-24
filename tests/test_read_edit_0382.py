@@ -2,7 +2,8 @@
 import re
 import sqlite3
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from unittest import mock
 from pathlib import Path
 
 import load_example
@@ -221,10 +222,16 @@ class HealthTests(SmithTestCase):
         self.assertIn("No backup has been made yet", page)
         self.assertIn("Make a backup now", page)
         self.assertIn("Check:", page)
+        self.assertNotIn("data-alert", self.get("/"))  # a new household has none yet: said on the page, not on Home
+        old = mock.patch.object(backups, "latest", return_value=("daily-2026-05-01.db", datetime(2026, 5, 1, 9, 0)))
+        old.start()
+        self.addCleanup(old.stop)
+        settings.put(self.conn, integrity.LAST, None)
         home = self.get("/")
         self.assertIn('id="data-alert"', home)
         self.assertIn("Check:", home)
         self.assertIn("Is my data healthy?", home)
+        old.stop()
         preview = self.get("/settings/health/fix/backups")
         self.assertIn("This makes a copy of your data now", preview)
         self.assertEqual(list((self.data / "backups").glob("*.db")), [])  # looking changed nothing
