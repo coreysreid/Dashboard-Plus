@@ -29,7 +29,7 @@
 <main>
 {% if step == "start" %}
 <h1>Please open Dashboard Plus from its shortcut</h1>
-<p>For your privacy, it only works in the browser window that <strong>Open Dashboard</strong> opens. Double-click <strong>Open Dashboard</strong> in the Dashboard Plus folder. If it is already running, it opens here again.</p>
+<p>For your privacy, it only works in the browser window it opens itself. To open it, {{ how_to_open() }}. If it is already running, it opens here again.</p>
 {% elif step == "closed" %}
 <h1>Closed</h1>
 <p>Your records are encrypted and locked. You can close this tab and unplug the drive.</p>

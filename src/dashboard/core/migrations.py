@@ -92,9 +92,11 @@ def plan(conn: sqlite3.Connection, tracks: dict[str, list[Migration]]) -> list[M
         for number, checksum in sorted(done.get(track, {}).items()):
             if number not in known:
                 raise MigrationError(
-                    f"This data folder was last used by a newer version of Dashboard Plus "
-                    f"(the '{track}' part is at step {max(done[track])}, this version only knows "
-                    f"{len(migrations)}). Please open it with the newer version."
+                    "These records were last opened with a newer version of Dashboard Plus than this one, so this older "
+                    "version has not touched them. Open them with the newer version, or a later one. To stay on this "
+                    "older version, use the copy made just before the update: its name starts with before-update, in "
+                    "the backups folder inside your data folder. "
+                    f"(For a report: the '{track}' part is at step {max(done[track])}; this version knows {len(migrations)}.)"
                 )
             if known[number].checksum != checksum:
                 raise MigrationError(

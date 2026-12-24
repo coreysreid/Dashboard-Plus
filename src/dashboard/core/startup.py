@@ -22,6 +22,7 @@ class StartupReport:
     modules: list[str] = field(default_factory=list)
     module_problems: dict[str, list[str]] = field(default_factory=dict)
     loaded: list = field(default_factory=list, repr=False)  # the Module objects in use
+    backup: Path | None = None  # the copy made just before this start updated older records (decision 0386)
 
 
 def database_path(data_dir: Path) -> Path:
@@ -87,7 +88,13 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
 
         if migrations.plan(conn, tracks) and any(migrations.applied(conn).values()):
             back_up()
-        applied = migrations.migrate(conn, {migrations.CORE_TRACK: tracks[migrations.CORE_TRACK]})
+        try:
+            applied = migrations.migrate(conn, {migrations.CORE_TRACK: tracks[migrations.CORE_TRACK]})
+        except migrations.MigrationError as error:
+            if not backed_up:
+                raise
+            raise migrations.MigrationError(f"{error}\nA copy of your records from before the update is in the backups "
+                                            f"folder: {backed_up[0].name}") from error
         for module in list(found):
             try:
                 applied += migrations.migrate(conn, {module.name: module.migrations})
@@ -133,4 +140,4 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
     if stopped:
         log.warning("A connection key change did not finish; %d connection(s) need a new key", len(stopped))
     return StartupReport(database=path, version=version, applied=[m.label for m in applied],
-                         modules=[m.name for m in found], module_problems=failures, loaded=found)
+                         modules=[m.name for m in found], module_problems=failures, loaded=found, backup=backed_up[0] if backed_up else None)

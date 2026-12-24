@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Sorry, Dashboard Plus could not start or stop properly.")
         if isinstance(error, PlainError):
             print(str(error))
-        print("Your data has not been changed.")
+        print("None of your records were deleted.")
         if report:
             print(f"A report with the details was saved to: {report}")
         return 1

@@ -1,25 +1,29 @@
 """Start and stop the local web server, and remember how to reach it."""
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import os
 import secrets
+import sys
 import threading
+import time
 import urllib.error
 import urllib.request
-import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
 from waitress import create_server
 
+from dashboard import launching
 from dashboard.core import backups, db, encryption_store, helper_address, startup
 from dashboard.web.app import create_app
 from dashboard.web.encryption_unlock import Front
 from dashboard.web.tls_door import IN_MEMORY, Door
 
 HOST = "127.0.0.1"
+STARTING_SECONDS = 90  # how long a second copy waits for the first one to finish starting (decision 0386)
 log = logging.getLogger("dashboard.server")
 
 
@@ -57,12 +61,16 @@ def read_state(data_dir: Path) -> RunState | None:
 
 
 def is_responding(state: RunState, timeout: float = 1.0) -> bool:
-    """True if a dashboard is answering at the recorded port."""
+    """True if this very run is answering at the recorded port. After a crash another program, or Dashboard Plus on
+    another data folder, may have been given the same port: that is not this one, and is never sent its keys (0386)."""
     try:
         with urllib.request.urlopen(state.url + "api/ping", timeout=timeout) as response:
-            return response.status == 200
-    except (urllib.error.URLError, OSError):
+            found = json.loads(response.read(4096))
+    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
         return False
+    if not isinstance(found, dict) or found.get("ok") is not True:
+        return False
+    return "run" not in found or found["run"] == launching.run_mark(state.session)  # a version before 2.0 sends none
 
 
 def setup_logging(data_dir: Path) -> logging.Handler:
@@ -96,12 +104,49 @@ def serve(data_dir: Path, open_browser: bool = True, ready: threading.Event | No
     on this computer (decision 0376); None means it is never offered.
     """
     data_dir = Path(data_dir)
-    data_dir.mkdir(parents=True, exist_ok=True)
-    handler = setup_logging(data_dir)
+    launching.prepare_folder(data_dir)
+    if _open_the_running_one(data_dir, open_browser, ready):
+        return
+    with launching.only_one(data_dir) as first:
+        if not first:
+            # Opened twice in a row, before the first copy had finished starting (decision 0386).
+            print("Dashboard Plus is already starting. Waiting for it...")
+            deadline = time.monotonic() + STARTING_SECONDS
+            while time.monotonic() < deadline:
+                if _open_the_running_one(data_dir, open_browser, ready):
+                    return
+                time.sleep(0.5)
+            raise launching.StartError(
+                "Another copy of Dashboard Plus has these records open, but it is not answering. Wait a minute and try "
+                "again. If this keeps happening, restart the computer; your records are safe.")
+        handler = setup_logging(data_dir)
+        try:
+            _serve(data_dir, open_browser, ready, modules_dir, extra_backup_dir, keys_dir)
+        finally:
+            release_logging(handler)
+
+
+def _open_the_running_one(data_dir: Path, open_browser: bool, ready: threading.Event | None) -> bool:
+    """If these records are already open, show their page again and say so."""
+    existing = read_state(data_dir)
+    if not existing or not is_responding(existing):
+        return False
+    print("Dashboard Plus is already open.")
+    if open_browser:
+        launching.show_page(existing.launch_url, True)
+    if ready:
+        ready.set()
+    return True
+
+
+def _listen(front):
+    """Listen on this computer only, on any free port the system gives, so a busy port never stops a start."""
     try:
-        _serve(data_dir, open_browser, ready, modules_dir, extra_backup_dir, keys_dir)
-    finally:
-        release_logging(handler)
+        return create_server(front, host=HOST, port=0, threads=4, **IN_MEMORY)
+    except OSError as error:
+        raise launching.StartError(
+            f"This computer did not let Dashboard Plus open its own private address ({HOST}). A security program may be "
+            "blocking it: allow Dashboard Plus there, or restart the computer, then try again.") from error
 
 
 def _daily_backups(data_dir: Path, extra_dir: Path | None, stopping: threading.Event) -> None:
@@ -117,15 +162,6 @@ def _daily_backups(data_dir: Path, extra_dir: Path | None, stopping: threading.E
 
 def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
            modules_dir: Path | None, extra_backup_dir: Path | None, keys_dir: Path | None = None) -> None:
-    existing = read_state(data_dir)
-    if existing and is_responding(existing):
-        print("Dashboard is already open. Opening it in your browser.")
-        if open_browser:
-            webbrowser.open(existing.launch_url)
-        if ready:
-            ready.set()
-        return
-
     encryption_store.settle(data_dir)
     # Encrypted records are opened by whoever types the password, on the page `Front` shows until then (decision 0376).
     report = None if encryption_store.is_on(data_dir) else startup.prepare(data_dir, modules_dir)
@@ -149,7 +185,7 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
 
     front = Front(data_dir, open_records, lambda: startup.prepare(data_dir, modules_dir), token, request_shutdown,
                   session, keys_dir)
-    server = create_server(front, host=HOST, port=0, threads=4, **IN_MEMORY)
+    server = _listen(front)
     holder["server"] = server
     port = front.port = int(server.effective_port)
     state = RunState(port=port, token=token, pid=os.getpid(), session=session)
@@ -172,12 +208,15 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
     log.info("Dashboard started on %s", state.url)
 
     print("Dashboard Plus is running.")
-    print(f"It is open in your browser at {state.url}")
-    print("Keep this window open. To stop, use 'Save and exit'.")
+    if report is not None and report.backup is not None:
+        print("Your records were updated for this version. A copy from before is kept in the backups folder:")
+        print(f"  {report.backup.name}")
+    if sys.stdout is not None and sys.stdout.isatty():
+        print("Keep this window open while you use it.")
+    print("To stop, click 'Save and exit' on the page.")
     if report is None:
         print("Your records are encrypted. Type the password in your browser to open them.")
-    if open_browser:
-        webbrowser.open(state.launch_url)
+    launching.show_page(state.launch_url, open_browser)
     try:
         if report is not None:
             backups.daily(data_dir, extra_backup_dir)
