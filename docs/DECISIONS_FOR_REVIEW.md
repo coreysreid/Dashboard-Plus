@@ -97,6 +97,19 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Stop seeing, on Shared with me, does not tell the owner. | Tell the owner. | 0383 |
 | A restore drops waiting offers and keeps what a person put away today. | Restore everything as it was. | 0383 |
 
+## The new look on every page (0384)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| The standalone pages (unlock, other-device pages) keep their own small style sheet, with a test keeping its colours equal to the shared ones. | Load the whole shared sheet there. | 0384 |
+| "Open my records", "Pair this device", "Close now", "Download the certificate" and "Open Dashboard Plus" are the one purple expected action on their screen. | Quiet grey buttons there. | 0384 |
+| Long lists scroll inside a frame with fixed column names on wide screens only. | Scroll the whole page on every screen. | 0384 |
+| Secondary buttons stay quiet grey and no new button kinds were added. | A second accent for secondary actions. | 0384 |
+| Print sheets stay plain. | Style them like the screen. | 0384 |
+| The tick marks for "fine" were removed, so nothing is shown for a healthy state. | Keep a green tick. | 0384 |
+| Both yellows are kept (status yellow and the area-picture yellow); no gold and no logo mark. | One yellow only. | 0384 |
+| Settings stays one long page of sections; splitting it into tiles is left for 2.1. | Tiles for Settings in 2.0. | 0384 |
+
 ## Pets, Go back by, correlation and region numbers (0385)
 
 | Taken | Not taken | Where |
@@ -115,6 +128,18 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Food and weight still gives no number, because it makes no claim about a link. | Work out a number there too. | 0385 |
 | Only numbers print on the sheet; a place's guidance links stay on the pack page. | Print the links too. | 0385 |
 | With a region chosen but nothing checked for it, the sheet says nothing extra. | Print a line saying there is nothing yet. | 0385 |
+
+## The 2.0 release (0386)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| No Mac app for Intel Macs; they can open another computer's Dashboard Plus in a browser. | An Intel app with an older encryption library that gets no more fixes. | 0386 |
+| The version is 2.0.0 and either tag works. `v2.0.0-beta` is recommended until somebody has tried a real Windows PC and a real Mac. | Only a beta; or no beta at all. | 0386 |
+| The notes say plainly that nobody has tried it by hand on real Windows and Mac computers. Take the line out once somebody has. | Leave it out. | 0386 |
+| The downloads are not signed, so Windows and macOS warn. | Wait for paid certificates. | 0386 |
+| After an update, Home says a copy was made until the program is closed. | Keep saying so until somebody presses Done. | 0386 |
+| The copy made before an update is kept in the data folder only. | Put one in the second backup folder too. | 0386 |
+| If no browser opens, the black window shows the address with that run's key in it. | Say only that it failed. | 0386 |
 
 ## Held pull requests 416 to 418 (0383)
 

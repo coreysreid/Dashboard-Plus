@@ -13,7 +13,7 @@ from typing import Callable
 from flask import Flask, abort, g, jsonify, redirect, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from dashboard import __version__
+from dashboard import __version__, launching
 from dashboard.core import backups, db, proposals, questions, records, users_owners, watch, weight_watch
 from dashboard.core.startup import database_path
 from dashboard.web import display, tls_pages, users_sign_in_page
@@ -54,6 +54,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.jinja_env.globals["empty_words"] = display.empty_words  # one pattern for every empty list (decision 0198)
     app.jinja_env.globals["filtered_words"] = display.filtered_words
     app.jinja_env.globals["nothing_due"] = display.nothing_due
+    app.jinja_env.globals["how_to_open"] = launching.how_to_open  # in this system's words (decision 0386)
     app.jinja_env.globals["module_icon"] = module_icon  # each area's picture beside its name (decisions 0169, 0374)
     from dashboard.web import side_menu
     app.jinja_env.filters["urgency"] = side_menu.urgency  # a watched date's status light (decision 0374)
@@ -444,7 +445,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
 
     @app.get("/api/ping")
     def ping():
-        return jsonify(ok=True, version=__version__)
+        return jsonify(ok=True, version=__version__, run=launching.run_mark(app.config["SESSION_KEY"]))
 
     @app.post("/api/shutdown")
     def shutdown():

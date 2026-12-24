@@ -10,7 +10,7 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, redirect, render_template, request
 
-from dashboard import __version__
+from dashboard import __version__, launching
 from dashboard.core import db, encryption, encryption_store
 from dashboard.errors import PlainError
 
@@ -144,6 +144,7 @@ def locked_app(front: Front, shutdown_token: str, on_shutdown, session_key: str)
     from dashboard.web.app import CONTENT_SECURITY_POLICY, SESSION_COOKIE
     app = Flask(__name__)
     csrf = secrets.token_urlsafe(32)
+    app.jinja_env.globals["how_to_open"] = launching.how_to_open  # in this system's words (decision 0386)
     app.config.update(CSRF_TOKEN=csrf, MAX_CONTENT_LENGTH=64 * 1024)
 
     def page(step: str = "unlock", problem: str | None = None, status: int = 200):
@@ -184,7 +185,7 @@ def locked_app(front: Front, shutdown_token: str, on_shutdown, session_key: str)
 
     @app.get("/api/ping")
     def ping():
-        return jsonify(ok=True, version=__version__)
+        return jsonify(ok=True, version=__version__, run=launching.run_mark(session_key))
 
     @app.post("/api/shutdown")
     def shutdown():

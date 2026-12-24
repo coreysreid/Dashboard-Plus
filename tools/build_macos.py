@@ -1,4 +1,4 @@
-"""Build the unsigned Mac app and zip (Dashboard Plus.app) for this Mac's processor: bundled Python, libraries, launcher."""
+"""Build the unsigned Mac app and zip (Dashboard Plus.app) for Apple silicon (no Intel app, decision 0386): bundled Python, libraries, launcher."""
 from __future__ import annotations
 
 import argparse
@@ -23,7 +23,11 @@ FOLDER_NAME = "Dashboard Plus"
 APP_NAME = "Dashboard Plus.app"
 BUNDLE_ID = "org.dashboardplus.app"
 MINIMUM_MACOS = "11.0"  # the first macOS for Apple silicon; python-build-standalone supports it
-ARCHES = {"arm64": "Apple silicon", "x86_64": "Intel"}
+ARCHES = {"arm64": "Apple silicon"}
+# Decision 0386: `cryptography`, which encryption and other devices at home need, has had no ready-made file for Intel
+# Macs since version 49, so no Intel app is made. macos.toml keeps the Intel Python's pin in case that changes.
+NO_INTEL = ("There is no Dashboard Plus app for Intel Macs: the cryptography library it needs has no ready-made file for "
+            "them since version 49 (decision 0386). Build with --arch arm64, for Apple silicon.")
 
 # The app's main program. Finder starts it with no arguments; it starts the bundled Python in the
 # background, waits a little to see whether that worked, and says so in a window if it did not.
@@ -70,16 +74,18 @@ PTH_LINES = [
     "../../../../src",
 ]
 
-README_TXT = """Dashboard Plus for Mac (beta, preview)
-=======================================
+README_TXT = """Dashboard Plus for Mac (preview)
+================================
 
 Look after what your household has.
 
-This is a beta, and the Mac app is an early preview. It is NOT signed or
-notarised by Apple yet, so macOS will warn you. Only use it if you are helping
-to test. It is for Macs with Apple silicon (About This Mac shows a Chip
+The Mac app is a preview. It is NOT signed or notarised by Apple yet, so macOS
+will warn you, and it has been started automatically on GitHub's Macs but not
+yet tried by a person on one. Keep a copy of anything important somewhere else
+too. It is for Macs with Apple silicon (About This Mac shows a Chip
 starting M1, M2, M3 or later) on macOS 11 or later; it is not for a Mac whose
-Processor says Intel. From a GitHub release, the download is the
+Processor says Intel: an Intel Mac can only open, in its browser, Dashboard Plus
+running on another computer at home (Settings, Other devices at home). From a GitHub release, the download is the
 Dashboard-Plus-...-macos-arm64-unsigned.zip itself; from a test build on the
 Actions page it is a ZIP inside a ZIP, so open the inner one to get this
 folder. The full steps are in README.md on the project page.
@@ -91,7 +97,8 @@ To stop:     click "Save and exit" on the page and wait for "Saved and closed".
 To get the page back: open Dashboard Plus again.
 To update:   Save and exit, then drag the new app into Applications and choose
              Replace. Do not delete your records folder. The next start backs up your
-             records before changing anything; check your records are there.
+             records before changing anything; check your records are there. An older
+             version cannot open records a newer one has updated.
 
 The first time, macOS says it "could not verify" Dashboard Plus. Click Done
 (not Move to Bin). Then open System Settings, Privacy & Security, scroll down
@@ -227,8 +234,10 @@ def build(out: Path, python_archive: Path | None = None, arch: str | None = None
     `config` replaces tools/macos.toml; tests use it to pin a stand-in download."""
     config = config if config is not None else load_config()
     arch = arch or host_arch()
+    if arch == "x86_64":
+        raise BuildError(NO_INTEL)
     if arch not in ARCHES:
-        raise BuildError(f"Mac builds are made for arm64 (Apple silicon) or x86_64 (Intel), not {arch!r}.")
+        raise BuildError(f"Mac builds are made for arm64 (Apple silicon), not {arch!r}.")
     pinned = config.get(arch, {})
     out = Path(out)
     folder = out / FOLDER_NAME
@@ -274,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
     """Command-line entry point."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=str(ROOT / "dist"))
-    parser.add_argument("--arch", choices=sorted(ARCHES), help="default: this computer's processor")
+    parser.add_argument("--arch", choices=[*sorted(ARCHES), "x86_64"], help="default: this computer's processor")
     parser.add_argument("--python-archive", help="use this python-build-standalone archive instead of downloading")
     parser.add_argument("--skip-libraries", action="store_true", help="for tests: do not install libraries")
     args = parser.parse_args(argv)

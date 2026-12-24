@@ -21,6 +21,13 @@ rem Starts Dashboard Plus with the Python bundled in this folder.
 rem It does not install anything or change any settings on this computer.
 cd /d "%~dp0"
 title Dashboard Plus
+if not exist "%~dp0app\python\python.exe" (
+  echo Dashboard Plus is not unzipped yet, or some of its files are missing.
+  echo Right-click the zip, choose Extract All, then open the new Dashboard Plus folder
+  echo and double-click Open Dashboard there.
+  pause
+  exit /b 1
+)
 "%~dp0app\python\python.exe" -m dashboard --data "%~dp0data"
 if errorlevel 1 pause
 """
@@ -37,7 +44,11 @@ README_TXT = r"""Dashboard Plus
 
 Look after what your household has.
 
-To start:   double-click "Open Dashboard".
+You need 64-bit Windows 10 or 11. Nothing is installed.
+
+To start:   unzip everything first (right-click the zip, Extract All), then
+            double-click "Open Dashboard". A small black window opens and stays
+            open, and the page appears in your browser.
 To stop:    click "Save and exit" on the page (or double-click "Save and exit Dashboard")
             before you unplug a USB drive.
 
@@ -49,6 +60,7 @@ Connections first.
 To update, click Save and exit, then replace everything except the "data"
 folder. The next start backs up your records first. Backups are in data\backups
 and in %LOCALAPPDATA%\Dashboard Plus\backups.
+An older version cannot open records a newer one has updated.
 
 Moving to a new computer? Copy the whole Dashboard Plus folder, data included,
 or see Restore from a backup in Settings.
@@ -60,7 +72,8 @@ The first time you open it, Windows may say "Windows protected your PC" because
 this free program is not signed by a paid certificate. Choose "More info", then
 "Run anyway". The program only listens on this computer.
 
-This is a beta: it works, but it is new. Keep a copy of anything important
+This program is new. It is started and checked automatically on Windows for every
+change, but few people have used it yet. Keep a copy of anything important
 somewhere else too, and tell us what goes wrong on the project's GitHub
 Issues page (never include real names or personal details).
 """

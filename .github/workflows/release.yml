@@ -1,9 +1,10 @@
 name: Release
 
-# Builds the three downloads for a tag such as v0.1.0-beta (decision 0291). Two ways in:
-# - a pushed tag makes a DRAFT beta release with them; publishing the draft is User 1's step;
+# Builds the three downloads for a tag such as v2.0.0, or v2.0.0-beta for one marked as a beta (decisions 0291 and
+# 0386). Only a tag with -beta is called a beta and marked as a pre-release. Two ways in:
+# - a pushed tag makes a DRAFT release with them; publishing the draft is User 1's step;
 # - a release User 1 publishes on GitHub's website (a phone is enough) gets them added, with the notes
-#   from docs/releases/ and the checksums, and is marked as a pre-release. Publishing on the website also
+#   from docs/releases/ and the checksums. Publishing on the website also
 #   makes the tag, which starts the pushed-tag way too; that run sees the published release and builds
 #   nothing, so no second draft appears. A phone's capital V (V0.1.0-beta) is read as a small v.
 on:
@@ -24,6 +25,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.check.outputs.version }}
+      notes: ${{ steps.check.outputs.notes }}
+      title: ${{ steps.check.outputs.title }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,11 +52,19 @@ jobs:
           TAG="v${RAW_TAG#[vV]}"
           version=$(python -c "import sys; sys.path.insert(0, 'tools'); from build_portable import program_version; print(program_version())")
           case "$TAG" in
-            "v$version-beta"|"v$version-beta."*) ;;
-            *) echo "The tag $TAG does not match the program version $version (expected v$version-beta)"; exit 1 ;;
+            "v$version"|"v$version-beta"|"v$version-beta."*) ;;
+            *) echo "The tag $TAG does not match the program version $version (expected v$version or v$version-beta)"; exit 1 ;;
           esac
-          test -f "docs/releases/$TAG.md" || { echo "Write docs/releases/$TAG.md first"; exit 1; }
+          # The notes are for the version, with or without -beta; a file for the exact tag is used first.
+          notes="docs/releases/$TAG.md"
+          test -f "$notes" || notes="docs/releases/v$version.md"
+          test -f "$notes" || { echo "Write docs/releases/v$version.md first"; exit 1; }
+          case "$TAG" in
+            *-beta*) { echo "title=Dashboard Plus $version (beta)"; echo "prerelease=true"; } >> "$GITHUB_OUTPUT" ;;
+            *) { echo "title=Dashboard Plus $version"; echo "prerelease=false"; } >> "$GITHUB_OUTPUT" ;;
+          esac
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "notes=$notes" >> "$GITHUB_OUTPUT"
 
   windows:
     name: Portable Windows build
@@ -125,7 +137,7 @@ jobs:
           retention-days: 7
 
   draft:
-    name: Draft the beta release, or add the files to the one User 1 published
+    name: Draft the release, or add the files to the one User 1 published
     needs: [version, windows, macos, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -140,28 +152,30 @@ jobs:
           merge-multiple: true
       - name: Checksums and notes
         env:
-          TAG: ${{ github.ref_name }}
+          NOTES: ${{ needs.version.outputs.notes }}
         run: |
           cd downloads
           sha256sum -- * > SHA256SUMS.txt
           cd ..
-          { cat "docs/releases/v${TAG#[vV]}.md"; echo; echo '## Checksums (SHA-256)'; echo; echo '```';
+          { cat "$NOTES"; echo; echo '## Checksums (SHA-256)'; echo; echo '```';
             cat downloads/SHA256SUMS.txt; echo '```'; } > notes.md
-      - name: Make the draft pre-release
+      - name: Make the draft release
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          VERSION: ${{ needs.version.outputs.version }}
+          TITLE: ${{ needs.version.outputs.title }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
-          gh release create "$TAG" downloads/* --draft --prerelease --verify-tag \
-            --title "Dashboard Plus $VERSION (beta)" --notes-file notes.md
-      - name: Add the files, notes and beta mark to the release User 1 published
+          gh release create "$TAG" downloads/* --draft --prerelease="$PRERELEASE" --verify-tag \
+            --title "$TITLE" --notes-file notes.md
+      - name: Add the files, notes and title to the release User 1 published
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          VERSION: ${{ needs.version.outputs.version }}
+          TITLE: ${{ needs.version.outputs.title }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
           gh release upload "$TAG" downloads/* --clobber
-          gh release edit "$TAG" --prerelease --title "Dashboard Plus $VERSION (beta)" --notes-file notes.md
+          gh release edit "$TAG" --prerelease="$PRERELEASE" --title "$TITLE" --notes-file notes.md

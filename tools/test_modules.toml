@@ -21,6 +21,7 @@ test_browser_check_a11y = []
 test_build_linux = []
 test_build_macos = []
 test_build_portable = []
+test_build_release_0386 = "*"
 test_calendars_and_trends = "*"
 test_calendars_more = "*"
 test_calendars_rest = "*"
