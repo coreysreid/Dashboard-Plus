@@ -17,7 +17,7 @@
 | unit_change.html | Change unit (decision 0163): the new unit, convert or count again, the preview, what was saved and Undo | changing the Change unit wording |
 | import.html | Import from a spreadsheet: choose a list and file, match columns, see which rows are ready, send to Review | changing the import wording |
 | bring_in.html | Bring in earlier entries: Show for a private list, choose the file, match columns and names, every row previewed, possible repeats, then Undo | changing the Bring in earlier entries wording |
-| grid.html | A table's records, a page at a time, sortable; a private table's only a count until a pressed Show (0121) | changing the list of records |
+| grid.html | A table's records, a page at a time, sortable by up to three columns with saved views (decision 0380); a private table's only a count until a pressed Show (0121) | changing the list of records |
 | estimate_total.html | Total of your estimates (0267): a list's private estimates added up only after a pressed Show, with the blanks counted apart | changing the private total page |
 | p[lr][ai]*_[cr]*.html | private_record.html: one record of a private table (0121), such as a medicine dose, before Show: its number, "Private history — press Show to see it.", the Show button and, on a plan, the link to change it; plan_change.html: change a plan's dose or times from a day on, nothing private on it (0349) | changing what a private record shows before Show, or the change-a-plan page |
 | reveal.html | One private detail after a pressed Show without a page script (0123), never cached | changing the no-script Show page |

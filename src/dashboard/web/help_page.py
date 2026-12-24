@@ -51,7 +51,7 @@ TOPICS = (
            "Review", "Accept", "Undo", "Mark it Received instead", "Keep it as a separate purchase", "Bring in a receipt", "Receipt lines", "Date on the receipt",
            "Shop (optional)", "Check the lines", "What is it?", "Decide on Review (Choose item there)",
            "Leave this line out", "How much you brought home", "On order", "Add to On order", "Received today",
-           "Change amount or day", "Undo Received", "Cancel")),
+           "Change amount or day", "Undo Received", "Cancel", "I have the use-by date", "I have the price")),
     Topic("needs-attention", "Needs attention",
           "What shows there and why: running low, use-by and due dates, weights you asked about, Stop telling me "
           "with Undo, and This week at a glance.",
@@ -96,7 +96,8 @@ TOPICS = (
            "Add a panel", "Show only", "Order", "Due this month", "Running costs", "Change this view", "Move earlier",
            "Move later", "Remove", "Change or remove this panel", "Print this view", "Delete this view", "Undo",
            "Private view", "Show details", "Pin to a view", "Pin it", "New view", "Who sees it", "Household", "Only me", "Arrange this page", "Hide", "Arrange Home", "This week at a glance",
-           "Hidden on these pages", "Hidden on Home", "Show", "Put back as it was", "Done")),
+           "Hidden on these pages", "Hidden on Home", "Show", "Put back as it was", "Done", "Sort by", "Sorted by:",
+           "Back to the original order", "Name this view", "Save this view", "Rename or delete a saved view")),
     Topic("month-by-month", "Month by month",
           "Counts for each month once you say every entry is in, taking it back, How worked out, printing, one month with its wins, and Recent activity.",
           ("Thrown away or expired", "Home care jobs done", "Garden jobs done", "Month by month",
