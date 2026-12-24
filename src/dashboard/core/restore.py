@@ -34,7 +34,8 @@ KINDS = {"daily": "Daily", "close": "When the dashboard was closed", "before-upd
          "before-restore": "Before a restore", "before-undo": "Before an undo",
          "before-move": "Before a reminder was moved",  # decision 0117
          "before-tidy": "Before a sensitive detail was tidied",  # decision 0141
-         "before-sync": "Before the first sync with another computer"}  # decision 0381
+         "before-sync": "Before the first sync with another computer",
+         "before-repair": "Before a repair on Is my data healthy?"}  # decision 0382
 PLACES = {"data": "Data folder", "computer": "This computer"}
 NOTHING_CHANGED = "Nothing was changed."
 SQLITE_HEADER = b"SQLite format 3\x00"

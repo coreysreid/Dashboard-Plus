@@ -203,6 +203,7 @@
   {% endif %}
 
   {% if mode == "settings" %}
+  <p><a href="/settings/health">Is my data healthy?</a>: a plain check of your data file, links and backups.</p>
   <p><a href="/settings/backups">Restore from a backup</a>: look at a backup first; nothing changes until you choose.</p>
   {% if shows("data_details") %}<p class="help">Each record now has a permanent ID that stays the same through backups and restores, which is how Sync knows the same record on two of your computers.</p>{% endif %}
   {% endif %}

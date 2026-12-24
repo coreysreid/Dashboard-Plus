@@ -2169,7 +2169,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
 
   async function checkClose() {
     await goto('/close');
-    await Promise.all([page.waitForNavigation(), page.click('form button[type=submit]')]);
+    await Promise.all([page.waitForNavigation(), page.click('main form button[type=submit]')]);
     expect((await text('h1')).includes('Saved and closed'), `Save and exit should end on "Saved and closed", but shows "${await text('h1')}".`);
     ok('save and exit');
   }

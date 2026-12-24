@@ -29,7 +29,7 @@ TOPICS = (
            "Amount on hand", "Unit", "Keep at least", "Is this water safe to drink now?", "Batches", "Count this batch",
            "Stock in and out", "Bought or added", "Save and add another", "Shopping list", "Bring in a receipt",
            "Emergency sheet (fridge copy)", "Emergency sheet with private medical details", "Save and exit",
-           "Save and exit now", "Saved and closed", "All modules", "Menu", "Dashboard+", "The page Dashboard Plus opens on", "Restore from a backup", "Export my records", "Save a report")),
+           "Save and exit now", "Saved and closed", "Switch to Read", "Switch to Edit", "All modules", "Menu", "Dashboard+", "The page Dashboard Plus opens on", "Restore from a backup", "Export my records", "Save a report")),
     Topic("private-and-show", "Private details and the Show button",
           "Which details wait behind Show, where they never appear, and where to keep them.",
           ("Show", "Hide details", "Emergency sheet with private medical details", "Important details",
@@ -158,7 +158,7 @@ TOPICS = (
           "Where the daily copies are, looking at one first, putting it back, Undo restore, and encrypting your records.",
           ("Save and exit", "Backups", "Also keep a copy on this computer", "Export my records",
            "Also include my health lists", "Download redacted records", "Download detailed records", "Detailed health download", "Usefulness report", "Save the usefulness report",
-           "Restore from a backup", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
+           "Restore from a backup", "Is my data healthy?", "What was checked", "Problem", "Check", "Rebuild the quick-find lists", "Make a backup now", "Your backups", "Check passed", "Cannot use this copy", "See what is in it",
            "What is in it", "What will happen", "Restore this backup", "Keep my records as they are",
            "Undo restore", "Keep the restored records", "Encryption", "Make my Emergency Kit",
            "Encrypt my records now", "Remember the Secret Key on this computer", "Lock now", "Lock by itself",
@@ -338,6 +338,8 @@ PAGE_HELP: dict[str, str | None] = {
     "erase.confirm": "records#deleting-a-record",  # decision 0335
     "export_pages.export_page": "backups#where-the-copies-are",
     "usefulness_pages.usefulness_page": "backups#where-the-copies-are",
+    "integrity_pages.page": "backups#is-my-data-healthy",  # decision 0382
+    "integrity_pages.preview": "backups#is-my-data-healthy",
     "restore.backup_list": "backups#where-the-copies-are",
     "restore.preview": "backups#look-at-a-copy-first",
     "restore.restored": "backups#undo-a-restore",
