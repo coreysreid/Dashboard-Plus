@@ -138,11 +138,20 @@ def freeze_today(test: unittest.TestCase, day: date | None = None) -> date:
     return day
 
 
+def show_every_part(test: unittest.TestCase) -> None:
+    """Start this test's household at Advanced, so nothing is left out unless the test asks (decision 0379).
+    tests/test_detail_levels_0379.py puts the real start, Standard, back."""
+    patcher = mock.patch("dashboard.core.detail_levels.DEFAULT", "advanced")
+    patcher.start()
+    test.addCleanup(patcher.stop)
+
+
 class TempDirTestCase(unittest.TestCase):
     """A test with its own temporary folder, removed afterwards, and a fixed "today" (see freeze_today)."""
 
     def setUp(self):
         freeze_today(self)
+        show_every_part(self)
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         # Clean-ups run last-registered-first, so anything a test opens later

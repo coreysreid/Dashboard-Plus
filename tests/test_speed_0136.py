@@ -204,12 +204,13 @@ class QueryLimitTests(SpeedCase):
     # Stock item page 27 to 28 with decisions 0343 to 0345: one fixed question for what an order may carry into Received.
     # Stock item page 28 to 29 with decision 0340: the menu lists the household's views, one fixed read of core__views on every page.
     # Stock item page 29 to 30, and Service page 20 to 21, with decision 0375: one fixed question on every page asks which lists are not the whole household's.
+    # Stock item page 30 to 31, and Service page 21 to 22, with decision 0379: one fixed question on every page asks how much this person sees.
     LIMITS = {"Home": 150, "Needs attention": 55, "Feeding calendar, this month": 20,
               "Vehicle services calendar": 35, "Things to do: Calendar, all lists": 70,
               "Feeding bars by month": 20, "Spent per month: after Show": 45, "Pet timeline, first page": 20,
               "Pet timeline, Earlier": 25, "Pet page with panels": 45, "Vehicle page with panels": 45,
-              "Routine page with panels": 30, "Home care job page": 30, "Service page (history)": 21,
-              "Person page with panels": 35, "Stock item page": 30, "Garden job page": 20, "Alarm page": 20,
+              "Routine page with panels": 30, "Home care job page": 30, "Service page (history)": 22,
+              "Person page with panels": 35, "Stock item page": 31, "Garden job page": 20, "Alarm page": 20,
               "Lent out page": 20, "Garden calendar": 35, "Alarm checks calendar": 20, "Lent out calendar": 25,
               "Routines calendar": 20, "Routines bars by week": 20, "Home care bars by month": 20}
 

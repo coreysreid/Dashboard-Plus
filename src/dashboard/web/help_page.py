@@ -35,6 +35,9 @@ TOPICS = (
           ("Show", "Hide details", "Emergency sheet with private medical details", "Important details",
            "What is sensitive", "Mark as sensitive", "Take off the mark", "Show redacted sheet", "Show detailed sheet",
            "Download redacted records", "Download detailed records")),
+    Topic("detail-levels", "How much you see: Simple, Standard and Advanced",
+          "Choose a level, switch one thing on or off, and find something that is not shown.",
+          ("Settings", "How much you see", "Sign-in", "Save switches", "Charts and bars", "Show everything for this page")),
     Topic("never-kept", "What Dashboard Plus never keeps",
           "Passwords, codes, full card and account numbers and ID are never kept, and what to write instead.",
           ("Tidy sensitive details", "Show what is saved")),
@@ -188,7 +191,7 @@ OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark 
 # The Help index's plain headings (decision 0195), in a household's order; every topic is in exactly one, and TOPICS
 # follows the same order so each page's "Other help pages" list reads the same way.
 GROUPS = (
-    ("First steps", ("getting-started", "private-and-show", "never-kept")),
+    ("First steps", ("getting-started", "private-and-show", "detail-levels", "never-kept")),
     ("Every day", ("stock-and-batches", "needs-attention", "things-to-do", "calendars", "records", "timeline", "charts",
                    "my-views")),
     ("Money and looking back", ("month-by-month", "prices", "money", "bring-in")),
@@ -307,6 +310,7 @@ PAGE_HELP: dict[str, str | None] = {
     "sharing_pages.sharing_page": "sharing",
     "helper_settings.crossed": "connections-and-review#what-crossed",  # decision 0353
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
+    "detail_pages.page": "detail-levels",  # decision 0379
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "approval_pages.page": "connections-and-review#sensitive-details",  # decision 0368
     "owner_pages.lists_page": "sharing#who-sees-each-list",  # decision 0375

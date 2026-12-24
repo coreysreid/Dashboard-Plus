@@ -59,7 +59,15 @@
     .page-help { position: absolute; top: .3rem; right: 2.5rem; margin: 0; font-size: .85rem; line-height: 1.5; }
     .page-help a { color: var(--muted); }
     @media (max-width: 56rem) { main { padding: 1.5rem 1rem 2rem; } .page-help { top: .1rem; right: 1rem; } }
+    .detail-note { font-size: .9rem; color: var(--muted); margin: 1.4rem 0 0; overflow-wrap: anywhere; }  /* the detail level's own line (0379) */
+    .page-help + .detail-note { margin: 0 0 1rem; }
+    .cards.detail-levels { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+    .detail-levels fieldset { border: 0; padding: 0; margin: 1rem 0 0; min-width: 0; } .detail-levels legend { font-weight: 600; padding: 0; }
+    .detail-always { padding-left: 1.2rem; margin: 1rem 0; }
+    .detail-switch { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem 0; font-weight: 400; } .detail-switch input { margin-top: .3rem; flex: none; }
+    .cards > .detail-mine { border: 2px solid var(--fg); }
     @media print { .page-help { display: none; } }
+    @media print { .detail-note { display: none; } }
     h1 { font-size: 2.2rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; margin: 0 0 .4rem; }
     h2 { font-size: 1.35rem; font-weight: 600; line-height: 1.3; margin: 2rem 0 .6rem; }
     h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.3; }

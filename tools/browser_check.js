@@ -2174,6 +2174,45 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok('save and exit');
   }
 
+  async function checkDetailLevels() {  // How much you see (decision 0379): the real start, Simple, Show everything, a switch, at 320px
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const cards = () => page.locator('#home-cards > section').count();
+    await page.setViewportSize({ width: 320, height: 800 });
+    try {
+      await goto('/settings/detail');
+      expect((await text('main')).includes('Your level is Standard'), 'A household should start at Standard.');
+      expect(await sideways() <= 0, 'At 320px How much you see scrolls sideways.');
+      await keys('/settings/detail');
+      await submit('button:text-is("Use Simple")');
+      await goto('/?everything=1');
+      const every = await cards();
+      await goto('/');
+      const few = await cards();
+      expect(few < every, `Simple should show fewer cards on Home than everything does; it shows ${few} of ${every}.`);
+      expect(await page.locator('nav.side a[href="/views"]').count() === 0, 'At Simple the menu should not name My views.');
+      await Promise.all([page.waitForNavigation(), page.click('#detail-ending a:text-is("Show everything for this page")')]);
+      expect(await cards() === every, 'Show everything for this page should bring back every card.');
+      await goto('/analysis/scatter-plot');
+      expect((await text('.detail-note[role=note]')).includes('Shown at Advanced. You see Simple.'), 'A page left out should open with its note.');
+      expect(await sideways() <= 0, 'At 320px a page with the note scrolls sideways.');
+      await goto('/settings/detail');
+      await page.check('input[name=on][value=charts]');
+      await submit('button:text-is("Save switches")');
+      await goto('/charts/utilities__readings');
+      const fold = page.locator('details.numbers-fold').first();
+      expect(!(await fold.evaluate((d) => d.open)), 'Below Advanced the table under a chart should start folded.');
+      await page.locator('svg.chart-svg > a').first().focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelector('details.numbers-fold').open);
+      await goto('/settings/detail');
+      await submit('button:text-is("Put every switch back to Simple")');
+      await submit('button:text-is("Use Standard")');
+      ok(`detail levels at 320px: Standard to start, Simple shows ${few} of ${every} cards on Home, Show everything, the note, one switch and a dot that opens its folded table (0379)`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   let code = 0;
   try {
     if (plan.phase === 'setup') {
@@ -2223,6 +2262,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.receiptIntake) await checkReceiptIntake();
       if (plan.shopping) await checkShopping();
       if (plan.change) await checkChange();
+      if (plan.detailLevels) await checkDetailLevels();
       if (plan.widths) await checkWidths();
       await checkClose();
     }

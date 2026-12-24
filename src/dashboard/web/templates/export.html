@@ -43,8 +43,8 @@
 
 <form method="post" action="/settings/export" class="record">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  <div><label style="font-weight:400"><input type="checkbox" name="include_deleted" value="yes"> Also include records I deleted</label>
-    <p class="help">They get an extra column, "Deleted on". Left off, deleted records stay out.</p></div>
+  {% if shows("export_choices") %}<div><label style="font-weight:400"><input type="checkbox" name="include_deleted" value="yes"> Also include records I deleted</label>
+    <p class="help">They get an extra column, "Deleted on". Left off, deleted records stay out.</p></div>{% endif %}
   {% if health %}
   <div><label style="font-weight:400"><input type="checkbox" name="include_health" value="yes"> Also include my health lists: {{ health | map(attribute="title") | join(", ") }}</label>
     <p class="help">Anyone who opens the file can read them. Left unticked, they stay out of the download. Your choice is noted in history.</p></div>

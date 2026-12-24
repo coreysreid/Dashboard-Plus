@@ -49,6 +49,10 @@ for Windows, Mac (preview) and Linux (preview) are on the
   prices, Money, bringing in an old tracker, getting ready for emergencies,
   backups, connections and Review, and sharing. They work without the internet and
   print cleanly.
+- **How much you see:** choose Simple, Standard or Advanced in **Settings**, and
+  switch single things on or off. Each person has their own with sign-in on.
+  Every page with something left out has **Show everything for this page**, and
+  backups, sharing and approvals show at every level.
 - **A one-page emergency sheet** to print and put on the fridge. It needs no
   internet. A second version also lists the medical details. It prints your
   country's emergency number from its country pack, with where it came from,

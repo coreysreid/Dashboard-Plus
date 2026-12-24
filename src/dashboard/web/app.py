@@ -240,6 +240,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             gate.leave()
 
     app.config["CONNECT"] = connection
+    app.config["LET_IN"] = let_in
     app.config["RELEASE"] = release_connection
 
     def viewer() -> users_owners.Viewer:
@@ -295,12 +296,14 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     @app.get("/")
     def home():
         from dashboard.web import arrange_pages, landing
+        from dashboard.web.home import cards_at_level
         if app.config["DATA_DIR"] is not None and landing.should_leave_home(request):  # decision 0336
             from dashboard.core import settings
             where = landing.address(settings.landing_choice(connection()), registry())
             if where is not None:
                 return redirect(where)
         context = home_context()
+        context["cards"] = cards_at_level(context["cards"])  # only what this person's detail level shows (decision 0379)
         arranging = request.args.get("mode") == "arrange" and bool(context["cards"])  # Arrange Home (0153)
         return render_template("home.html", layout=arrange_pages.lay_out_home(connection(), context["cards"])
                                if context["cards"] else None, arranging=arranging, **context)
@@ -458,6 +461,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(usefulness_pages)
     from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)
     app.register_blueprint(who_uses_pages)
+    from dashboard.web.settings_detail_page import detail_pages  # How much you see: the detail level (decision 0379)
+    app.register_blueprint(detail_pages)
     from dashboard.web.users_owners_page import owner_pages  # Who sees each list, and Groups (decision 0375)
     app.register_blueprint(owner_pages)
     from dashboard.web.users_password_page import password_pages  # one password per person (decision 0367)

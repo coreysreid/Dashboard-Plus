@@ -193,6 +193,7 @@ class HelpLinksTest(TempDirTestCase):
             "restore.backup_list": ("/settings/backups", ok), "restore.preview": (backup, ok),
             "export_pages.export_page": ("/settings/export", ok),
             "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
+            "detail_pages.page": ("/settings/detail", ok),  # decision 0379
             "who_uses_pages.who_uses": ("/settings/who-uses", ok),  # decision 0309
             "approval_pages.page": ("/settings/connections/approve/none", 409),  # decision 0368
             "sign_in_pages.page": ("/sign-in", ok), "sign_in_pages.forgotten": ("/sign-in/forgotten", ok),  # 0369

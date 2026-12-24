@@ -5,12 +5,13 @@
       {{ item("/", "Home", '<path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/>') }}
       {{ item("/to-do", "Things to do", '<path d="M4 6.5l1.5 1.5L8 5M4 14.5L5.5 16 8 13M11.5 7H20M11.5 15H20"/>') }}
       {{ item("/attention", "Needs attention", '<path d="M12 4l9 16H3zM12 10v4.5M12 17.3v.2"/>') }}
-      {{ item("/views", "My views", '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M11 10v10"/>') }}
-      {% if menu_views %}<li><details class="nav-views"{% if side_menu.here.startswith("/views/") %} open{% endif %}><summary>Your views</summary>
+      {% if shows("my_views", menu=True) %}{{ item("/views", "My views", '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M11 10v10"/>') }}{% endif %}
+      {% if menu_views and shows("my_views", menu=True) %}<li><details class="nav-views"{% if side_menu.here.startswith("/views/") %} open{% endif %}><summary>Your views</summary>
         <ul>{% for v in menu_views %}<li><a href="/views/{{ v.id }}"{% if side_menu.here == "/views/" ~ v.id %} aria-current="page"{% endif %}>{{ v.name }}</a></li>{% endfor %}</ul></details></li>{% endif %}
-      {% call item("/review", "Review", '<path d="M4 5h16v11h-9l-4 4v-4H4z"/>') %}{% if review_count %} <span aria-label="{{ review_count }} waiting">({{ review_count }})</span>{% endif %}{% endcall %}
+      {% if review_count or shows("review", menu=True) or side_menu.here == "/review" %}{% call item("/review", "Review", '<path d="M4 5h16v11h-9l-4 4v-4H4z"/>') %}{% if review_count %} <span aria-label="{{ review_count }} waiting">({{ review_count }})</span>{% endif %}{% endcall %}{% endif %}
       {{ item("/all-modules", "All modules", '<path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" stroke-width="3.5"/>') }}
       {% if not device %}{{ item("/settings", "Settings", '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>') }}{% endif %}
+      {% if not device %}{{ item("/settings/detail", "Detail: " ~ detail_level(), '<path d="M5 19v-4M12 19V10M19 19V5"/>') }}{% endif %}
       {{ item("/help", "Help", '<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.7.300-1.1.800-1.1 1.6M12 16.5v.1"/>') }}
       {% if signed_in %}{{ item("/sign-out", "Sign out " ~ signed_in.name, '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>') }}{% endif %}
     </ul>

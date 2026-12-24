@@ -12,7 +12,7 @@
     <button type="submit" class="quiet" data-noticed-undo>Undo</button></form>{% endif %}
 </div>
 {% endif %}
-<p class="lead">Each thing you record day by day is checked for one clear shift in its level that began in the last 3 months, and each reading, such as a weight, for a steady rise or fall over those months. Nothing here says why: it asks. To look at one thing yourself, use <a href="/analysis/when-it-changed">When it changed</a>.</p>
+<p class="lead">Each thing you record day by day is checked for one clear shift in its level that began in the last 3 months, and each reading, such as a weight, for a steady rise or fall over those months. Nothing here says why: it asks.{% if shows("trends") %} To look at one thing yourself, use <a href="/analysis/when-it-changed">When it changed</a>.{% endif %}</p>
 <section class="card analysis-result" aria-labelledby="noticed-headline">
   {% if page.shifts %}
   <p class="chart-headline" id="noticed-headline"><strong>{{ page.count }} {{ page.noun }}{{ "" if page.count == 1 else "s" }} to look at, from {{ page.checked }} thing{{ "" if page.checked == 1 else "s" }} checked over the last year.</strong></p>
