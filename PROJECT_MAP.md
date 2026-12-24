@@ -38,6 +38,7 @@ Follow the INDEX.md in a folder before opening its files. Hidden files are not l
 | ROADMAP.md | Milestones M1 to M5, what M1 includes, success measures, open questions | deciding what comes next |
 | BACKLOG.md | User 1's feedback from using it, and what happened to each item | adding feedback or choosing the next fix |
 | WORKSTREAMS.md | How two agents split the work: lanes, owned files, contracts, status | before starting any work |
+| DECISIONS_FOR_REVIEW.md | Every choice taken for User 1 where it would have waited, with what was not taken, for review on 27 December and a 2.1 | when changing a decision, or before a release |
 | JOURNEYS.md | Short stories of real use, each an acceptance test | reviewing the experience |
 | plans/ | Build plans for larger pieces of work, such as the Agent API | building or reviewing a big feature |
 | INFLUENCES.md | Books and ideas we build on, credited, and how we credit | adding or checking a credit |
