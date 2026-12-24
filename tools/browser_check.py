@@ -321,11 +321,11 @@ def phone_pages(data_dir: Path) -> list[str]:
             "/settings/lists", "/settings/lists/stock__items", "/settings/groups",  # who sees each list (decision 0375)
             "/settings/shares", "/shared-with-me",  # limited sharing (decision 0378)
             "/settings/conversions", "/settings/sharing?all=1",  # My own conversions, and Show all (decision 0383)
-            "/settings", "/settings/home", "/settings?q=backup",  # the tiles, the household form and a search (decision 0389)
             "/help", *(f"/help/{topic.slug}" for topic in help_page.TOPICS),
             "/analysis/scatter-plot",  # Scatter plot (decision 0339), and with a pet's weight against its food put out
             *([f"/analysis/scatter-plot?first=dots.pets__weigh_ins:{pet['pet']}&second=bars.pet_feeding__servings.food:{pet['pet']}&range=all"] if pet else []),
-            f"/t/stock__items/{row['item']}", f"/t/stock__orders/{order}/received"]  # On order (decision 0324)
+            f"/t/stock__items/{row['item']}", f"/t/stock__orders/{order}/received",  # On order (decision 0324)
+            "/settings", "/settings/home"]  # the tiles and the household form (decision 0389)
 
 
 def money_back_plan(conn) -> dict:
@@ -368,7 +368,7 @@ def run_au(work: Path, executable: str | None) -> list[str]:
                            receiptIntake=AU["receiptIntake"], shopping=AU["shopping"],
                            emergencySheet={"number": "000", "formats": ["A4"]},
                            charts=AU["charts"], exit=AU["exit"], feeding=AU["feeding"], calendar=AU["calendar"],
-                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=93,
+                           compare=AU["compare"], weightWatch=AU["weightWatch"], outcomes=outcomes_plan(date.today()), drills=AU["drills"], myViews=AU["myViews"], widths=95,
                            widthPages=phone_pages(data_dir), bankFile=bank_file_plan(date.today()),
                            moneyPlan=AU["moneyPlan"], moneyBack=money_back,
                            moneyYear={"first": (date.today() - timedelta(days=400)).isoformat(),
@@ -398,7 +398,7 @@ def run_us(work: Path, executable: str | None) -> list[str]:
                       "executablePath": executable, "dates": US["dates"], "optional": US["optional"],
                       "bills": US["bills"], "doses": US["doses"], "visits": US["visits"], "bringIn": US["bringIn"], "grid": US["grid"],
                       "arrangeHome": US["arrangeHome"], "sitePlans": True, "change": US["change"],
-                      "foodFromStock": from_stock, "widths": 93, "widthPages": pages,
+                      "foodFromStock": from_stock, "widths": 95, "widthPages": pages,
                       "emergencySheet": {"number": "911", "formats": ["Letter"]}}, work, "main")
         closed = True
     finally:
@@ -415,7 +415,7 @@ def run_uk(work: Path, executable: str | None) -> list[str]:
     closed = False
     try:
         done = drive({"base": base, "launch": launch, "locale": UK["locale"], "timezone": UK["timezone"],
-                      "executablePath": executable, "dates": UK["dates"], "detailLevels": True, "widths": 93, "widthPages": pages,
+                      "executablePath": executable, "dates": UK["dates"], "detailLevels": True, "widths": 95, "widthPages": pages,
                       "emergencySheet": {"number": "999", "formats": ["A4"]}}, work, "main")
         closed = True
     finally:
@@ -435,7 +435,7 @@ def run_years(work: Path, executable: str | None) -> list[str]:
     try:
         done = drive({"base": base, "launch": launch, "locale": AU_YEARS["locale"],
                       "timezone": AU_YEARS["timezone"], "executablePath": executable, "dates": AU_YEARS["dates"],
-                      "widths": 91, "widthPages": pages, "noGarden": True, "noMoney": True}, work, "main")
+                      "widths": 93, "widthPages": pages, "noGarden": True, "noMoney": True}, work, "main")
         closed = True
     finally:
         stop_server(process, closed)

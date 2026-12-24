@@ -21,7 +21,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   {% if warn %}<div class="problem" role="alert" data-plan-past>
     <p class="m-0"><strong>{{ warn.from }} has already passed.</strong> Treatments already recorded are not changed. The calendar will show the new plan from that day, and marks on the earlier plan's times from that day stay saved but are no longer shown.</p>
-    <p class="actions" style="margin-bottom:0"><button type="submit" name="confirm_past" value="{{ warn.day }}" class="primary-expected">Change from {{ warn.from }}</button><a href="/t/{{ table }}/{{ plan_id }}">Cancel</a></p>
+    <p class="actions mb-0"><button type="submit" name="confirm_past" value="{{ warn.day }}" class="primary-expected">Change from {{ warn.from }}</button><a href="/t/{{ table }}/{{ plan_id }}">Cancel</a></p>
   </div>{% endif %}
   <div class="{% if errors.from %}has-error{% endif %}"><label for="pc-from">New plan starts on <span class="muted">({{ hint }})</span></label>
     <input type="text" id="pc-from" name="from" value="{{ typed.from }}" inputmode="numeric" autocomplete="off" size="12">

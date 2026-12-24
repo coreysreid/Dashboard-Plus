@@ -349,7 +349,7 @@ class ChangeUnitAtPhoneWidth(TempDirTestCase):
         load_example.load("taylor", data)
         pages = browser_check.phone_pages(data)
         from dashboard.web.help_page import TOPICS
-        self.assertEqual(len(pages), 16 + len(TOPICS))  # My own conversions and Show all (0383), and What I share and Shared with me (0378), and Who sees each list, one list there and Groups (0375), the Help index with every Help page (decision 0189), and Scatter plot (0339)
+        self.assertEqual(len(pages), 18 + len(TOPICS))  # The Settings tiles and the household form (0389), My own conversions and Show all (0383), and What I share and Shared with me (0378), and Who sees each list, one list there and Groups (0375), the Help index with every Help page (decision 0189), and Scatter plot (0339)
         self.assertRegex(pages[0], r"^/t/stock__items/\d+/unit$")
         self.assertEqual(pages[1], "/receipt")  # Bring in a receipt at 320px too (decision 0170)
         self.assertEqual(pages[2:4], ["/settings/backups",  # and the backup list with a preview (decision 0186)
@@ -361,8 +361,9 @@ class ChangeUnitAtPhoneWidth(TempDirTestCase):
         self.assertEqual(pages[10:12], ["/settings/conversions", "/settings/sharing?all=1"])  # 0383
         self.assertEqual(pages[12:12 + len(helps)], helps)
         self.assertTrue(pages[12 + len(helps)].startswith("/analysis/scatter-plot"))  # Scatter plot (decision 0339)
-        self.assertRegex(pages[-2], r"^/t/stock__items/\d+$")  # an item with a late order on it (decision 0324)
-        self.assertRegex(pages[-1], r"^/t/stock__orders/\d+/received$")
+        self.assertEqual(pages[-2:], ["/settings", "/settings/home"])  # the Settings tiles (decision 0389)
+        self.assertRegex(pages[-4], r"^/t/stock__items/\d+$")  # an item with a late order on it (decision 0324)
+        self.assertRegex(pages[-3], r"^/t/stock__orders/\d+/received$")
         driver = (ROOT / "tools" / "browser_check.js").read_text(encoding="utf-8")
         self.assertIn("plan.widthPages", driver)
         self.assertIn("The 320px sweep should have opened", driver)
