@@ -285,7 +285,7 @@ class UtilitiesModuleTests(UtilitiesTestCase):
         self.assertIn("on a scale starting at 12000 kWh, not 0", page)
         self.assertIn("15/11/26: 12150 kWh", page)
         self.assertIn("not the provider&#39;s figures or a bill. Nothing here works out a cost.", page)
-        for word in ("$", "cost of", "you used", "too much", "saved"):
+        for word in ("$", "cost of", "you used", "too much", "you saved", "money saved"):  # not the list sort box's "saved view" (0380)
             self.assertNotIn(word, page.replace("works out a cost", ""))
         water = self.service("Home water", kind="water", meter=None)
         self.reading(water, "2026-11-20", 310.4, "kl")

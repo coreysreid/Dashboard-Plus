@@ -72,7 +72,7 @@ def panel(info, store, found, problem: str | None = None) -> dict:
                "way": "Oldest first" if n == "id" and not b else "Newest first" if n == "id" else way(columns[n], b)}
               for n, b in found if n in named]
     choices = [{"name": n, "label": display.column_label(info, c)} for n, c in columns.items()]
-    return {"heads": heads, "active": active, "encoded": encoded, "choices": choices, "clear": f"/t/{info.name}",
+    return {"heads": heads, "active": active, "encoded": encoded, "choices": choices, "reset": f"/t/{info.name}",
             "levels": [{"n": i + 1, "name": found[i][0] if i < len(found) else "",
                         "backwards": found[i][1] if i < len(found) else False} for i in range(list_sorting.MAX_LEVELS)],
             "views": [dict(v, href=_address(info, list_sorting.parse(v["sort"], set(columns) | {"id"})),
