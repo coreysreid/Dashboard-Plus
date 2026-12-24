@@ -351,8 +351,9 @@ class LeakTests(SyncTestCase):
         sharing.apply(self.desk.conn, self.desk.registry, {"pets__pets.breed": "local"})
         self.desk.store.update("pets__pets", 1, {"breed": "Secret breed"})
         said = self.sent(self.sync)
-        for words in ("Neighbour Kim", "555 0100", "98765", "Secret breed"):
+        for words in ("Neighbour Kim", "555 0100", "Secret breed"):
             self.assertNotIn(words, said)
+        self.assertNotRegex(said, r"(?<![0-9a-f])98765(?![0-9a-f])")  # the price; a random mark may hold these digits
         self.assertEqual(self.laptop.names("pets__pets"), ["Biscuit"])
         self.assertEqual(self.desk.one("pets__pets", "Biscuit")["owner"], person, "the link that stays is kept here")
 
