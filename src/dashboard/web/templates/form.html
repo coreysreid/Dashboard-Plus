@@ -65,7 +65,7 @@
 {% set placed = (charts | map(attribute="table") | list) + (feeding | map(attribute="table") | list) + (under | map(attribute="table") | list)
                + (charts | map(attribute="view.note_tables") | select | sum(start=[])) %}{# a chart's own "Add a note" link places its notes table (0214) #}
 {% set loose = related | rejectattr("table", "in", placed) | list %}
-{% macro add_button(r) %}<a class="button quiet" href="{{ r.href }}">{{ r.words }}</a>{% endmacro %}
+{% macro add_button(r) %}<a class="button quiet" href="{{ r.href }}">{{ r.words }}</a>{% if r.note %} <span class="muted" data-add-note>{{ r.note }}</span>{% endif %}{% endmacro %}
 {% if arranging %}{# Arrange this page (decision 0149): plain buttons that post with the session check, saved for every page of this list #}
 <div class="notice arrange-bar" role="status" id="arrange-bar" tabindex="-1">
   <p class="arrange-words"><strong>Arranging the pages of {{ title | lower }}.</strong> Every record in this list shares this layout. Use the buttons, or drag a card to where you want it. Each press is saved straight away; nothing about the records changes.</p>

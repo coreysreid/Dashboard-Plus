@@ -24,11 +24,13 @@
 {% endif %}
 {% elif total %}
 {% if private %}<p class="actions"><a class="button quiet" href="/t/{{ info.name }}" data-hide-details>Hide details</a> <span class="muted">Showing {{ private.range }}, latest first.</span></p>{% endif %}
+{% if sorting %}{% include "_list_sort.html" %}{% endif %}
 <div class="scroll">
-<table class="grid">
+<table class="grid" data-sort-table>
   <thead><tr>
     {% for c in columns %}
-    <th>{% if c.sortable is sameas false %}{{ c.label }}{% else %}<a href="?sort={{ c.name }}{% if sort == c.name and not desc %}&desc=1{% endif %}">{{ c.label }}{% if sort == c.name %} {{ "↓" if desc else "↑" }}{% endif %}</a>{% endif %}</th>
+    {% set head = sorting.heads.get(c.name) if sorting else None %}
+    <th{% if head and head.state %} aria-sort="{{ head.state }}"{% endif %}>{% if not c.sortable or not head %}{{ c.label }}{% else %}<a href="{{ head.href }}" data-sort-by="{{ c.name }}">{{ c.label }}{% if head.arrow %} <span aria-hidden="true">{{ head.arrow }}</span>{% endif %}<span class="vh"> ({{ head.spoken }})</span></a>{% endif %}</th>
     {% endfor %}
     <th></th>
   </tr></thead>
@@ -45,6 +47,7 @@
   <button class="quiet" id="more" type="button" data-rows-url="/t/{{ info.name }}/rows" data-offset="{{ next_offset or '' }}">Next 50 rows</button>
 </p>
 <script src="/static/more-rows.js" defer></script>
+<script src="/static/list-sort.js" defer></script>
 {% endif %}
 {% else %}
 {# one pattern for every empty list (decision 0198): "Nothing in <list> yet.", the module's own words if it has

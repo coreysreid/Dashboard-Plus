@@ -42,34 +42,25 @@ def guided(store, info, record: dict | None = None) -> dict | None:
     return None
 
 
-def _sorting(info: records.TableInfo) -> tuple[str, bool]:
-    sort = request.args.get("sort", "id")
-    # Never sort by a private column: the order alone could give its values away. Nor by a link into a list
-    # that is switched off: the order would follow records nobody can see (decision 0115).
-    off = _store().off_links(info)
-    allowed = {"id"} | {c.name for c in display.list_columns(info) if not c.sensitive and c.name not in off}
-    return (sort if sort in allowed else "id"), request.args.get("desc") == "1"
-
-
 def _paths(store, info) -> dict[int, str]:
     """Every record's full path ("Kitchen › Pantry › Shelf 3"), for a table whose records nest."""
     rows = {r["id"]: r for r in store.every(info.name)}  # all of them, not the first 500 (decision 0202)
     return {rid: display.path_name(info, rows, row) for rid, row in rows.items()}
 
 
-def _rows(store, info, offset, sort, desc):
+def _rows(store, info, offset, found):
     formatter = display.Formatter(store)
     columns = display.list_columns(info)
     name_col = display.name_column(info)
     paths = _paths(store, info) if info.table.parent else {}
     checked = bool(evidence.columns(info) & {c.name for c in columns})
-    if paths and not request.args.get("sort"):
+    if paths and not found:
         # Nested records are listed by full path, so each room is followed by what is inside it.
         ordered = sorted(paths, key=lambda rid: paths[rid].lower())[offset:offset + PAGE_SIZE]
         store.prime(info, ordered)  # the page's rows in one go (decision 0202)
         rows = [store.get(info.name, rid) for rid in ordered]
     else:
-        rows = store.page(info.name, offset=offset, limit=PAGE_SIZE, order_by=sort, descending=desc)
+        rows = store.page(info.name, offset=offset, limit=PAGE_SIZE, order=found or [("id", False)])
     formatter.prime(info, rows)  # what the rows link to, once per list rather than once per row (decision 0202)
     ordered = on_order_pages.grid_cells(store, info, [r["id"] for r in rows])  # decision 0324
     at = _on_order_at(info, columns) if ordered is not None else None
@@ -121,12 +112,12 @@ def _private_grid(info, store, show: bool):
     next page behind another pressed button. The rows are never fetched by an address."""
     total = store.count(info.name)
     offset = max(0, request.form.get("offset", 0, type=int)) if show else 0
-    rows = _rows(store, info, offset, "id", True) if show else []
+    rows = _rows(store, info, offset, [("id", True)]) if show else []
     columns = [{"name": c.name, "label": display.column_label(info, c), "sortable": False}
                for c in display.list_columns(info)] if show else []
     after = offset + len(rows)
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
-                           total=total, next_offset=None, sort="id", desc=True, moves_choice=None, moves_review=None,
+                           total=total, next_offset=None, sorting=None, moves_choice=None, moves_review=None,
                            empty=_empty(info),
                            private={"show": show, "words": PRIVATE_WORDS, "offset": offset,
                                     "next": after if show and after < total else None,
@@ -138,11 +129,21 @@ def grid(table):
     info, store = _info(table), _store()
     if info.table.private:
         return _private_grid(info, store, show=False)
-    sort, desc = _sorting(info)
+    return _grid(info, store)
+
+
+def grid_with_problem(info, problem: str):
+    """The list page again after a saved view was refused, with the reason and nothing saved (decision 0380)."""
+    return _grid(info, _store(), problem), 422
+
+
+def _grid(info, store, problem: str | None = None):
+    found = list_sort_pages.levels(info, store)
+    table = info.name
     total = store.count(table)
-    rows = _rows(store, info, 0, sort, desc)
+    rows = _rows(store, info, 0, found)
     off = store.off_links(info)  # a link into a list that is switched off is not sorted by (decision 0115)
-    columns = [{"name": c.name, "label": display.column_label(info, c), "sortable": c.name not in off}
+    columns = [{"name": c.name, "label": display.column_label(info, c), "sortable": c.name not in off and not c.sensitive}
                for c in display.list_columns(info)]
     if on_order.order_tables(store.registry, info):  # its own column beside on hand (decision 0324)
         columns.insert(_on_order_at(info, display.list_columns(info)),
@@ -152,7 +153,8 @@ def grid(table):
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
                            total=total, next_offset=len(rows) if len(rows) < total else None,
                            receipt_link=receipt_offered(store.registry, info),
-                           sort=sort, desc=desc, moves_choice=moves_pages.choice_box(store, info),
+                           sorting=list_sort_pages.panel(info, store, found, problem),
+                           moves_choice=moves_pages.choice_box(store, info),
                            moves_review=moves_pages.review_link(store, info), see_also=_see_also(store, info),
                            guided=guided(store, info), empty=_empty(info))
 
@@ -233,9 +235,8 @@ def more_rows(table):
     info, store = _info(table), _store()
     if info.table.private:
         abort(404)
-    sort, desc = _sorting(info)
     offset = max(0, request.args.get("offset", 0, type=int))
-    rows = _rows(store, info, offset, sort, desc)
+    rows = _rows(store, info, offset, list_sort_pages.levels(info, store))
     total = store.count(table)
     next_offset = offset + len(rows) if offset + len(rows) < total else None
     return render_template("rows.html", info=info, rows=rows, next_offset=next_offset)
@@ -455,7 +456,9 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                           a["adds"]["table"] == other.table.name and a["adds"]["link"] == column.name), None)
             words = words or display.labels_for(other).get("add_button")  # "Add a reading" (decision 0111)
             plain = not words
-            related.append({"href": f"/t/{other.name}/new?{column.name}={record['id']}",
+            note = next((a["adds"].get("add_note") for a in info.table.actions if a.get("adds") and
+                         a["adds"]["table"] == other.table.name and a["adds"]["link"] == column.name), None)
+            related.append({"note": note, "href": f"/t/{other.name}/new?{column.name}={record['id']}",
                             "label": display.table_title(other), "words": words or display.add_words(other),
                             "plain": plain, "table": other.name,
                             "column": display.column_label(other, column)})
@@ -928,4 +931,5 @@ from dashboard.web import erase_page  # noqa: E402 - Erase for good (decision 03
 from dashboard.web import held_detail_page  # noqa: E402 - Replace this detail (decision 0303)
 from dashboard.web import ledger_set_aside  # noqa: E402 - Set aside on a yearly cost (decision 0326)
 from dashboard.web import on_order_pages  # noqa: E402 - On order and Received (decision 0324)
+from dashboard.web import list_sort_pages  # noqa: E402 - Sort a list by columns and save the sort (decision 0380)
 from dashboard.web import stock_split_pages  # noqa: E402 - Use across batches (decision 0370)
