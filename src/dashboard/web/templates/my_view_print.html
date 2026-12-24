@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Print detailed · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0383: names of lists and details only; nothing private is read before the person says yes. #}
+<p class="muted"><a href="/views/{{ view.id }}" style="overflow-wrap:anywhere">{{ view.name }}</a></p>
+<h1>Print this view with private details?</h1>
+<div class="card" data-view-print-confirm>
+  {% if found.whole or found.details %}
+  <p style="margin-top:0">The page will include:</p>
+  <ul>{% for words in found.whole %}<li>{{ words }}</li>{% endfor %}{% for _t, _c, words in found.details %}<li>{{ words }}</li>{% endfor %}</ul>
+  {% endif %}
+  <p>Anyone holding the paper, or looking at this screen, can read them. Printing the view the usual way leaves them out.</p>
+  <form method="post" action="/views/{{ view.id }}/print">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="confirm" value="yes">
+    {% if found.notes %}<p><label style="font-weight:400"><input type="checkbox" name="notes" value="yes"> Also print private Notes: {% for _t, _c, words in found.notes %}{{ words }}{% if not loop.last %}, {% endif %}{% endfor %}</label></p>
+    <p class="help">Notes are printed word for word, and may say more than you remember writing. Left unticked, they stay out.</p>{% endif %}
+    <div class="actions"><button type="submit">Yes, show the detailed page</button> <a href="/views/{{ view.id }}">No, go back</a></div>
+  </form>
+</div>
+{% endblock %}

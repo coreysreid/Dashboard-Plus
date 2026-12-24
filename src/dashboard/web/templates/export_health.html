@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Detailed health download · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0383: names of lists and details only, never what a record says. #}
+<p class="muted"><a href="/settings/export">Export my records</a></p>
+<h1>Download these health lists in full?</h1>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<div class="card" data-health-confirm>
+  <p style="margin-top:0">The download will hold every record in:</p>
+  <ul>{% for h in chosen %}<li><strong>{{ h.title }}</strong> ({{ h.module }}){% if h.private %}, with its private details: {{ h.private | join(", ") }}{% endif %}</li>{% endfor %}</ul>
+  {% if include_deleted %}<p>Records you deleted are in it too.</p>{% endif %}
+  <p>Anyone who opens the file can read them, and Dashboard Plus cannot take the file back. Who said yes is noted in history.</p>
+</div>
+{% if approvers %}
+<form method="post" action="/settings/export/health" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% for h in chosen %}<input type="hidden" name="list" value="{{ h.name }}">{% endfor %}
+  {% if include_deleted %}<input type="hidden" name="include_deleted" value="yes">{% endif %}
+  <div><label for="health-by">Who is saying yes?</label>
+    <select id="health-by" name="by">{% for a in approvers %}<option value="{{ a.uid }}">{{ a.name }}</option>{% endfor %}</select></div>
+  <div><label for="health-password">Password</label>
+    <input type="password" class="secret-box" id="health-password" name="password" autocomplete="current-password" aria-describedby="health-help">
+    <p class="help" id="health-help">Your own password for Dashboard Plus. <a href="/settings/password">Forgot it?</a></p></div>
+  <div class="actions"><button type="submit" name="answer" value="yes">Yes, download them</button> <a href="/settings/export">No, go back</a></div>
+</form>
+{% else %}
+<p class="notice">This needs a password from someone who looks after {{ "this list" if chosen | length == 1 else "every one of these lists" }}, and nobody who does has one yet. <a href="/settings/password">Set a password</a>, then come back to <a href="/settings/export">Export my records</a>.</p>
+{% endif %}
+{% endblock %}

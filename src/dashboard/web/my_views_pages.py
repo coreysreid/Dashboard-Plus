@@ -154,20 +154,22 @@ def new_view():
     return redirect(f"/views/{view_id}/add?made=1")
 
 
-def _render_view(view_id, show: bool):
+def _render_view(view_id, show: bool, printing: dict | None = None):
     store, known = _store(), _known()
     view = _view(store, view_id)
-    cards = [dict(panels.render(store, p, known, _today(), show=show), index=i, id=f"panel-{i + 1}")
+    cards = [dict(panels.render(store, p, known, _today(), show=show, private=printing and printing["private"]), index=i, id=f"panel-{i + 1}")
              for i, p in enumerate(view["panels"])]
     if any(c["kind"] == "card" for c in cards):  # Home's cards, by key, drawn once for every tile that needs one
         home = {c["key"]: c for c in current_app.config["HOME_CONTEXT"]()["cards"]}
         for c in cards:
             if c["kind"] == "card":
                 c.update(tiles.render(view["panels"][c["index"]], home))
+    may_print = panels.printable(store, view["panels"], known) if not show else {}
     can_show = any(c["kind"] in ("table", "costs", "due") and (c.get("closed") or c.get("shown")) for c in cards)
     public = _public_view(view, store.registry)
     response = make_response(render_template("my_view.html", title=public["name"], view=public, cards=cards,
-                                             newer=None, can_show=can_show and not show, shown=show,
+                                             newer=None, can_show=can_show and not show, shown=show and not printing,
+                                             printing=printing, can_print_detailed=any(may_print.values()),
                                              notice=None if show else _notice(view_id)))
     if show:
         response.headers["Cache-Control"] = "no-store"
@@ -177,6 +179,22 @@ def _render_view(view_id, show: bool):
 @my_views_pages.get("/views/<int:view_id>")
 def view_page(view_id):
     return _render_view(view_id, show=False)
+
+
+@my_views_pages.post("/views/<int:view_id>/print")
+def print_detailed(view_id):
+    """Print detailed (decision 0383): the first press names what would be on the paper and reads nothing; only a
+    confirmed press opens the page with it. Asked every time, and private Notes only with their own tick."""
+    store, known = _store(), _known()
+    view = _view(store, view_id)
+    found = panels.printable(store, view["panels"], known)
+    if not any(found.values()):
+        return redirect(f"/views/{view_id}")
+    if request.form.get("confirm") != "yes":
+        return render_template("my_view_print.html", view=_public_view(view, store.registry), found=found)
+    with_notes = request.form.get("notes") == "yes"
+    private = frozenset((t, c) for t, c, _w in found["details"] + (found["notes"] if with_notes else []))
+    return _render_view(view_id, show=True, printing={"private": private, "notes": with_notes})
 
 
 @my_views_pages.post("/views/<int:view_id>/show")
