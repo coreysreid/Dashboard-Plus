@@ -28,6 +28,10 @@ possible.
   builds and checks the three downloads, adds them with `SHA256SUMS.txt`, replaces the notes with the notes file
   plus checksums, and marks it as a pre-release. Pushing a tag needs a computer with git, and the first tag was
   waiting on one. A draft that a tag already filled is not built again when it is published.
+- **Added 24 December 2026:** the first release showed two snags. Publishing on the website also makes the
+  tag, which started the pushed-tag way as well and left a second, unpublished draft with the same files; that
+  run now checks for a published release for the tag and builds nothing. And a phone typed the tag as
+  `V0.1.0-beta`, which the builder refused; a capital V now counts as a small v.
 - The README status line reads **Status: beta.** and points to the Releases page; its Windows and Mac steps now
   start from a release, with the Actions page kept for newer test builds.
 - Release files are marked pre-release while the app is in beta. The version number itself stays plain

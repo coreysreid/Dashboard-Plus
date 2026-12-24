@@ -3,7 +3,9 @@ name: Release
 # Builds the three downloads for a tag such as v0.1.0-beta (decision 0291). Two ways in:
 # - a pushed tag makes a DRAFT beta release with them; publishing the draft is User 1's step;
 # - a release User 1 publishes on GitHub's website (a phone is enough) gets them added, with the notes
-#   from docs/releases/ and the checksums, and is marked as a pre-release.
+#   from docs/releases/ and the checksums, and is marked as a pre-release. Publishing on the website also
+#   makes the tag, which starts the pushed-tag way too; that run sees the published release and builds
+#   nothing, so no second draft appears. A phone's capital V (V0.1.0-beta) is read as a small v.
 on:
   push:
     tags: ["v*"]
@@ -27,10 +29,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - id: check
+      - id: existing
+        # A tag made by publishing on the website already has its release: leave it to that run.
+        if: github.event_name == 'push'
         env:
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          if gh api "repos/${{ github.repository }}/releases/tags/$TAG" > /dev/null 2>&1; then
+            echo "A published release already exists for $TAG, so this run builds nothing."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      - id: check
+        if: steps.existing.outputs.found != 'true'
+        env:
+          RAW_TAG: ${{ github.ref_name }}
+        run: |
+          TAG="v${RAW_TAG#[vV]}"
           version=$(python -c "import sys; sys.path.insert(0, 'tools'); from build_portable import program_version; print(program_version())")
           case "$TAG" in
             "v$version-beta"|"v$version-beta."*) ;;
@@ -42,6 +57,7 @@ jobs:
   windows:
     name: Portable Windows build
     needs: version
+    if: needs.version.outputs.version != ''
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -62,6 +78,7 @@ jobs:
   macos:
     name: Mac app (unsigned preview, Apple silicon)
     needs: version
+    if: needs.version.outputs.version != ''
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -86,6 +103,7 @@ jobs:
   linux:
     name: Portable Linux build (preview)
     needs: version
+    if: needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -127,7 +145,7 @@ jobs:
           cd downloads
           sha256sum -- * > SHA256SUMS.txt
           cd ..
-          { cat "docs/releases/$TAG.md"; echo; echo '## Checksums (SHA-256)'; echo; echo '```';
+          { cat "docs/releases/v${TAG#[vV]}.md"; echo; echo '## Checksums (SHA-256)'; echo; echo '```';
             cat downloads/SHA256SUMS.txt; echo '```'; } > notes.md
       - name: Make the draft pre-release
         if: github.event_name == 'push'
