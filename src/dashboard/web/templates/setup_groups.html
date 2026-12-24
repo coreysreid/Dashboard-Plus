@@ -29,10 +29,10 @@
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div><label for="add-{{ g.uid }}">Add a person</label>
       <select id="add-{{ g.uid }}" name="person">{% for u in g.others %}<option value="{{ u.uid }}">{{ u.name }}</option>{% endfor %}</select>
-      <p class="help">They see and can change every list of the group from then on, also what was added before.</p></div>
+      <p class="help">They see and can change every list of the group from then on, also what was added before. They can read what is shared with it.</p></div>
     {% if g.asks %}<div><label for="add-password-{{ g.uid }}">Your password</label>
       <input type="password" class="secret-box" id="add-password-{{ g.uid }}" name="password" autocomplete="current-password">
-      <p class="help">Asked because the group's lists hold sensitive details.</p></div>{% endif %}
+      <p class="help">Asked because the group's lists, or what is shared with it, hold sensitive details.</p></div>{% endif %}
     <div class="actions"><button type="submit" aria-label="Add this person to {{ g.name }}">Add to the group</button></div>
   </form>
   {% endif %}

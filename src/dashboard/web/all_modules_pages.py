@@ -35,4 +35,6 @@ def modules() -> list[dict]:
 def page():
     stock_on = "stock__items" in current_app.config["REGISTRY_FOR_REQUEST"]()
     everyday = [row for row in EVERYDAY if stock_on or row[1] != "/shopping"]  # the list belongs to Stock
+    if current_app.config["VIEWER"]().uid is not None:  # needs to know who is looking (decision 0378)
+        everyday.append(("Shared with me", "/shared-with-me", "what others here share with you, on one screen"))
     return render_template("all_modules.html", everyday=everyday, modules=modules(), at_the_end=ALWAYS_AT_THE_END)

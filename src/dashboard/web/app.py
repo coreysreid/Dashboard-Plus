@@ -460,6 +460,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(who_uses_pages)
     from dashboard.web.users_owners_page import owner_pages  # Who sees each list, and Groups (decision 0375)
     app.register_blueprint(owner_pages)
+    from dashboard.web.users_shares_page import share_pages  # Shared with me, and What I share (decision 0378)
+    app.register_blueprint(share_pages)
     from dashboard.web.users_password_page import password_pages  # one password per person (decision 0367)
     app.register_blueprint(password_pages)
     app.register_blueprint(users_sign_in_page.sign_in_pages)  # sign-in on a shared device (decision 0369)

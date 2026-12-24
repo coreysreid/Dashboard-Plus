@@ -532,6 +532,11 @@ for Windows, Mac (preview) and Linux (preview) are on the
   can belong to everyone, to **Only me**, or to a group, such as the leaders of
   a scout troop. Nobody else sees it: not in menus, search, counts, prints,
   exports or what a connection reads. Every list starts with everyone.
+- **What I share and Shared with me** (decision 0378): the owner of a list
+  that is only theirs can let a person or a group read just the details they
+  tick, such as a name and an emergency phone number. Sensitive ones need a
+  password. **Shared with me** shows it all on one screen, with whose it is on
+  every row.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.

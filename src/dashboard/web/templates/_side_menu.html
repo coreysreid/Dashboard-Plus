@@ -9,6 +9,7 @@
       {% if menu_views %}<li><details class="nav-views"{% if side_menu.here.startswith("/views/") %} open{% endif %}><summary>Your views</summary>
         <ul>{% for v in menu_views %}<li><a href="/views/{{ v.id }}"{% if side_menu.here == "/views/" ~ v.id %} aria-current="page"{% endif %}>{{ v.name }}</a></li>{% endfor %}</ul></details></li>{% endif %}
       {% call item("/review", "Review", '<path d="M4 5h16v11h-9l-4 4v-4H4z"/>') %}{% if review_count %} <span aria-label="{{ review_count }} waiting">({{ review_count }})</span>{% endif %}{% endcall %}
+      {% if signed_in %}{{ item("/shared-with-me", "Shared with me", '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.500 19c0-3.300 2.400-5.500 5.500-5.500s5.500 2.200 5.500 5.500M15.500 5.600a3.200 3.200 0 0 1 0 5.800M17.500 14.100c1.900.800 3 2.600 3 4.900"/>') }}{% endif %}
       {{ item("/all-modules", "All modules", '<path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" stroke-width="3.5"/>') }}
       {% if not device %}{{ item("/settings", "Settings", '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>') }}{% endif %}
       {{ item("/help", "Help", '<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.7.300-1.1.800-1.1 1.6M12 16.5v.1"/>') }}
