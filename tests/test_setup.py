@@ -78,7 +78,7 @@ class SetupTests(TempDirTestCase):
         self.assertEqual(self.setting("household.timezone"), "Pacific/Auckland")
         self.assertTrue(self.setting("setup.done"))
         self.assertEqual(self.get("/").status_code, 200)
-        self.assertIn("2 people live here", self.get("/settings").get_data(as_text=True))
+        self.assertIn("2 people live here", self.get("/settings/home").get_data(as_text=True))
 
     def test_without_a_people_module_it_asks_for_a_number(self):
         self.start(with_people=False)
@@ -133,12 +133,12 @@ class SetupTests(TempDirTestCase):
         self.start()
         self.post("/setup", {"name_1": "Person A", "modules": ["demo", "people"], "second_copy": "yes"})
         backups.daily(self.data, self.tmp / "computer-copy", today=date(2026, 6, 1))
-        page = self.get("/settings").get_data(as_text=True)
+        page = self.get("/settings/home").get_data(as_text=True)
         self.assertIn("Second copy on this computer:</strong> last made", page)
         blocker = self.tmp / "not-a-folder"
         blocker.write_text("x", encoding="utf-8")
         backups.daily(self.data, blocker, today=date(2026, 6, 2))
-        page = self.get("/settings").get_data(as_text=True)
+        page = self.get("/settings/home").get_data(as_text=True)
         self.assertIn("the last one failed", page)
         self.assertIn("The last good second copy is from", page)
         self.assertIn("The copy in your data folder is fine.", page)
@@ -152,7 +152,7 @@ class SetupTests(TempDirTestCase):
         self.post("/setup", {"name_1": "Person A", "country": "Australia", "region": "Queensland"})
         self.assertEqual((self.setting("household.country"), self.setting("household.region")),
                          ("Australia", "Queensland"))
-        page = self.get("/settings").get_data(as_text=True)
+        page = self.get("/settings/home").get_data(as_text=True)
         self.assertRegex(page, r'<option value="Queensland"\s+selected>')
         self.assertNotIn('<option value="Texas"', page)  # only this country's states are offered
 
@@ -168,6 +168,6 @@ class SetupTests(TempDirTestCase):
         self.post("/setup", {"name_1": "Person A", "country": "other", "country_other": "Fiji",
                              "region_other": "Central"})
         self.assertEqual((self.setting("household.country"), self.setting("household.region")), ("Fiji", "Central"))
-        page = self.get("/settings").get_data(as_text=True)
+        page = self.get("/settings/home").get_data(as_text=True)
         self.assertRegex(page, r'<option value="other"\s+selected>Somewhere else')
         self.assertIn('value="Fiji"', page)

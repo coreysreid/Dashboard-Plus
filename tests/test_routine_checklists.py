@@ -401,7 +401,7 @@ class SwitchingAndHouseholds(ChecklistTestCase):
         client = self.client()
         settings.put(self.conn, "household.country", "United States")
         self.assertEqual(checklist.week_start(self.conn), "sunday")
-        page = self.page(client, "/settings")
+        page = self.page(client, "/settings/home")
         self.assertIn('id="week_starts"', page)
         settings.put(self.conn, checklist.WEEK_START_KEY, "monday")
         self.assertEqual(checklist.week_start(self.conn), "monday")

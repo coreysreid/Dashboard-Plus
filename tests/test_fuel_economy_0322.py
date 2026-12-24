@@ -143,7 +143,7 @@ class SettingsTests(EconomyTestCase):
         self.assertIsNone(settings.get(self.conn, "household.fuel_economy"))
 
     def test_the_field_shows_only_when_a_fuel_list_is_loaded(self):
-        page = self.page("/settings", self.client())
+        page = self.page("/settings/home", self.client())
         self.assertIn("Fuel is usually put in", page)
         self.assertIn('name="fuel_economy"', page)
         self.assertIn("Fuel economy is shown in", page)
@@ -160,7 +160,7 @@ class SettingsTests(EconomyTestCase):
         app.config["PORT"] = 5141
         client = app.test_client()
         client.get("/?key=k", base_url=BASE)
-        without = client.get("/settings", base_url=BASE).get_data(as_text=True)
+        without = client.get("/settings/home", base_url=BASE).get_data(as_text=True)
         self.assertNotIn("Fuel is usually put in", without)
         self.assertNotIn('name="fuel_economy"', without)
 

@@ -321,6 +321,7 @@ def phone_pages(data_dir: Path) -> list[str]:
             "/settings/lists", "/settings/lists/stock__items", "/settings/groups",  # who sees each list (decision 0375)
             "/settings/shares", "/shared-with-me",  # limited sharing (decision 0378)
             "/settings/conversions", "/settings/sharing?all=1",  # My own conversions, and Show all (decision 0383)
+            "/settings", "/settings/home", "/settings?q=backup",  # the tiles, the household form and a search (decision 0389)
             "/help", *(f"/help/{topic.slug}" for topic in help_page.TOPICS),
             "/analysis/scatter-plot",  # Scatter plot (decision 0339), and with a pet's weight against its food put out
             *([f"/analysis/scatter-plot?first=dots.pets__weigh_ins:{pet['pet']}&second=bars.pet_feeding__servings.food:{pet['pet']}&range=all"] if pet else []),

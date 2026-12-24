@@ -206,7 +206,7 @@ class WeightUnits(LeftoversTestCase):
 
     def test_settings_asks_for_the_usual_unit(self):
         client = self.client()
-        page = self.page(client, "/settings")
+        page = self.page(client, "/settings/home")
         self.assertIn("Pet scales usually show", page)
         self.assertIn("Each weigh-in keeps the unit it was saved in; nothing is converted.", page)
 
