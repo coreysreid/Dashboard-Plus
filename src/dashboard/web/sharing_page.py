@@ -98,7 +98,19 @@ def _groups(conn, registry) -> list[dict]:
                         for o in sharing.list_options(info)],
             "kept_back": [column_label(info, c) for c in sharing.private_columns(info)],
             "details": details})
+    for group in groups.values():
+        group["summary"] = _part_words(group["lists"])
     return list(groups.values())
+
+
+def _part_words(lists: list[dict]) -> str:
+    """A closed part in one line (decision 0383): "3 lists: 2 not answered yet, 1 shared"."""
+    waiting = sum(1 for i in lists if i["question"])
+    shared = sum(1 for i in lists if i["choice"].startswith("shared"))
+    kept = len(lists) - waiting - shared
+    parts = [f"{n} {words}" for n, words in ((waiting, "not answered yet"), (shared, "shared"),
+                                             (kept, "only on this computer")) if n]
+    return f"{len(lists)} list{'' if len(lists) == 1 else 's'}: {', '.join(parts)}"
 
 
 def share_all_choice(info) -> str:
@@ -152,7 +164,7 @@ def _page(problem: str | None = None, status: int = 200, saved: list[int] = ()):
     groups = _groups(conn, registry)
     questions = [item for group in groups for item in group["lists"] if item["question"]]
     from dashboard.web import held_detail_page  # decision 0303
-    return render_template("sharing.html", groups=groups, changed=_changed(groups), history=history, problem=problem,
+    return render_template("sharing.html", groups=groups, everything=request.args.get("all") == "1", changed=_changed(groups), history=history, problem=problem,
                            questions=questions, question_groups=_question_groups(groups), held=held_detail_page.summary(records.Records(conn, registry)),
                            just_saved=just_saved, undone=request.args.get("undone") == "1"), status
 
