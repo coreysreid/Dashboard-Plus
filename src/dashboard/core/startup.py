@@ -120,6 +120,8 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         registry = records.build_registry(found)
         sync_sharing.clean_waiting(conn, registry)
         helpers.settle_lists(conn, registry)  # decision 0308: an older helper's lists written in by name
+        from dashboard.core import connections_cleared  # decision 0372: ticks from before passwords, turned off once
+        connections_cleared.once(conn, registry)
         conn.commit()
         version = conn.execute("PRAGMA user_version").fetchone()[0]
     finally:

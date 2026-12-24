@@ -5,7 +5,8 @@ the stricter of the backup's sharing answer and the one in use just before, and 
 a helper's access that the records in use no longer hold. Undo of a restore does the same for what was changed after
 the restore, so a yes taken back then stays taken back. A person turned off in Who uses Dashboard Plus stays turned off
 (decision 0309), and a copy from before that list gets its first owner as an upgrade would. Erase for good stays
-switched off if it is off in the records in use (decision 0335). Passwords are always today's (decision 0367)."""
+switched off if it is off in the records in use (decision 0335). Passwords are always today's (decision 0367). Ticks
+given to a connection before passwords existed do not come back with a copy from then (decision 0372)."""
 from __future__ import annotations
 
 import json
@@ -19,7 +20,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard.core import backups, connections, connections_crossed, db, erase, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
+from dashboard.core import backups, connections, connections_cleared, connections_crossed, db, erase, helpers, migrations, questions, records, sensitive, startup, sync, sync_consent
 from dashboard.core import sync_sharing as sharing, users, users_password, users_sign_in
 from dashboard.errors import PlainError
 
@@ -470,10 +471,12 @@ def _stage(source: Path, staged: Path, data_dir: Path, loaded, tracks: dict, pre
         users.ensure_owner(conn)  # a copy from before decision 0309 gets its first owner, as at start-up
         questions.upgrade_loaded(conn, loaded)  # a copy from before decision 0113 follows the same rule
         _turn_off_lost_helpers(conn, data_dir)
+        every = registry if registry is not None else records.build_registry(loaded)
+        helpers.settle_lists(conn, every)  # decision 0308
+        connections_cleared.once(conn, every)  # a copy from before decision 0372 has its earlier ticks cleared here
         helpers.clear_yeses(conn)  # a copy cannot give back a helper's yes that was taken back since (decision 0305)
-        helpers.settle_lists(conn, registry if registry is not None else records.build_registry(loaded))  # 0308
         if today is not None:
-            kept = _keep_answers(conn, registry if registry is not None else records.build_registry(loaded), today)
+            kept = _keep_answers(conn, every, today)
             people_off = _keep_people_off(conn, today)
         mark = conn.execute("SELECT COALESCE(MAX(id), 0) FROM core__audit").fetchone()[0]
         if not db.integrity_ok(conn):

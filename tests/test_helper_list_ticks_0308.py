@@ -98,7 +98,8 @@ class HelperListTickTests(TempDirTestCase):
         before = {n for n, i in registry.items() if i.module.name == "pets" and not i.table.private
                   and not i.table.health}  # what the 0301/0305 rule gave it, with no health yes
         self.assertEqual(set(helpers.allowed_registry(registry, old)), before)
-        self.assertEqual(old.lists, PETS)  # written in by name, health lists too (still used only with the yes)
+        # Written in by name, health lists too; then the health lists' earlier ticks are cleared (decision 0372).
+        self.assertEqual(set(old.lists), {n for n in PETS if not registry[n].table.health})
         line = conn.execute("SELECT actor, after FROM core__audit WHERE action = 'helper_lists_named'").fetchone()
         self.assertEqual((line[0], json.loads(line[1])), ("system", {"lists": PETS}))
         unset = helpers.Helper(**{**old.__dict__, "lists": None})
