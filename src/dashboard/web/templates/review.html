@@ -97,7 +97,7 @@
     <blockquote style="margin:.2rem 0;padding:.3rem .8rem;border-left:3px solid var(--line);white-space:pre-line"><bdi>{{ b.why }}</bdi></blockquote>
   </figure>
   {% endif %}
-  {% if b.private %}<p class="problem my-2" role="status" data-private-copy>The reason above: {{ b.private }}</p>{% endif %}
+  {% if b.private %}<p class="problem" role="status" data-private-copy style="margin:.4rem 0">The reason above: {{ b.private }}</p>{% endif %}
   {% if b.helper_off %}<p class="muted">This connection's access is off. Its earlier suggestions still need your decision.</p>{% endif %}
   {% set r = b.repeat %}
   {% if r and r.level == "repeat" and not r.kept %}
@@ -207,7 +207,7 @@
       {% if p.needs %}<p class="muted more">{% if p.needs | length == 1 %}Accepting this {{ p.text.noun }} also adds its new {{ p.needs_nouns[0] }} above.{% else %}Accepting this also adds the {{ p.needs | length }} new records above that it needs.{% endif %}</p>{% endif %}
       {% if p.needed_by %}<p class="muted more">Accepting only this leaves the {{ p.needed_by }} row{{ "" if p.needed_by == 1 else "s" }} below waiting. Rejecting this also rejects the {{ p.needed_by }} row{{ "" if p.needed_by == 1 else "s" }} below that need{{ "s" if p.needed_by == 1 else "" }} it.</p>{% endif %}
       {% if p.twice %}<p class="problem my-2" role="status" data-count-twice><bdi>{{ p.twice }}</bdi></p>{% endif %}
-      {% if p.private %}<p class="problem my-2" role="status" data-private-copy>{{ p.private }}</p>{% endif %}
+      {% if p.private %}<p class="problem" role="status" data-private-copy style="margin:.4rem 0">{{ p.private }}</p>{% endif %}
       {% if p.exists %}<p class="problem my-2" role="status"><bdi>{{ p.exists }}</bdi></p>{% endif %}
       {% if p.will_say %}<p class="muted more my-2" data-will-say>{{ p.will_say }}{% if not p.text.off and not b.held %} · <a href="/review/{{ p.id }}/change">Change then accept</a>{% endif %}</p>{% endif %}
       {% if p.future %}<p class="problem my-2" role="status" data-future-date>{{ p.future }}</p>{% endif %}
