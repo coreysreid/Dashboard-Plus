@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta, tzinfo
 from decimal import Decimal
 
-from dashboard.core import calendars, daily, db
+from dashboard.core import calendars, daily, db, units_custom
 
 PERIODS = ("day", "week", "month")
 # How many periods one chart shows: two weeks of days, about a quarter of weeks, a year of months. Earlier and
@@ -37,6 +37,7 @@ class Amounts:
     added: int = 0
     unmeasured: int = 0
     others: dict[str, Decimal] = field(default_factory=dict)
+    turned: dict[str, Decimal] = field(default_factory=dict)  # amounts typed in another unit that were converted (0383)
 
 
 def period_start(day: date, by: str, first_day: str) -> date:
@@ -256,9 +257,10 @@ def value_of(rule: dict, entry: dict) -> Decimal | None:
     return Decimal(int(value)) / 100 if rule.get("money") else Decimal(str(value))
 
 
-def amounts(rule: dict, period: Period, unit: str) -> Amounts:
+def amounts(rule: dict, period: Period, unit: str, turner=None) -> Amounts:
     """One period's amounts added up in `unit` only. An entry with no amount is counted, never read as zero; an
-    amount in another unit (or currency) is kept apart, never converted (decisions 0110, 0111 and 0128)."""
+    amount in another unit (or currency) is kept apart (decisions 0110, 0111 and 0128), unless `turner`
+    (units_custom.turner) knows how many of `unit` it is: then it is added, and counted in `turned` too."""
     result = Amounts()
     for entry in period.entries:
         value, its_unit = value_of(rule, entry), unit_of(rule, entry)
@@ -267,6 +269,10 @@ def amounts(rule: dict, period: Period, unit: str) -> Amounts:
         elif its_unit == unit:
             result.total += value
             result.added += 1
+        elif turner is not None and (times := turner.factor(entry, its_unit, unit)) is not None:
+            result.total += units_custom.turned(value, times)
+            result.added += 1
+            result.turned[its_unit] = result.turned.get(its_unit, Decimal(0)) + value
         else:
             result.others[its_unit] = result.others.get(its_unit, Decimal(0)) + value
     return result

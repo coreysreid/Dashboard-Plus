@@ -70,6 +70,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.config["SIGNED_IN"] = users_sign_in.Sessions()  # who is signed in, in memory only (decision 0369)
     from dashboard.core import tls_devices
     app.config["PAIRING"] = tls_devices.Pairing()  # the one-use code for another device, in memory only (0377)
+    from dashboard.core import sync_link
+    app.config["JOINING"] = sync_link.Joining()  # the one-use code that joins another computer, in memory only (0381)
     app.config["DOOR"] = None  # where other devices connect, once server.py starts it (decision 0377)
     app.config["TODAY"] = date.today  # what day it is for questions coming back; tests may set another day
 
@@ -130,6 +132,11 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             if stopped is not None:
                 return stopped
             leave_out()
+            if request.method == "POST":  # in Read nothing can be changed (decision 0382)
+                from dashboard.web import read_edit_page
+                refused = read_edit_page.refuse()
+                if refused is not None:
+                    return refused
         # Until the first-run questions are answered, the home page leads to them.
         if request.path == "/" and app.config["DATA_DIR"] is not None:
             from dashboard.core import settings
@@ -150,6 +157,21 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 leave_out()
             conn = connection()
             return db.kept_read(conn, ("pending_count",), lambda: proposals.pending_count(conn))
+        except sqlite3.Error:
+            return 0
+
+    def waiting_choices() -> int:
+        """How much needs a choice after a sync with another computer (decision 0381), beside "Review" in the menu."""
+        if app.config["DATA_DIR"] is None or not let_in() or not users_sign_in_page.shown():
+            return 0
+        if not sync_link.read(app.config["DATA_DIR"])["computers"]:
+            return 0  # no computer is connected, so nothing is looked up
+        try:
+            if "lists_hidden" not in g:  # as in waiting_suggestions
+                leave_out()
+            from dashboard.core import sync_merge
+            conn = connection()
+            return db.kept_read(conn, ("sync_choices",), lambda: sync_merge.waiting_count(conn, g.lists_hidden))
         except sqlite3.Error:
             return 0
 
@@ -206,7 +228,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     def shared_values():
         # A device that is not paired is never given the page token, even on an error page (decision 0377).
         token = app.config["CSRF_TOKEN"] if let_in() or not tls_pages.other_device() else ""
-        return {"csrf_token": token, "device": g.get("device"), "devices_open": tls_pages.is_open(), "version": __version__, "review_count": waiting_suggestions(),
+        return {"csrf_token": token, "device": g.get("device"), "devices_open": tls_pages.is_open(), "syncs": sync_link.main_computer(app.config["DATA_DIR"]) is not None, "version": __version__, "review_count": waiting_suggestions() + waiting_choices(),
                 "helper_count": helpers_with_access(), "menu_views": menu_views(), "side_menu": menu(), "pin_href": pin_href,
                 "signed_in": g.get("signed_in")}
 
@@ -271,14 +293,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             loaded = app.config["LOADED"]
             if loaded and app.config["DATA_DIR"] is not None:
                 from dashboard.core import settings
-                on = settings.enabled_modules(connection())
-                loaded = [m for m in loaded if m.name in on]
-                while True:  # a module whose required module is switched off is off too
-                    names = {m.name for m in loaded}
-                    kept = [m for m in loaded if all(r in names for r in m.requires)]
-                    if len(kept) == len(loaded):
-                        break
-                    loaded = kept
+                loaded = records.switched_on(loaded, settings.enabled_modules(connection()))
             g.registry = records.build_registry(loaded)
             g.registry = users_owners.without(g.registry, g.get("lists_hidden", set()))
         return g.registry
@@ -325,6 +340,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         plan_count = None  # planned doses today, set when Home is drawn with records and the choice is on (decision 0348)
         my_views = []
         daily_cards = []  # food put out today, one line per pet (decision 0110)
+        data_alert = None  # Is my data healthy?: only when something is wrong (decision 0382)
         to_tidy = 0  # codes and full numbers saved before decision 0141, waiting on Tidy sensitive details
         if app.config["DATA_DIR"] is not None:
             last_backup = backups.latest(app.config["DATA_DIR"])
@@ -359,6 +375,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             if household_settings.household_choice(conn, "plan_count") == "on":
                 from dashboard.web.home_plan_count import line as plan_count_line
                 plan_count = plan_count_line(conn, registry(), app.config["NOW"]() if app.config.get("NOW") else None)
+            if not g.get("lists_hidden"):  # the check is of the whole data file, so it is for someone who sees every list
+                from dashboard.core import integrity
+                data_alert = integrity.alert(conn, app.config["DATA_DIR"], registry(), app.config["TODAY"]())
             from dashboard.core import tidy
             to_tidy = tidy.waiting(records.Records(conn, registry()))
             from dashboard.web.my_views_pages import home_cards  # views pinned on Home (decision 0155)
@@ -383,9 +402,14 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                               daily_cards=daily_cards, my_home=my_home, attention=attention, groups=groups,
                               my_views=my_views, week=week, noticed=noticed, last_month=last_month,
                               plan_count=plan_count)
-        return {"month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
+        offered, viewer = 0, app.config["VIEWER"]()
+        if viewer.uid is not None:  # a list somebody asks this person to take over (decision 0383)
+            from dashboard.core import users_offers
+            lists = app.config["LISTS_FOR_REQUEST"]()
+            offered = len(users_offers.waiting(connection(), getattr(lists, "every", lists), viewer))
+        return {"offered": offered, "month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
-                "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy,
+                "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy, "data_alert": data_alert,
                 "my_home": my_home}  # None when Set up my home is off; the welcome notice reads it (decision 0270)
 
     app.config["HOME_CONTEXT"] = home_context
@@ -457,12 +481,18 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(home_setup)
     app.register_blueprint(helper_settings)
     app.register_blueprint(export_pages)
+    from dashboard.web.units_custom_page import conversion_pages  # My own conversions (decision 0383)
+    app.register_blueprint(conversion_pages)
     app.register_blueprint(sharing_pages)
     app.register_blueprint(usefulness_pages)
     from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)
     app.register_blueprint(who_uses_pages)
     from dashboard.web.settings_detail_page import detail_pages  # How much you see: the detail level (decision 0379)
     app.register_blueprint(detail_pages)
+    from dashboard.web.read_edit_page import read_edit_pages  # Read or Edit for the whole app (decision 0382)
+    app.register_blueprint(read_edit_pages)
+    from dashboard.web.integrity_page import integrity_pages  # Is my data healthy? (decision 0382)
+    app.register_blueprint(integrity_pages)
     from dashboard.web.users_owners_page import owner_pages  # Who sees each list, and Groups (decision 0375)
     app.register_blueprint(owner_pages)
     from dashboard.web.users_shares_page import share_pages  # Shared with me, and What I share (decision 0378)
@@ -471,6 +501,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(password_pages)
     app.register_blueprint(users_sign_in_page.sign_in_pages)  # sign-in on a shared device (decision 0369)
     app.register_blueprint(tls_pages.tls_pages)  # Other devices at home (decision 0377)
+    from dashboard.web.sync_page import sync_pages  # Sync between the household's computers (decision 0381)
+    app.register_blueprint(sync_pages)
     from dashboard.web.encryption_page import encryption_pages  # encrypted records and the Emergency Kit (decision 0376)
     app.register_blueprint(encryption_pages)
     from dashboard.web.users_approval_page import approval_pages  # the second approval (decision 0368)

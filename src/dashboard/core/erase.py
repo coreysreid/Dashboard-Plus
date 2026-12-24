@@ -262,6 +262,8 @@ def _scrub_change_log(conn, info: TableInfo, global_id: str | None) -> None:
             conn.execute(f"DELETE FROM {sync.LOG} WHERE table_name = ? AND global_id = ?",
                          (join_table_name(info.module.name, info.table.name, column.name), global_id))
     conn.execute("DELETE FROM core__sync_held WHERE table_name = ? AND global_id = ?", (info.name, global_id))
+    for table in ("core__sync_base", "core__sync_unconfirmed", "core__sync_choices"):  # marks and values from a sync (0381)
+        conn.execute(f"DELETE FROM {table} WHERE list_name = ? AND global_id = ?", (info.name, global_id))
 
 
 # ----- what an erased record can no longer do ----------------------------------------------------------------

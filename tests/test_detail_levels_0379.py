@@ -41,7 +41,7 @@ class RegistryTests(TempDirTestCase):
         self.assertEqual(WHAT["standard"], {"my_views", "review", "connections", "week", "sorting", "charts", "calendars",
                                             "history", "months", "side_by_side", "patterns"})
         self.assertEqual(WHAT["advanced"], {"scatter", "correlation", "smoothed", "trends", "noticed", "filters", "tables",
-                                            "data_details", "export_choices", "usefulness"})
+                                            "data_details", "health_details", "export_choices", "usefulness"})
 
     def test_a_switch_wins_over_the_level_both_ways(self):
         self.assertEqual(self.on("simple", scatter=True), WHAT["simple"] | {"scatter"})
@@ -304,7 +304,8 @@ class PageTests(TempDirTestCase):
             links = self.get("/settings")
             for path in ("/settings/backups", "/settings/export", "/settings/sharing", "/settings/sensitive", "/settings/import",
                          "/settings/who-uses", "/settings/password", "/settings/sign-in", "/settings/devices", "/settings/lists",
-                         "/settings/groups", "/settings/encryption", "/settings/connections", "/settings/detail"):
+                         "/settings/sync", "/settings/groups", "/settings/encryption", "/settings/connections", "/settings/detail",
+                         "/settings/conversions"):
                 self.assertIn(f'href="{path}"', links, f"{path} at {level}")
             self.assertIn('id="erase_for_good"', links)
             export = self.get("/settings/export")

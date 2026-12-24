@@ -7,7 +7,7 @@ import zipfile
 from datetime import date
 from unittest import mock
 
-from support import ROOT, TempDirTestCase, freeze_today
+from support import ROOT, TempDirTestCase, before_sync, freeze_today
 from test_users_password_0367 import BASE, GOOD, OTHER, PORT, THIRD
 from test_users_sign_in_0369 import SignInTestCase
 from dashboard.core import (backups, connections, db, helpers, proposals, records, restore, settings, startup, users, users_owners as owning,
@@ -86,9 +86,11 @@ class StartTests(OwnersTestCase):
         self.assertNotIn("Only me</td>", page)
 
     def test_an_older_data_file_starts_the_same_way(self):
-        for table in ("core__list_views", "core__list_shares", "core__list_owners", "core__group_members", "core__groups"):
+        for table in ("core__unit_conversions", "core__list_offers", "core__shares_put_away",
+                      "core__list_views", "core__list_shares", "core__list_owners", "core__group_members", "core__groups"):
             self.conn.execute(f"DROP TABLE {table}")
         self.conn.execute("ALTER TABLE core__connections DROP COLUMN owner_uid")
+        before_sync(self.conn)
         self.conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 32")
         self.conn.commit()
         self.assertNotIn("core__list_owners", [r[0] for r in self.conn.execute("SELECT name FROM sqlite_master")])

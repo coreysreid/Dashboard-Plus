@@ -55,6 +55,23 @@ def _private_labels(registry: dict, parts: list) -> list[str]:
     return found
 
 
+def _notes_of(registry: dict, adder: str, section: dict) -> list[str]:
+    """The private Notes a person may add to a section for one printing (decision 0383): the list's own Notes, when
+    the sheet does not have them already. Never one that points at a list this person may not see."""
+    column = registry[table_name(adder, section["table"])].table.columns.get("notes")
+    if column is None or column.unseen or column.type not in ("text", "longtext") \
+            or "notes" in section["columns"] + section.get("private_columns", []):
+        return []
+    return ["notes"]
+
+
+def _notes_labels(registry: dict, parts: list) -> list[str]:
+    """Which lists' Notes would be added, as "Notes (Contacts)", so the page can name them before anything is read."""
+    return list(dict.fromkeys(f"{display.column_label(info, info.table.columns['notes'])} ({display.table_title(info)})"
+                              for adder, section in parts if _notes_of(registry, adder, section)
+                              for info in [registry[table_name(adder, section["table"])]]))
+
+
 def _where_value(value):
     return int(value) if isinstance(value, bool) else value
 
@@ -80,19 +97,25 @@ def show_sheet(module, name):
         abort(404)
     # Private details a sheet could print are the person's choice each time (decision 0360): the choice page names
     # them by label, before anything is read, and only a pressed button (a POST) opens either version.
-    held = _private_labels(registry, parts)
+    # Private Notes are never part of either version: they are added for one printing, by an unticked tick or a button of
+    # their own, and always asked about once more (decision 0383).
+    held, notes = _private_labels(registry, parts), _notes_labels(registry, parts)
+    with_notes = bool(notes) and request.method == "POST" and request.form.get("notes") == "yes"
     version = "detailed"
     if held:
         if request.method != "POST":
-            return render_template("private_sheet.html", sheet=sheet, module=module, name=name, held=held)
+            return render_template("private_sheet.html", sheet=sheet, module=module, name=name, held=held, notes=notes)
         version = "detailed" if request.form.get("version") == "detailed" else "redacted"
-        if version == "detailed" and request.form.get("confirm") != "yes":
-            return render_template("private_sheet.html", sheet=sheet, module=module, name=name, held=held, confirm=True)
+        with_notes = with_notes and version == "detailed"
+    if (held and version == "detailed" or with_notes) and request.form.get("confirm") != "yes":
+        return render_template("private_sheet.html", sheet=sheet, module=module, name=name, held=held, confirm=True,
+                               notes=notes if with_notes else [])
     detailed = version == "detailed"
     for adder, section in parts:
         info = registry[table_name(adder, section["table"])]
         columns = []  # (label, how to read the value, column used for formatting, table info for formatting)
-        for spec in section["columns"] + (section.get("private_columns", []) if detailed else []):
+        for spec in section["columns"] + (section.get("private_columns", []) if detailed else []) \
+                + (_notes_of(registry, adder, section) if with_notes else []):
             if "." in spec:
                 link, _, field_name = spec.partition(".")
                 # The linked record may be in this module or one it requires, like People (decision 0072).
@@ -103,7 +126,9 @@ def show_sheet(module, name):
                 columns.append((display.column_label(target, column), link, field_name, column, target))
             elif not info.table.columns[spec].unseen:
                 column = info.table.columns[spec]
-                columns.append((display.column_label(info, column), spec, None, column, info))
+                label = display.column_label(info, column)
+                columns.append((f"{label} (private)" if spec == "notes" and with_notes and not label.endswith("(private)")
+                                else label, spec, None, column, info))
         if not detailed:  # a redacted sheet never reads a private column, so no value can reach its markup
             columns = [c for c in columns if not c[3].sensitive]
             if not columns:
@@ -181,6 +206,6 @@ def show_sheet(module, name):
         sections.append(entry)
     # The emergency numbers from the household's country pack (decision 0193), with their check dates.
     pack = sheet_numbers(conn, registry, current_app.config["TODAY"]()) if sheet.get("country_pack") else None
-    return render_template("sheet.html", sheet=sheet, sections=sections, private=private, redacted=bool(held) and not detailed,
-                           pack=pack,
+    return render_template("sheet.html", sheet=sheet, sections=sections, private=private or with_notes, redacted=bool(held) and not detailed,
+                           pack=pack, module=module, notes=[] if held else notes, with_notes=with_notes,
                            printed=date.today().strftime("%d %B %Y"))

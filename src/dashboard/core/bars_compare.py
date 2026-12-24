@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from dashboard.core import bars, daily, db
+from dashboard.core import bars, daily, db, units_custom
 from dashboard.core.schema import table_name, target_table
 
 # Lane B's display gate (workbench/drafts/correlations/PLAN.md): at least 12 checked complete weeks and six distinct
@@ -269,9 +269,10 @@ def build(conn: sqlite3.Connection, registry: dict, info, subject_id: int, count
         next(w for w in weeks if w.start <= row["_day"] <= w.end).readings.append(row)
     if left_out:  # only the latest weigh-in's unit is compared; the others are named, never converted (0165)
         found = [r for r in found if r["_unit"] == found[-1]["_unit"]]
+    turner = units_custom.turner(conn, info)  # a scoop counts as its grams where the household said so (0383)
     for week, period in zip(weeks, periods):
         week.waiting = period.waiting
-        week.amounts = bars.amounts(bars_rule, period, chosen)
+        week.amounts = bars.amounts(bars_rule, period, chosen, turner)
         week.status = judge(week)
     return Comparison(weeks, found, chosen, units, weight_unit, gate(weeks, found), left_out)
 

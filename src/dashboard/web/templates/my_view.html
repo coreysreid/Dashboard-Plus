@@ -19,11 +19,15 @@
   {% if can_show %}<form method="post" action="/views/{{ view.id }}/show" style="margin:0">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <button type="submit" class="quiet" data-show-view>Show details</button></form>{% endif %}
-  {% if shown %}<a class="button quiet" href="/views/{{ view.id }}">Hide details</a>{% endif %}
-  <button type="button" class="quiet" data-print>Print this view</button>
+  {% if shown or printing %}<a class="button quiet" href="/views/{{ view.id }}">Hide details</a>{% endif %}
+  <button type="button" class="quiet" data-print>{{ "Print with private details" if printing else "Print this view" }}</button>
+  {% if can_print_detailed %}<form method="post" action="/views/{{ view.id }}/print" style="margin:0">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="quiet" data-print-detailed>Print detailed…</button></form>{% endif %}
 </div>
 {% if shown %}<p class="notice" role="status" tabindex="-1" data-focus-here>Private details are shown on this screen only. They are not printed, and closing or reloading the page hides them again.</p>{% endif %}
-<p class="print-only">Printed {{ view.name }}. Private details are never printed from a view.</p>
+{% if printing %}<p class="notice" data-print-warning><strong>This page includes private details{% if printing.notes %} and private Notes{% endif %}.</strong> Anyone holding the paper can read them. Closing or reloading the page hides them again.</p>
+{% else %}<p class="print-only">Printed {{ view.name }}. Private details are not printed.</p>{% endif %}
 {% if not cards %}
 <div class="card"><p style="margin-top:0">Nothing in {{ view.name }} yet.</p>
   <a class="button" href="/views/{{ view.id }}/add">Add a panel</a></div>
@@ -56,7 +60,7 @@
 {% if card.closed %}
 <p data-private-costs>{% if card.count %}{{ card.count_words }}. Amounts are private — press Show details above to see them. They are not printed.{% else %}No Money out is linked to this in this period.{% endif %}</p>
 {% else %}
-<div class="view-private" data-costs-shown>
+<div{% if not printing %} class="view-private"{% endif %} data-costs-shown>
 {% for block in card.blocks %}
 <table class="grid chart-table" data-view-table>
   <caption class="vh">Money out in {{ block.currency }}</caption>
@@ -71,7 +75,7 @@
 <p class="muted">Money out you recorded and linked here, in each account's own currency. Money back is not taken off, and moves between your accounts are never counted.</p>
 <p class="view-tools"><a href="{{ card.money }}">Open Money</a></p>
 </div>
-<p class="print-only">These amounts are not printed.</p>
+{% if not printing %}<p class="print-only">These amounts are not printed.</p>{% endif %}
 {% endif %}
 {% elif card.kind == "due" %}
 <p class="muted" style="margin:.2rem 0">{{ card.month }} · soonest first</p>
@@ -81,7 +85,7 @@
   <thead><tr><th scope="col">Due</th><th scope="col">What</th><th scope="col">What is due</th><th scope="col">From</th><th scope="col">Record</th></tr></thead>
   <tbody>
   {% for r in card.rows %}
-  <tr{% if r.private %} class="view-private"{% endif %}>
+  <tr{% if r.private and not printing %} class="view-private"{% endif %}>
     <td data-label="Due">{{ r.due }}</td><td data-label="What">{{ r.name }}</td><td data-label="What is due">{{ r.what }}</td><td data-label="From">{{ r["from"] }}</td>
     <td data-label="Record"><a href="{{ r.href }}" aria-label="Open {{ r.name }}">Open</a></td>
   </tr>
@@ -91,12 +95,12 @@
 {% if card.more %}<p class="muted">The first {{ card.rows | length }} of {{ card.total }} are shown. <a href="{{ card.list }}">Open Things to do</a> for the rest.</p>{% endif %}
 {% elif not card.hidden %}<p class="muted">{{ nothing_due("in " ~ card.month) }} This does not mean every household task is done.</p>{% endif %}
 {% if card.late %}<p class="muted">{{ card.late_words }} late from before this month. <a href="{{ card.list }}">Open Things to do</a> to see them.</p>{% endif %}
-{% if card.shown %}<p class="print-only">Private items are not printed.</p>{% endif %}
+{% if card.shown and not printing %}<p class="print-only">Private items are not printed.</p>{% endif %}
 {% elif card.kind == "table" %}
 {% if card.closed %}
 <p data-private-table>{{ card.total }} record{{ "" if card.total == 1 else "s" }}. Private list — press Show details above to see it. It is not printed.</p>
 {% else %}
-<div{% if card.shown %} class="view-private"{% endif %}>
+<div{% if card.shown and not printing %} class="view-private"{% endif %}>
 {% if card.filter or card.sort %}<p class="muted" style="margin:.2rem 0">{% if card.filter %}{{ card.filter }}{% endif %}{% if card.filter and card.sort %} · {% endif %}{% if card.sort %}{{ card.sort }}{% endif %}</p>{% endif %}
 {% if card.rows %}
 <table class="grid chart-table" data-view-table>
@@ -113,7 +117,7 @@
 {% if card.more %}<p class="muted">The first {{ card.rows | length }} of {{ card.total }} are shown. <a href="{{ card.list }}">Open the list</a> for the rest.</p>{% endif %}
 {% else %}<p class="muted" data-empty-list>{% if card.filter %}{{ filtered_words(card.list_title, card.filter) }}{% else %}{{ empty_words(card.list_title) }}{% endif %}</p>{% endif %}
 </div>
-{% if card.shown %}<p class="print-only">This private list is not printed.</p>{% endif %}
+{% if card.shown and not printing %}<p class="print-only">This private list is not printed.</p>{% endif %}
 {% endif %}
 {% endif %}
 </section>

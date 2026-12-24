@@ -42,6 +42,10 @@
   <button type="button" data-print>Print</button>
   <span class="muted">Fits on one page for most households. Works without the internet.</span>
 </div>
+{% if notes and not with_notes %}<form method="post" action="/sheet/{{ module }}/{{ sheet.name }}" class="no-print" data-add-notes>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="notes" value="yes">
+  <p class="muted">Private Notes are left off. <button type="submit" class="quiet">Print it with private Notes</button></p>
+</form>{% endif %}
 <div class="sheet">
   <h1>{{ sheet.title }}</h1>
   {% if sheet.intro %}<p>{{ sheet.intro }}</p>{% endif %}
@@ -52,7 +56,7 @@
   {% if pack.pack %}<p class="muted no-print"><a href="/country-pack">Your country pack</a>: national bodies, and a question to check with your local authority.</p>{% endif %}
   </div>{% endif %}
   <p class="muted">Printed {{ printed }}. Check it again when things change.</p>
-  {% if private %}<p data-sheet-version="detailed"><strong>Detailed sheet: it includes private details.</strong> Anyone holding the paper can read them, so keep printed copies somewhere sensible.</p>
+  {% if private %}<p data-sheet-version="detailed"><strong>{{ "This sheet includes private Notes." if with_notes else "Detailed sheet: it includes private details." }}</strong> Anyone holding the paper can read them, so keep printed copies somewhere sensible.</p>
   {% elif redacted %}<p data-sheet-version="redacted"><strong>Redacted sheet:</strong> private details are left off, so it can be handed to a visitor.</p>{% endif %}
   {% for section in sections %}
   <h2>{{ section.title }}</h2>

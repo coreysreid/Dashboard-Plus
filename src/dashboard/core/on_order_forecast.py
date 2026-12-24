@@ -50,13 +50,13 @@ def line(store: Records, info: TableInfo, record: dict, orders_info: TableInfo, 
     if not open_orders:
         return None
     style = dates.household_style(store.conn)
-    sizes = rule.get("sized_units") or {}
     accepted = {"", rule["unit"].lower(), rule["unit"].lower().rstrip("s"), *rule.get("unit_words", [])}
     skipped_late = skipped_undated = False
     coming = []
     for order in open_orders:
         unit = (order.get(order_rule["unit"]) or "").strip().lower()
-        each = 1.0 if unit in accepted else watch.size_each(order.get(order_rule["unit"]), sizes)
+        each = 1.0 if unit in accepted else watch.supply_each(
+            store.conn, info, rule, order.get(order_rule["unit"]), order.get(order_rule["item"]))
         if each is None:
             continue  # in a unit the supply does not count (the same rule as on hand)
         if not order.get(order_rule["expected"]):

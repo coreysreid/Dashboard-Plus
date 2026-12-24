@@ -669,6 +669,9 @@ def actor_text(actor: str, conn=None, several: bool | None = None) -> str:
     if actor.startswith(users.ACTOR_PREFIX):
         return users.actor_name(conn, actor) or users.UNKNOWN_USER
     kind, _, name = actor.partition(":")
+    if kind == "computer":  # brought in by a sync (decision 0381)
+        found = conn.execute("SELECT name FROM core__sync_peers WHERE link_id = ?", (name,)).fetchone() if conn else None
+        return f"{found[0]}, in a sync" if found else "Another computer, in a sync"
     return {"agent": f"Connection '{name}'", "module": f"The {name} module", "import": f"Import '{name}'"}.get(
         kind, "The program")
 

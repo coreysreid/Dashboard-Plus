@@ -40,6 +40,63 @@ So where a choice would have waited for User 1, the recommended option that fits
 | A saved view holds only a sort for now; lists have no filter yet. | Add filters first. | 0380 |
 | A receipt's price is taken as the line total in the household's usual currency, and is kept as the private Stock in price. This reverses the earlier rule (0097, 0133) that a receipt price is never copied in, for this one path only. | Never copy a receipt price. | 0380 |
 
-## Still to be added by later pieces
+## Sync between computers (0381)
 
-Decisions taken inside sync (0381), the Read/Edit toggle, wide pages and the integrity view (0382), and unit conversions, printing and the reworked held pull requests (0383) are added here when those pieces are merged.
+| Taken | Not taken | Where |
+|---|---|---|
+| A change made on only one computer is taken automatically. | The main computer approves every row on Review, as 0089 first described. | 0381 |
+| One main computer that the others join. | Any computer syncs with any other. | 0381 |
+| The same detail changed on both waits on Review as Needs a choice. | The newest change wins by the clock. | 0381 |
+| Somebody presses Sync now, on the joined computer. | It syncs by itself every few minutes. | 0381 |
+| Sign-in must be on at both computers. | Only at the main one. | 0381 |
+| Both computers have encrypted records, or neither. | A warning only. | 0381 |
+| A person's own list goes only to their own computer, by their own yes, and only if it is only theirs there too. | It arrives as only theirs by itself. | 0381 |
+| A group's lists, and details shared by What I share, stay where they are. | Send them to members' computers. | 0381 |
+| Money, prices and files kept with a record stay. | Send them too. | 0381 |
+| After a backup is put back, the next sync asks about every difference. | The backup wins, or the other computer wins. | 0381 |
+| Stock amounts changed on both computers are added up. | Ask each time. | 0381 |
+| Every list that may cross is answered before a computer is joined. | Unanswered lists simply stay. | 0381 |
+| Only on the home network. | A private network such as Tailscale, for a computer away from home. | 0381 |
+| Nothing is matched by name, so an item typed on both is there twice after the first sync. | Guess that they are the same. | 0381 |
+| A record already shared cannot be erased for good. | A way to erase it on every computer. | 0381 |
+| A detail the household marked sensitive follows the list's sharing answer, as 0351 decided. | A mark also keeps it on this computer. | 0381 |
+
+## Read/Edit, wide pages and Is my data healthy (0382)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Read stays on until switched back, per person (per household with no sign-in). | Read ends when the person signs out or closes the window. | 0382 |
+| Read never follows the household's choice; a person who has not chosen starts in Edit. | The household's choice sets everyone's start. | 0382 |
+| Paired devices use the household's choice. | Each device chooses for itself. | 0382 |
+| Everything not on a short safe list is refused in Read, including Arrange Home and backup Keep and Undo. | Allow more things, such as arranging Home. | 0382 |
+| Add and change links show as grey words in Read, not hidden. | Hide them. | 0382 |
+| Wide pages stop at 160rem. | No limit. | 0382 |
+| A backup older than 3 days is a yellow Check, not red. | Red after 1 day. | 0382 |
+| "No backup yet" shows on the page but not on Home, because a new household has none until its first day ends. | Show it on Home at once. | 0382 |
+| The Home check runs once a day; the page itself checks every time it is opened. | Check on every Home view. | 0382 |
+| Two safe fix-it buttons only (rebuild the quick-find lists, make a backup now); link and History problems say to restore a backup. | Offer repairs for links and History. | 0382 |
+
+## Conversions, Show all, printing and consent (0383)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| "5mm3" is read as 5 ml. | Refuse it. | 0383 |
+| Cups and spoons follow the country; fluid ounces, pints and plain "gallon" convert only for the US and UK. | One set for everyone. | 0383 |
+| A household may change its own cup, teaspoon or tablespoon, but not exact pairs like kg to g. | Allow changing any pair. | 0383 |
+| Weight to volume needs an item to be chosen. | Guess a density. | 0383 |
+| Medicine, health amounts, money and pet weigh-ins are never converted. | Convert them. | 0383 |
+| On order, the Shopping list and receipts keep the unit typed. | Convert them. | 0383 |
+| Removing a conversion leaves saved Stock outs alone. | Recalculate old Stock outs. | 0383 |
+| Anyone who can see an item can add or remove its conversion, with no password. | Ask for a password. | 0383 |
+| Show all also opens each list's details, and is not remembered. | Remember it. | 0383 |
+| Print detailed leaves private charts and calendars closed. | Open them too. | 0383 |
+| Every list's Notes count as private on sheets. | Only some lists' Notes. | 0383 |
+| The ordinary export never has a health list's private details; a separate detailed health download is ticked list by list and needs the password every time; with no password set there is no such download. | Keep them in the ordinary export behind a tick. | 0383 |
+| Medicine doses and doctor visits stay out of every download. | Allow them in the detailed download. | 0383 |
+| Only a hand-over to another person asks first; giving a list to the household or a group is immediate. | Ask for every change of owner. | 0383 |
+| Stop seeing, on Shared with me, does not tell the owner. | Tell the owner. | 0383 |
+| A restore drops waiting offers and keeps what a person put away today. | Restore everything as it was. | 0383 |
+
+## Held pull requests 416 to 418 (0383)
+
+Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.

@@ -11,8 +11,8 @@ get gentle questions that help you understand *why* numbers change. The habit
 of looking after what you have is what makes a home resilient.
 
 Everything stays on your own computer. Nothing is sent anywhere unless you
-choose to: make a connection (a program or AI assistant you give a key) or, later, pair
-another computer of your own.
+choose to: make a connection (a program or AI assistant you give a key) or keep
+another computer of your own in step over your home network (Sync).
 
 **See it first:** [`docs/EXAMPLES.md`](docs/EXAMPLES.md) shows four made-up
 households (a family with pets in Australia, three generations in the United
@@ -513,7 +513,7 @@ for Windows, Mac (preview) and Linux (preview) are on the
   lists start on this computer only, and codes and access details are never shared.
   Keeping something here happens at once; starting to share something private
   asks first, says what will start going, and has **Undo**. Nothing is sent
-  yet: this decides what your computers get once they can be paired.
+  until you turn on **Sync** and connect a computer.
 - **Who uses Dashboard Plus:** in Settings, the people who use the program on
   this computer, each an owner or a member (decision 0309). Rename a person,
   link them to their own People record with **This is me in People**, add a
@@ -533,6 +533,13 @@ for Windows, Mac (preview) and Linux (preview) are on the
   computer's own certificate once and is paired with a one-use code. A paired
   device opens the same records, but not Settings, and **Turn off access** stops
   it. Your records stay on this computer.
+- **Sync** (decision 0381), off until you turn it on in Settings: two or more
+  computers in one home each keep a full copy of the lists you share, and swap
+  changes over your home network when you press **Sync now**. No internet, no
+  company and no server. If the same detail was changed on both, **Needs a
+  choice** on Review shows both and you pick; nothing is overwritten silently.
+  Another person's computer never gets a list that is only yours. Money, files
+  and group lists do not sync yet.
 - **Who sees each list and Groups** (decision 0375): with Sign-in on, a list
   can belong to everyone, to **Only me**, or to a group, such as the leaders of
   a scout troop. Nobody else sees it: not in menus, search, counts, prints,
@@ -541,11 +548,27 @@ for Windows, Mac (preview) and Linux (preview) are on the
   that is only theirs can let a person or a group read just the details they
   tick, such as a name and an emergency phone number. Sensitive ones need a
   password. **Shared with me** shows it all on one screen, with whose it is on
-  every row.
+  every row. **Stop seeing** puts away what you do not want to see, and a list
+  somebody gives you is yours only after you say yes (decision 0383).
+- **My own conversions** (decision 0383): the usual units convert by
+  themselves (g and kg, ml and cups). Add your own, such as 1 scoop = 25 g for
+  the dog food, and it is used when food comes off Stock and in totals. You see
+  what it means before saving, and can remove it.
+- **Printing private details** (decision 0383): a view of yours has *Print
+  detailed…*, and a sheet can carry private Notes. Both name what would be on
+  the paper and ask first, every time.
 - **Lists that sort like a sheet** (decision 0380): press a heading for A to Z,
   again for Z to A, add a second and third column in **Sort by**, and
   **Save this view** to keep a sort as a button above the list, for you only.
   Printed sheets are not affected.
+- **Read or Edit, wide pages and a health check** (decision 0382): one switch at
+  the top of every page makes the whole program look-only (nothing can be
+  changed, even by a form sent another way; printing and Review still work), kept
+  for each person. Lists, Analysis and calendars use the full width of the
+  window. **Is my data healthy?** in Settings gives one pass-or-problem line with
+  the day it was checked, what was checked in plain words, safe fix-it buttons
+  that show what they will do first, and a yellow or red alert on Home only when
+  something is wrong.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.
@@ -645,7 +668,9 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
   back. Connection keys are not part of a backup, and a restore never brings back
   a sharing, connection or pairing yes you took back since.
 - *Export my records* in Settings makes spreadsheet files. Lists of health
-  details are left out unless you tick *Also include my health lists*.
+  details are left out unless you tick *Also include my health lists*, and
+  their private details are only in the separate *Detailed health download*,
+  which asks for a password every time (decision 0383).
 - To **update**, close the dashboard, then replace everything in the
   `Dashboard Plus` folder **except the `data` folder**. The next start backs up
   your data before changing anything.

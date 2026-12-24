@@ -299,7 +299,7 @@ class DueThisMonthTests(SourcesCase):
         self.costs(view)
         self.due(view)
         page = self.view(view)
-        self.assertIn("Printed The car and this month. Private details are never printed from a view.", page)
+        self.assertIn("Printed The car and this month. Private details are not printed.", page)
         self.assertIn('data-due-table', page)
         self.assertNotIn('<tr class="view-private"', page)
         shown = self.post(f"/views/{view}/show", status=200).get_data(as_text=True)

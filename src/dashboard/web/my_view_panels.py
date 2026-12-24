@@ -199,9 +199,11 @@ def period_words(source: dict, panel: dict) -> str:
     return dict(source.get("periods") or []).get(panel.get("period"), "")
 
 
-def render(store: records.Records, panel: dict, known: set[str], today: date, show: bool = False) -> dict:
+def render(store: records.Records, panel: dict, known: set[str], today: date, show: bool = False,
+           private: frozenset | None = None) -> dict:
     """One panel ready for the page: its title, its width, and the source's own view of it, or why it cannot be
-    shown. `show` is a person's pressed Show details: only a private list's table opens with it."""
+    shown. `show` is a person's pressed Show details: only a private list's table opens with it. `private` is what a
+    confirmed detailed print may write out (decision 0383): the (list, column) pairs of a table's private details."""
     source, problem = check(store, panel, known)
     card = {"kind": panel["kind"], "width": WIDTH[panel["kind"]], "problem": problem,
             "title": title(store, panel, known), "period": period_words(source, panel) if source else "",
@@ -216,7 +218,7 @@ def render(store: records.Records, panel: dict, known: set[str], today: date, sh
         return card
     info = store.registry[panel["table"]]
     if panel["kind"] == "table":
-        card.update(table_view(store, info, panel, today, show))
+        card.update(table_view(store, info, panel, today, show, private))
         return card
     if panel["kind"] == "costs":
         card.update(costs_view(store, info, panel, today, show))
@@ -260,6 +262,28 @@ def needs_show(store: records.Records, panel: dict) -> bool:
     if kind == "due":
         return bool((due_source(registry) or {}).get("private"))
     return False
+
+
+def printable(store: records.Records, panels: list[dict], known: set[str]) -> dict:
+    """What a detailed print of a view would add to paper (decision 0383), by label only and before any value is read:
+    `whole` panels kept behind Show details, `details` and `notes` as (list, column, words) of the tables' private
+    columns. Notes are apart because they need a tick of their own."""
+    whole, details, notes = [], [], []
+    for panel in panels:
+        source, problem = check(store, panel, known)
+        if problem:
+            continue
+        kind = panel["kind"]
+        if needs_show(store, panel):
+            what = {"costs": "running costs, with the amounts", "due": "private items that are due"}.get(kind)
+            whole.append(what or f"{display.table_title(store.registry[panel['table']])}, a private list")
+        if kind == "table":
+            info = store.registry[panel["table"]]
+            for column in (info.table.columns[c] for c in panel["columns"]):
+                if column.sensitive or column.name == "notes" and info.table.private:
+                    found = (info.name, column.name, f"{display.column_label(info, column)} ({display.table_title(info)})")
+                    (notes if column.name == "notes" else details).append(found)
+    return {"whole": list(dict.fromkeys(whole)), "details": list(dict.fromkeys(details)), "notes": list(dict.fromkeys(notes))}
 
 
 def _plural(count: int, one: str, many: str) -> str:
@@ -426,7 +450,8 @@ def sort_words(info, sort: dict | None) -> str:
     return dict(sort_choices(info, set())).get(token, "")
 
 
-def table_view(store: records.Records, info, panel: dict, today: date, show: bool) -> dict:
+def table_view(store: records.Records, info, panel: dict, today: date, show: bool,
+               private: frozenset | None = None) -> dict:
     """A simple table: the chosen columns of the list's accepted records, filtered and sorted as saved. A private
     column is a Show button for that one value (decision 0123); a private list shows only how many until a
     pressed Show details (decision 0121)."""
@@ -446,7 +471,10 @@ def table_view(store: records.Records, info, panel: dict, today: date, show: boo
         for c in columns:
             text = formatter.text(info, c, row.get(c.name))
             label = display.column_label(info, c)
-            cells.append({"sensitive": True, "saved": bool(text), "column": c.name, "label": label} if c.sensitive
+            hidden = c.sensitive and (info.name, c.name) not in (private or ())  # written out only in a detailed print (0383)
+            if private is not None and c.name == "notes" and info.table.private and (info.name, "notes") not in private:
+                hidden, text = True, ""  # a private list's Notes were not ticked for this print
+            cells.append({"sensitive": True, "saved": bool(text), "column": c.name, "label": label} if hidden
                          else {"sensitive": False, "text": text, "label": label})
         view["rows"].append({"id": row["id"], "href": f"/t/{info.name}/{row['id']}", "cells": cells,
                              "name": display.display_name(info, row, store)})

@@ -10,7 +10,7 @@ from typing import NamedTuple
 from datetime import date
 from urllib.parse import urlencode
 
-from dashboard.core import dates, db, naming, reminder_moves, schema, settings
+from dashboard.core import dates, db, naming, reminder_moves, schema, settings, units_custom
 from dashboard.core.records import TableInfo
 
 PEOPLE_TABLE = "people__people"
@@ -254,6 +254,7 @@ class SupplyRow:
     counted: float  # what this row adds to the total: its amount when counted, otherwise 0
     status: str  # "counted", "no_amount", "not_counted" (counts_only says no or is blank) or "wrong_unit"
     updated_at: str = ""
+    each: float = 1.0  # how much of the supply's unit one of its own is: 1.5 for bottles of 1.5 L
 
 
 def size_each(unit: str | None, sizes: dict) -> float | None:
@@ -270,6 +271,16 @@ def size_each(unit: str | None, sizes: dict) -> float | None:
         return None
     number, word = found[0]
     return round(float(number.replace(",", ".")) * sizes[word], 6) or None
+
+
+def supply_each(conn: sqlite3.Connection, info: TableInfo, rule: dict, unit: str | None, record_id) -> float | None:
+    """How much of the supply's unit one of these holds: by the size in its unit, else by a standard conversion or one
+    the household added, for this item or for everything (decision 0383). None when nobody has said."""
+    each = size_each(unit, rule.get("sized_units") or {})
+    if each is None and rule.get("sized_units"):
+        times = units_custom.load(conn).factor(unit, rule["unit"], (info.name, record_id))
+        each = float(times) if times is not None else None
+    return each
 
 
 def supply_rows(conn: sqlite3.Connection, info: TableInfo, rule: dict) -> list[SupplyRow]:
@@ -294,7 +305,7 @@ def supply_rows(conn: sqlite3.Connection, info: TableInfo, rule: dict) -> list[S
         answers = [row[f"_only_{i}"] for i in range(len(only))]
         each = 1.0
         if accepted is not None and (unit or "").strip().lower() not in accepted:
-            each = size_each(unit, rule.get("sized_units") or {})  # 12 "bottles of 1.5 L" are 18 litres
+            each = supply_each(conn, info, rule, unit, row["id"])  # 12 "bottles of 1.5 L" are 18 litres
         if not all((a or 0) == int(v) for a, v in zip(answers, only.values())):
             status = "not_counted"
         elif each is None:
@@ -304,7 +315,8 @@ def supply_rows(conn: sqlite3.Connection, info: TableInfo, rule: dict) -> list[S
         else:
             status = "counted"
         rows.append(SupplyRow(row["id"], str(row["_name"]), amount, unit, answers[0] if answers else None,
-                              amount * each if status == "counted" else 0.0, status, row["updated_at"] or ""))
+                              amount * each if status == "counted" else 0.0, status, row["updated_at"] or "",
+                              each or 1.0))
     return rows
 
 
@@ -319,9 +331,7 @@ def supplies(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[S
         rows = supply_rows(conn, info, rule)
         count = len(rows)
         total = math.fsum(r.counted for r in rows)
-        sizes = rule.get("sized_units") or {}
-        not_counted = math.fsum((r.amount or 0) * (size_each(r.unit, sizes) or 1) for r in rows
-                                if r.status == "not_counted")
+        not_counted = math.fsum((r.amount or 0) * r.each for r in rows if r.status == "not_counted")
         wrong_unit = [f"{r.name} ({_number(r.amount or 0)} {r.unit})" for r in rows if r.status == "wrong_unit"]
         unit = rule["unit"]
         u = f" {unit}" if unit else ""
@@ -353,7 +363,7 @@ def supplies(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[S
                    f"= about {_number(round(days, 1))} days (aim: {_number(target)} days).")
         notes = ["The daily figures are a starting point. Your local authority's advice comes first."]
         if wrong_unit:
-            sized = " or its unit gives each one's size, like bottles of 1.5 L" if rule.get("sized_units") else ""
+            sized = " or its unit gives each one's size, like bottles of 1.5 L, or you say what one holds in My own conversions" if rule.get("sized_units") else ""
             notes.insert(0, f"Not counted until its total is entered in {unit}{sized}: {', '.join(wrong_unit)}.")
         if not_counted:
             notes.insert(0, f"Not counted: {_number(not_counted)}{u} not marked as {rule['label']} "

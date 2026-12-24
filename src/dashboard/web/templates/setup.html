@@ -68,6 +68,7 @@
   <p><a href="/settings/password">Your password: optional, asked for before a connection is given something sensitive</a></p>
   <p><a href="/settings/sign-in">Sign-in: optional, for a computer two or more people use</a></p>
   <p><a href="/settings/devices">Other devices at home: let a phone, tablet or another computer open Dashboard Plus over a secure connection</a></p>
+  <p><a href="/settings/sync">Sync: keep the same records on two or more of your computers at home</a></p>
   <p><a href="/settings/lists">Who sees each list: everyone, only one person, or a group</a></p>
   <p><a href="/settings/shares">What I share: named details of a list that is only yours, with people or a group you choose</a></p>
   <p><a href="/settings/groups">Groups: some of the people here, with lists of their own</a></p>
@@ -113,6 +114,7 @@
     </select>
     {% if errors.week_starts %}<p class="error">{{ errors.week_starts }}</p>{% endif %}
     <p class="help">Used by Things to do for This week.</p></div>
+  <p><a href="/settings/conversions">My own conversions: say what a scoop, a tin or your own cup holds</a></p>
   <div id="distance-unit" class="{% if errors.distance_unit %}has-error{% endif %}"><label for="distance_unit">Odometers usually show</label>
     <select id="distance_unit" name="distance_unit">
       {% for key, label in distance_units %}<option value="{{ key }}" {% if values.distance_unit == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -201,8 +203,9 @@
   {% endif %}
 
   {% if mode == "settings" %}
+  <p><a href="/settings/health">Is my data healthy?</a>: a plain check of your data file, links and backups.</p>
   <p><a href="/settings/backups">Restore from a backup</a>: look at a backup first; nothing changes until you choose.</p>
-  {% if shows("data_details") %}<p class="help">Each record now has a permanent ID that stays the same through backups and restores, ready for sharing with another computer of the household later. Nothing is shared yet: your records stay on this computer.</p>{% endif %}
+  {% if shows("data_details") %}<p class="help">Each record now has a permanent ID that stays the same through backups and restores, which is how Sync knows the same record on two of your computers.</p>{% endif %}
   {% endif %}
 
   {% if mode == "settings" %}

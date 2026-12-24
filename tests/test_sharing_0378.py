@@ -5,6 +5,7 @@ import json
 import re
 import zipfile
 
+from support import before_sync
 from test_owners_groups_0375 import HOME, INFO, ITEMS, PAPERS, PEOPLE, PETS, OwnersTestCase
 from test_users_password_0367 import BASE, GOOD, OTHER, THIRD
 from dashboard.core import (backups, connections, helpers, restore, sensitive, startup, users, users_owners as owning,
@@ -105,6 +106,8 @@ class NothingElseTests(SharingTestCase):
         self.assertNotIn(PAPERS, self.lists(self.leo))
         checked = 0
         for rule in self.app.url_map.iter_rules():
+            if rule.endpoint == "share_pages.seeing":  # Stop seeing is about what is shared with them (0383)
+                continue
             if rule.rule.startswith("/api/") or not re.search(r"<(table|name)>", rule.rule):
                 continue
             path = re.sub(r"<(?:\w+:)?(\w+)>", lambda m: {"table": PAPERS, "name": PAPERS, "kind": "person", "uid": self.rosa,
@@ -282,8 +285,9 @@ class ChangingTests(SharingTestCase):
 
 class DataFileTests(SharingTestCase):
     def test_an_older_data_file_starts_with_nothing_shared(self):
-        self.conn.execute("DROP TABLE core__list_views")
-        self.conn.execute("DROP TABLE core__list_shares")
+        before_sync(self.conn)
+        for table in ("core__list_views", "core__list_shares"):  # before_sync already took the 0035 and 0036 tables
+            self.conn.execute(f"DROP TABLE {table}")
         self.conn.execute("DELETE FROM core__migrations WHERE track = 'core' AND number >= 33")
         self.conn.commit()
         self.assertEqual(owning.rows(self.conn)[owning.SHARES], [])

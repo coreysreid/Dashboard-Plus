@@ -2,12 +2,13 @@
 {% block help %}
 <p class="lead">In Settings, <strong>What your other computers get</strong> lists every list and its details. You choose, list by list, what is kept ready for your household's other computers.</p>
 <ul>
-  <li>Nothing is sent yet. Pairing your computers is not built yet. These choices decide what will go once it is.</li>
+  <li>Nothing is sent until you turn on <a href="#sync">Sync</a> and connect a computer. These choices decide what may go then.</li>
   <li>For each list you choose <strong>Shared with your other computers</strong> or <strong>Only on this computer</strong>. A list with private details can also be <strong>Shared, but not the private details</strong>, or <strong>Shared, but not the amount</strong> where the private detail is an amount.</li>
   <li>Nothing goes to your other computers until someone in your household says yes. Each list starts <strong>Not answered yet</strong>, so it stays only on this computer. A list its part of the program keeps here, such as money, starts <strong>Only on this computer</strong>. Codes and access details are never shared.</li>
+  <li>Each part of the program is one closed line. Press it to open it, or press <strong>Show all</strong> to open everything at once.</li>
   <li>Each list not answered yet asks <strong>Share them or keep them here?</strong> Press <strong>Share them</strong>, <strong>Keep them here</strong>, or for a list with private details <strong>Share, but not the private details</strong>.</li>
   <li><strong>Share all of these</strong>, at the top of the page, answers a whole part at once: only the lists named above the button, each shared without its private details. A list of health details is always answered on its own.</li>
-  <li>Your computers cannot be paired while any list is not answered yet.</li>
+  <li>A computer cannot be connected while any list that may go to it is not answered yet.</li>
   <li>Keeping something on this computer happens at once.</li>
   <li>Starting to share something private asks first: <strong>Start sharing these private things?</strong> It says what will go, and that a copy another computer already has cannot be taken back. <strong>Undo</strong> stops sharing it again from then on.</li>
   <li><strong>Earlier sharing choices</strong> lists every change you made.</li>
@@ -51,12 +52,34 @@
   <li>If your data folder or USB stick was lost or copied, use <strong>Make a new home certificate</strong> and add each device again.</li>
 </ul>
 
+<h2 id="sync">Sync: the same records on two or more computers</h2>
+<p>In Settings, <strong>Sync</strong> keeps a full copy of your shared lists on each of your computers. Each works on its own, and they swap changes when both are at home. Nothing goes over the internet, and no company or server is involved. It is off until an owner turns it on, on each computer.</p>
+<ol>
+  <li>Choose the main computer, the one with your records. Turn on <strong>Sign-in</strong>, then <strong>Other devices at home</strong>, then <strong>Sync</strong>. On the other computer, turn on <strong>Sign-in</strong> and <strong>Sync</strong>.</li>
+  <li>On each computer, answer <strong>Share them or keep them here?</strong> for every list. A list syncs only when both computers share it.</li>
+  <li>On the main computer, under <strong>Add a computer to this one</strong>, say whose computer the other one is, look at <strong>What crosses</strong>, and press <strong>Make a code</strong>.</li>
+  <li>On the other computer, type the address and the code, press <strong>Join the main computer</strong>, then <strong>Sync now</strong>. A backup is made on both just before the first sync.</li>
+</ol>
+<ul>
+  <li>After that, press <strong>Sync now</strong> on the joined computer whenever you like. The main computer needs to be on, with Dashboard Plus open.</li>
+  <li>A detail changed on one computer changes on the other. A deleted record is deleted on both, and can be brought back. Stock in and out on both computers all count.</li>
+  <li><strong>Needs a choice</strong> on Review lists what the computers do not agree about: the same detail changed on both, or a record deleted on one and changed on the other. Each keeps its own until you choose, on either computer.</li>
+  <li>A computer gets everyone's lists, and lists that are <strong>Only me</strong> only when it is that person's own computer, the list is only theirs on both, and they said yes themselves. A list of a group does not sync yet.</li>
+  <li>Money, prices, files kept with a record, people and passwords, views, settings and the Shopping list do not sync yet.</li>
+  <li>Nothing is matched by name. If both computers already have the same item, both are there after the first sync: delete one.</li>
+  <li>If a sync stops half way, nothing is lost and nothing is doubled. Press <strong>Sync now</strong> again.</li>
+  <li>After a backup is put back on either computer, the next sync asks about every difference and deletes nothing by itself.</li>
+  <li>If one computer has encrypted records, the other needs them encrypted too.</li>
+  <li><strong>Take off the list</strong> stops syncing with a computer. It keeps the records it already has.</li>
+</ul>
+
 <h2 id="who-sees-each-list">Who sees each list</h2>
 <p>In Settings, <strong>Who sees each list</strong> says who each list belongs to. Every list starts with <strong>Everyone in the household</strong>, and stays so until someone chooses otherwise. It needs <a href="#signing-in">sign-in</a>, because Dashboard Plus has to know who is looking.</p>
 <ul>
   <li><strong>Only me</strong>: nobody else who signs in sees the list. It is not in their menus, search, counts, prints or exports.</li>
   <li><strong>A group</strong>: the people in it see the list and can change it. Nobody else does. Make one in Settings, <strong>Groups</strong>, for example for the leaders of a scout troop.</li>
   <li>An owner chooses for the household's lists, you for your own, and a group's leader for the group's. A list with sensitive details asks for your password. Every change is listed under <strong>Changes</strong>.</li>
+  <li>Another person: they are asked first. The list stays as it is until they press <strong>Yes, take it over</strong> on Shared with me. <strong>Take it back</strong> ends the question.</li>
   <li>Some lists go together, such as an item and its batches, and a list that needs another, such as a pet's treatments, is hidden with it.</li>
   <li>To let others read only some details of a list that is only yours, see <a href="#share-some-details">Share some details of a list</a>.</li>
   <li>A connection belongs to whoever made it, and can only be given lists that person can see. Changing who sees a list takes its tick off every connection.</li>
@@ -69,6 +92,7 @@
   <li><strong>Sensitive details</strong>, such as a medication, need your password. The others then press Show to read one.</li>
   <li><strong>Stop sharing</strong> ends it at once. It also ends when you give the list to somebody else, or leave the group. What somebody read before cannot be taken back.</li>
   <li><strong>Shared with me</strong>, in the menu while sign-in is on, shows everything others share with you, and the lists of your groups, on one screen. Every row says whose it is. You can read a shared detail there, not change it, and it is in no other page, search, count or export of yours.</li>
+  <li><strong>Stop seeing</strong> there puts away a list you do not want to see. It changes nothing for anyone else, and its owner is not told. <strong>See it again</strong> brings it back.</li>
   <li>Sharing gives nothing to a connection. A connection of yours reads one of your lists only when you tick it in Connections.</li>
 </ul>
 <p>The records are still one file on this computer. Somebody with this computer's own administrator login can open it, a backup holds everybody's lists, and an owner who gives you a new password could sign in as you.</p>

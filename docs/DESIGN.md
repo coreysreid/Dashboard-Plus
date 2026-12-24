@@ -2244,8 +2244,8 @@ only to choose which pack applies; nothing is looked up online.
   that may travel (links as permanent IDs; many-to-many links as pairs) and the
   names of fields kept local, never their values. `core__audit` stays local
   and is never this format. A restore or an undone restore starts a new epoch
-  above every earlier one. Nothing reads the log on a schedule and nothing is
-  sent: sharing with another computer is stage 2 of decision 0089.
+  above every earlier one. Nothing is sent from the log: Sync (decision 0381)
+  compares records themselves, and uses the permanent IDs and epochs from here.
 - **Undo.** Undo reverses a person's last change, or an agent's batch,
   using the audit before/after. Undo is itself audited.
 - **Backups.** A consistent copy using SQLite's online backup, daily and before
@@ -2323,6 +2323,16 @@ only to choose which pack applies; nothing is looked up online.
   none. Without TLS the port gives only the steps and the public certificate.
   `core/tls.py` makes the certificates with `cryptography`; they, their keys
   and the device list (`core/tls_devices.py`) are in `data/secrets/tls/`.
+- **Sync** (decision 0381), off until turned on. One main computer answers
+  through the door above at `/sync/start`, `/sync/exchange` and `/sync/confirm`;
+  a joined one asks, with its own random key, trusting only that home
+  certificate, whose mark was part of the joining code. `core/sync_link.py`
+  keeps the computers and keys in `data/secrets/tls/computers.json`, never in the
+  data file or a backup. `core/sync_merge.py` works out what may cross (what that
+  person sees, then the stricter of today's sharing choice and what was agreed),
+  compares both computers with one-way marks of what they last agreed on, and
+  keeps a real conflict for Review. `core/sync_exchange.py` runs the three
+  steps; each side saves in one transaction, so stopping anywhere is safe.
 - **Encrypted records** (decision 0376), off until turned on in Settings.
   `core/encryption.py` makes the keys (PBKDF2-HMAC-SHA256 over a printed Secret
   Key and the password, wrapping a random data key) and the AES-256-GCM file;
@@ -2371,6 +2381,16 @@ only to choose which pack applies; nothing is looked up online.
   wrong tries (a growing wait from the fifth) and nothing else. No export,
   sync, connection or log reads it; a restore keeps today's. A household with
   none is never asked. `remove-passwords.txt` in the data folder clears them.
+- **Conversions** (decision 0383). `core.units_custom` is the one place that says
+  whether two units convert: standard units by country, then the household's own
+  rows in `core__unit_conversions`, an item's before a general one. Private and
+  health lists never use it. Nothing saved is rewritten when one changes.
+- **Consent between people** (decision 0383). The page hands a list to another
+  person through `core.users_offers`: a row in `core__list_offers` that only they
+  can answer. `core__shares_put_away` keeps what a person stopped seeing.
+- **Detailed health export** (decision 0383). `export.build` never writes a
+  health list's private columns; `export.build_health` does, after
+  `export.approve_health` checked a password for that one download.
 - **The second approval** (decision 0368). `connections.may_cross` lets a
   sensitive detail cross only with a row in `core__connection_sensitive`, one
   for each detail, which only an owner's password on `/settings/connections/

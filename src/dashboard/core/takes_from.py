@@ -5,14 +5,15 @@ import json
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from dashboard.core import daily, dates, db, naming
+from dashboard.core import daily, dates, db, naming, units_custom
 from dashboard.core.schema import target_table
 from dashboard.core.units import unit_for
 
 OFF, READY, REFUSED = "off", "ready", "refused"
 
 # Units that convert exactly, by kind, as how many of the kind's smallest unit one of them is. Nothing else is ever
-# converted: a scoop, a cup or a pouch is not a weight, and a bag's weight is not known (decision 0182).
+# converted by itself: a scoop, a cup or a pouch is not a weight, and a bag's weight is not known (decision 0182), until
+# the household says so in My own conversions (units_custom, decision 0383).
 _EXACT = {
     "g": ("mass", 1), "gram": ("mass", 1), "grams": ("mass", 1),
     "kg": ("mass", 1000), "kgs": ("mass", 1000), "kilo": ("mass", 1000), "kilos": ("mass", 1000),
@@ -214,16 +215,20 @@ def plan(store, info, whole: dict, check: bool = True) -> Plan:
     if len(items) > 1:
         result.state, result.words = REFUSED, f"Not taken from Stock: more than one Stock item is chosen for this food."
         return result
-    times = factor(unit, item_unit)
+    exactly = factor(unit, item_unit)
+    times = exactly if exactly is not None else units_custom.load(store.conn).factor(
+        unit, item_unit, (found.items.name, item["id"]))
     if times is None:
         result.state = REFUSED
         result.words = (f"Not taken from Stock: this {entry} is in {unit or 'no unit'} and {name} counts in "
                         f"{item_unit or 'no unit'}. These can't be converted exactly, so nothing is guessed. Record a "
-                        f"Stock out yourself if you want to, or choose the same unit.")
+                        f"Stock out yourself if you want to, or choose the same unit. Or say what one is in "
+                        f"Settings, My own conversions.")
         return result
     exact = Decimal(str(amount)) * times
     result.amount = exact.quantize(_PLACES)
-    if result.amount != exact or result.amount <= 0:
+    # Grams and kg must come out exactly; an ounce or a household's own scoop is taken to 6 decimal places (0383).
+    if (exactly is not None and result.amount != exact) or result.amount <= 0:
         result.state, result.words = REFUSED, f"Not taken from Stock: {result.shown} is too small to take off exactly."
         return result
     adjusts = found.moves.table.adjusts

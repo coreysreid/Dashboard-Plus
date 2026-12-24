@@ -25,6 +25,8 @@
 {% if layout.attention_hidden and not arranging %}{# a hidden Needs attention card keeps what needs doing one link away (decision 0153), near the top so a phone finds it before the cards (0159) #}
 <p class="muted" id="attention-hidden">Needs attention is hidden on Home. <a href="/attention">See what needs attention</a> · <a href="/?mode=arrange">Arrange Home</a> to show it again.</p>
 {% endif %}
+{% if offered %}<p class="notice" role="status" data-offered><a href="/shared-with-me">{{ "A list is" if offered == 1 else offered ~ " lists are" }} waiting for your yes</a>: somebody asks you to take {{ "it" if offered == 1 else "them" }} over.</p>{% endif %}
+{% if data_alert %}<p class="{{ 'problem' if data_alert.state == 'problem' else 'problem status-warning' }}" role="alert" id="data-alert"><strong>{{ data_alert.word }}:</strong> something about your data needs a look. <a href="/settings/health">Is my data healthy?</a></p>{% endif %}
 {% if to_tidy %}<p class="notice" role="status">{{ to_tidy }} saved code{{ "" if to_tidy == 1 else "s" }} or full number{{ "" if to_tidy == 1 else "s" }} from before are no longer kept here, and are hidden until you choose what to do. <a href="/tidy">Tidy sensitive details</a></p>{% endif %}
 {% if layout %}
 {# One list of cards on the screen's width (decisions 0148 and 0153), written in the arranged order so a screen

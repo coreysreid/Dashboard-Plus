@@ -560,10 +560,11 @@ def relink(conn, registry, tables) -> dict:
     return {"records": found, "pairs": pairs}
 
 
-def check(conn, registry) -> list[str]:
+def check(conn, registry, every_list: bool = True) -> list[str]:
     """Everything that would stop a later exchange, in plain words; empty when all is well. Fails closed:
     a table without IDs, a missing or repeated ID, a link to nothing, a table no module declares, or a
-    private column that does not say whether it travels."""
+    private column that does not say whether it travels. `every_list` False is for a registry that leaves lists out on
+    purpose (those another person cannot see, or that are switched off), which are then not a problem."""
     problems = []
     joins = set()
     for name, info in registry.items():
@@ -596,17 +597,17 @@ def check(conn, registry) -> list[str]:
                     problems.append(f"{name}.{column.name} points at a record that is not there.")
     for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%\\_\\_%' "
                                 "ESCAPE '\\' AND name NOT LIKE 'core\\_\\_%' ESCAPE '\\'").fetchall():
-        if name not in registry and name not in joins:
+        if every_list and name not in registry and name not in joins:
             problems.append(f"{name} is not declared by any module in use, so it cannot be shared.")
     problems += [f"{c} is private and does not say whether it travels." for c in unreviewed(registry)]
     return problems
 
 
-def before_pairing(conn, registry) -> list[str]:
+def before_pairing(conn, registry, every_list: bool = True) -> list[str]:
     """Everything that would stop a pairing's first exchange, in plain words: what `check` finds, and each list
     nobody in the household has answered "Share them or keep them here?" for yet (decision 0145 point 5, decisions
     0302 and 0306). `check` itself is unchanged, so the screens and tests that read it see what they always did."""
-    return check(conn, registry) + [
+    return check(conn, registry, every_list) + [
         f"{name} holds health details and nobody has answered \"Share them or keep them here?\" for it yet."
         if registry[name].table.health else
         f"{name}: nobody in the household has said yet whether it may go to another computer."

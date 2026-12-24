@@ -348,7 +348,7 @@ class ChangeUnitAtPhoneWidth(TempDirTestCase):
         load_example.load("taylor", data)
         pages = browser_check.phone_pages(data)
         from dashboard.web.help_page import TOPICS
-        self.assertEqual(len(pages), 14 + len(TOPICS))  # and What I share and Shared with me (0378), and Who sees each list, one list there and Groups (0375), the Help index with every Help page (decision 0189), and Scatter plot (0339)
+        self.assertEqual(len(pages), 16 + len(TOPICS))  # My own conversions and Show all (0383), and What I share and Shared with me (0378), and Who sees each list, one list there and Groups (0375), the Help index with every Help page (decision 0189), and Scatter plot (0339)
         self.assertRegex(pages[0], r"^/t/stock__items/\d+/unit$")
         self.assertEqual(pages[1], "/receipt")  # Bring in a receipt at 320px too (decision 0170)
         self.assertEqual(pages[2:4], ["/settings/backups",  # and the backup list with a preview (decision 0186)
@@ -357,8 +357,9 @@ class ChangeUnitAtPhoneWidth(TempDirTestCase):
         helps = ["/help"] + [f"/help/{t.slug}" for t in TOPICS]
         self.assertEqual(pages[5:8], ["/settings/lists", "/settings/lists/stock__items", "/settings/groups"])  # 0375
         self.assertEqual(pages[8:10], ["/settings/shares", "/shared-with-me"])  # 0378
-        self.assertEqual(pages[10:10 + len(helps)], helps)
-        self.assertTrue(pages[10 + len(helps)].startswith("/analysis/scatter-plot"))  # Scatter plot (decision 0339)
+        self.assertEqual(pages[10:12], ["/settings/conversions", "/settings/sharing?all=1"])  # 0383
+        self.assertEqual(pages[12:12 + len(helps)], helps)
+        self.assertTrue(pages[12 + len(helps)].startswith("/analysis/scatter-plot"))  # Scatter plot (decision 0339)
         self.assertRegex(pages[-2], r"^/t/stock__items/\d+$")  # an item with a late order on it (decision 0324)
         self.assertRegex(pages[-1], r"^/t/stock__orders/\d+/received$")
         driver = (ROOT / "tools" / "browser_check.js").read_text(encoding="utf-8")

@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import dates, users, users_owners as owning, users_password as passwords
+from dashboard.core import dates, users, users_offers as offers, users_owners as owning, users_password as passwords
 from dashboard.web import display
 
 owner_pages = Blueprint("owner_pages", __name__)
-DONE = {"changed": "Saved. It holds from now.", "same": "Nothing was changed: it was already like that.",
+DONE = {"changed": "Saved. It holds from now.", "offered": "Asked. The list stays as it is until they say yes.",
+        "taken_back": "Taken back. The list stays as it is.", "same": "Nothing was changed: it was already like that.",
         "added": "Group made. You are its leader.", "renamed": "Renamed.", "in": "Added to the group.",
         "out": "Taken out of the group.", "left": "You left the group.", "role": "Saved."}
 
@@ -73,20 +74,29 @@ def _changes(conn, names: dict[str, str]) -> list[dict]:
         words = [_owner_words(conn, tuple(line[side]["owner"]), me, names) for side in ("before", "after")]
         found.append({"at": dates.show(line["at"][:10], style), "who": display.actor_text(line["actor"], conn, several),
                       "what": f"changed who sees {', '.join(titles) or 'a list you no longer see'}: "
-                              f"{words[0]} before, {words[1]} now"})
-    return found
+                              f"{words[0]} before, {words[1]} now", "sort": line["at"]})
+    every = _every()
+    for line in offers.history(conn, _viewer()):  # decision 0383; only people it is between ever see these
+        title = ", ".join(display.table_title(every[n]) for n in line["lists"] if n in every) or "a list you no longer see"
+        to = "you" if line["to"] == me else names.get(line["to"], "somebody who is no longer here")
+        what = {"offered": f"asked {to} to take over {title}", "refused": f"said no to taking over {title}",
+                "taken_back": f"no longer asks {to} to take over {title}"}[line["state"]]
+        found.append({"at": dates.show(line["at"][:10], style), "who": display.actor_text(line["actor"], conn, several),
+                      "what": what, "sort": line["at"]})
+    return sorted(found, key=lambda h: h["sort"], reverse=True)[:30]
 
 
 @owner_pages.get("/settings/lists")
 def lists_page():
     conn, lists, viewer = _conn(), _lists(), _viewer()
     held, names = owning.owners(conn), _names(conn)
+    asked = offers.offered(conn, _every(), viewer) if viewer.uid else {}
     groups: dict[str, dict] = {}
     for first, together in owning.sets(lists).items():
         info, owner = lists[first], owning.owner_of(held, together)
         groups.setdefault(info.module.name, {"title": info.module.title, "lists": []})["lists"].append(
             {"name": first, "title": _set_words(lists, together), "short": display.table_title(info),
-             "seen_by": _owner_words(conn, owner, viewer.uid, names),
+             "seen_by": _owner_words(conn, owner, viewer.uid, names), "asked": names.get(asked.get(first)),
              "mine": owning.decides(conn, owner, viewer.uid)})
     return render_template("setup_lists.html", groups=list(groups.values()), signed_in=viewer.uid is not None,
                            history=_changes(conn, names), done=DONE.get(request.args.get("done", "")))
@@ -104,7 +114,9 @@ def _list_page(name: str, problem: str | None = None, status: int = 200, chosen:
         if (kind, uid) == (owning.PERSON, viewer.uid):
             label, words = "Only me", "Nobody else here sees it."
         elif kind == owning.PERSON:
-            label, words = f"Only {names[uid]}", "You will not see it any more, and only they can give it back."
+            label = f"Only {names[uid]}"
+            words = ("They are asked first, and it moves when they say yes. Then you do not see "
+                     "it any more, and only they can give it back.")
         elif uid == owning.HOUSEHOLD:
             label, words = "Everyone in the household", "Everybody who uses Dashboard Plus, as it starts out."
         else:
@@ -117,6 +129,7 @@ def _list_page(name: str, problem: str | None = None, status: int = 200, chosen:
                            seen_by=_owner_words(conn, owner, viewer.uid, names),
                            may=owning.decides(conn, owner, viewer.uid), who=owning.who_decides(conn, owner),
                            goes_with=_titles(lists, sorted(owning.goes_with(_every(), together) - set(together))),
+                           asked=names.get(offers.offered(conn, _every(), viewer).get(together[0])) if viewer.uid else None,
                            needed=_titles(lists, needed), asks=owning.sensitive(conn, lists, together), signed_in=viewer.uid is not None,
                            problem=problem), status
 
@@ -133,11 +146,22 @@ def change_list(name: str):
     chosen = request.form.get("owner", "")[:100]
     kind, _, uid = chosen.partition(":")
     try:
-        done = owning.set_owner(_conn(), _every(), _viewer(), name, (kind, uid),
+        done = offers.give(_conn(), _every(), _viewer(), name, (kind, uid),
                                 request.form.get("password", "")[:passwords.MOST + 50])
     except (owning.OwnerError, passwords.PasswordError) as error:
         return _list_page(name, str(error), 422, chosen)
-    return _back("lists_page", "changed" if done else "same")
+    return _back("lists_page", done)
+
+
+@owner_pages.post("/settings/lists/<name>/take-back")
+def take_back(name: str):
+    if name not in _lists():
+        abort(404)
+    try:
+        offers.take_back(_conn(), _every(), _viewer(), name)
+    except owning.OwnerError as error:
+        return render_template("error.html", message=str(error)), 409
+    return _back("lists_page", "taken_back")
 
 
 # ----- groups --------------------------------------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 {% block body %}
 <p class="muted"><a href="/settings">Settings</a></p>
 <h1>What your other computers get</h1>
-<p class="lead">Choose, list by list, what your household's other computers get from this one when your computers are paired.</p>
+<p class="lead">Choose, list by list, what your household's other computers get from this one in a <a href="/settings/sync">Sync</a>.</p>
 
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if undone %}<p class="notice" role="status">Undone. Those things are kept on this computer again.</p>{% endif %}
@@ -24,10 +24,10 @@
 <div class="card">
   <h2>How these choices work</h2>
   <ul>
-    <li>Nothing is sent yet. Pairing your computers is not built yet; these choices decide what is kept ready to go to them.</li>
+    <li>Nothing is sent until you turn on Sync and connect a computer; these choices decide what may go then.</li>
     <li>Keeping something on this computer happens at once, and anything already waiting to go is held back too.</li>
     <li>Starting to share something private asks you first, says what will start going, and can be undone.</li>
-    <li>Choices count from now on. Anything another computer already has is not taken back from it. When your computers are paired, the first full copy they get follows the choices you have then.</li>
+    <li>Choices count from now on. Anything another computer already has is not taken back from it. Keeping something here holds from the next sync. Sharing more waits until an owner says yes on the Sync page.</li>
     <li>Nothing goes to your other computers until someone in your household says yes to it. Each list starts "Not answered yet, so only on this computer". A list its part of the program keeps here, such as money, starts "Only on this computer". Codes and access details are never shared.</li>
   </ul>
   <p>Connections (programs and AI assistants you gave a key) have their own permissions: <a href="/settings/connections">Settings, Connections</a>.</p>
@@ -78,16 +78,20 @@
 {% if groups %}
 <nav aria-label="Parts of this page" data-sharing-jump>
   <p>Jump to: {% for group in groups %}<a href="#sharing-{{ loop.index }}">{{ group.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {# decision 0383: the parts start closed; one link opens every one, and works without scripts #}
+  <p>{% if everything %}Everything is open. <a href="/settings/sharing" data-show-less>Show less</a>{% else %}Each part is closed to keep this page short. <a href="/settings/sharing?all=1#sharing-1" data-show-all>Show all</a>{% endif %}</p>
 </nav>
 {% if changed %}<p data-sharing-changed>You have answered or changed {{ changed | length }} thing{{ "" if changed | length == 1 else "s" }}: {{ changed | join("; ") }}.</p>
 {% elif questions %}<p class="muted" data-sharing-changed>No sharing choices made yet. {{ "This list still needs an answer and stays" if questions | length == 1 else "These lists still need an answer and stay" }} only on this computer.</p>
 {% else %}<p class="muted" data-sharing-changed>Everything is as usual.</p>{% endif %}
 {% endif %}
+<style>.sharing-part > summary h2 { display: inline; } .sharing-part > summary { padding: 0.5rem 0; }</style>
 <form method="post" action="/settings/sharing" class="record">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   {% for group in groups %}
   <section aria-labelledby="sharing-{{ loop.index }}">
-    <h2 id="sharing-{{ loop.index }}">{{ group.title }}</h2>
+    <details class="sharing-part"{% if everything %} open{% endif %}>
+    <summary><h2 id="sharing-{{ loop.index }}">{{ group.title }}</h2> <span class="muted">{{ group.summary }}</span></summary>
     {% for list in group.lists %}
     <div class="card" id="list-{{ list.key }}">
       {% if list.question %}
@@ -113,7 +117,7 @@
           {% if list.kept_back %}"{{ list.options[1].words }}" keeps {{ list.kept_back | join(", ") }} on this computer.{% endif %}</p>
       </fieldset>
       {% endif %}
-      <details>
+      <details{% if everything %} open{% endif %}>
         <summary>Details of {{ list.title }} ({{ list.details | length }})</summary>
         <p class="help">A detail is only shared while its list is.</p>
         {% for detail in list.details %}
@@ -135,6 +139,7 @@
     </div>
     {% endfor %}
     <div class="actions"><button type="submit">Save sharing choices</button></div>
+    </details>
   </section>
   {% else %}
   <p class="muted">Nothing is switched on yet, so there is nothing to share.</p>

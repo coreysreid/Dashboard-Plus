@@ -79,6 +79,8 @@ FEATURES = (
     Feature("tables", "advanced", "Tables under charts, open",
             "The numbers behind each chart. When this is off they are folded under one line."),
     Feature("data_details", "advanced", "Data file details", "The data file's version, and records' permanent IDs."),
+    Feature("health_details", "advanced", "Data health details",
+            "The technical lines under each check on Is my data healthy? The one line at the top shows at every level."),
     Feature("export_choices", "advanced", "More export choices", "Also include deleted records in an export."),
     Feature("usefulness", "advanced", "Usefulness report", "How often the program's questions got an answer.",
             (r"/settings/usefulness",)),
@@ -88,10 +90,10 @@ BY_KEY = {feature.key: feature for feature in FEATURES}
 # Consent, approvals, private details, erasing, backups, sign-in and setup. None may belong to a feature above, so
 # no level ever puts one behind a note (tests/test_detail_levels_0379.py holds this). Connections and Review keep their
 # links whenever there is a connection or something waits, whatever the level.
-NEVER_HIDDEN = ("/settings", "/settings/detail", "/settings/backups", "/settings/export", "/settings/import",
+NEVER_HIDDEN = ("/settings", "/settings/detail", "/settings/backups", "/settings/health", "/settings/export", "/settings/import",
                 "/settings/sharing", "/settings/sensitive", "/settings/connections", "/settings/who-uses",
-                "/settings/password", "/settings/sign-in", "/settings/devices", "/settings/lists", "/settings/groups",
-                "/settings/encryption", "/review", "/tidy", "/questions", "/drills", "/exit-sketch", "/country-pack",
+                "/settings/password", "/settings/sign-in", "/settings/devices", "/settings/sync", "/settings/lists",
+                "/settings/groups", "/settings/conversions", "/settings/encryption", "/review", "/tidy", "/questions", "/drills", "/exit-sketch", "/country-pack",
                 "/attention", "/to-do", "/close", "/help", "/all-modules")
 
 

@@ -1,7 +1,7 @@
 [[sheet]]
 name = "utility_contacts"
 title = "Utility contacts"
-intro = "The fault phone is the number you saved for this People contact. Check it with your provider before relying on this page. Account numbers and private notes are not printed. Meter locations are on the Our home sheet."
+intro = "The fault phone is the number you saved for this People contact. Check it with your provider before relying on this page. Account numbers are not printed, and private notes only if you add them for one printing. Meter locations are on the Our home sheet."
 
 [[sheet.section]]
 title = "Services"

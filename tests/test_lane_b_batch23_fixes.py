@@ -115,7 +115,7 @@ class ReadMeWordsTests(unittest.TestCase):
         self.assertIn("stay in .local/share/dashboard-plus", self.mac)  # decision 0327
 
     def test_the_readme_opening_status_prices_charts_calendar_and_helper_words(self):
-        for words in ("make a connection (a program or AI assistant you give a key) or, later, pair another computer of your own",
+        for words in ("make a connection (a program or AI assistant you give a key) or keep another computer of your own in step over your home network (Sync)",
                       "Status: beta.**",
                       "unless you choose to share them with your other computers",
                       "**Charts:**", "**Things to do → Calendar** shows every dated list together",

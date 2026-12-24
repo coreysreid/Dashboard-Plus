@@ -8,10 +8,11 @@ from datetime import date, datetime, timedelta, timezone, tzinfo
 from decimal import Decimal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from dashboard.core import db, settings
+from dashboard.core import db, settings, units_custom
 
 ZONE_KEY = "household.timezone"  # the household's time zone, saved from the browser in setup and Settings
-UNPLURAL = ("g", "kg", "mg", "ml", "l", "oz", "lb", "gal")  # short units read the same for any amount
+UNPLURAL = ("g", "kg", "mg", "ml", "l", "oz", "lb", "gal", "tsp", "tbsp", "cl", "dl", "cm", "mm",
+            "km")  # short units read the same for any amount
 
 
 def household_zone(conn: sqlite3.Connection) -> tzinfo | None:
@@ -77,6 +78,7 @@ class Day:
     entries: list[dict] = field(default_factory=list)
     totals: list[tuple[Decimal, str]] = field(default_factory=list)  # in the order each unit first appears
     unmeasured: int = 0
+    turned: list[tuple[Decimal, str]] = field(default_factory=list)  # typed in a unit that was converted (0383)
 
 
 def _window(start: str, end: str) -> tuple[str, str]:
@@ -110,8 +112,9 @@ def entries(conn: sqlite3.Connection, info, subject_id: int, start: str, end: st
     return found
 
 
-def add_up(rule: dict, day: str, rows: list[dict]) -> Day:
-    """Totals for one day's entries: one per unit (never across units) and a count of entries with no amount."""
+def add_up(rule: dict, day: str, rows: list[dict], turner=None) -> Day:
+    """Totals for one day's entries: one per unit and a count of entries with no amount. Units are never added across,
+    unless `turner` (units_custom.turner) knows how many of one the other is: 2 scoops join the grams (decision 0383)."""
     result = Day(day, list(rows))
     sums: dict[str, Decimal] = {}
     for row in rows:
@@ -120,8 +123,29 @@ def add_up(rule: dict, day: str, rows: list[dict]) -> Day:
             result.unmeasured += 1
             continue
         sums[unit] = sums.get(unit, Decimal(0)) + Decimal(str(amount))
+    if turner is not None and len(sums) > 1:
+        _join(rule, result, sums, turner)
     result.totals = [(value, unit) for unit, value in sums.items()]
     return result
+
+
+def _join(rule: dict, result: Day, sums: dict[str, Decimal], turner) -> None:
+    """Add up what converts, into a weight or volume when the day has one, else into the first unit. A unit joins only
+    when every entry in it converts, so a day is never told half of it."""
+    known, joined = [u for u in sums if units_custom.canonical(u) in units_custom.STANDARD], set()
+    for unit in list(sums):
+        if unit in joined:  # others were added to it already
+            continue
+        for into in [u for u in (*known, *sums) if u != unit and u in sums]:
+            if unit in known and into not in known:
+                continue
+            found = [(row, turner.factor(row, unit, into)) for row in result.entries
+                     if (row.get(rule["unit"]) or "").strip() == unit and row.get(rule["amount"]) is not None]
+            if all(times is not None for _row, times in found):
+                result.turned.append((sums.pop(unit), unit))
+                sums[into] += sum(units_custom.turned(row[rule["amount"]], times) for row, times in found)
+                joined.add(into)
+                break
 
 
 def days(conn: sqlite3.Connection, info, subject_id: int, start: str, end: str, zone: tzinfo | None) -> list[Day]:
@@ -132,7 +156,7 @@ def days(conn: sqlite3.Connection, info, subject_id: int, start: str, end: str, 
     found, current, last = [], date.fromisoformat(start), date.fromisoformat(end)
     while current <= last:
         key = current.isoformat()
-        found.append(add_up(info.table.daily, key, by_day.get(key, [])))
+        found.append(add_up(info.table.daily, key, by_day.get(key, []), units_custom.turner(conn, info)))
         current += timedelta(days=1)
     return found
 
@@ -143,10 +167,12 @@ def count(conn: sqlite3.Connection, info, subject_id: int, start: str, end: str,
 
 
 def totals_words(rule: dict, result: Day) -> str:
-    """"240 g put out", "120 g and 1 pouch put out": separate totals for each unit, never one sum."""
+    """"240 g put out", "120 g and 1 pouch put out": separate totals for each unit, never one sum; "290 g put out (2
+    scoops converted)" where the household said what a scoop is (decision 0383)."""
     parts = [amount_words(value, unit) for value, unit in result.totals]
     joined = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
-    return f"{joined} {rule['verb']}"
+    turned = f" ({' and '.join(amount_words(v, u) for v, u in result.turned)} converted)" if result.turned else ""
+    return f"{joined} {rule['verb']}{turned}"
 
 
 def summary(rule: dict, result: Day, when: str = "today") -> str:

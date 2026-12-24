@@ -2,7 +2,8 @@
 
 Private history and private details are never in it (decision 0120). A health list (`health = true`, such as Important
 details or a pet's vet visits) is in it only when the person ticks "Also include my health lists" on the page, and every
-export is a line in history saying whether it held them (decision 0307). Backups are a different thing and always
+export is a line in history saying whether it held them (decision 0307). Their private details are only in the detailed
+health export, a download of its own that needs a tick per list and a password (decision 0383). Backups are a different thing and always
 hold everything: they are the household's own copy on this computer."""
 from __future__ import annotations
 
@@ -43,7 +44,8 @@ Keep it private
 This file holds your household's details, such as names, phone numbers and where
 things are kept. Anyone who can open it can read them. Do not email it or put it
 in a shared folder. Details you marked private (such as medical notes or access
-codes) are NOT in it unless you chose the detailed export. The program's keys and passwords are never in it. Lists of
+codes) are NOT in it unless you chose the detailed export, and private details of
+health lists are never in it. The program's keys and passwords are never in it. Lists of
 health details are in it only if you ticked "Also include my health lists".
 
 What is in it
@@ -402,7 +404,9 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
                 (health_in if include_health else health_left_out).append(display.table_title(info))
                 if not include_health:
                     continue
-            data, facts = _table_file(snap, info, include_deleted, include_private)
+            # A health list never has its private details here, even in the detailed download: those are only in the
+            # health export, which asks for a password (decision 0383).
+            data, facts = _table_file(snap, info, include_deleted, include_private and not health_list(info))
             files[f"{info.name}.csv"] = data
             tables.append({"file": f"{info.name}.csv", "module": info.module.name, "table": info.table.name,
                            "title": display.table_title(info), **facts})
@@ -435,6 +439,9 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
     left_out = [(t["title"], t["left_out_as_private"]) for t in tables if t["left_out_as_private"]]
     if include_private:
         notes = "This is the detailed export: columns you marked private are in the files. Keep it somewhere private.\n"
+        if left_out:
+            notes += ("Private details of health lists are never in this download, only in the detailed health download: "
+                      + "; ".join(f"{title}: {', '.join(labels)}" for title, labels in left_out) + ".\n")
     elif left_out:
         notes = "Left out because they are private:\n" + "".join(f"- {title}: {', '.join(labels)}\n" for title, labels in left_out)
     else:
@@ -449,8 +456,11 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
         notes += "Health lists you ticked to include: " + ", ".join(health_in) + ".\n"
     deleted = ("Deleted records are included, with the date each was deleted in the \"Deleted on\" column.\n"
                if include_deleted else "Records you deleted are not included.\n")
-    readme = README.format(made=f"{made.day} {made:%B %Y at %H:%M} UTC", version=app_version, files=listing,
-                           deleted=deleted, left_out=notes)
+    return _zip(README.format(made=f"{made.day} {made:%B %Y at %H:%M} UTC", version=app_version, files=listing,
+                              deleted=deleted, left_out=notes), manifest, files, made)
+
+
+def _zip(readme: str, manifest: dict, files: dict[str, bytes], made: datetime) -> bytes:
     stamp = max((made.year, made.month, made.day, made.hour, made.minute, made.second), (1980, 1, 1, 0, 0, 0))
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -462,3 +472,94 @@ def build(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version:
             entry.external_attr = 0o600 << 16
             archive.writestr(entry, content)
     return buffer.getvalue()
+
+
+# ----- the detailed health export (decision 0383) ---------------------------------------------------------------------
+
+HEALTH_README = """Your health lists from Dashboard Plus, with their private details
+================================================================
+
+Made on {made} by Dashboard Plus {version}, after {who} said yes with a password.
+
+Keep it private
+---------------
+This file holds health details, including the ones marked private. Anyone who can open it can read them. Give it only
+to somebody who needs it, and delete it when you are done.
+
+What is in it
+-------------
+{files}
+The files open in Excel, Google Sheets, Numbers or LibreOffice. The first row is the column headings. Dates are written
+year-month-day. A cell that begins with = + - or @ has an apostrophe added in front, so a spreadsheet does not run it.
+{deleted}Medicine doses and other lists whose every record is private history are never in any download.
+It is not a backup: you cannot restore Dashboard Plus from it.
+"""
+
+
+def health_private(info: TableInfo) -> list[str]:
+    """The labels of a health list's private details, which only the health export writes."""
+    return [display.column_label(info, c) for c in info.table.columns.values() if c.sensitive and not c.unseen]
+
+
+def build_health(conn: sqlite3.Connection, registry: dict[str, TableInfo], app_version: str, names: list[str], who: str,
+                 include_deleted: bool = False, now: datetime | None = None) -> bytes:
+    """The chosen health lists with their private details, as one zip and nothing else. Whoever calls this has checked
+    the password (`approve_health`)."""
+    made = (now or datetime.now(timezone.utc)).replace(microsecond=0)
+    files, tables = {}, []
+    conn.execute("BEGIN")
+    try:
+        snap = _Snapshot(conn, registry)
+        for info in health_lists(registry):
+            if info.name in names:
+                files[f"{info.name}.csv"], facts = _table_file(snap, info, include_deleted, include_private=True)
+                tables.append({"file": f"{info.name}.csv", "module": info.module.name, "table": info.table.name,
+                               "title": display.table_title(info), **facts})
+    finally:
+        conn.execute("ROLLBACK")
+    listing = "".join(f"- {t['file']}: {t['title']} ({t['rows']} record{'' if t['rows'] == 1 else 's'})\n" for t in tables)
+    readme = HEALTH_README.format(made=f"{made.day} {made:%B %Y at %H:%M} UTC", version=app_version, who=who, files=listing,
+                                  deleted="Records you deleted are included, with the date.\n" if include_deleted else "")
+    return _zip(readme, {"app": "Dashboard Plus", "app_version": app_version, "created": made.isoformat(),
+                         "health_export": True, "includes_deleted_records": include_deleted, "tables": tables}, files, made)
+
+
+def health_approvers(conn: sqlite3.Connection, registry: dict[str, TableInfo], names: list[str]) -> list[dict]:
+    """Who can say yes to it: people who are on, with a password of their own, who look after every list in it, as for a
+    connection (decisions 0368 and 0375)."""
+    from dashboard.core import users_owners, users_password
+    held = users_owners.owners(conn)
+    whose = {users_owners.owner_of(held, [n]) for n in names}
+    return [p for p in users_password.people(conn) if p["has_password"] and not p["first"]
+            and all(users_owners.decides(conn, owner, p["uid"]) for owner in whose)]
+
+
+def approve_health(conn: sqlite3.Connection, registry: dict[str, TableInfo], names: list[str], by, password,
+                   include_deleted: bool = False) -> str:
+    """Check the password typed for this one download and keep a line in history naming the lists and who said yes.
+    PasswordError when it is wrong or they do not look after every list. Returns their name."""
+    from dashboard.core import users, users_password
+    person = next((p for p in health_approvers(conn, registry, names) if p["uid"] == by), None)
+    if person is None:
+        raise users_password.PasswordError(users_password.OWNERS_ONLY)
+    users_password.check(conn, by, password)
+    with db.transaction(conn):
+        conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
+                     "VALUES (?, ?, 'export_health', ?, 0, NULL, ?)",
+                     (datetime.now(timezone.utc).isoformat(timespec="seconds"), users.ACTOR_PREFIX + by, HISTORY,
+                      json.dumps({"health_lists": sorted(names), "include_deleted": bool(include_deleted), "detailed": True,
+                                  "password": True}, sort_keys=True)))
+    return person["name"]
+
+
+def health_history(conn: sqlite3.Connection, registry: dict[str, TableInfo], limit: int = 10) -> list[dict]:
+    """The latest detailed health exports, newest first: {at, actor, lists}, only of lists this person can see."""
+    found = []
+    for row in conn.execute("SELECT at, actor, after FROM core__audit WHERE table_name = ? AND action = 'export_health' "
+                            "ORDER BY id DESC", (HISTORY,)):
+        lists = [registry[n] for n in json.loads(row["after"])["health_lists"] if n in registry]
+        if lists:
+            found.append({"at": row["at"], "actor": row["actor"], "lists": lists})
+        if len(found) == limit:
+            break
+    return found

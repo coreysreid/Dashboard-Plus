@@ -194,14 +194,18 @@ class HelpLinksTest(TempDirTestCase):
             "export_pages.export_page": ("/settings/export", ok),
             "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
             "detail_pages.page": ("/settings/detail", ok),  # decision 0379
+            "integrity_pages.page": ("/settings/health", ok),  # decision 0382
+            "integrity_pages.preview": ("/settings/health/fix/indexes", ok),
             "who_uses_pages.who_uses": ("/settings/who-uses", ok),  # decision 0309
             "approval_pages.page": ("/settings/connections/approve/none", 409),  # decision 0368
             "sign_in_pages.page": ("/sign-in", ok), "sign_in_pages.forgotten": ("/sign-in/forgotten", ok),  # 0369
             "sign_in_pages.settings_page": ("/settings/sign-in", ok),
             "tls_pages.page": ("/settings/devices", ok),  # decision 0377
+            "sync_pages.page": ("/settings/sync", ok),  # decision 0381
             "owner_pages.lists_page": ("/settings/lists", ok), "owner_pages.groups_page": ("/settings/groups", ok),  # 0375
             "owner_pages.list_page": ("/settings/lists/stock__items", ok),
             "share_pages.shared_with_me": ("/shared-with-me", ok), "share_pages.shares_page": ("/settings/shares", ok),  # 0378
+            "conversion_pages.page": ("/settings/conversions", ok),  # decision 0383
             "share_pages.share_page": ("/settings/shares/stock__items/group/household", 404),  # needs sign-in and a list of one's own
             "encryption_pages.page": ("/settings/encryption", ok),  # decision 0376
             "password_pages.page": ("/settings/password", ok),  # decision 0367
