@@ -13,7 +13,7 @@ import threading
 from datetime import timedelta
 from pathlib import Path
 
-from dashboard.core import db, tls, users
+from dashboard.core import db, tls, users, users_password as passwords, users_sign_in as sign_in
 from dashboard.core.users_password import CODE_LETTERS
 from dashboard.errors import PlainError
 
@@ -30,6 +30,12 @@ CODE_WRONG = ("That code did not work. It may be mistyped, used already or more 
               f"{CODE_MINUTES} minutes old. After {CODE_TRIES} wrong tries it stops, and a new one is made on the main computer.")
 TOO_MANY = f"There are {MOST_DEVICES} devices already. Turn off access for one you no longer use first. Nothing was changed."
 TURN_ON_FIRST = "Turn on access for other devices first. Nothing was changed."
+SIGN_IN_FIRST = ("Other devices at home needs Sign-in on first, so that each person signs in on their own device and "
+                 "private lists stay private. Turn on Sign-in in Settings (everyone needs a password first), then come "
+                 "back. Nothing was changed.")
+ONE_PERSON = ("Other devices at home needs Sign-in on first, and Sign-in needs two or more people, each with a password. "
+              "Only one person is on now. Add the other person in Who uses Dashboard Plus, give each a password, turn on "
+              "Sign-in, then come back. Nothing was changed.")
 
 
 class DeviceError(PlainError):
@@ -79,6 +85,14 @@ def history(conn: sqlite3.Connection, limit: int = 20) -> list[dict]:
                                   "ORDER BY id DESC LIMIT ?", (HISTORY, limit))]
 
 
+def sign_in_problem(conn: sqlite3.Connection, data_dir: Path | None) -> str | None:
+    """Why other devices cannot be used now because Sign-in is off (decision 0377), in plain words, or None. A paired
+    device is always a signed-in person, never an owner by default, so private lists stay private."""
+    if sign_in.is_on(data_dir):
+        return None
+    return SIGN_IN_FIRST if sign_in.offered(conn) else ONE_PERSON
+
+
 # ----- on, off, and where -----------------------------------------------------------------------------------------
 
 def this_computer() -> str:
@@ -103,12 +117,13 @@ def network_of(address: str) -> str:
 
 
 def where(data_dir: Path | None, addresses: list[str]) -> dict:
-    """{on, elsewhere, open: addresses to answer on, new: addresses on a network nobody here said yes to}."""
+    """{on, elsewhere, paused (Sign-in is off), open: addresses to answer on, new: addresses on a network nobody here said yes to}."""
     state = read(data_dir)
     elsewhere = state["on"] and not hmac.compare_digest(state["computer"], this_computer())
     known = [a for a in addresses if network_of(a) in state["networks"]]
-    ready = state["on"] and not elsewhere
-    return {"on": state["on"], "elsewhere": elsewhere, "open": known if ready else [],
+    paused = state["on"] and not elsewhere and not sign_in.is_on(data_dir)  # Sign-in turned off: nobody is let in
+    ready = state["on"] and not elsewhere and not paused
+    return {"on": state["on"], "elsewhere": elsewhere, "paused": paused, "open": known if ready else [],
             "new": [a for a in addresses if a not in known] if ready else []}
 
 
@@ -116,6 +131,9 @@ def turn_on(conn: sqlite3.Connection, data_dir: Path, addresses: list[str]) -> N
     """Let paired devices in on the networks this computer is on now, making the home certificate the first time. Also
     the yes for a new network, or for another computer the data folder was moved to."""
     with _lock:
+        problem = sign_in_problem(conn, data_dir)
+        if problem:
+            raise DeviceError(problem)
         state = read(data_dir)
         here = this_computer()
         moved = state["computer"] != here
@@ -231,6 +249,9 @@ def check_room(data_dir: Path, name) -> str:
 
 def pair(conn: sqlite3.Connection, data_dir: Path, pairing: Pairing, code) -> str:
     """Use the code; returns the device's own key, given to it once and kept here only as a scrambled check."""
+    problem = sign_in_problem(conn, data_dir)
+    if problem:
+        raise DeviceError(problem)
     name, stopped = pairing.use(code)
     if name is None:
         if stopped:
@@ -253,7 +274,7 @@ def pair(conn: sqlite3.Connection, data_dir: Path, pairing: Pairing, code) -> st
 def known(data_dir: Path, key: str) -> dict | None:
     """The paired device this key belongs to, {id, name, first_today}, or None. The day it was last used is kept, not
     the time or the page."""
-    if not key or len(key) > 100:
+    if not key or len(key) > 100 or not sign_in.is_on(data_dir):  # with Sign-in off, no device is let in
         return None
     given, day = hashlib.sha256(key.encode()).hexdigest(), tls.now().isoformat(timespec="seconds")
     with _lock:

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, g, has_request_context, redirect, render_template, request, url_for
 
-from dashboard.core import dates, tls, tls_devices as devices, users_password as passwords
+from dashboard.core import dates, tls, tls_devices as devices, users_password as passwords, users_sign_in as sign_in
 from dashboard.web import display, users_sign_in_page as signing
 from dashboard.web.tls_door import MARK, Door
 
@@ -81,6 +81,8 @@ def at_the_door():
         return True, (render_template("device.html", step="refused"), 403)
     if path.startswith("/static/"):
         return True, None
+    if not sign_in.is_on(_data()):  # with Sign-in off no device is let in at all, paired or not (decision 0377)
+        return True, (render_template("device.html", step="signin_off"), 403)
     g.device = devices.known(_data(), request.cookies.get(COOKIE, ""))
     if path == CONNECT or path.startswith(CONNECT + "/"):
         return True, None
@@ -176,7 +178,8 @@ def _page(problem: str | None = None, status: int = 200, code: str | None = None
     if found is not None:
         found = dict(found, ends=dates.show(found["ends"].date().isoformat(), style))
     return render_template(
-        "setup_devices.html", on=where["on"], elsewhere=where["elsewhere"], new_network=bool(where["new"]),
+        "setup_devices.html", on=where["on"], elsewhere=where["elsewhere"], paused=where["paused"],
+        blocked=devices.sign_in_problem(conn, _data()), new_network=bool(where["new"]),
         open=door.open, port=door.port, names=door.names, home=found, warn=tls.HOME_WARN_DAYS, devices=rows,
         trouble=PROBLEMS[door.problem].format(port=devices.read(_data())["port"] or devices.FIRST_PORT) if door.problem else None,
         code=code, waiting=waiting, minutes=devices.CODE_MINUTES, tries=devices.CODE_TRIES, typed=typed,
@@ -186,6 +189,13 @@ def _page(problem: str | None = None, status: int = 200, code: str | None = None
 
 def _done(word: str):
     return redirect(url_for("tls_pages.page", done=word))
+
+
+def _sign_in_first() -> None:
+    """Other devices need Sign-in on, so each is a signed-in person and never an owner by default."""
+    problem = devices.sign_in_problem(_conn(), _data())
+    if problem:
+        raise devices.DeviceError(problem)
 
 
 def _owner_says_yes() -> None:
@@ -209,10 +219,11 @@ def page():
 def turn_on():
     """Turn it on, or say yes to the network or the computer it is on now."""
     try:
+        _sign_in_first()
         _owner_says_yes()
+        devices.turn_on(_conn(), _data(), _door().addresses_now())
     except (devices.DeviceError, passwords.PasswordError) as error:
         return _page(str(error), 422)
-    devices.turn_on(_conn(), _data(), _door().addresses_now())
     _look()
     return _done("on")
 
@@ -229,6 +240,7 @@ def turn_off():
 def make_code():
     typed = request.form.get("name", "")[:200]
     try:
+        _sign_in_first()
         name = devices.check_room(_data(), typed)
         _owner_says_yes()
     except (devices.DeviceError, passwords.PasswordError) as error:

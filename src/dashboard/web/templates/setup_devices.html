@@ -4,7 +4,7 @@
 {# Decision 0377. #}
 <p class="muted"><a href="/settings">Settings</a> · <a href="/settings/sign-in">Sign-in</a> · <a href="/settings/connections">Connections</a></p>
 <h1>Other devices at home</h1>
-<p class="lead">Let a phone, a tablet or another computer in your home open Dashboard Plus in its browser. {% if on and not elsewhere %}<strong>This is on.</strong>{% else %}<strong>This is off.</strong> Only this computer can open Dashboard Plus.{% endif %}</p>
+<p class="lead">Let a phone, a tablet or another computer in your home open Dashboard Plus in its browser. {% if on and not elsewhere and paused %}<strong>This is paused.</strong> Sign-in is off, so no other device can connect.{% elif on and not elsewhere %}<strong>This is on.</strong>{% else %}<strong>This is off.</strong> Only this computer can open Dashboard Plus.{% endif %}</p>
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
 {% if trouble %}<p class="problem" role="alert">{{ trouble }}</p>{% endif %}
@@ -33,6 +33,9 @@
 </div>
 {% endif %}
 
+{% if paused %}
+<p class="notice" role="note">Other devices can do nothing while <a href="/settings/sign-in">Sign-in</a> is off, because a paired device must be a signed-in person, never an owner by default. The devices below stay paired. Turn Sign-in on again and they work again, with nobody pairing them again.</p>
+{% endif %}
 {% if on and elsewhere %}
 <p class="notice" role="note">This was turned on while your data folder was on another computer, so it stays off here until you say yes. Turn it on only if this computer is in your own home.</p>
 {% endif %}
@@ -42,18 +45,23 @@
 <ul>
   <li>Dashboard Plus answers on your home network, and only while it is open on this computer. Your records stay here: a device shows pages and keeps no copy.</li>
   <li>Everything that passes is encrypted (TLS). This computer makes its own certificate, so it needs no internet and no website name.</li>
-  <li>A device can open nothing until you pair it with a code made here. <strong>A paired device then opens the same records this computer does</strong>, including what waits behind Show, and can change them. Settings and backups stay on this computer.</li>
-  <li>{% if sign_in_on %}Sign-in is on, so everyone signs in on their device too.{% else %}Nobody has to sign in on a paired device while <a href="/settings/sign-in">Sign-in</a> is off.{% endif %} Pair only devices that lock.</li>
+  <li>A device can open nothing until you pair it with a code made here. <strong>A paired device then opens the same records this computer does</strong>, for the person who signs in on it, and can change them. Settings and backups stay on this computer.</li>
+  <li>This needs <a href="/settings/sign-in">Sign-in</a> on. Everyone signs in on their own device, so private lists stay private and History says who made a change. If Sign-in is turned off later, paired devices stop working until it is turned on again.</li>
   <li>Windows or your Mac may ask whether to let Dashboard Plus accept connections. Say yes for private networks only.</li>
 </ul>
+{% if blocked %}
+<p class="notice" role="note">{{ blocked }}</p>
+<p><a href="/settings/sign-in">Go to Sign-in</a> · <a href="/settings/who-uses">Who uses Dashboard Plus</a></p>
+{% else %}
 {{ turn_on_form("Turn on for this home network") }}
+{% endif %}
 {% else %}
 
 {% if new_network %}
 <h2>A different network</h2>
 <p>This computer is on a network you have not said yes to{% if not open %}, so no device can connect{% endif %}. Say yes only if it is your own home network, never in a café, hotel or workplace.</p>
 {{ turn_on_form("Yes, this is my home network") }}
-{% elif not open and not trouble %}
+{% elif not open and not trouble and not paused %}
 <p class="notice" role="note">This computer is not on a home network now, so no device can connect. It starts again by itself when it is back.</p>
 {% endif %}
 

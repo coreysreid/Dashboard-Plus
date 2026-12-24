@@ -189,6 +189,8 @@ def turn(answer: str):
     except (sign_in.SignInError, passwords.PasswordError) as error:
         return _settings(str(error), 422)
     _sessions().end_all()
+    if current_app.config.get("DOOR"):  # other devices stop or start with sign-in (decision 0377)
+        current_app.config["DOOR"].look()
     return signed_in(_done("on"), by) if answer == "on" else _done("off")
 
 

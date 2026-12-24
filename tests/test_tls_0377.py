@@ -21,8 +21,8 @@ from support import ROOT, TempDirTestCase
 from test_server import request as plain_request, sign_in as open_here
 from test_users_password_0367 import BASE, GOOD, OTHER, PasswordTestCase
 from dashboard import server
-from dashboard.core import backups, export, tls, tls_devices as devices, users_password as passwords, users_sign_in as sign_in
-from dashboard.web import tls_door
+from dashboard.core import backups, export, settings, tls, users, tls_devices as devices, users_password as passwords, users_sign_in as sign_in
+from dashboard.web import display, tls_door
 from dashboard.web.app import write_report
 
 HERE = "127.0.0.1"
@@ -146,8 +146,17 @@ class DoorTestCase(PasswordTestCase):
         self.door = self.app.config["DOOR"] = tls_door.Door(self.app, self.data, lambda: list(self.addresses))
         self.addCleanup(self.door.stop)
 
+    def sign_in_on(self):
+        """Sign-in on, with this computer's browser signed in as Rosa, an owner: other devices need it (decision 0377)."""
+        if not sign_in.is_on(self.data):
+            passwords.set_first(self.conn, self.rosa, GOOD, GOOD)
+            passwords.set_first(self.conn, self.leo, OTHER, OTHER)
+            sign_in.turn_on(self.conn, self.data, self.rosa, GOOD)
+            self.post("/sign-in", person=self.rosa, password=GOOD)
+
     def turn_on(self):
-        response = self.post("/settings/devices/on")
+        self.sign_in_on()
+        response = self.post("/settings/devices/on", by=self.rosa, password=GOOD)
         self.assertEqual((response.status_code, self.door.problem, self.door.open), (302, None, [HERE]))
 
     def trusting(self):
@@ -172,15 +181,21 @@ class DoorTestCase(PasswordTestCase):
             conn.close()
 
     def make_code(self, name="Kitchen tablet", **more):
+        more = {"by": self.rosa, "password": GOOD} | more
         page = self.post("/settings/devices/code", name=name, **more).get_data(as_text=True)
         found = re.search(r"<code>([A-Z2-9]{4}-[A-Z2-9]{4})</code>", page)
         return found.group(1) if found else None
 
-    def pair(self, name="Kitchen tablet", **more):
+    def pair(self, name="Kitchen tablet", person=None, **more):
+        person = person or self.rosa
         response, _ = self.ask("/connect/code", "POST", {"code": self.make_code(name, **more)})
         self.assertEqual((response.status, response.getheader("Location")), (302, "/connect"))
         self.given = response.getheader("Set-Cookie")
-        return self.given.split(";")[0]
+        device = self.given.split(";")[0]
+        entered, _ = self.ask("/sign-in", "POST", {"_csrf": self.app.config["CSRF_TOKEN"], "person": person,
+                                                   "password": OTHER if person == self.leo else GOOD}, device)
+        self.assertEqual(entered.status, 302)
+        return f"{device}; {entered.getheader('Set-Cookie').split(';')[0]}"
 
 
 class DoorTests(DoorTestCase):
@@ -326,7 +341,7 @@ class DoorTests(DoorTestCase):
     def test_a_new_home_certificate_takes_every_device_off(self):
         self.turn_on()
         cookie, before = self.pair(), self.trusting()
-        self.post("/settings/devices/new-certificate")
+        self.post("/settings/devices/new-certificate", by=self.rosa, password=GOOD)
         self.assertEqual(devices.listing(self.data), [])
         with self.assertRaises(ssl.SSLCertVerificationError):
             self.ask("/connect", context=before)
@@ -347,28 +362,91 @@ class DoorTests(DoorTestCase):
             self.assertIn("on another computer, so it stays off here", self.get("/settings/devices"))
             self.turn_on()
 
-    def test_an_owners_password_is_asked_for_once_one_is_set(self):
-        passwords.set_first(self.conn, self.rosa, GOOD, GOOD)
+    def test_an_owners_password_is_asked_for(self):
+        self.sign_in_on()
         self.assertEqual(self.post("/settings/devices/on").status_code, 422)
         self.assertEqual(self.post("/settings/devices/on", by=self.rosa, password="wrong one here").status_code, 422)
         self.assertEqual(self.door.open, [])
         self.assertEqual(self.post("/settings/devices/on", by=self.rosa, password=GOOD).status_code, 302)
-        self.assertIsNone(self.make_code())
-        self.pair(by=self.rosa, password=GOOD)
+        self.assertEqual(self.post("/settings/devices/code", name="Kitchen tablet").status_code, 422)
+        self.assertIsNotNone(self.make_code())
+        self.pair()
         self.assertEqual(self.post("/settings/devices/off").status_code, 302, "taking access back asks nobody")
 
-    def test_with_sign_in_on_a_paired_device_signs_in_too(self):
+    def test_turning_it_on_is_refused_while_sign_in_is_off_and_says_what_to_do(self):
+        page = self.post("/settings/devices/on")
+        self.assertEqual(page.status_code, 422)
+        body = page.get_data(as_text=True)
+        self.assertIn("Turn on Sign-in in Settings", body)  # the Garcias are two, but sign-in is off
+        self.assertEqual((self.door.open, devices.read(self.data)["on"], tls.folder(self.data).exists()), ([], False, False))
+        self.assertIn("Other devices at home needs Sign-in on first", self.get("/settings/devices"))
+        self.assertNotIn("Turn on for this home network", self.get("/settings/devices"))
+        self.assertEqual(self.post("/settings/devices/code", name="Kitchen tablet").status_code, 422)
+
+    def test_with_fewer_people_than_sign_in_needs_the_page_says_so(self):
+        users.turn_off(self.conn, self.leo)
+        page = self.get("/settings/devices")
+        self.assertIn("Sign-in needs two or more people, each with a password", page)
+        self.assertIn("Add the other person", page)
+        self.assertEqual(self.post("/settings/devices/code", name="Hall tablet").status_code, 422)
+        self.assertEqual(self.post("/settings/devices/on").status_code, 422)
+        self.assertFalse(devices.read(self.data)["on"])
+
+    def test_with_two_people_but_sign_in_off_the_message_says_to_turn_it_on(self):
+        self.assertEqual(devices.sign_in_problem(self.conn, self.data), devices.SIGN_IN_FIRST)
+        users.turn_off(self.conn, self.leo)
+        self.assertEqual(devices.sign_in_problem(self.conn, self.data), devices.ONE_PERSON)
+
+    def test_it_is_allowed_once_sign_in_is_on(self):
+        self.sign_in_on()
+        self.assertIsNone(devices.sign_in_problem(self.conn, self.data))
+        self.turn_on()
+        self.assertEqual(self.door.open, [HERE])
+
+    def test_a_paired_device_is_a_signed_in_person_never_an_owner_by_default(self):
+        self.turn_on()
+        cookie = self.pair(person=self.leo)
+        bare = cookie.split(";")[0]
+        self.assertTrue(self.ask("/t/people__people", cookie=bare)[0].getheader("Location").startswith("/sign-in"),
+                        "a paired device alone is nobody")
+        self.assertEqual(self.ask("/t/people__people", cookie=cookie)[0].status, 200)
+        token = {"_csrf": self.app.config["CSRF_TOKEN"], "name": "Under the stairs"}
+        self.assertEqual(self.ask("/t/stock__places/new", "POST", token, cookie)[0].status, 302)
+        who = [display.actor_text(r["actor"], self.conn) for r in self.conn.execute(
+            "SELECT actor FROM core__audit WHERE table_name = 'stock__places' ORDER BY id DESC LIMIT 1")]
+        self.assertEqual(who, ["Leo Garcia"], "History says which person made the change")
+        self.assertEqual(self.ask("/settings", cookie=cookie)[0].status, 403, "no settings, even for an owner's device")
+
+    def test_turning_sign_in_off_closes_other_device_access_and_says_why(self):
         self.turn_on()
         cookie = self.pair()
-        passwords.set_first(self.conn, self.rosa, GOOD, GOOD)
-        passwords.set_first(self.conn, self.leo, OTHER, OTHER)
-        sign_in.turn_on(self.conn, self.data, self.rosa, GOOD)
-        self.assertTrue(self.ask("/t/people__people", cookie=cookie)[0].getheader("Location").startswith("/sign-in"))
-        response, _ = self.ask("/sign-in", "POST", {"_csrf": self.app.config["CSRF_TOKEN"], "person": self.leo,
-                                                    "password": OTHER}, cookie)
-        self.assertIn("Secure", response.getheader("Set-Cookie"))
-        both = f"{cookie}; {response.getheader('Set-Cookie').split(';')[0]}"
-        self.assertEqual(self.ask("/t/people__people", cookie=both)[0].status, 200)
+        self.assertEqual(self.ask("/t/people__people", cookie=cookie)[0].status, 200)
+        self.post("/settings/sign-in/off", by=self.rosa, password=GOOD)
+        self.assertFalse(sign_in.is_on(self.data))
+        self.assertEqual(self.door.open, [], "the door shuts at once")
+        with self.assertRaises(OSError):
+            socket.create_connection((HERE, devices.read(self.data)["port"]), 2).close()
+        page = self.get("/settings/devices")
+        self.assertIn("This is paused.", page)
+        self.assertIn("Sign-in is off", page)
+        self.assertEqual(len(devices.listing(self.data)), 1, "the list is kept")
+        self.assertEqual(self.post("/settings/devices/code", name="Hall tablet").status_code, 422)
+        # Even if a listener were still open, no request is answered while Sign-in is off.
+        self.assertEqual(devices.known(self.data, cookie.split(";")[0].split("=", 1)[1]), None)
+        # Turning Sign-in on again needs no new pairing.
+        self.post("/settings/sign-in/on", by=self.rosa, password=GOOD)
+        self.assertEqual(self.door.open, [HERE])
+        again = self.ask("/sign-in", "POST", {"_csrf": self.app.config["CSRF_TOKEN"], "person": self.rosa, "password": GOOD},
+                         cookie.split(";")[0])
+        self.assertEqual(self.ask("/t/people__people", cookie=f"{cookie.split(';')[0]}; {again[0].getheader('Set-Cookie').split(';')[0]}")[0].status, 200)
+
+    def test_a_request_while_sign_in_is_off_is_answered_with_why(self):
+        self.turn_on()
+        cookie = self.pair().split(";")[0]
+        sign_in._forget(self.data)  # sign-in gone from under a still-open listener
+        response, body = self.ask("/t/people__people", cookie=cookie)
+        self.assertEqual(response.status, 403)
+        self.assertIn("Sign-in is off on the main computer", body)
 
     def test_a_slow_or_silent_device_does_not_hold_up_another(self):
         self.turn_on()
@@ -425,7 +503,8 @@ class DoorTests(DoorTestCase):
             other.bind((HERE, 0))
             other.listen(1)
             with mock.patch.object(devices, "FIRST_PORT", other.getsockname()[1]), mock.patch.object(devices, "PORTS", 1):
-                self.post("/settings/devices/on")
+                self.sign_in_on()
+                self.post("/settings/devices/on", by=self.rosa, password=GOOD)
                 self.assertEqual((self.door.open, self.door.problem), ([], "port"))
                 self.assertIn("Another program on this computer is using the same port", self.get("/settings/devices"))
 
@@ -457,7 +536,7 @@ class RealProgramTests(TempDirTestCase):
         def local(state):
             self.assertTrue(state.url.startswith("http://127.0.0.1:"))
             cookie = open_here(state)
-            status, body = plain_request(state.port, path="/setup", cookie=cookie)
+            status, body = plain_request(state.port, path="/help", cookie=cookie)
             self.assertEqual(status, 200)
             return body
 
@@ -476,8 +555,14 @@ class RealProgramTests(TempDirTestCase):
 
         with mock.patch.object(devices, "FIRST_PORT", port):
             self.run_program(shut)
-            from dashboard.core import db
+            from dashboard.core import db, users
             conn = db.connect(self.tmp / "data" / "dashboard.db")
+            settings.put(conn, "setup.done", True)
+            rosa = users.ensure_owner(conn)["uid"]
+            leo = users.add(conn, "Leo Garcia")["uid"]
+            passwords.set_first(conn, rosa, GOOD, GOOD)
+            passwords.set_first(conn, leo, OTHER, OTHER)
+            sign_in.turn_on(conn, self.tmp / "data", rosa, GOOD)
             devices.turn_on(conn, self.tmp / "data", [HERE])
             conn.close()
             self.run_program(opened)

@@ -10,6 +10,7 @@ A phone, a tablet or another computer in the home can open Dashboard Plus over a
 ## What we chose
 **Decision (User 1), 23 December 2026:** "Okay I would like TLS for data in transit".
 **Decision (User 1):** certificates "Both, local first": the computer that holds the data makes its own certificate, each new device is paired once and trusts it after that, with no internet and no website name; a certificate for an address the household already owns comes later.
+**Decision (User 1), 24 December 2026,** asked whether paired devices should be allowed while Sign-in is off: chose "Pairing needs Sign-in on first".
 **Decision (User 1):** adding one well-known library, `cryptography`, is approved (recorded in 0371).
 
 The rest is **Project decision**:
@@ -18,7 +19,8 @@ The rest is **Project decision**:
 - **Where it answers.** Only on private IPv4 addresses, never `0.0.0.0`, and only to private addresses. Only on networks somebody said yes to, and only on the computer it was turned on at: a laptop in a café, or a USB stick in another computer, stays shut and says why. One port, 8443 (or the next free one, then kept).
 - **Certificates** (`core/tls.py`). A home certificate for 5 years, whose critical name constraints let it vouch only for private addresses, `.local` names and this computer's own name. It signs a server certificate for 90 days, renewed by itself with 30 days left or when an address changes. Both use P-256 keys. Keys are in `data/secrets/tls/`, readable by this computer account only, and never in `config.toml`, the data file, a backup, an export, a report or the log.
 - **Pairing.** The device opens `http://<address>:8443/connect`, downloads the home certificate and follows the steps for its system. The person compares its fingerprint with the one on the main computer's own screen. `/connect/check` then says **Secure connection OK** and takes the code: 8 characters, 10 minutes, one use, one at a time, stopped by the fifth wrong try. The code is in memory only. The device then holds a random key in a `__Host-` cookie (`Secure`, `HttpOnly`, `SameSite=Strict`); this computer keeps only its SHA-256.
-- **What a paired device may do.** Open and change the same records as this computer, including what waits behind Show. Settings, setup, backups, export, connections, closing the program and `/api/` answer only on the main computer. With sign-in on (0369), people sign in on the device too.
+- **What a paired device may do.** Open and change the same records as this computer, as the person who signed in on it. Settings, setup, backups, export, connections, closing the program and `/api/` answer only on the main computer.
+- **Sign-in first.** Turning this on, making a pairing code and pairing all need Sign-in on (0369), which needs two or more people, each with a password. With fewer people the Settings page says so in plain words and what to do (add the other person, give each a password, turn on Sign-in); with enough people it says to turn on Sign-in. Nothing is changed. A paired device is never an owner by default: it shows the sign-in page, each person signs in on it, private lists stay private, and History names the person. If Sign-in is turned off later (or no owner has a password any more), the door closes at once, every request is answered with why, and Settings says "This is paused". The device list is kept, so turning Sign-in on again needs no new pairing.
 - **Who says yes.** Once an owner has a password, it is asked for to turn this on, make a code, accept a network or make a new home certificate (as in 0368). Turning access off asks nobody.
 - **History** says when it was turned on or off and which device was paired or turned off, by name; never a code, key or address.
 - **Without TLS** the port gives out the steps and the public certificate, and sends everything else to `https`. It takes nothing typed.
@@ -48,8 +50,7 @@ What was tried: the tests connect over real sockets with a client that trusts th
 - Trusting a certificate takes several steps, most on phones, and the system's wording changes. Our steps will go out of date.
 - The first download has no TLS. Somebody already inside the home network at that moment could swap the certificate; only comparing the fingerprint catches that, and some people will skip it.
 - The home key is a plain file. Whoever copies the data folder or USB stick can imitate this computer to paired devices. Make a new home certificate is the way out.
-- A paired device opens everything, and no one signs in on it while sign-in is off.
-- History says "person" for a change from a paired device while sign-in is off, not which device.
+- A household that is one person cannot use this until a second person is added, because Sign-in needs two (0369).
 - Home networks are told apart by their address range only, so another network with the same range counts as home. There, an unpaired device still reaches only the connect pages.
 - `cryptography` has had no ready-made file for Intel Macs since version 49, so the Intel Mac app, not built today (0096), could not be built with this version.
 
@@ -63,7 +64,6 @@ Easy while it is off: remove the two `tls` files in `web/`, the two in `core/`, 
 - **Scanning a code** instead of typing the address: it needs a way to draw the square code, so a library to ask about or our own drawing.
 - **Encrypting the home key** together with the stored data, once that is built.
 - **IPv6** and names on networks that do not support `.local`.
-- **For User 1:** should a paired device be able to open private details without sign-in, or should pairing wait until sign-in is on?
 
 ## We should revisit this if
 - People press through warnings or give up during the certificate steps.

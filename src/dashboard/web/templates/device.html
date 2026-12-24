@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ {"how": "Connect this device", "check": "Secure connection", "paired": "This device is paired", "main_only": "Only on the main computer"}.get(step, "Not available") }} · Dashboard Plus</title>
+  <title>{{ {"how": "Connect this device", "check": "Secure connection", "paired": "This device is paired", "main_only": "Only on the main computer", "signin_off": "Paused"}.get(step, "Not available") }} · Dashboard Plus</title>
   <style>
     :root { --bg: #f7f6f2; --fg: #1f2420; --muted: #5c645e; --accent: #2f6b4f; --card: #ffffff; --line: #dcdcd4; --field: #80857e; --bad: #a3361f; --bad-bg: #fbeee9; --good-bg: #e8f3ec; }
     @media (prefers-color-scheme: dark) { :root { --bg: #161a17; --fg: #e8ebe7; --muted: #a3aba5; --accent: #7cc4a0; --card: #1f2420; --line: #343a35; --field: #7a817b; --bad: #f0a08a; --bad-bg: #3a221c; --good-bg: #1f3328; } }
@@ -85,7 +85,10 @@
 <h1>This device is paired</h1>
 <p class="notice" role="status">It is listed on the main computer as <strong>{{ name }}</strong>. The connection is secure.</p>
 <p><a class="button" href="/">Open Dashboard Plus</a></p>
-<p>Save this address as a bookmark. It works at home while Dashboard Plus is open on the main computer. Anybody using this device can open it too, so keep the device locked.</p>
+<p>Save this address as a bookmark. It works at home while Dashboard Plus is open on the main computer. Everyone signs in on it with their own password, as on the main computer.</p>
+{% elif step == "signin_off" %}
+<h1>Paused</h1>
+<p>Sign-in is off on the main computer, so no other device can open Dashboard Plus now. This device stays paired. When someone turns Sign-in on again at the main computer, it works again. Nothing was changed.</p>
 {% elif step == "main_only" %}
 <h1>Only on the main computer</h1>
 <p>Settings, backups, connections and closing Dashboard Plus are only on the computer that keeps your records. Nothing was changed.</p>
