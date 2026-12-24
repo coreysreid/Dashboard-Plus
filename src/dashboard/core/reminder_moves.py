@@ -36,7 +36,7 @@ FIELD = "reminder"  # the key a refusal is reported under, beside the form's own
 # they apply.
 DEFAULT_WORDS = {
     "title": "{source} already has reminders",
-    "intro": "You have {count} {source} record(s) with a reminder in {source_module}. Keep their reminders there, "
+    "intro": "Records in {source} with a reminder in {source_module}: {count}. Keep their reminders there, "
              "or move them to {target_module} one by one. Each will have one reminder. Nothing private is "
              "copied. You can decide later.",
     "keep": "Keep reminders in {source_module}",

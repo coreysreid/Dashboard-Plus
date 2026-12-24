@@ -272,7 +272,7 @@ class HomeInventoryDraftTests(HomeInventoryTestCase):
         client = self.client()
         reply = client.post(f"/t/stock__places/{study}/delete", base_url=H_BASE, data={"_csrf": client.csrf})
         self.assertEqual(reply.status_code, 409)
-        self.assertIn("1 belongings record(s) still point at it. Change or delete those first.",
+        self.assertIn("These still point at it: 1 in Belongings. Change or delete those first.",
                       reply.get_data(as_text=True))
         self.assertIsNotNone(self.records.get("stock__places", study))
 

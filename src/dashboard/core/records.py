@@ -715,8 +715,8 @@ class Records:
             if bad and other.name not in self.registry:
                 raise ValidationError({watched[0]: "can't change while something else points at it."})
             if bad:
-                raise ValidationError({watched[0]: f"can't change while {len(bad)} {other.table.title.lower()} "
-                                                   f"record(s) point at it. Those entries keep it as it was; "
+                raise ValidationError({watched[0]: f"can't change while something still points at it: {len(bad)} in "
+                                                   f"{other.table.title}. Those entries keep it as it was; "
                                                    f"add a new detail instead."})
 
     def _check_date_order(self, info: TableInfo, record: dict) -> None:
@@ -1491,7 +1491,7 @@ class Records:
             if not ids:
                 continue
             if column.on_delete == "restrict":
-                blocking.append(f"{len(ids)} {other.table.title.lower()} record(s)" if other.name in self.registry
+                blocking.append(f"{len(ids)} in {other.table.title}" if other.name in self.registry
                                 else "something else that is kept")
             elif column.on_delete == "cascade":
                 for child in ids:
@@ -1503,8 +1503,8 @@ class Records:
                     self._audit(actor, "update", other, child, {column.name: record_id},
                                 {column.name: None, "_cleared_with": root})
         if blocking:
-            raise ValidationError({"delete": "cannot be done yet because " + " and ".join(blocking) +
-                                   " still point at it. Change or delete those first."})
+            raise ValidationError({"delete": "cannot be deleted yet. These still point at it: " + ", ".join(blocking) +
+                                   ". Change or delete those first."})
         rule = info.table.adjusts
         # Nothing to undo (its batch was deleted first and its link cleared): restoring must not add it again.
         kept = bool(rule and (self._effect(info, row) is None or
