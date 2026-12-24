@@ -1,7 +1,8 @@
 # src/dashboard/web/templates/  (summary: HTML pages; _style.css holds the shared look)
 | Entry | What it is | Open it when |
 |---|---|---|
-| [b_][as][st][ey]* | The shared look (decision 0374): every colour, light and dark, button, light and card rule (_style.css), and the layout with the Dashboard+ button, header, footer and the "Help with this page" link (0203) | changing the overall look |
+| _standalone.css | The same colours and buttons for the pages that stand alone without the menu: unlock and the device pages (decision 0384; a test keeps it equal to _style.css) | changing how unlock or the device pages look |
+| [b_][as][st][ey]* | The shared look (decision 0374, on every page by 0384, with the spacing names and the table rules): every colour, light and dark, button, light and card rule (_style.css), and the layout with the Dashboard+ button, header, footer and the "Help with this page" link (0203) | changing the overall look |
 | running_low_kept.html | Running low by day (decision 0321): the last 90 days' kept Running low counts as dots and a table, newest first, counts only | changing its words or table |
 | *chart.html | Charts with their equal tables: today's drinking water by item (supply_chart), one pet's recorded weights with a pet and date picker (dot_chart) and the piece shared with the pet's page (_dot_chart), with the direction when clear (0255) | changing a chart page's wording |
 | *daily*.html | The feeding log: one pet's day with Add food (daily), the piece shared with the pet's page (_daily_panel) and the dated sheet that prints every entry or refuses (daily_sheet); medicine doses' private panel with counts until Show (_daily_private_panel, decision 0120) | changing the feeding log's or dose panel's wording |

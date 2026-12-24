@@ -561,6 +561,12 @@ for Windows, Mac (preview) and Linux (preview) are on the
   again for Z to A, add a second and third column in **Sort by**, and
   **Save this view** to keep a sort as a button above the list, for you only.
   Printed sheets are not affected.
+- **One look on every page** (decisions 0374 and 0384): a menu on the left, white
+  and grey tiles that sit slightly raised, quiet grey buttons, one purple button
+  for the one thing you are expected to do on a screen, red only for a risky action
+  or a problem, and a yellow or red dot with a word for status (nothing for fine).
+  The unlock and device pages match the rest, tables keep their column names in view
+  on long lists, and printed sheets stay plain black on white.
 - **Read or Edit, wide pages and a health check** (decision 0382): one switch at
   the top of every page makes the whole program look-only (nothing can be
   changed, even by a form sent another way; printing and Review still work), kept

@@ -4,14 +4,14 @@
 <p class="muted"><a href="/settings">Settings</a></p>
 <h1>Is my data healthy?</h1>
 {% if done %}<p class="notice" role="status" id="health-done">Done. It was checked again just now.</p>{% endif %}
-{% if line.state == OK %}<p class="lead" id="health-line"><span class="health-ok" aria-hidden="true">✓</span> {{ line.words }}</p>
+{% if line.state == OK %}<p class="lead" id="health-line">{{ line.words }}</p>
 {% else %}<p class="problem{{ ' status-warning' if line.state == 'warning' }}" role="alert" id="health-line"><strong>{{ "Problem" if line.state == "problem" else "Check" }}:</strong> {{ line.words }}</p>{% endif %}
 
 <div class="card" id="what-was-checked">
   <h2 class="mt-0">What was checked</h2>
   <ul class="status-list">
     {% for c in report.checks %}<li>
-      {% if c.state == "ok" %}<span aria-hidden="true">✓</span> <strong>{{ what[c.key] }}</strong> {{ c.words }}
+      {% if c.state == "ok" %}<strong>{{ what[c.key] }}</strong> {{ c.words }}
       {% else %}<span class="status status-{{ 'issue' if c.state == 'problem' else 'warning' }}"><strong>{{ "Problem" if c.state == "problem" else "Check" }}:</strong> {{ what[c.key] }}</span> {{ c.words }}{% endif %}
       {% if c.fix %}<a class="button quiet" href="/settings/health/fix/{{ c.fix }}">{{ fixes[c.fix].button }}</a>{% endif %}
       {% if advanced and c.detail %}<details class="numbers-fold"><summary>Details</summary><pre style="white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0">{{ c.detail }}</pre></details>{% endif %}

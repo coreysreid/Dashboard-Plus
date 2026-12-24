@@ -29,6 +29,16 @@ Modules           files that describe tables/labels/insights,
 Rule: modules talk to core services, never to SQLite directly. Core services
 never mention any particular topic.
 
+### The look (decisions 0374 and 0384)
+
+Every page takes its look from `templates/_style.css`: colour tokens (one red, one
+yellow, one purple for Dashboard+ and the expected action), a raised white tile, the
+button kinds (`primary-expected`, quiet by default, `danger`), the table, form and
+focus rules, and a small spacing scale (`mt-0`, `my-2`, `plain` and so on) used
+instead of inline margins. The few pages that stand alone without the menu (unlock
+and the device pages) include `_standalone.css`, which repeats the same tokens; a test
+keeps them equal. Print sheets keep their own plain rules.
+
 ## 2. Folders
 
 The program and the data are separate. Updating means replacing the program
