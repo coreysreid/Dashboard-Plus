@@ -24,7 +24,8 @@ to saving and exiting. To load the fourth: `python tools/load_example.py nguyen 
 somewhere else too, and tell us what goes wrong on the
 [Issues page](https://github.com/coreysreid/Dashboard-Plus/issues). Downloads
 for Windows, Mac (preview) and Linux (preview) are on the
-[Releases page](https://github.com/coreysreid/Dashboard-Plus/releases), each marked as a beta (decision 0291). See
+[Releases page](https://github.com/coreysreid/Dashboard-Plus/releases), each marked as a beta (decision 0291). Version
+2.0 is being made ready for all three ([release notes](docs/releases/v2.0.0.md), decision 0386). See
 [`docs/ROADMAP.md`](docs/ROADMAP.md) for what comes next.
 
 ## What it does today
@@ -603,7 +604,7 @@ anywhere, and connections can never use this.
 
 ## Using it on Windows
 
-You need Windows 10 or 11. Nothing is installed, no administrator rights are
+You need 64-bit Windows 10 or 11. Nothing is installed, no administrator rights are
 needed, and no settings on the computer are changed. A second backup copy is kept in
 your account's local app data folder. It runs happily from a
 USB stick.
@@ -616,11 +617,29 @@ USB stick.
    signed in to GitHub, and the zip is inside a zip.)
 2. **Unzip it** where you want it to live: your Documents folder or a USB stick.
    Right-click the zip, choose *Extract All…*, then *Extract*. You get a folder
-   called `Dashboard Plus`.
+   called `Dashboard Plus`. Opening it inside the zip does not work; it tells
+   you to extract it first. Leave it out of a folder that syncs to the internet, such as OneDrive.
 3. **Double-click `Open Dashboard`.** A small black window opens (leave it
-   open while you use the dashboard) and your browser shows the dashboard.
+   open while you use the dashboard) and your browser shows the dashboard. If
+   no page appears, double-click it again; if your browser cannot be opened,
+   the black window shows an address to copy into it.
 4. **Answer the setup questions:** who lives here, your country and type of
    home, and what you want to track. You can change these later in *Settings*.
+
+### Checking a download (if you like)
+
+Each release has a file `SHA256SUMS.txt`: one long code for each download. If
+the code of your file is the same, your copy is complete and is the one GitHub
+built. In File Explorer, open the folder with your download, right-click an
+empty space and choose *Open in Terminal* (or type `powershell` in the address
+bar and press Enter). Type this, with your file's name, and press Enter:
+
+```
+Get-FileHash Dashboard-Plus-<version>-windows.zip
+```
+
+Compare the code under *Hash* with the line for that file. Capitals do not
+matter. If they differ, delete the file and download it again.
 
 ### "Windows protected your PC"
 
@@ -638,7 +657,10 @@ stop these questions for good, before unzipping, right-click the zip, choose
 zip you downloaded from this project's GitHub page.
 
 Dashboard Plus listens only on this computer (the address starts with
-`127.0.0.1`), so no other device can open it.
+`127.0.0.1`), so no other device can open it. That changes only if you turn on
+*Other devices at home* in Settings; Windows may then ask about its firewall,
+and *Private networks* is the only one it needs. It finds a free port by itself,
+so another program using one never stops it.
 
 ### Closing it
 
@@ -672,8 +694,12 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
   their private details are only in the separate *Detailed health download*,
   which asks for a password every time (decision 0383).
 - To **update**, close the dashboard, then replace everything in the
-  `Dashboard Plus` folder **except the `data` folder**. The next start backs up
-  your data before changing anything.
+  `Dashboard Plus` folder **except the `data` folder**. To be safe, copy the
+  `data` folder somewhere else first. The next start backs up your data before
+  changing anything; Home then says so, and *Restore from a backup* lists that
+  copy as *Before an update*.
+- An **older version cannot open** records a newer one has updated. It says so
+  and leaves them alone. To go back, use the `data` folder you copied.
 - To **start a fresh copy** for someone else, copy the folder without its
   `data` folder; they get their own setup questions.
 - To **move to a new computer**, copy the whole folder with its `data` folder.
@@ -688,17 +714,26 @@ include real names, phone numbers or other personal details.
 
 ## On a Mac (preview, not signed yet)
 
-There is an early **test build** for Macs. It is not yet signed or checked
-("notarised") by Apple, so macOS will warn you before it opens. Use it only if
-you are helping to test; a signed version comes later. It has only been built
+The Mac app is a **preview**. It is not signed or checked
+("notarised") by Apple, so macOS will warn you before it opens. It has only been built
 and checked automatically on GitHub's Apple silicon Macs, not yet tried by a
 person on a real Mac. You need macOS 11 (Big Sur) or later and a Mac with
-Apple silicon; an Intel version is not built yet.
+Apple silicon.
+
+**Intel Macs:** there is no version for them. A library that encrypts records
+and connections is no longer made for Intel Macs, and we do not ship an old copy
+of it (decision 0386). If another computer at home runs Dashboard Plus, an Intel
+Mac can open it in its browser: see *Other devices at home* in Settings there.
 
 **Check your Mac first.** Choose **Apple menu, About This Mac**. Continue only
 if **Chip** begins with M1, M2, M3 or a later Apple chip and your macOS version
-is 11 or later. If it says **Processor: Intel**, this preview download is not
-for your Mac.
+is 11 or later. If it says **Processor: Intel**, this download is not for your
+Mac.
+
+To check the download, open **Terminal** (in Applications, Utilities), type
+`shasum -a 256 ` with a space after it, drag the zip into the window and press
+Return. The code should match the line for that file in the release's
+`SHA256SUMS.txt`.
 
 1. **Get the zip.** Open the [Releases page](https://github.com/coreysreid/Dashboard-Plus/releases) and, under the newest
    release, download `Dashboard-Plus-<version>-macos-arm64-unsigned.zip`, then
@@ -734,7 +769,8 @@ home folder (in Finder, choose *Go*, *Go to Folder…* and paste
 account or its backups may be able to read it. Replacing the app does not erase
 it.
 
-**To update:** choose **Save and exit** and wait for **Saved and closed**.
+**To update:** choose **Save and exit** and wait for **Saved and closed**. To be
+safe, copy the folder above somewhere else first.
 Download and unzip the new preview, then drag its **Dashboard Plus** app into
 Applications; if Finder asks, choose **Replace**. Open it, follow any new
 unsigned-app warning, and check that your existing records are still there. Do
@@ -773,10 +809,12 @@ administrator rights are needed.
    before you move the folder or unplug a USB stick.
 
 `./add-to-menu.sh` lists it in your applications menu (decision 0243); it
-writes one file in your home folder, and `./remove-from-menu.sh` takes it out.
+writes one file in your home folder, and `./remove-from-menu.sh` takes it out. If it cannot start from the menu, a
+window says why. If no browser opens, run it in a terminal: it shows an address
+to copy.
 Your records are in the `data` folder beside the launchers. **To update:** Save
-and exit, then replace everything in the folder except `data`. The next start
-backs up your records first.
+and exit, copy `data` somewhere safe, then replace everything in the folder
+except `data`. The next start backs up your records first and Home says so.
 
 ## About the project
 
@@ -823,12 +861,12 @@ lists it in the applications menu (decision 0243). On other Linux
 computers, run from the project folder as above. Macs have their own app, built
 with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
 
-**Making a release** (decision 0291): set the version in `src/dashboard/__init__.py` and
-`pyproject.toml`, write `docs/releases/v<version>-beta.md`, merge, then push the tag
-`v<version>-beta` on `main`. GitHub builds the Windows, Mac and Linux downloads, checks each starts,
-and makes a **draft** beta release with them and their checksums. Publishing the draft is
+**Making a release** (decisions 0291 and 0386): set the version in `src/dashboard/__init__.py` and
+`pyproject.toml`, write `docs/releases/v<version>.md`, merge, then push the tag
+`v<version>` on `main` (`v<version>-beta` marks it as a beta). GitHub builds the Windows, Mac and Linux downloads, checks each holds
+every file, starts fresh and updates older records, and makes a **draft** release with them and their checksums. Publishing the draft is
 User 1's step. Without a computer at hand, User 1 can instead publish a release on GitHub's website
-with a new tag `v<version>-beta` on `main`: GitHub then builds the same downloads, checks them and adds
+with that new tag on `main`: GitHub then builds the same downloads, checks them and adds
 them, with the notes and checksums, to that release (about half an hour).
 
 GitHub runs the same checks on Windows, Linux and macOS for every change. A pull request that changes only
