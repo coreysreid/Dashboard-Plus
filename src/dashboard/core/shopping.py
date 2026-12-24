@@ -134,7 +134,7 @@ def _on_list(conn: sqlite3.Connection) -> set[int]:
 
 def _insert(conn, item_id, words, amount_text, unit) -> int:
     now = _now()
-    return conn.execute("INSERT INTO core__shopping_lines (item_id, words, amount, unit, created_at, updated_at) "
+    return conn.execute("INSERT INTO main.core__shopping_lines (item_id, words, amount, unit, created_at, updated_at) "
                         "VALUES (?, ?, ?, ?, ?, ?)", (item_id, words[:MAX_WORDS], amount_text, unit, now, now)).lastrowid
 
 
@@ -230,7 +230,7 @@ def change_amount(store: Records, line_id: int, amount_text: str) -> None:
         item = _items(store.conn, owner, rule).get(row["item_id"]) if owner is not None else None
         unit = item["unit"] if item else unit
     with db.transaction(store.conn):
-        store.conn.execute("UPDATE core__shopping_lines SET amount = ?, unit = ?, updated_at = ? WHERE id = ?",
+        store.conn.execute("UPDATE main.core__shopping_lines SET amount = ?, unit = ?, updated_at = ? WHERE id = ?",
                            (typed, unit, _now(), line_id))
 
 
@@ -238,7 +238,7 @@ def tick(conn: sqlite3.Connection, line_id: int, picked: bool) -> None:
     """Tick a line as picked up in the shop, or untick it. Only the list changes."""
     _open_line(conn, line_id)
     with db.transaction(conn):
-        conn.execute("UPDATE core__shopping_lines SET picked = ?, updated_at = ? WHERE id = ?",
+        conn.execute("UPDATE main.core__shopping_lines SET picked = ?, updated_at = ? WHERE id = ?",
                      (1 if picked else 0, _now(), line_id))
 
 
@@ -246,7 +246,7 @@ def remove(conn: sqlite3.Connection, line_id: int) -> str:
     """Take a line off the list (it can be put back). Returns its words. Keep at least is not changed."""
     row = _open_line(conn, line_id)
     with db.transaction(conn):
-        conn.execute("UPDATE core__shopping_lines SET removed_at = ?, updated_at = ? WHERE id = ? "
+        conn.execute("UPDATE main.core__shopping_lines SET removed_at = ?, updated_at = ? WHERE id = ? "
                      "AND removed_at IS NULL", (_now(), _now(), line_id))
     return row["words"]
 
@@ -259,14 +259,14 @@ def put_back(conn: sqlite3.Connection, line_id: int) -> None:
     if row["item_id"] is not None and row["item_id"] in _on_list(conn):
         raise PlainError(f"{row['words']} is on the list again already.")
     with db.transaction(conn):
-        conn.execute("UPDATE core__shopping_lines SET removed_at = NULL, updated_at = ? WHERE id = ?",
+        conn.execute("UPDATE main.core__shopping_lines SET removed_at = NULL, updated_at = ? WHERE id = ?",
                      (_now(), line_id))
 
 
 def clear_picked(conn: sqlite3.Connection) -> int:
     """Take every ticked line off the list without bringing it in (it can be added again). Returns how many."""
     with db.transaction(conn):
-        return conn.execute("UPDATE core__shopping_lines SET removed_at = ?, updated_at = ? WHERE picked = 1 AND "
+        return conn.execute("UPDATE main.core__shopping_lines SET removed_at = ?, updated_at = ? WHERE picked = 1 AND "
                             "removed_at IS NULL AND sent_batch IS NULL", (_now(), _now())).rowcount
 
 
@@ -353,7 +353,7 @@ def send(store: Records, found: list[dict], receipt: dict) -> int:
     def taken(batch_id: int) -> None:
         marks = ",".join("?" * len(ids))
         moved = store.conn.execute(
-            f"UPDATE core__shopping_lines SET sent_batch = ?, updated_at = ? WHERE id IN ({marks}) AND picked = 1 "
+            f"UPDATE main.core__shopping_lines SET sent_batch = ?, updated_at = ? WHERE id IN ({marks}) AND picked = 1 "
             f"AND sent_batch IS NULL AND removed_at IS NULL", (batch_id, _now(), *ids)).rowcount
         if moved != len(ids):
             raise PlainError("These lines were already brought in or changed. Check the list again.")

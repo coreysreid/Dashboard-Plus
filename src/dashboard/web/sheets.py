@@ -23,8 +23,16 @@ def available_sheets(registry: dict) -> list[dict]:
         if module.name in seen:
             continue
         seen.add(module.name)
-        sheets += [{"module": module.name, "name": s["name"], "title": s["title"]} for s in module.sheets]
+        sheets += [{"module": module.name, "name": s["name"], "title": s["title"]} for s in module.sheets
+                   if any(_can_print(registry, module.name, section) for section in s["sections"])]
     return sheets
+
+
+def _can_print(registry: dict, adder: str, section: dict) -> bool:
+    """False for a section whose list, or a list it is chosen by, this person may not see (decision 0375)."""
+    info = registry.get(table_name(adder, section["table"]))
+    return info is not None and not any(info.table.columns[link].unseen for link in
+                                        (c.partition(".")[0] for c in section["where"]) if link in info.table.columns)
 
 
 def _private_labels(registry: dict, parts: list) -> list[str]:
@@ -67,6 +75,9 @@ def show_sheet(module, name):
     parts = [(module, section) for section in sheet["sections"]] + [
         (other.name, section) for other in sorted(modules.values(), key=lambda m: m.name)
         for part in other.sheet_additions if f"{module}.{name}" in part["sheets"] for section in part["sections"]]
+    parts = [(adder, section) for adder, section in parts if _can_print(registry, adder, section)]
+    if not parts:
+        abort(404)
     # Private details a sheet could print are the person's choice each time (decision 0360): the choice page names
     # them by label, before anything is read, and only a pressed button (a POST) opens either version.
     held = _private_labels(registry, parts)
@@ -90,7 +101,7 @@ def show_sheet(module, name):
                     continue
                 column = target.table.columns[field_name]
                 columns.append((display.column_label(target, column), link, field_name, column, target))
-            else:
+            elif not info.table.columns[spec].unseen:
                 column = info.table.columns[spec]
                 columns.append((display.column_label(info, column), spec, None, column, info))
         if not detailed:  # a redacted sheet never reads a private column, so no value can reach its markup

@@ -75,6 +75,6 @@ def keep_reason(conn, proposal_id: int, info, problems: dict[str, str]) -> None:
     # A helper reading its batch sees only that the row still waits (proposals.PRICE_NOT_SAVED, decision 0134).
     reason = f"{proposals.PRICE_NOT_SAVED} " + words(info, problems) + " Check it, or leave it blank."
     with db.transaction(conn):
-        conn.execute("UPDATE core__proposals SET reason = ? WHERE id = ? AND status = 'pending'",
+        conn.execute("UPDATE main.core__proposals SET reason = ? WHERE id = ? AND status = 'pending'",
                      (reason, proposal_id))
     raise PlainError(reason)

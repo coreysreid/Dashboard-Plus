@@ -549,7 +549,7 @@ class ManyViewsTests(ViewsTestCase):
 
 
 class WhoSeesItTests(ViewsTestCase):
-    """Decision 0342: a Household or Only me mark; no sign-in exists, so both behave the same today."""
+    """Decision 0342: a Household or Only me mark; both behave the same today. Whole lists have an owner instead (0375)."""
 
     def test_the_mark_starts_as_household_and_is_chosen_on_make_and_change(self):
         old = self.make("Made without a choice")
@@ -570,8 +570,8 @@ class WhoSeesItTests(ViewsTestCase):
         self.post("/views/new", {"name": "Odd", "who": "everyone"}, status=400)
         self.assertEqual(my_views.views(self.conn), [])
         page = self.page("/views", self.web)
-        self.assertIn("no sign-in yet", page)
-        self.assertIn("becomes real when accounts arrive", page)
+        self.assertIn("Only me is a mark for now", page)
+        self.assertIn("Who sees each list", page)
         view = self.make("Plain")
         self.post(f"/views/{view}/edit", {"name": "Plain", "who": "nobody"}, status=400)
         self.assertEqual(my_views.get(self.conn, view)["who"], "household")

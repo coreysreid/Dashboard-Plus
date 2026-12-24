@@ -48,13 +48,13 @@ def note_read(conn: sqlite3.Connection, link: Connection, counts: Mapping[str, i
 
 
 def _add_sensitive(conn, link_id: int, span: str, name: str, records: int) -> None:
-    conn.execute(f"INSERT INTO {SENSITIVE} (connection_id, span, list_name, records) VALUES (?, ?, ?, ?) "
+    conn.execute(f"INSERT INTO main.{SENSITIVE} (connection_id, span, list_name, records) VALUES (?, ?, ?, ?) "
                  "ON CONFLICT (connection_id, span, list_name) DO UPDATE SET records = records + excluded.records",
                  (link_id, span, name, records))
 
 
 def _add(conn, link_id: int, span: str, name: str, what: str, records: int, requests: int) -> None:
-    conn.execute(f"INSERT INTO {TABLE} (connection_id, span, list_name, what, records, requests) VALUES (?, ?, ?, ?, ?, ?) "
+    conn.execute(f"INSERT INTO main.{TABLE} (connection_id, span, list_name, what, records, requests) VALUES (?, ?, ?, ?, ?, ?) "
                  "ON CONFLICT (connection_id, span, list_name, what) DO UPDATE SET records = records + excluded.records, "
                  "requests = requests + excluded.requests", (link_id, span, name, what, records, requests))
 
@@ -69,16 +69,16 @@ def add_up_older(conn: sqlite3.Connection, link_id: int, today: date) -> None:
 
 
 def _move(conn, link_id: int, which: str, before: str, into: str) -> None:
-    old = conn.execute(f"SELECT {into}, list_name, what, SUM(records), SUM(requests) FROM {TABLE} "
+    old = conn.execute(f"SELECT {into}, list_name, what, SUM(records), SUM(requests) FROM main.{TABLE} "
                        f"WHERE connection_id = ? AND {which} GROUP BY 1, 2, 3", (link_id, before)).fetchall()
     if old:
-        conn.execute(f"DELETE FROM {TABLE} WHERE connection_id = ? AND {which}", (link_id, before))
+        conn.execute(f"DELETE FROM main.{TABLE} WHERE connection_id = ? AND {which}", (link_id, before))
         for span, name, what, records, requests in old:
             _add(conn, link_id, span, name, what, records, requests)
-    old = conn.execute(f"SELECT {into}, list_name, SUM(records) FROM {SENSITIVE} WHERE connection_id = ? AND {which} "
+    old = conn.execute(f"SELECT {into}, list_name, SUM(records) FROM main.{SENSITIVE} WHERE connection_id = ? AND {which} "
                        "GROUP BY 1, 2", (link_id, before)).fetchall()
     if old:
-        conn.execute(f"DELETE FROM {SENSITIVE} WHERE connection_id = ? AND {which}", (link_id, before))
+        conn.execute(f"DELETE FROM main.{SENSITIVE} WHERE connection_id = ? AND {which}", (link_id, before))
         for span, name, records in old:
             _add_sensitive(conn, link_id, span, name, records)
 
@@ -145,8 +145,8 @@ def keep(conn: sqlite3.Connection, today: Mapping[str, list[tuple]],
     with db.transaction(conn):
         for link_id, key_id in conn.execute(f"SELECT id, key_id FROM {CONNECTIONS}").fetchall():
             if key_id in today:
-                conn.execute(f"DELETE FROM {TABLE} WHERE connection_id = ?", (link_id,))
-                conn.execute(f"DELETE FROM {SENSITIVE} WHERE connection_id = ?", (link_id,))
+                conn.execute(f"DELETE FROM main.{TABLE} WHERE connection_id = ?", (link_id,))
+                conn.execute(f"DELETE FROM main.{SENSITIVE} WHERE connection_id = ?", (link_id,))
                 for line in today[key_id]:
                     _add(conn, link_id, *line)
                 for line in (sensitive or {}).get(key_id, []):

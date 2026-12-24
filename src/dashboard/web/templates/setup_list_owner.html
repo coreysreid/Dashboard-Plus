@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Who sees {{ short }} · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0375. #}
+<p class="muted"><a href="/settings/lists">Who sees each list</a></p>
+<h1>Who sees {{ short }}</h1>
+<p class="lead">{{ title }}. Now: <strong>{{ seen_by }}</strong>.</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if not signed_in %}
+<p class="notice">Dashboard Plus has to know who you are for this. Turn on <a href="/settings/sign-in">Sign-in</a> first.</p>
+{% elif not may %}
+<p class="notice">Only {{ who }} can change this.</p>
+{% else %}
+<form method="post" action="/settings/lists/{{ name }}" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Who may see and change it?</legend>
+    <div class="choices">{% for o in options %}
+      <label style="font-weight:400"><input type="radio" name="owner" value="{{ o.value }}" {% if o.value == chosen %}checked{% endif %}> {{ o.label }}</label>
+      <p class="help" style="margin:0 0 .25rem 1.6rem">{{ o.words }}</p>{% endfor %}</div>
+    <p class="help">Another group? Make it in <a href="/settings/groups">Groups</a> first.</p></fieldset>
+  {% if needed %}<p>It needs {{ needed | join(" and ") }}, so only people who can see {{ "that" if needed | length == 1 else "those" }} too will see it.</p>{% endif %}
+  {% if goes_with %}<p>These lists need this one, so whoever cannot see it will not see them either: {{ goes_with | join(", ") }}.</p>{% endif %}
+  <p class="help">Changing this takes the tick for it off every connection. Tick it again in <a href="/settings/connections">Connections</a> where it is still wanted.</p>
+  {% if asks %}<div><label for="owner-password">Your password</label>
+    <input type="password" class="secret-box" id="owner-password" name="password" autocomplete="current-password" aria-describedby="owner-help">
+    <p class="help" id="owner-help">Asked because this holds sensitive details.</p></div>{% endif %}
+  <div class="actions"><button type="submit">Save</button> <a href="/settings/lists">Leave it as it is</a></div>
+</form>
+{% endif %}
+{% endblock %}

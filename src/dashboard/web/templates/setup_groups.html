@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Groups · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0375. A group this person is not in is never mentioned. #}
+<p class="muted"><a href="/settings">Settings</a> · <a href="/settings/lists">Who sees each list</a> · <a href="/settings/who-uses">Who uses Dashboard Plus</a></p>
+<h1>Groups</h1>
+<p class="lead">A group is some of the people who use Dashboard Plus, with lists of its own. For example the leaders of a scout troop, with the details they all need at hand.</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+{% if not signed_in %}
+<p class="notice" role="note">Dashboard Plus has to know who is looking before a group can have its own lists. Turn on <a href="/settings/sign-in">Sign-in</a> first.</p>
+{% endif %}
+{% for g in groups %}
+<section class="card" aria-labelledby="group-{{ g.uid }}">
+  <h2 id="group-{{ g.uid }}" style="margin-top:0">{{ g.name }}</h2>
+  {% if g.household %}
+  <p style="margin:.1rem 0">Everyone in <a href="/settings/who-uses">Who uses Dashboard Plus</a>. Its owners look after it. Every list belongs here until someone chooses otherwise.</p>
+  <p style="margin:.1rem 0">{% for m in g.members if m.on %}{{ m.name }}{% if m.role == "leader" %} (owner){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% else %}
+  <p style="margin:.1rem 0">Its lists: {% if g.lists %}{{ g.lists | join(", ") }}{% else %}none yet. Give it one in <a href="/settings/lists">Who sees each list</a>{% endif %}.</p>
+  <ul>{% for m in g.members %}<li>{{ m.name }}{% if m.me %} (you){% endif %} · {{ m.role_words }}{% if not m.on %} · turned off{% endif %}
+    {% if g.leads or m.me %}<div class="actions">
+      {% if g.leads %}<form method="post" action="/settings/groups/{{ g.uid }}/role" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="person" value="{{ m.uid }}"><input type="hidden" name="role" value="{{ 'member' if m.role == 'leader' else 'leader' }}"><button type="submit" class="quiet" aria-label="Make {{ m.name }} a {{ 'member' if m.role == 'leader' else 'leader' }} of {{ g.name }}">Make {{ "a member" if m.role == "leader" else "a leader" }}</button></form>{% endif %}
+      <form method="post" action="/settings/groups/{{ g.uid }}/remove" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="person" value="{{ m.uid }}"><button type="submit" class="quiet" aria-label="{{ 'Leave' if m.me else 'Take ' ~ m.name ~ ' out of' }} {{ g.name }}">{{ "Leave" if m.me else "Take out" }}</button></form>
+    </div>{% endif %}</li>{% endfor %}</ul>
+  {% if g.leads %}
+  {% if g.others %}
+  <form method="post" action="/settings/groups/{{ g.uid }}/add" class="record">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div><label for="add-{{ g.uid }}">Add a person</label>
+      <select id="add-{{ g.uid }}" name="person">{% for u in g.others %}<option value="{{ u.uid }}">{{ u.name }}</option>{% endfor %}</select>
+      <p class="help">They see and can change every list of the group from then on, also what was added before.</p></div>
+    {% if g.asks %}<div><label for="add-password-{{ g.uid }}">Your password</label>
+      <input type="password" class="secret-box" id="add-password-{{ g.uid }}" name="password" autocomplete="current-password">
+      <p class="help">Asked because the group's lists hold sensitive details.</p></div>{% endif %}
+    <div class="actions"><button type="submit" aria-label="Add this person to {{ g.name }}">Add to the group</button></div>
+  </form>
+  {% endif %}
+  <form method="post" action="/settings/groups/{{ g.uid }}/rename" class="record">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div><label for="group-name-{{ g.uid }}">Name</label>
+      <input type="text" id="group-name-{{ g.uid }}" name="name" value="{{ g.name }}" maxlength="{{ name_max }}" required></div>
+    <div class="actions"><button type="submit" aria-label="Rename {{ g.name }}">Rename</button></div>
+  </form>
+  {% else %}<p class="help">Only a leader adds or takes out people, renames the group, or changes who sees its lists.</p>{% endif %}
+  {% if g.history %}<details><summary>Changes to this group</summary>
+    <ul>{% for h in g.history %}<li><span class="muted">{{ h.at }}</span> · {{ h.who }} {{ h.what }}</li>{% endfor %}</ul></details>{% endif %}
+  {% endif %}
+</section>
+{% endfor %}
+{% if signed_in %}
+<h2>Make a group</h2>
+<form method="post" action="/settings/groups" class="record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div><label for="new-group">Name</label>
+    <input type="text" id="new-group" name="name" value="{{ typed }}" maxlength="{{ name_max }}" required>
+    <p class="help">You are its leader. Add the others after.</p></div>
+  <div class="actions"><button type="submit">Make this group</button></div>
+</form>
+{% endif %}
+{% endblock %}

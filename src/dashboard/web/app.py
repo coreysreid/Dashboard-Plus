@@ -14,7 +14,7 @@ from flask import Flask, abort, g, jsonify, redirect, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from dashboard import __version__
-from dashboard.core import backups, db, proposals, questions, records, watch, weight_watch
+from dashboard.core import backups, db, proposals, questions, records, users_owners, watch, weight_watch
 from dashboard.core.startup import database_path
 from dashboard.web import display, users_sign_in_page
 from dashboard.web.api import QUEUE_LIMIT_KEY, REQUESTS_PER_MINUTE, api_error
@@ -114,6 +114,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             stopped = users_sign_in_page.gate()
             if stopped is not None:
                 return stopped
+            leave_out()
         # Until the first-run questions are answered, the home page leads to them.
         if request.path == "/" and app.config["DATA_DIR"] is not None:
             from dashboard.core import settings
@@ -182,6 +183,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 raise
             g.db_gate = gate
             users_sign_in_page.name_in_history(g.db)  # a connection opened again in the same request too (0369)
+            if g.get("lists_hidden"):  # and what this person may not see is left out of it too (0375)
+                users_owners.shade(g.db, g.lists_hidden, request.method in ("GET", "HEAD"))
             if request.method in ("GET", "HEAD"):  # a page that only shows reads a setting or record once (0199)
                 db.keep_reads(g.db)
         return g.db
@@ -198,8 +201,30 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.config["CONNECT"] = connection
     app.config["RELEASE"] = release_connection
 
+    def viewer() -> users_owners.Viewer:
+        """Who this request is for (decision 0375): the person signed in, or for a connection the person it belongs to.
+        While sign-in is off nobody in particular, who sees all that is the household's: in most homes, everything."""
+        if request.path.startswith("/api/v1/"):
+            return users_owners.Viewer(g.helper.owner) if g.get("helper") else users_owners.EVERYONE
+        person = g.get("signed_in")
+        return users_owners.Viewer(person["uid"]) if person else users_owners.EVERYONE
+
+    def leave_out() -> None:
+        """Before anything is read: work out which lists this request may not see, and leave them out of everything its
+        connection reads (decision 0375). Every page and route then asks `registry`, which leaves them out too."""
+        conn = connection()
+        g.lists_hidden = users_owners.hidden(conn, records.build_registry(app.config["LOADED"]), viewer())
+        users_owners.shade(conn, g.lists_hidden, request.method in ("GET", "HEAD"))
+
+    def every_list() -> dict:
+        """Every list of every part loaded, switched on or not, that this request may see (decision 0375)."""
+        return users_owners.without(records.build_registry(app.config["LOADED"]), g.get("lists_hidden", set()))
+
+    app.config["VIEWER"], app.config["LEAVE_OUT"], app.config["LISTS_FOR_REQUEST"] = viewer, leave_out, every_list
+
     def registry():
-        """Tables of the modules that are switched on, worked out once per request."""
+        """Tables of the modules that are switched on, worked out once per request, without the lists this request may
+        not see (decision 0375)."""
         if "registry" not in g:
             loaded = app.config["LOADED"]
             if loaded and app.config["DATA_DIR"] is not None:
@@ -213,6 +238,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                         break
                     loaded = kept
             g.registry = records.build_registry(loaded)
+            g.registry = users_owners.without(g.registry, g.get("lists_hidden", set()))
         return g.registry
 
     app.config["REGISTRY_FOR_REQUEST"] = registry
@@ -258,11 +284,14 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                          "gaps": watch.gaps(conn, registry()),
                          "weights": [w for w in weight_watch.lines(conn, registry()) if not w.stopped]}
             from dashboard.core.outcomes import keep_cover, keep_low  # kept for later months (decisions 0235, 0236)
-            keep_cover(conn, attention["supplies"], app.config["TODAY"]())
-            keep_low(conn, registry(), attention["low"], app.config["TODAY"]())
+            everything = not g.get("lists_hidden")  # kept counts are of everything, never of what one person sees (0375)
+            if everything:
+                keep_cover(conn, attention["supplies"], app.config["TODAY"]())
+                keep_low(conn, registry(), attention["low"], app.config["TODAY"]())
             asked, covered = questions.look(conn, registry(), today=app.config["TODAY"]())
             from dashboard.core.outcomes import keep_looked_at  # today's counts, kept for later (decision 0237)
-            keep_looked_at(conn, covered, app.config["TODAY"]())
+            if everything:
+                keep_looked_at(conn, covered, app.config["TODAY"]())
             from dashboard.web.home_setup import summary
             my_home = summary(conn, registry())
             from dashboard.web.checklist import home_summary
@@ -378,6 +407,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(usefulness_pages)
     from dashboard.web.who_uses_page import who_uses_pages  # Who uses Dashboard Plus (decision 0309)
     app.register_blueprint(who_uses_pages)
+    from dashboard.web.users_owners_page import owner_pages  # Who sees each list, and Groups (decision 0375)
+    app.register_blueprint(owner_pages)
     from dashboard.web.users_password_page import password_pages  # one password per person (decision 0367)
     app.register_blueprint(password_pages)
     app.register_blueprint(users_sign_in_page.sign_in_pages)  # sign-in on a shared device (decision 0369)

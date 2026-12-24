@@ -213,7 +213,7 @@ def _scrub_copies(store: Records, info: TableInfo, record_id: int) -> None:
     """The other places this program copied the record's values to when it was made or changed."""
     conn = store.conn
     # The suggestion, imported row or receipt line it came from, and suggested changes to it, waiting ones too.
-    conn.execute("UPDATE core__proposals SET values_json = '{}', source_json = NULL, reason = NULL, "
+    conn.execute("UPDATE main.core__proposals SET values_json = '{}', source_json = NULL, reason = NULL, "
                  "before_json = CASE WHEN before_json IS NULL THEN NULL ELSE '{}' END, "
                  "decided_at = CASE WHEN status = 'pending' THEN ? ELSE decided_at END, "
                  "status = CASE WHEN status = 'pending' THEN 'rejected' ELSE status END "
@@ -234,7 +234,7 @@ def _scrub_copies(store: Records, info: TableInfo, record_id: int) -> None:
         conn.execute("UPDATE core__audit SET after = ? WHERE id = ?", (json.dumps(after, sort_keys=True), line["id"]))
     from dashboard.core import shopping, unit_change
     if (item := shopping.tables(store.registry)[1]) is not None and item.name == info.name:  # an item's name (0177)
-        conn.execute("UPDATE core__shopping_lines SET words = ? WHERE item_id = ?", (naming.ERASED, record_id))
+        conn.execute("UPDATE main.core__shopping_lines SET words = ? WHERE item_id = ?", (naming.ERASED, record_id))
     for owner in store.registry.values():  # Change unit listed each batch's amount, for Undo (decision 0163)
         batches = unit_change._batches_info(store, owner) if owner.table.unit_change else None
         if batches is None or batches.name != info.name:

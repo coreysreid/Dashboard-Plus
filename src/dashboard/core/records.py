@@ -116,6 +116,9 @@ class Records:
                  clock: Callable[[], str] = _now):
         self.conn = conn
         self.registry = registry
+        # Every list that is on, also one this person may not see (decision 0375): only for the rules about what else a
+        # delete, a restore or a change reaches. Nothing from it is ever shown or named.
+        self._every = getattr(registry, "every", registry)
         self.clock = clock
         self.moving = False  # True only while a reminder is moved or moved back (decision 0117)
         self.changing_unit = False  # True only while Change unit saves (decision 0163)
@@ -283,7 +286,8 @@ class Records:
         return record_id
 
     def off_links(self, info: TableInfo) -> set[str]:
-        """Link columns of `info` into an optional module that is switched off or not installed (decision 0115).
+        """Link columns of `info` into an optional module that is switched off or not installed (decision 0115), or into
+        a list this person may not see (decision 0375).
 
         Their saved value is kept exactly as it is: nobody can set, change or clear it until that module is on."""
         return {c.name for c in info.table.columns.values()
@@ -679,7 +683,7 @@ class Records:
     def _check_rule_dependents(self, info: TableInfo, record_id: int, current: dict, changed: dict) -> None:
         """Refuse a change to a record that would leave records pointing at it outside their `link_rule`, such as
         a medication detail moved to another person or turned into an allergy while doses point at it (0120)."""
-        for other, column in self._dependents(info):
+        for other, column in self._dependents(info, every=True):
             rule = column.link_rule
             watched = sorted((set(rule.get("where", {})) | set(rule.get("same", {}))) & set(changed)) if rule else []
             if not watched:
@@ -688,6 +692,8 @@ class Records:
             rows = [dict(r) for r in self.conn.execute(
                 f"SELECT * FROM {other.name} WHERE {column.name} = ? AND deleted_at IS NULL", (record_id,))]
             bad = [r for r in rows if not self._fits(rule, after, r)]
+            if bad and other.name not in self.registry:
+                raise ValidationError({watched[0]: "can't change while something else points at it."})
             if bad:
                 raise ValidationError({watched[0]: f"can't change while {len(bad)} {other.table.title.lower()} "
                                                    f"record(s) point at it. Those entries keep it as it was; "
@@ -1400,9 +1406,9 @@ class Records:
         from dashboard.core import reminder_moves
         reminder_moves.check_write(self, info, record_id, current, changed)
 
-    def _dependents(self, info: TableInfo):
+    def _dependents(self, info: TableInfo, every: bool = False):
         """Yield (other table info, column) for every link column that points at `info`."""
-        for other in self.registry.values():
+        for other in (self._every if every else self.registry).values():
             for column in other.table.columns.values():
                 if column.type == "link" and target_table(other.module.name, column) == info.name:
                     yield other, column
@@ -1437,13 +1443,14 @@ class Records:
         if info.table.takes_from:
             takes_from.delete_owned(self, info, row, actor, seen, root)
         blocking = []
-        for other, column in self._dependents(info):
+        for other, column in self._dependents(info, every=True):
             ids = [r[0] for r in self.conn.execute(
                 f"SELECT id FROM {other.name} WHERE {column.name} = ? AND deleted_at IS NULL", (record_id,))]
             if not ids:
                 continue
             if column.on_delete == "restrict":
-                blocking.append(f"{len(ids)} {other.table.title.lower()} record(s)")
+                blocking.append(f"{len(ids)} {other.table.title.lower()} record(s)" if other.name in self.registry
+                                else "something else that is kept")
             elif column.on_delete == "cascade":
                 for child in ids:
                     self._delete(other, child, actor, seen, root)
@@ -1511,7 +1518,7 @@ class Records:
             for entry in self.conn.execute(
                     "SELECT table_name, record_id, before FROM core__audit WHERE action = 'update' "
                     "AND json_extract(after, '$._cleared_with') = ?", (key,)).fetchall():
-                other = self.registry.get(entry["table_name"])
+                other = self._every.get(entry["table_name"])
                 if other is None:
                     continue
                 for column, value in json.loads(entry["before"]).items():
@@ -1533,7 +1540,7 @@ class Records:
                 "SELECT MAX(id) FROM core__audit WHERE action = 'delete' GROUP BY table_name, record_id) "
                 "AND json_extract(after, '$.with') = ? AND NOT (table_name = ? AND record_id = ?)",
                 (root, info.name, record_id)).fetchall():
-            other = self.registry.get(entry["table_name"])
+            other = self._every.get(entry["table_name"])
             if other is None or self._pair_taken(other, entry["record_id"]):
                 continue
             row = self.conn.execute(f"SELECT * FROM {other.name} WHERE id = ?", (entry["record_id"],)).fetchone()
@@ -1542,19 +1549,19 @@ class Records:
         left_out = True
         while left_out:  # leaving one out can leave out what links to it, until nothing more changes
             left_out = [key for key, row in coming.items() if any(
-                column.type == "link" and self._link_gone(self.registry[key[0]], column.name, row.get(column.name),
+                column.type == "link" and self._link_gone(self._every[key[0]], column.name, row.get(column.name),
                                                           coming)
-                for column in self.registry[key[0]].table.columns.values())]
+                for column in self._every[key[0]].table.columns.values())]
             for key in left_out:
                 del coming[key]
-        return [(self.registry[name], number) for name, number in coming]
+        return [(self._every[name], number) for name, number in coming]
 
     def _link_gone(self, info: TableInfo, column: str, value, coming=()) -> bool:
         """True if this link's value is a deleted record that is not among those `coming` back."""
         declared = info.table.columns.get(column)
         if value is None or declared is None or declared.type != "link":
             return False
-        target = self.registry.get(target_table(info.module.name, declared))
+        target = self._every.get(target_table(info.module.name, declared))
         if target is None or (target.name, value) in coming:
             return False
         row = self.conn.execute(f"SELECT deleted_at FROM {target.name} WHERE id = ?", (value,)).fetchone()

@@ -293,7 +293,8 @@ def phone_pages(data_dir: Path) -> list[str]:
     page (decision 0163) for the first item that holds some, which no ordinary link reaches without a click, and the
     backup list with the preview of today's daily copy, which the program makes as it starts (decision 0186), and the
     seasonal checklists for the household's country (decision 0188), and the Help index with every Help page
-    (decision 0189), and that item's page with one late order on it and the order's Received form (decision 0324)."""
+    (decision 0189), and that item's page with one late order on it and the order's Received form (decision 0324),
+    and Who sees each list and Groups (decision 0375)."""
     conn = db.connect(data_dir / "dashboard.db")
     try:
         row = conn.execute("SELECT item FROM stock__lots WHERE deleted_at IS NULL AND quantity > 0 "
@@ -315,6 +316,7 @@ def phone_pages(data_dir: Path) -> list[str]:
                           "at 320px. Add one to the example.")
     return [f"/t/stock__items/{row['item']}/unit", "/receipt",  # and Bring in a receipt (decision 0170)
             "/settings/backups", f"/settings/backups/data/daily-{date.today().isoformat()}.db", "/to-do/seasonal",
+            "/settings/lists", "/settings/lists/stock__items", "/settings/groups",  # who sees each list (decision 0375)
             "/help", *(f"/help/{topic.slug}" for topic in help_page.TOPICS),
             "/analysis/scatter-plot",  # Scatter plot (decision 0339), and with a pet's weight against its food put out
             *([f"/analysis/scatter-plot?first=dots.pets__weigh_ins:{pet['pet']}&second=bars.pet_feeding__servings.food:{pet['pet']}&range=all"] if pet else []),

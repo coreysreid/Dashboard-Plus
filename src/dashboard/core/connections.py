@@ -36,6 +36,7 @@ class Connection:
     marked: frozenset = frozenset()    # the (list, detail) pairs the household marked sensitive (0351): never sent
     kind: str = PROGRAM
     sensitive_yes: frozenset = frozenset()  # the (list, detail) pairs an owner said yes to with a password (0368)
+    owner: str | None = None  # whose it is, by uid (decision 0375); None is the household's own
 
     @property
     def actor(self) -> str:
@@ -83,7 +84,7 @@ def load(conn: sqlite3.Connection, where: str = "", params: tuple = (), order: s
                        r["created_at"], r["last_used_at"], r["revoked_at"], r["rotated_at"], r["key_pending_at"],
                        int(r["key_generation"]), r["health_yes_at"], r["access_hints_yes_at"],
                        None if r["every_list"] else given.get(r["id"], []), marked, r["kind"],
-                       frozenset(said_yes.get(r["id"], ()))) for r in rows]
+                       frozenset(said_yes.get(r["id"], ())), r["owner_uid"]) for r in rows]
 
 
 def write_lists(conn: sqlite3.Connection, connection_id: int, lists: list[str] | None) -> None:
@@ -125,7 +126,9 @@ def may_cross(link: Connection, registry: dict, name: str, record: Mapping | Non
     their yes (0305), nor a detail the household marked sensitive (0351), nor a link into a list it was not given.
     With `include_sensitive`, which a program has to ask for, the details an owner said yes to with their password for
     this connection and list do cross as well (decision 0368). Suggesting never asks for it.
-    Whether the connection is still on is asked where its key is checked, and again as a suggestion is saved."""
+    Whether the connection is still on is asked where its key is checked, and again as a suggestion is saved. Whose
+    records these are (decision 0375) is decided before this: `registry` holds only the lists its person may see, or
+    for the household's own connection the household's lists (users_owners.hidden)."""
     info = registry.get(name)
     if info is None or not _list_crosses(link, info, machinery(registry)):
         return NOTHING

@@ -520,9 +520,12 @@ for Windows, Mac (preview) and Linux (preview) are on the
   have one password. It is asked for before a connection is given something
   sensitive. When two or more people use this computer, an owner can turn on
   **Sign-in**, so everyone opens Dashboard Plus with their name and password,
-  or a PIN for this computer. History then says who did what. Everyone who
-  signs in still sees everything. Only a scrambled check of a password or PIN
+  or a PIN for this computer. History then says who did what. Only a scrambled check of a password or PIN
   is kept, never the password itself, and it is never exported or shared.
+- **Who sees each list and Groups** (decision 0375): with Sign-in on, a list
+  can belong to everyone, to **Only me**, or to a group, such as the leaders of
+  a scout troop. Nobody else sees it: not in menus, search, counts, prints,
+  exports or what a connection reads. Every list starts with everyone.
 - **Automatic backups**, every day and every time you close it safely, and
   **Restore from a backup** in Settings: check a backup and compare it with
   now, put it back, and undo that if it was the wrong one.

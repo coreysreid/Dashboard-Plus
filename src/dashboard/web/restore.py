@@ -5,7 +5,7 @@ from datetime import datetime
 
 from flask import Blueprint, current_app, g, has_app_context, redirect, render_template, request, url_for
 
-from dashboard.core import backups, dates, records, restore
+from dashboard.core import backups, dates, restore
 from dashboard.web.daily_pages import clock_text
 from dashboard.web.display import table_title
 
@@ -90,7 +90,7 @@ def _preview(copy, problem: str | None = None, status: int = 200):
     restore.check(copy, _tracks(), full=True)
     rows = []
     if copy.usable:
-        registry = records.build_registry(current_app.config["LOADED"])
+        registry = current_app.config["LISTS_FOR_REQUEST"]()  # only the lists this person may see (decision 0375)
         then = restore.copy_counts(copy, list(registry))
         now = restore.counts(current_app.config["CONNECT"](), list(registry))
         for name, info in registry.items():
@@ -99,7 +99,7 @@ def _preview(copy, problem: str | None = None, status: int = 200):
                              "then": then.get(name), "differs": (then.get(name) or 0) != (now.get(name) or 0)})
         rows.sort(key=lambda r: (r["area"].lower(), r["title"].lower()))
     return render_template("restore_preview.html", copy=copy, rows=rows, when=when, size=size,
-                           problem=problem, undo=_undo_offer()), status
+                           problem=problem, undo=_undo_offer(), sign_in_on=g.get("sign_in_on")), status
 
 
 @restore_pages.get("/settings/backups/<place>/<name>")

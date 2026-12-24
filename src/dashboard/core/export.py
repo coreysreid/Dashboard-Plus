@@ -211,6 +211,8 @@ def _table_file(snap: _Snapshot, info: TableInfo, include_deleted: bool, include
     private = []
     for column in info.table.columns.values():
         label = display.column_label(info, column)
+        if column.unseen:  # a link into a list this person may not see is not mentioned (decision 0375)
+            continue
         if column.sensitive and not include_private:
             private.append(label)
         elif column.type in ("link", "links"):
