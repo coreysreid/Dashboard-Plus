@@ -23,7 +23,7 @@ class HelpGroupsTest(unittest.TestCase):
         slugs = [slug for _heading, group in GROUPS for slug in group]
         self.assertEqual(slugs, [t.slug for t in TOPICS])
         self.assertEqual(len(slugs), len(set(slugs)))
-        self.assertTrue(3 <= len(GROUPS) <= 5)
+        self.assertTrue(3 <= len(GROUPS) <= 6)
         for heading, group in GROUPS:
             self.assertTrue(group, heading)
 

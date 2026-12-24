@@ -182,6 +182,20 @@
   <p class="help">Switching something off hides it. Nothing you recorded is deleted.</p>
   {% else %}<p class="muted">No modules are installed yet.</p>{% endif %}
 
+  {% if mode == "setup" %}
+  <h2 id="first-run-detail">How much do you want to see? <span class="muted">(optional)</span></h2>
+  <fieldset class="bare-box"><legend class="muted">Choose how much to see</legend>
+    {% for key, name, words in first_levels %}<label class="plain"><input type="radio" name="detail_level" value="{{ key }}" {% if values.detail_level == key or (not values.detail_level and key == "standard") %}checked{% endif %}> <strong>{{ name }}</strong>{% if key == "standard" %} (suggested){% endif %}: {{ words }}</label>
+    {% endfor %}</fieldset>
+  <p class="help">Nothing is removed at any level. You can change this any time in Settings.</p>
+  <h2 id="first-run-who">Who uses this computer? <span class="muted">(optional)</span></h2>
+  <fieldset class="bare-box"><legend class="muted">Choose who uses it</legend>
+    <label class="plain"><input type="radio" name="who_uses" value="one" {% if values.who_uses != "several" %}checked{% endif %}> Just me, or we all use it the same way</label>
+    <label class="plain"><input type="radio" name="who_uses" value="several" {% if values.who_uses == "several" %}checked{% endif %}> Several of us, and each of us would like our own sign-in</label></fieldset>
+  <p class="help">Sign-in is not turned on here. If you choose several, Home shows you where to add the others and turn it on. Nobody is asked for a password now.</p>
+  <p class="muted"><strong>Later, in Settings:</strong> Encryption, to scramble your records, and Other devices at home, to open them on a phone. Neither is needed now. Press Finish setup to skip every optional step.</p>
+  {% endif %}
+
   <h2>4. Backups</h2>
   <p class="mt-0">A backup is made every day and each time you close the dashboard safely, in
   <code>{{ data_backups }}</code>.</p>

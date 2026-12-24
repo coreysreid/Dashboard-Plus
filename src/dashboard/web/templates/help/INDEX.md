@@ -2,8 +2,7 @@
 | Entry | What it is | Open it when |
 |---|---|---|
 | index.html | The Help index: every topic with one line about it, under the headings in help_page.GROUPS (0195) | adding, renaming or regrouping a topic |
-| _help.html | One help page's frame: the trail back to Help, the title, the page's words and the other topics | changing every help page at once |
-| _style.html | The help pages' look: line length, wrapping at 320px and clean printing | changing how help looks or prints |
+| _[hs]*.html | The frame of one help page (the trail back to Help, the title, the page's words and the other topics) and the pages' look: line length, wrapping at 320px and clean printing | changing how help looks or prints |
 | getting-started.html | Getting started: setup, people to call, places and stock, a printed sheet, Save and exit, backups, updating | the first-use steps change |
 | private-and-show.html | Private details and the Show button | changing what is private or how Show works |
 | detail-levels.html | How much you see: the three levels, switches and Show everything for this page (0379) | changing the detail levels |
@@ -23,3 +22,4 @@
 | money.html | Money: accounts, months, plans, a bank file, linked money back, a year in Money and Show (0147-0172) | changing a Money page |
 | connections-and-review.html | Connections and their keys, Review with Undo, suggested changes and what a connection never sees | changing connections or Review |
 | backups.html | Backups, a copy's preview, Restore this backup and Undo restore (0079, 0186) | changing backups or restore |
+| [!_]*-*[a-z].html | The short pages in plain words for 2.0 (0388), each with what it is, how to turn it on, what it does and does not do, and what if something goes wrong: whats-new, after-an-update, read-and-edit, sorting-and-saved-views, my-own-conversions, pets-plan-and-doses, go-back-by, data-health, encrypted-records, printing-and-health-download, owners-and-groups, limited-sharing, other-devices-at-home, sync-between-computers | adding or rewording a page for a new feature |

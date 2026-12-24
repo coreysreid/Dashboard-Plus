@@ -1,0 +1,27 @@
+{% extends "help/_help.html" %}
+{% block help %}
+<p class="lead">Other devices at home lets a phone, a tablet or another computer in your home open your records in its web browser. Your records stay on this computer, and nothing goes over the internet.</p>
+
+<h2 id="turn-it-on">Turn it on</h2>
+<p>It is off until you turn it on. Sign-in must be on first, with two or more people who each have a password. Dashboard Plus must be open on this computer.</p>
+<ol>
+  <li>In Settings, open <strong>Other devices at home</strong> and press <strong>Turn on for this home network</strong>. Dashboard Plus makes a home certificate. It is how a device knows it has reached this computer, and it keeps the link private.</li>
+  <li>On the device, open the address shown and follow the steps to trust the certificate. Check that the number on the device matches the one here.</li>
+  <li>When the device says <strong>Secure connection OK</strong>, press <strong>Make a pairing code</strong> here. Type the code on the device and press <strong>Pair this device</strong>. A code works once, for ten minutes.</li>
+</ol>
+
+<h2 id="what-it-does-and-does-not-do">What it does and does not do</h2>
+<ul>
+  <li>A paired device shows the same records. Everyone signs in on it with their own password, so private lists stay private.</li>
+  <li>Settings, backups and connections stay on this computer.</li>
+  <li><strong>Turn off access</strong> stops one device. <strong>Turn off for every device</strong> stops them all.</li>
+</ul>
+
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul>
+  <li>If a device warns that the connection is not private, do not go on. Do the certificate steps again.</li>
+  <li>If your data folder or USB stick was lost or copied, press <strong>Make a new home certificate</strong> and add each device again.</li>
+  <li>If sign-in is turned off, paired devices stop working. Turn it on again and they work again.</li>
+</ul>
+<p>More is in <a href="/help/sharing#other-devices-at-home">What your other computers get</a>.</p>
+{% endblock %}
