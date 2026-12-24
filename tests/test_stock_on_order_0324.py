@@ -347,7 +347,7 @@ class PageTests(OrderCase):
     def test_the_stock_list_has_an_on_order_column_beside_on_hand(self):
         self.order()
         page = self.page(self.client(), f"/t/{ITEMS}")
-        heads = [re.sub(r"<[^>]+>|\s+[↑↓]", "", h).strip() for h in re.findall(r"<th>(.*?)</th>", page, re.S)]
+        heads = [re.sub(r"<[^>]+>|\s+[↑↓]|\s+\((?:sort|sorted)[^)]*\)", "", h).strip() for h in re.findall(r"<th>(.*?)</th>", page, re.S)]
         self.assertEqual(heads[heads.index("Unit") + 1], "On order")
         self.assertIn("6 tins (1 late)", words(page))
 
