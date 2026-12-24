@@ -11,3 +11,4 @@
 | setup.js | Set-up questions: add a pet or person, country and state lists, time zone guess | changing the first-run or settings questions |
 | copy-key.js | The Copy button for a helper's new access key | changing the helper key page |
 | copy-block.js | The Copy buttons for a helper's starting messages | changing the helper connection page |
+| received-ticks.js | Received: a field behind a tick box is greyed out until ticked (decision 0380) | changing the Received form |

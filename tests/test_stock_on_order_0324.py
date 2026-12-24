@@ -376,11 +376,11 @@ class PageTests(OrderCase):
         op = re.search(r'name="operation" value="([^"]+)"', page).group(1)
         rev = re.search(r'name="revision" value="(\d+)"', page).group(1)
         refused = self.post(client, f"/t/{ORDERS}/{order}/received", operation=op, revision=rev, amount="5",
-                            day="22/03/27")
+                            day="22/03/27", has_day="1")
         self.assertEqual(refused.status_code, 422)
         self.assertIn("The day it came can't be after today.", html.unescape(refused.get_data(as_text=True)))
         saved = self.post(client, f"/t/{ORDERS}/{order}/received", operation=op, revision=rev, amount="5",
-                          day="20/03/27")
+                          day="20/03/27", has_day="1")
         self.assertEqual(saved.status_code, 302)
         self.assertEqual(self.quantity(), 9)
         move = self.store.get(MOVES, self.store.get(ORDERS, order)["stock_in"])
