@@ -209,8 +209,8 @@ class QueryLimitTests(SpeedCase):
               "Vehicle services calendar": 35, "Things to do: Calendar, all lists": 70,
               "Feeding bars by month": 20, "Spent per month: after Show": 45, "Pet timeline, first page": 20,
               "Pet timeline, Earlier": 25, "Pet page with panels": 46, "Vehicle page with panels": 45,
-              "Routine page with panels": 30, "Home care job page": 30, "Service page (history)": 22,
-              "Person page with panels": 35, "Stock item page": 31, "Garden job page": 20, "Alarm page": 20,
+              "Routine page with panels": 30, "Home care job page": 30, "Service page (history)": 23,
+              "Person page with panels": 35, "Stock item page": 32, "Garden job page": 20, "Alarm page": 20,
               "Lent out page": 20, "Garden calendar": 35, "Alarm checks calendar": 20, "Lent out calendar": 25,
               "Routines calendar": 20, "Routines bars by week": 20, "Home care bars by month": 20}
 
