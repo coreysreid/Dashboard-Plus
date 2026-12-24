@@ -16,6 +16,7 @@
     <a class="brand" href="/open" aria-label="Dashboard+, go to the page it opens on">Dashboard+</a>
     <a class="mode mode-wide" {{ mode_words }}</a>
     {% if not device %}<a class="button close-link" href="/close">Save and exit</a>{% endif %}
+    {% if read_edit_shown() %}<form class="read-edit" method="post" action="/settings/read-edit"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ request.full_path.rstrip('?') }}"><span class="read-edit-now">{% if reading_only() %}Read only{% else %}Editing{% endif %}</span> <button type="submit" name="mode" value="{{ 'edit' if reading_only() else 'read' }}" class="quiet">{% if reading_only() %}Switch to Edit{% else %}Switch to Read{% endif %}</button></form>{% endif %}
     <button type="button" class="menu-button" aria-expanded="false" aria-controls="side">Menu</button>
     <a class="mode mode-phone" {{ mode_words }}</a>
   </header>
@@ -25,6 +26,7 @@
   <main>
     <span id="main" tabindex="-1"></span>
     {% if page_help %}<p class="page-help"><a href="{{ page_help }}">Help with this page</a></p>{% endif %}
+    {% if reading_only() %}<p class="detail-note read-note" role="note">You are in Read: you can look, print and use Review, but nothing can be changed. Use "Switch to Edit" at the top to change things.</p>{% endif %}
     {% with note = detail_note() %}{% if note %}<p class="detail-note" role="note">{{ note.words }}{% if device %} You can change this in Settings on the main computer.{% else %} <a href="/settings/detail">Change how much you see</a>{% endif %}</p>{% endif %}{% endwith %}
     {% block body %}{% endblock %}
     {% with end = detail_ending() %}{% if end %}<p class="detail-note" id="detail-ending">{% if end.names %}Not shown at {{ end.level }}: {{ end.names | join(", ") }}. <a href="{{ end.href }}">Show everything for this page</a>{% else %}Everything is shown on this page, this time only. <a href="{{ end.back }}">Back to {{ end.level }}</a>{% endif %}{% if not device %} · <a href="/settings/detail">How much you see</a>{% endif %}</p>{% endif %}{% endwith %}

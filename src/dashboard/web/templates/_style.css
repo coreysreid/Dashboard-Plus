@@ -26,6 +26,11 @@
     .brand { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; min-width: 208px; padding: 0 1.2rem; border: 1.5px solid var(--edge); border-radius: 14px;
              color: var(--brand); background: var(--bg); font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; text-decoration: none; box-shadow: 0 1px 2px rgba(40,42,48,.14); }
     .brand:hover { background: var(--hover); border-color: var(--accent); } .brand:active { box-shadow: none; }
+    /* Read or Edit, in the top bar (decision 0382) */
+    .read-edit { display: inline-flex; align-items: center; gap: .4rem; margin: 0 0 0 auto; font-size: .9rem; } .read-edit + .menu-button { margin-left: .5rem; }
+    .read-edit button { padding: .3rem .7rem; min-height: 36px; } .read-edit-now { font-weight: 700; }
+    .read-off { color: var(--muted); cursor: not-allowed; font-style: italic; }
+    @media print { .read-edit, .read-note { display: none; } }
     .mode { font-size: .85rem; color: var(--muted); text-decoration: none; } .mode:hover { text-decoration: underline; }
     /* "On this computer only" is written twice and only one is shown: after the name on a wide screen, and on its own
        line after Menu on a phone, so the Tab key meets it where it is seen (0204). Save and exit is the same: at the top

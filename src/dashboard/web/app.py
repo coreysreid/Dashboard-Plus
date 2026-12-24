@@ -130,6 +130,11 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             if stopped is not None:
                 return stopped
             leave_out()
+            if request.method == "POST":  # in Read nothing can be changed (decision 0382)
+                from dashboard.web import read_edit_page
+                refused = read_edit_page.refuse()
+                if refused is not None:
+                    return refused
         # Until the first-run questions are answered, the home page leads to them.
         if request.path == "/" and app.config["DATA_DIR"] is not None:
             from dashboard.core import settings
@@ -325,6 +330,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         plan_count = None  # planned doses today, set when Home is drawn with records and the choice is on (decision 0348)
         my_views = []
         daily_cards = []  # food put out today, one line per pet (decision 0110)
+        data_alert = None  # Is my data healthy?: only when something is wrong (decision 0382)
         to_tidy = 0  # codes and full numbers saved before decision 0141, waiting on Tidy sensitive details
         if app.config["DATA_DIR"] is not None:
             last_backup = backups.latest(app.config["DATA_DIR"])
@@ -359,6 +365,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             if household_settings.household_choice(conn, "plan_count") == "on":
                 from dashboard.web.home_plan_count import line as plan_count_line
                 plan_count = plan_count_line(conn, registry(), app.config["NOW"]() if app.config.get("NOW") else None)
+            if not g.get("lists_hidden"):  # the check is of the whole data file, so it is for someone who sees every list
+                from dashboard.core import integrity
+                data_alert = integrity.alert(conn, app.config["DATA_DIR"], registry(), app.config["TODAY"]())
             from dashboard.core import tidy
             to_tidy = tidy.waiting(records.Records(conn, registry()))
             from dashboard.web.my_views_pages import home_cards  # views pinned on Home (decision 0155)
@@ -385,7 +394,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                               plan_count=plan_count)
         return {"month_by_month": month_by_month, "compare": compare, "report": report, "groups": groups, "attention": attention, "last_backup": last_backup,
                 "backup": backup_report(app.config["DATA_DIR"]), "suggestions": suggestions, "asked": asked,
-                "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy,
+                "review_words": REVIEW_WORDS, "cards": cards, "to_tidy": to_tidy, "data_alert": data_alert,
                 "my_home": my_home}  # None when Set up my home is off; the welcome notice reads it (decision 0270)
 
     app.config["HOME_CONTEXT"] = home_context
@@ -463,6 +472,10 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(who_uses_pages)
     from dashboard.web.settings_detail_page import detail_pages  # How much you see: the detail level (decision 0379)
     app.register_blueprint(detail_pages)
+    from dashboard.web.read_edit_page import read_edit_pages  # Read or Edit for the whole app (decision 0382)
+    app.register_blueprint(read_edit_pages)
+    from dashboard.web.integrity_page import integrity_pages  # Is my data healthy? (decision 0382)
+    app.register_blueprint(integrity_pages)
     from dashboard.web.users_owners_page import owner_pages  # Who sees each list, and Groups (decision 0375)
     app.register_blueprint(owner_pages)
     from dashboard.web.users_shares_page import share_pages  # Shared with me, and What I share (decision 0378)

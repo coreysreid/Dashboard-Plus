@@ -17,9 +17,9 @@ from dashboard.core import db, encryption
 from dashboard.data_location import mac_application_support
 
 log = logging.getLogger("dashboard.backups")
-KEEP = {"daily": 14, "close": 10, "before-update": 5, "before-move": 5, "before-tidy": 30}
+KEEP = {"daily": 14, "close": 10, "before-update": 5, "before-move": 5, "before-tidy": 30, "before-repair": 10}
 STATUS_FILE = "status.json"  # in the data folder's backups folder: how the last backup went
-KINDS = "daily|close|before-update|before-restore|before-undo|before-move|before-tidy"
+KINDS = "daily|close|before-update|before-restore|before-undo|before-move|before-tidy|before-repair"
 MADE_NAME = re.compile(rf"^({KINDS})-[0-9][0-9-]*\.db$")  # exactly the names this program gives its backups
 MAC_FOLDER_NAME = "Dashboard Plus Backups"  # beside "Dashboard Plus", so it is outside the Mac app's data folder
 EARLIER_MAC_FOLDER = "~/.local/share/dashboard-plus/backups"  # the hidden folder used before decision 0327
@@ -199,6 +199,11 @@ def on_close(data_dir: Path, extra_dir: Path | None = None) -> list[Path]:
 def before_move(data_dir: Path, extra_dir: Path | None = None) -> list[Path]:
     """Back up just before a reminder is moved between lists or moved back (decision 0117)."""
     return _write(data_dir, extra_dir, f"before-move-{datetime.now():%Y%m%d-%H%M%S}.db")
+
+
+def before_repair(data_dir: Path, extra_dir: Path | None = None) -> list[Path]:
+    """Back up just before a repair on "Is my data healthy?" (decision 0382), so it can be undone by restoring."""
+    return _write(data_dir, extra_dir, f"before-repair-{datetime.now():%Y%m%d-%H%M%S}.db")
 
 
 def before_tidy(data_dir: Path, extra_dir: Path | None = None) -> list[Path]:

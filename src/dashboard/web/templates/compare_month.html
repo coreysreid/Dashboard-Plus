@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block body_class %} class="wide"{% endblock %}
 {% block title %}{{ title }}{% if view %} · {{ view.heading }}{% endif %} · Dashboard Plus{% endblock %}
 {% block body %}
 <p class="muted"><a href="/">Home</a>{% if subject_href %} · <a href="{{ subject_href }}">Back to {{ chosen.name }}</a>{% endif %}</p>
