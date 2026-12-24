@@ -11,6 +11,8 @@
 {% elif not may %}
 <p class="notice">Only {{ who }} can change this.</p>
 {% else %}
+{% if asked %}<div class="notice" data-offer-waiting><p style="margin-top:0">{{ asked }} was asked to take this over and has not answered. Until then nothing changes.</p>
+  <form method="post" action="/settings/lists/{{ name }}/take-back" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Take it back</button></form></div>{% endif %}
 <form method="post" action="/settings/lists/{{ name }}" class="record">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Who may see and change it?</legend>

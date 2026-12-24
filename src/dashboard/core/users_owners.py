@@ -13,6 +13,7 @@ from dashboard.core.schema import table_name, target_table
 from dashboard.errors import PlainError
 
 GROUPS, MEMBERS, OWNERS = "core__groups", "core__group_members", "core__list_owners"
+OFFERS, AWAY = "core__list_offers", "core__shares_put_away"  # what waits for a yes, and Stop seeing (0383, users_offers)
 SHARES = "core__list_shares"  # details of a list its owner lets others read (decision 0378, users_shares)
 HOUSEHOLD = "household"  # the uid of the one group that holds everyone who uses Dashboard Plus
 PERSON, GROUP = "person", "group"
@@ -441,44 +442,52 @@ def choices(conn: sqlite3.Connection, viewer: Viewer) -> list[tuple[str, str]]:
             *((PERSON, u["uid"]) for u in users.listing(conn) if not u["disabled_at"] and u["uid"] != viewer.uid)]
 
 
+def may_give(conn: sqlite3.Connection, registry: dict, viewer: Viewer, name, owner) -> tuple[list[str], tuple[str, str]]:
+    """The lists that go together with `name` and whose they are now, when the viewer may give them to `owner`; else
+    OwnerError. A list the viewer cannot see reads as not there."""
+    if viewer.uid is None:
+        raise OwnerError(NEEDS_SIGN_IN)
+    if name not in seen(conn, registry, viewer):
+        raise OwnerError(NO_LIST)
+    names = next(names for names in sets(registry).values() if name in names)
+    now = owner_of(owners(conn), names)
+    if not decides(conn, now, viewer.uid):
+        raise OwnerError(NOT_YOURS.format(who=who_decides(conn, now)))
+    if owner not in choices(conn, viewer):
+        raise OwnerError(NOT_A_CHOICE)
+    return names, now
+
+
 def set_owner(conn: sqlite3.Connection, registry: dict, viewer: Viewer, name, owner, password=None,
               actor: str = "person") -> list[str]:
     """Give a list, with the lists that work as one with it, to a person or a group. Only whoever looks after it may, by
     their own password when it holds something sensitive (decision 0368). One line in history. A list the viewer cannot
     see reads as not there. Every connection's tick for these lists is taken off, since the yes was given by whoever
-    looked after them before, and what its earlier owner shared of them stops (decision 0378). Returns the lists changed, or none when it was like that already."""
-    if viewer.uid is None:
-        raise OwnerError(NEEDS_SIGN_IN)
-
-    def allowed() -> tuple[list[str], tuple[str, str]]:
-        if name not in seen(conn, registry, viewer):
-            raise OwnerError(NO_LIST)
-        names = next(names for names in sets(registry).values() if name in names)
-        now = owner_of(owners(conn), names)
-        if not decides(conn, now, viewer.uid):
-            raise OwnerError(NOT_YOURS.format(who=who_decides(conn, now)))
-        if owner not in choices(conn, viewer):
-            raise OwnerError(NOT_A_CHOICE)
-        return names, now
-
-    names, now = allowed()
+    looked after them before, and what its earlier owner shared of them stops (decision 0378). The page asks another person first
+    (`users_offers.give`, decision 0383). Returns the lists changed, or none when it was like that already."""
+    names, now = may_give(conn, registry, viewer, name, owner)
     if owner == now:
         return []
     if sensitive(conn, registry, names):
         users_password.check(conn, viewer.uid, password)
     with db.transaction(conn):
-        names, now = allowed()
-        for each in names:
-            conn.execute(f"DELETE FROM {OWNERS} WHERE list_name = ?", (each,))
-            if owner != (GROUP, HOUSEHOLD):
-                conn.execute(f"INSERT INTO {OWNERS} (list_name, kind, owner_uid, set_at) VALUES (?, ?, ?, ?)",
-                             (each, *owner, _now()))
-        _history(conn, actor, "list_owner", OWNERS, 0, {"lists": names, "owner": now},
-                 {"lists": names, "owner": owner})
-        _stop_connections(conn, set(names), actor)
-        for each in names:
-            stop_shares(conn, actor, "list_name = ?", (each,))
+        names, now = may_give(conn, registry, viewer, name, owner)
+        hand_over(conn, names, now, owner, actor)
     return names
+
+
+def hand_over(conn, names: list[str], now: tuple[str, str], owner: tuple[str, str], actor: str) -> None:
+    """Write the new owner of lists that go together, inside the caller's transaction, with its line in history. Whoever
+    calls it has checked who may (`set_owner`, or the yes in `users_offers.answer`)."""
+    for each in names:
+        conn.execute(f"DELETE FROM {OWNERS} WHERE list_name = ?", (each,))
+        if owner != (GROUP, HOUSEHOLD):
+            conn.execute(f"INSERT INTO {OWNERS} (list_name, kind, owner_uid, set_at) VALUES (?, ?, ?, ?)",
+                         (each, *owner, _now()))
+    _history(conn, actor, "list_owner", OWNERS, 0, {"lists": names, "owner": now}, {"lists": names, "owner": owner})
+    _stop_connections(conn, set(names), actor)
+    for each in names:
+        stop_shares(conn, actor, "list_name = ?", (each,))
 
 
 def share_history(conn, actor: str, name: str, owner: str, to: tuple[str, str], before, after) -> None:
@@ -537,6 +546,8 @@ def rows(conn: sqlite3.Connection) -> dict:
     found = {table: [dict(r) for r in conn.execute(f"SELECT * FROM {table}")] for table in (GROUPS, MEMBERS, OWNERS)}
     shared = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (SHARES,)).fetchone()
     found[SHARES] = [dict(r) for r in conn.execute(f"SELECT * FROM {SHARES}")] if shared else []
+    away = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (AWAY,)).fetchone()
+    found[AWAY] = [dict(r) for r in conn.execute(f"SELECT * FROM {AWAY}")] if away else []
     named = {r["user_uid"] for r in found[MEMBERS]} | {r["owner_uid"] for r in found[OWNERS] if r["kind"] == PERSON}
     named |= {r["shared_by"] for r in found[SHARES]} | {r["to_uid"] for r in found[SHARES] if r["kind"] == PERSON}
     links = {r[0]: r[1] for r in conn.execute("SELECT key_id, owner_uid FROM core__connections")}
@@ -579,6 +590,11 @@ def put_rows(conn: sqlite3.Connection, today: dict, actor: str) -> None:
         conn.execute(f"DELETE FROM {SHARES}")
         conn.executemany(f"INSERT INTO {SHARES} (list_name, detail, kind, to_uid, shared_by, approved, shared_at) VALUES "
                          "(:list_name, :detail, :kind, :to_uid, :shared_by, :approved, :shared_at)", today[SHARES])
+        # Nobody's yes from another day hands a list over, and what somebody stopped seeing stays away (decision 0383).
+        conn.execute(f"DELETE FROM {OFFERS}")
+        conn.execute(f"DELETE FROM {AWAY}")
+        conn.executemany(f"INSERT INTO {AWAY} (list_name, shared_by, user_uid, put_away_at) VALUES "
+                         "(:list_name, :shared_by, :user_uid, :put_away_at)", today[AWAY])
         changed = sorted({row[0] for row in before ^ _shared_rows(conn)})
         if changed:
             _history(conn, actor, "list_share_kept", SHARES, 0, None, {"lists": changed})

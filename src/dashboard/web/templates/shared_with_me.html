@@ -6,6 +6,18 @@
 <p class="muted"><a href="/">Home</a>{% if not device %} · <a href="/settings/shares">What I share</a>{% endif %}</p>
 <h1>Shared with me</h1>
 <p class="lead">What other people here share with you, and the lists of your groups, on one screen. Every row says whose it is.</p>
+{% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
+{% if waiting %}{# decision 0383: names of lists only, before a yes #}
+<section class="card" aria-labelledby="waiting" data-offers>
+  <h2 id="waiting" style="margin-top:0">Waiting for your yes</h2>
+  {% for o in waiting %}
+  <p><strong>{{ o.who }}</strong> asks you to take over <strong>{{ o.titles }}</strong>. If you say yes, it belongs to you: only you see and change it, until you choose otherwise. If you say no, nothing changes.</p>
+  {% if device %}<p class="muted">Answer on the computer Dashboard Plus runs on.</p>{% else %}
+  <form method="post" action="/shared-with-me/offer/{{ o.list }}" class="actions" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="by" value="{{ o.by }}">
+    <button type="submit" name="answer" value="yes">Yes, take it over<span class="vh">: {{ o.titles }}</span></button> <button type="submit" class="quiet" name="answer" value="no">No<span class="vh">: {{ o.titles }}</span></button></form>{% endif %}
+  {% endfor %}
+</section>
+{% endif %}
 {% if not signed_in_now %}
 <p class="notice" role="note">Dashboard Plus has to know who is looking before anything can be shared with one person.{% if not device %} Turn on <a href="/settings/sign-in">Sign-in</a> first.{% endif %}</p>
 {% elif not sections %}
@@ -28,7 +40,7 @@
   {% if s.group %}<p class="muted">The people in this group see and change these lists.</p>{% endif %}
   {% for l in s.lists if l.total or not l.opens %}
   <h3 id="list-{{ l.name }}">{{ l.title }}</h3>
-  {% if not l.opens %}<p class="muted">{{ l.why }} You can read it, not change it.</p>{% endif %}
+  {% if not l.opens %}<p class="muted">{{ l.why }} You can read it, not change it.</p>{% if not device %}<form method="post" action="/shared-with-me/seeing/{{ l.name }}/{{ l.owner }}" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Stop seeing<span class="vh"> {{ l.title }}, {{ s.whose }}</span></button></form>{% endif %}{% endif %}
   {% if l.rows %}
   <div class="scroll" style="position:relative"><table class="grid" aria-label="{{ l.title }}, {{ s.whose }}">
     <thead><tr><th scope="col">Whose</th>{% if l.opens %}<th scope="col">Record</th>{% endif %}{% for h in l.heads %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
@@ -43,5 +55,9 @@
   {% if empty %}<p class="muted">Nothing yet in {% for l in empty %}<a href="/t/{{ l.name }}">{{ l.title }}</a>{{ ", " if not loop.last }}{% endfor %}.</p>{% endif %}
 </section>
 {% endfor %}
+{% endif %}
+{% if away %}
+<h2>What you stopped seeing</h2>
+<ul data-put-away>{% for a in away %}<li>{{ a.title }}, {{ a.whose }}{% if not device %} <form method="post" action="/shared-with-me/seeing/{{ a.name }}/{{ a.owner }}" class="inline-form" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="see" value="again"><button type="submit" class="quiet">See it again<span class="vh">: {{ a.title }}, {{ a.whose }}</span></button></form>{% endif %}</li>{% endfor %}</ul>
 {% endif %}
 {% endblock %}
