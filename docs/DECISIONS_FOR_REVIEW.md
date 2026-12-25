@@ -188,6 +188,14 @@ So where a choice would have waited for User 1, the recommended option that fits
 | The menu folds behind Menu sooner at bigger text; printed sheets stay at normal size. | A squeezed menu; printing at the chosen size. | 0391 |
 | Sign-in and unlock pages stay at Normal. | Reading a saved choice before sign-in. | 0391 |
 
+## Speed and robustness (0392)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Backups are left as they are for 2.0: at most 79 full copies in each of two folders (about 1.1 GB for a 14 MB file), and "before restore" and "before undo" copies are never cleared. Proposed for 2.1: keep the newest 5 of those, and lower "before a tidy" from 30 to 10. | Pruning now. | 0392 |
+| Folder paths over 260 letters on Windows are not handled specially. Proposed for 2.1: ask for a shorter folder when the path is over 200 letters. | Handling now. | 0392 |
+| The speed tests keep a loose 4 second backstop per page, because Windows CI is slow. | A tight time limit. | 0392 |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.
