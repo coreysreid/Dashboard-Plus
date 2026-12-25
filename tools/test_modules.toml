@@ -225,6 +225,7 @@ test_record_read_first_fit = ["medicine_doses", "people", "pet_feeding", "pets",
 test_record_summary_fixes_0168 = "*"
 test_records = []
 test_refunds_and_review_price = "*"
+test_release_dry_run_0395 = []
 test_repofiles = []
 test_repository = []
 test_restore = "*"
