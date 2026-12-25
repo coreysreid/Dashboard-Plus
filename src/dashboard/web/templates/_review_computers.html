@@ -22,7 +22,7 @@
     {% set theirs = "Delete it on both" if c.theirs_deleted else "Keep it on both" %}
     {% set after = "A deleted record can be brought back later: open its page and press Restore it." %}
     {% else %}
-    <p class="my-1">{{ c.reason }} Each computer keeps what it has. Change the record on the computer that has it, and the next sync tries again.</p>
+    <p class="my-1">{{ c.reason }} Each computer keeps what it has. Change or delete the record on the computer that has it, and the next sync tries again.</p>
     {% endif %}
     {% if mine and c.kind != "refused" and not c.hidden %}
     <div class="actions mt-2 mb-0 mx-0">
