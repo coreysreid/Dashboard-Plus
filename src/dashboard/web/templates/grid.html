@@ -28,13 +28,13 @@
 {% if sorting %}{% include "_list_sort.html" %}{% endif %}
 {% if filtering %}{% include "_list_filter.html" %}{% endif %}
 <div class="scroll sticky-head">
-<table class="grid" data-sort-table>
+<table class="grid" data-sort-table><caption class="vh">{{ title }}</caption>
   <thead><tr>
     {% for c in columns %}
     {% set head = sorting.heads.get(c.name) if sorting else None %}
     <th{% if head and head.state %} aria-sort="{{ head.state }}"{% endif %}>{% if not c.sortable or not head or not shows("sorting") %}{{ c.label }}{% else %}<a href="{{ head.href }}" data-sort-by="{{ c.name }}" title="{{ head.spoken|capitalize }}">{{ c.label }}{% if head.arrow %} <span aria-hidden="true">{{ head.arrow }}</span>{% endif %}</a>{% endif %}</th>
     {% endfor %}
-    <th></th>
+    <th><span class="vh">Open the record</span></th>
   </tr></thead>
   <tbody id="rows">{% include "rows.html" %}</tbody>
 </table>

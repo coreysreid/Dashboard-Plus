@@ -1,6 +1,6 @@
 {# Filtering a list in plain words, with no script: a GET form of query parameters like the sort links (decision 0394). The boxes are never printed; the conditions and "Showing 12 of 40" are. #}
 <div class="list-filter" data-list-filter>
-{% for p in filtering.problems %}<p class="problem" role="alert">{{ p }}</p>{% endfor %}
+{% for p in filtering.problems %}<p class="problem" role="alert" id="{{ filtering.idp }}problem{{ loop.index }}">{{ p }}</p>{% endfor %}
 {% if filtering.active %}
 <p data-showing><strong>Showing {{ filtering.matched }} of {{ filtering.total }}</strong>, only the rows where:</p>
 <ul class="filter-levels" aria-label="Filters in use">{% for a in filtering.active %}<li>{{ a }}</li>{% endfor %}</ul>
@@ -15,13 +15,14 @@
     {% if filtering.sort %}<input type="hidden" name="sort" value="{{ filtering.sort }}">{% endif %}{% for k, v in filtering.extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <p class="help">Show only rows where a column is, or is not, something. Add up to three conditions; a row must pass all of them. Type the value as the list shows it.</p>
     {% for s in filtering.slots %}
+    {% set why = (' aria-describedby="' ~ filtering.idp ~ 'problem1"') if (filtering.problems and s.column) else "" %}
     <p class="filter-row"><span>{{ "Show only rows where" if s.n == 1 else "and" }}</span>
-      <label class="vh" for="{{ filtering.idp }}fc{{ s.n }}">Column {{ s.n }}</label>
+      <label class="vh" for="{{ filtering.idp }}fc{{ s.n }}">Filter {{ s.n }}: column</label>
       <select id="{{ filtering.idp }}fc{{ s.n }}" name="fc{{ s.n }}"><option value="">{{ "Pick a column" if s.n == 1 else "Nothing more" }}</option>{% for ch in filtering.columns %}<option value="{{ ch.name }}"{% if s.column == ch.name %} selected{% endif %}>{{ ch.label }}</option>{% endfor %}</select>
-      <label class="vh" for="{{ filtering.idp }}fo{{ s.n }}">Way {{ s.n }}</label>
+      <label class="vh" for="{{ filtering.idp }}fo{{ s.n }}">Filter {{ s.n }}: how</label>
       <select id="{{ filtering.idp }}fo{{ s.n }}" name="fo{{ s.n }}">{% for o in filtering.ops %}<option value="{{ o.key }}"{% if s.op == o.key %} selected{% endif %}>{{ o.label }}</option>{% endfor %}</select>
-      <label class="vh" for="{{ filtering.idp }}fv{{ s.n }}">Value {{ s.n }}</label>
-      <input type="text" id="{{ filtering.idp }}fv{{ s.n }}" name="fv{{ s.n }}" value="{{ s.value }}" maxlength="80" size="18" autocomplete="off"></p>
+      <label class="vh" for="{{ filtering.idp }}fv{{ s.n }}">Filter {{ s.n }}: value</label>
+      <input type="text" id="{{ filtering.idp }}fv{{ s.n }}"{{ why|safe }} name="fv{{ s.n }}" value="{{ s.value }}" maxlength="80" size="18" autocomplete="off"></p>
     {% endfor %}
     <p class="muted">For numbers, "is before" means less than and "is after" means more than. Dates are typed the way you type them elsewhere. Yes or no columns take Yes or No.</p>
     <p class="actions"><button type="submit" class="quiet">Show only these rows</button> {% if filtering.active %}<a href="{{ filtering.unfiltered }}">Clear filters</a>{% endif %}

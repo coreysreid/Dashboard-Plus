@@ -50,7 +50,7 @@
 {% for side, words in (("out", "Money out"), ("in", "Money in")) %}{% if view[side].groups %}
 <h2>{{ words }} by category</h2>
 <div class="scroll">
-<table class="grid chart-table">
+<table class="grid chart-table"><caption class="vh">{{ words }} by category</caption>
   <thead><tr><th scope="col">Group</th><th scope="col">Category</th><th scope="col">Transactions</th><th scope="col">Amount</th></tr></thead>
   <tbody>
   {% for g in view[side].groups %}

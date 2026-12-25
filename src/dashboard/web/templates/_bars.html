@@ -33,7 +33,7 @@
 {% set fold = bv.full or not shows("tables", menu=True) %}{# the detail level opens tables on a chart's own page (decision 0379) #}
 {% if fold %}<details class="bars-table"{% if not bv.full %} data-print-open{% endif %}><summary>{{ bv.heading }}, as a table</summary>{% else %}
 <h{{ level or 3 }}>{{ bv.heading }}</h{{ level or 3 }}>{% endif %}
-<table class="grid chart-table">
+<table class="grid chart-table"><caption class="vh">{{ bv.heading }}, as a table</caption>
   <thead><tr><th scope="col">Period</th><th scope="col">{{ bv.value_label }}</th><th scope="col">More</th></tr></thead>
   <tbody>
   {% for r in bv.rows %}

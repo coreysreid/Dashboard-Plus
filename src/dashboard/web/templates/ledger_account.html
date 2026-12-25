@@ -56,7 +56,7 @@
 {% endif %}
 {% if paging.pages > 1 or paging.note %}{{ pager(paging, show, csrf_token) }}{% else %}<p class="muted">Entries {{ paging.words }}</p>{% endif %}
 <div class="scroll">
-<table class="grid">
+<table class="grid"><caption class="vh">Entries, newest first</caption>
   <thead><tr><th scope="col">Day</th><th scope="col">What</th><th scope="col">Money in</th><th scope="col">Money out</th><th scope="col">Balance after</th></tr></thead>
   <tbody>
   {% for r in rows %}

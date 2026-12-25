@@ -28,7 +28,7 @@
 {% if not cv.full %}
 <h{{ level or 3 }} id="{{ cv.id }}-months">{{ cv.heading }}</h{{ level or 3 }}>
 <p class="muted">A month is compared only once someone in the household checks that every time fuel was put in that month is written down, and it has two odometer readings. The fuel counted is what went in after the first reading, up to and including the last.</p>
-<table class="grid chart-table compare-table">
+<table class="grid chart-table compare-table"><caption class="vh">{{ cv.heading }}, month by month</caption>
   <thead><tr><th scope="col">Month</th><th scope="col">Fills</th><th scope="col">{{ cv.fuel_label }}</th><th scope="col">Fuel log complete?</th><th scope="col">Odometer readings</th><th scope="col">Fuel put in between them</th><th scope="col">{{ cv.rate_label }}</th></tr></thead>
   <tbody>
   {% for r in cv.rows %}

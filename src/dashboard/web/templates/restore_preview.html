@@ -9,7 +9,7 @@
 <p class="notice" role="status">{{ copy.reason }}</p>
 <h2>What is in it</h2>
 {% if rows %}
-<div class="scroll"><table class="grid" id="compare">
+<div class="scroll"><table class="grid" id="compare"><caption class="vh">What is in this backup</caption>
   <thead><tr><th scope="col">List</th><th scope="col">In this backup</th><th scope="col">Now</th></tr></thead>
   <tbody>{% for r in rows %}
   <tr><td>{{ r.title }} <span class="muted">({{ r.area }})</span></td>

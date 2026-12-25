@@ -40,7 +40,7 @@
 {% for p in problems %}<p class="problem" role="alert">{{ p }}</p>{% endfor %}
 
 <h2>The first rows of the file</h2>
-<div class="scroll"><table class="grid">
+<div class="scroll"><table class="grid"><caption class="vh">The first rows of the file</caption>
   <thead><tr><th scope="col">Row</th>{% for c in columns %}<th scope="col"><bdi>{{ c.header }}</bdi></th>{% endfor %}</tr></thead>
   <tbody>{% for number, cells in preview %}<tr><td>{{ number }}</td>{% for cell in cells %}<td><bdi style="white-space:pre-line">{{ cell }}</bdi></td>{% endfor %}</tr>{% endfor %}</tbody>
 </table></div>
@@ -108,7 +108,7 @@
     {% endif %}
     {% if ready %}
     <h3>Every row ready to bring in</h3>
-    <div class="scroll"><table class="grid" data-bring-in-rows>
+    <div class="scroll"><table class="grid" data-bring-in-rows><caption class="vh">Every row ready to bring in</caption>
       <thead><tr><th scope="col">Row</th>{% for l in labels %}<th scope="col">{{ l }}</th>{% endfor %}</tr></thead>
       <tbody>{% for r in ready %}<tr><td>{{ r.row }}</td>{% for cell in r.cells %}<td><bdi style="white-space:pre-line">{{ cell }}</bdi></td>{% endfor %}</tr>{% endfor %}</tbody>
     </table></div>

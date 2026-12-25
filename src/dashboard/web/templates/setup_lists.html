@@ -17,7 +17,7 @@
 {% for g in groups %}
 <section aria-labelledby="part-{{ loop.index }}">
   <h2 id="part-{{ loop.index }}">{{ g.title }}</h2>
-  <div class="scroll"><table class="grid"><thead><tr><th scope="col">List</th><th scope="col">Who sees it</th>{% if signed_in %}<th scope="col">Change</th>{% endif %}</tr></thead>
+  <div class="scroll"><table class="grid"><caption class="vh">{{ g.title }}</caption><thead><tr><th scope="col">List</th><th scope="col">Who sees it</th>{% if signed_in %}<th scope="col">Change</th>{% endif %}</tr></thead>
     <tbody>{% for l in g.lists %}
       <tr><th class="plain" scope="row">{{ l.title }}</th><td>{{ l.seen_by }}{% if l.asked %}<br><span class="muted">Waiting for {{ l.asked }} to say yes.</span>{% endif %}</td>{% if signed_in %}<td>{% if l.mine %}<a href="/settings/lists/{{ l.name }}" aria-label="Change who sees {{ l.short }}">Change</a>{% else %}<a href="/settings/lists/{{ l.name }}" aria-label="Who can change who sees {{ l.short }}">Who can change it</a>{% endif %}</td>{% endif %}</tr>{% endfor %}
     </tbody></table></div>
