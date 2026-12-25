@@ -30,7 +30,7 @@ def guided(store, info, record: dict | None = None) -> dict | None:
     answers to its questions on the question's own page, and its practice runs on Think it through. These pages
     supply the rules the generic form cannot (one answer per known question, a look-again date, a known step), so
     the generic Add, form and Save lead there and save nothing. Reading a record, its history and Delete stay."""
-    from dashboard.core import questions
+    from dashboard.core import drills, questions
     for module, prompt_set in questions.prompt_sets(store.registry).items():
         if info.name == questions.answers_table(prompt_set):
             prompt = (record or {}).get("prompt")
@@ -38,7 +38,7 @@ def guided(store, info, record: dict | None = None) -> dict | None:
             return {"href": f"/questions/{module}/{known}" if known else f"/questions/{module}",
                     "words": "Answer on the question's page" if known else "Go to the questions"}
         runs = [schema.table_name(module, t) for t in (prompt_set.runs, prompt_set.run_steps) if t]
-        if info.name in runs:
+        if info.name in runs and module in drills.drill_sets(store.registry):  # both its lists are there to see (0393)
             return {"href": f"/drills/{module}", "words": "Go to Think it through"}
     return None
 

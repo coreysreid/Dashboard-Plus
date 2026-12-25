@@ -128,6 +128,20 @@ def earlier_copies(extra_dir: Path | None, conn) -> dict | None:
             "listed": not backups.count_copies(Path(extra_dir) / folder_id)}
 
 
+def other_folders(extra_dir: Path | None, conn) -> Path | None:
+    """The second backup folder on this computer when it also holds copies of another data folder, such as a USB stick
+    that was lost (decision 0393), or None. Those copies are not listed: they may be another household's."""
+    if extra_dir is None:
+        return None
+    own = _folder_id(extra_dir, conn)
+    try:
+        found = any(backups.FOLDER_ID.fullmatch(f.name) and f.name != own and backups.count_copies(f)
+                    for f in Path(extra_dir).iterdir())
+    except OSError:
+        return None  # not there yet, or it cannot be read
+    return Path(extra_dir) if found else None
+
+
 def _copy(place: str, path: Path) -> Copy:
     info = path.stat()
     moment, source = backups.made(path)

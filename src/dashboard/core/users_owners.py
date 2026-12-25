@@ -210,7 +210,8 @@ def shade(conn: sqlite3.Connection, out: set[str], reading: bool) -> None:
         "core__connection_crossings_sensitive": f"list_name NOT IN ({marks})",
         "core__complete_through": f"substr(measure, 1, instr(measure || '.', '.') - 1) NOT IN ({marks})",
         "core__unit_conversions": f"list_name IS NULL OR list_name NOT IN ({marks})",  # decision 0383
-        "core__cover_kept": f"supply NOT IN ({marks})",
+        # Kept with how many people and pets there were, so it goes with either list too (decision 0393).
+        "core__cover_kept": "0" if out & {"people__people", "pets__pets"} else f"supply NOT IN ({marks})",
         "core__low_kept": f"NOT EXISTS (SELECT 1 FROM json_each(items) i WHERE json_extract(i.value, '$.table') IN ({marks}))",
         "core__looked_at_kept": f"module NOT IN ({part_marks})",
     }
