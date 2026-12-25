@@ -29,6 +29,8 @@ def _target(info, column, store):
 
 def asked(info, store) -> tuple[list, list[str]]:
     """The conditions in the address or form, and what was left out in words."""
+    if not any(request.values.get(f"fc{n}") for n in range(1, list_filters.MAX_CONDITIONS + 1)):
+        return [], []  # nothing asked: no setting is read for it
     return list_filters.parse(request.values, filterable(info, store), dates.household_style(store.conn))
 
 
@@ -76,7 +78,7 @@ def _shown(column, condition, style: str) -> str:
 def panel(info, store, conditions, problems, found, matched: int | None, total: int) -> dict:
     """What a list page shows about filtering (see `build`)."""
     columns = filterable(info, store)
-    style = dates.household_style(store.conn)
+    style = dates.household_style(store.conn) if conditions else dates.DAY_FIRST  # only dates in use need the household's way
     return build(columns, lambda c: display.column_label(info, c), style, conditions, problems, matched, total,
                  action=f"/t/{info.name}", sort=list_sorting.encode(found),
                  unfiltered=f"/t/{info.name}" + ("?" + _query({"sort": list_sorting.encode(found)}) if found else ""))
