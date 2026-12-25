@@ -6,7 +6,6 @@ import json
 import os
 import secrets
 import sys
-import time
 import unicodedata
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -210,14 +209,7 @@ def write_whole(path: Path, data: bytes, beside: str = ".new") -> None:
         handle.write(data)
         handle.flush()
         os.fsync(handle.fileno())
-    for wait in (.05, .1, .2, .4, .8, None):
-        try:
-            os.replace(fresh, path)
-            break
-        except PermissionError:  # on Windows a virus scanner can hold the old file for a moment
-            if wait is None:
-                raise
-            time.sleep(wait)
+    db.put_in_place(fresh, path)
     flush_folder(path.parent)
 
 

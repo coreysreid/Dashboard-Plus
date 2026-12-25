@@ -6,6 +6,7 @@ import os
 import secrets
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -79,6 +80,19 @@ def keep_private(*paths: Path) -> None:
                 path.chmod(0o600)
         except OSError:
             pass  # a drive that doesn't keep permissions (such as a FAT USB stick) is left as it is
+
+
+def put_in_place(fresh: Path, path: Path) -> None:
+    """Rename a finished file over the old one, in one step. On Windows a virus scanner, a search index or another page
+    reading the old file can hold it for a moment, so a refusal is tried again for a second and a half (decision 0390)."""
+    for wait in (.05, .1, .2, .4, .8, None):
+        try:
+            os.replace(fresh, path)
+            return
+        except PermissionError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def connect(path: Path) -> sqlite3.Connection:
@@ -271,7 +285,7 @@ def backup_to(conn: sqlite3.Connection, destination: Path) -> Path:
     if not ok:
         partial.unlink(missing_ok=True)
         raise DatabaseError("A backup copy failed its check and was not kept.")
-    os.replace(partial, destination)
+    put_in_place(partial, destination)
     return destination
 
 

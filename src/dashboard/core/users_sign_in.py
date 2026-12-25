@@ -71,7 +71,7 @@ def _write(data_dir: Path, state: dict) -> None:
             json.dump(state, handle)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(fresh, path)
+        db.put_in_place(fresh, path)
     finally:
         fresh.unlink(missing_ok=True)
 

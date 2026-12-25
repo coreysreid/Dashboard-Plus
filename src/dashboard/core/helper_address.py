@@ -37,7 +37,7 @@ def write(data_dir: Path, port: int) -> str:
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
             handle.write(text)
-        os.replace(partial, target)
+        db.put_in_place(partial, target)
     except OSError:
         try:
             partial.unlink()

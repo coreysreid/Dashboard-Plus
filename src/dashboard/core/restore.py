@@ -312,7 +312,7 @@ def _write_journal(data_dir: Path, entry: dict) -> None:
     partial = path.with_name(path.name + ".partial")
     partial.write_text(json.dumps(entry, indent=1), encoding="utf-8")
     db.keep_private(partial)
-    os.replace(partial, path)
+    db.put_in_place(partial, path)
     db.keep_private(path)
 
 
@@ -732,7 +732,7 @@ def _swap(staged: Path, current: Path) -> None:
     if _journal_of(current).exists():
         raise RestoreError("The data file has an unfinished change waiting. Close and reopen Dashboard Plus, "
                            "then try again.")
-    os.replace(staged, current)
+    db.put_in_place(staged, current)
     db.keep_private(current)
     _flush_folder(current.parent)
 

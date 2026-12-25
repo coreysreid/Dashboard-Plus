@@ -186,7 +186,7 @@ class BothWaysTests(SyncTestCase):
         self.assertIn("Not synced yet.", self.laptop.get("/settings/sync"))
         self.assertEqual(self.laptop.post("/settings/sync/now").status_code, 302)
         page = self.laptop.get("/settings/sync")
-        self.assertIn("Everything both computers share is the same on both.", page)
+        self.assertIn("The last sync finished.", page)
         self.assertRegex(page, r"synced with [^<]*: \d changes came in, 0 went out")
         self.assertNotIn("status-issue", page)
         self.assertIn("On this computer, with Sync", page)
