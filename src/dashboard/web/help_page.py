@@ -197,6 +197,8 @@ TOPICS = (
 NEW_TOPICS = (
     Topic("read-and-edit", 'Reading without changing anything: Read and Edit', 'Look around without changing anything by accident, and switch back.',
           ('Switch to Read', 'Switch to Edit', 'Show')),
+    Topic("text-size", 'Text size: Normal, Larger and Largest', 'Make everything bigger to read, and put it back.',
+          ('Settings', 'Text size', 'Use Larger', 'Use Largest', 'Use Normal', 'Menu')),
     Topic("whats-new", "What's new in 2.0", 'Where to find each new part of Dashboard Plus 2.0, in plain words.',
           ()),
     Topic("after-an-update", 'When Dashboard Plus is updated', 'The copy made before an update, what Home says, backing up first and going back.',
@@ -228,7 +230,7 @@ OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark 
 # The Help index's plain headings (decision 0195), in a household's order; every topic is in exactly one, and TOPICS
 # follows the same order so each page's "Other help pages" list reads the same way.
 GROUPS = (
-    ("First steps", ("getting-started", "whats-new", "after-an-update", "read-and-edit", "detail-levels",
+    ("First steps", ("getting-started", "whats-new", "after-an-update", "read-and-edit", "detail-levels", "text-size",
                      "private-and-show", "never-kept")),
     ("Every day", ("stock-and-batches", "my-own-conversions", "needs-attention", "things-to-do", "calendars",
                    "sorting-and-saved-views", "my-views", "charts")),
@@ -356,6 +358,7 @@ PAGE_HELP: dict[str, str | None] = {
     "helper_settings.crossed": "connections-and-review#what-crossed",  # decision 0353
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "detail_pages.page": "detail-levels",  # decision 0379
+    "text_size_pages.page": "text-size",  # decision 0391
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "approval_pages.page": "connections-and-review#sensitive-details",  # decision 0368
     "owner_pages.lists_page": "owners-and-groups",  # decision 0375

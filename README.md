@@ -15,6 +15,7 @@ and what needs doing. You do not need to be good with computers.
 
 - A cleaner look, and **How much you see**: Simple, Standard or Advanced.
 - **Read and Edit**, so you can look around without changing anything.
+- **Text size** (Normal, Larger or Largest), kept for each person, so everything is easy to read.
 - Lists you can sort and keep in your own order.
 - **Who sees what**: each list can belong to everyone, one person or a group,
   and you can share just a few details of a list.
