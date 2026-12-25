@@ -6,11 +6,13 @@ import json
 import logging
 import os
 import secrets
+import signal
 import sys
 import threading
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -139,6 +141,32 @@ def _open_the_running_one(data_dir: Path, open_browser: bool, ready: threading.E
     return True
 
 
+def _close_on_signals(request_shutdown: Callable[[], None]) -> Callable[[], None]:
+    """Treat the system's own "please stop" (a logout or shutdown, `kill`, a closed terminal window, Ctrl+Break) like Save
+    and exit, so the closing backup is made and the run file removed (decision 0395). Only the main thread may do this;
+    returns a function that puts the old handlers back."""
+    if threading.current_thread() is not threading.main_thread():
+        return lambda: None
+    names = ("SIGTERM", "SIGHUP", "SIGBREAK")  # SIGHUP is not on Windows, SIGBREAK is only there
+    before = {}
+    for name in names:
+        number = getattr(signal, name, None)
+        if number is None:
+            continue
+        try:
+            before[number] = signal.signal(number, lambda *_: request_shutdown())
+        except (OSError, ValueError):
+            pass
+
+    def restore() -> None:
+        for number, handler in before.items():
+            try:
+                signal.signal(number, handler)
+            except (OSError, ValueError, TypeError):
+                pass
+    return restore
+
+
 def _listen(front):
     """Listen on this computer only, on any free port the system gives, so a busy port never stops a start."""
     try:
@@ -187,6 +215,7 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
                   session, keys_dir)
     server = _listen(front)
     holder["server"] = server
+    restore_signals = _close_on_signals(request_shutdown)  # before the run file says the program is up
     port = front.port = int(server.effective_port)
     state = RunState(port=port, token=token, pid=os.getpid(), session=session)
 
@@ -233,6 +262,7 @@ def _serve(data_dir: Path, open_browser: bool, ready: threading.Event | None,
         if not stopping.is_set():
             raise
     finally:
+        restore_signals()
         front.stop()
         try:
             path.unlink()

@@ -137,6 +137,24 @@ The program only listens on this computer.
 """
 
 
+def strip_debug_info(python_dir: Path) -> list[Path]:
+    """Cut the debugging notes out of the bundled Python's shared library, which are five sixths of its size (204 MB
+    of 239 MB in the 20250409 build) and of no use to a household. Nothing the program runs is touched. Skipped, with
+    a note, where there is no `strip` program; returns the files made smaller."""
+    tool = shutil.which("strip")
+    libraries = [p for p in sorted((python_dir / "lib").glob("libpython*.so*")) if p.is_file() and not p.is_symlink()]
+    if not libraries:
+        return []
+    if tool is None:
+        print("Note: no strip program here, so the bundled Python keeps its debugging notes and the download is larger.")
+        return []
+    done = []
+    for library in libraries:
+        if subprocess.run([tool, "--strip-debug", str(library)], capture_output=True).returncode == 0:
+            done.append(library)
+    return done
+
+
 def load_config(path: Path = ROOT / "tools" / "linux.toml") -> dict:
     """Read the pinned Python version, its download and checksum."""
     with open(path, "rb") as handle:
@@ -197,6 +215,7 @@ def build(out: Path, python_archive: Path | None = None, skip_libraries: bool = 
             download(config["url"], source)
         verify(source, config.get("sha256", ""), require_pinned=True)
         python_dir = extract_python(source, app_dir)
+    strip_debug_info(python_dir)
     write_pth(python_dir, ".".join(config["version"].split(".")[:2]))
 
     lib_dir = app_dir / "lib"
