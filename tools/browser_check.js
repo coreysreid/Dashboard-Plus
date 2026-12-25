@@ -2174,6 +2174,52 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
     ok('save and exit');
   }
 
+  async function checkTextSize() {  // Text size (decision 0391): Larger and Largest scale the whole page, remembered, and still fit a phone
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const rootPx = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+    const samples = ['/', '/settings', '/to-do', '/attention', '/help', '/charts/utilities__readings', '/t/people__people'];
+    try {
+      await goto('/settings/text-size');
+      expect(await rootPx() === 16, 'Text should start at Normal (16px).');
+      await submit('button:text-is("Use Largest")');
+      expect(await page.getAttribute('html', 'data-text') === 'largest' && await rootPx() === 24, 'Largest should make the page text 24px.');
+      await goto('/settings');
+      expect(await rootPx() === 24, 'The text size should be remembered on the next page.');
+      let read = 0;
+      for (const [width, label] of [[1280, 'at 1280px'], [360, 'at 360px']]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const path of samples) {
+          const response = await page.goto(base + path);
+          if (!response || !response.ok() || !(response.headers()['content-type'] || '').includes('html')) continue;
+          read += 1;
+          expect(await sideways() <= 0, `With Largest text ${path} scrolls sideways ${label}.`);
+          console.log('a11y ' + JSON.stringify(await readA11y(page, `${path} (Largest text ${label})`)));
+        }
+        await goto('/');
+        if (width === 360) {
+          expect(!(await page.isVisible('.side')) && await page.isVisible('.menu-button'), 'With Largest text the menu should fold behind Menu at 360px.');
+          await page.click('.menu-button');
+          expect(await page.isVisible('.side') && await page.getAttribute('.menu-button', 'aria-expanded') === 'true', 'Menu should open at 360px with Largest text.');
+          await keys('/ with the menu open at 360px and Largest text');
+          await page.keyboard.press('Escape');
+        } else {
+          await page.setViewportSize({ width: 1000, height: 800 });  // wide enough for the menu at Normal, folded at Largest
+          expect(await page.isVisible('.menu-button'), 'With Largest text at 1000px the menu should fold behind Menu so the page has room.');
+          await page.setViewportSize({ width: 1280, height: 900 });
+        }
+      }
+      expect(read >= 8, `Only ${read} pages could be read with Largest text.`);
+      await goto('/settings/text-size');
+      await submit('button:text-is("Use Larger")');
+      expect(await rootPx() === 20, 'Larger should make the page text 20px.');
+      await submit('button:text-is("Use Normal")');
+      expect(await rootPx() === 16, 'Normal should put the text back to 16px.');
+      ok(`text size: Normal, Larger (20px) and Largest (24px), remembered, ${read} pages read at 1280 and 360px with no sideways scroll, and the menu folds behind Menu (0391)`);
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+  }
+
   async function checkDetailLevels() {  // How much you see (decision 0379): the real start, Simple, Show everything, a switch, at 320px
     const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     const cards = () => page.locator('#home-cards > section').count();
@@ -2263,6 +2309,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
       if (plan.shopping) await checkShopping();
       if (plan.change) await checkChange();
       if (plan.detailLevels) await checkDetailLevels();
+      if (plan.detailLevels) await checkTextSize();
       if (plan.widths) await checkWidths();
       await checkClose();
     }

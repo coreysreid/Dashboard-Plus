@@ -91,7 +91,7 @@ BY_KEY = {feature.key: feature for feature in FEATURES}
 # Consent, approvals, private details, erasing, backups, sign-in and setup. None may belong to a feature above, so
 # no level ever puts one behind a note (tests/test_detail_levels_0379.py holds this). Connections and Review keep their
 # links whenever there is a connection or something waits, whatever the level.
-NEVER_HIDDEN = ("/settings", "/settings/detail", "/settings/backups", "/settings/health", "/settings/export", "/settings/import",
+NEVER_HIDDEN = ("/settings", "/settings/detail", "/settings/text-size", "/settings/backups", "/settings/health", "/settings/export", "/settings/import",
                 "/settings/sharing", "/settings/sensitive", "/settings/connections", "/settings/who-uses",
                 "/settings/password", "/settings/sign-in", "/settings/devices", "/settings/sync", "/settings/lists",
                 "/settings/groups", "/settings/conversions", "/settings/encryption", "/review", "/tidy", "/questions", "/drills", "/exit-sketch", "/country-pack",

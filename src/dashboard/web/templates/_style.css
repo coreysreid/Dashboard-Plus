@@ -26,17 +26,21 @@
     .bare-list { list-style: none; padding: 0; } .bare-box { border: 0 !important; padding: 0 !important; margin: 0 !important; }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    /* Text size (decision 0391): one root size; every length here is in rem, so the menu, tables, forms and charts follow. Paper keeps its own. */
+    html { font-size: 100%; }
+    html[data-text="larger"] { font-size: 125%; } html[data-text="largest"] { font-size: 150%; }
+    @media print { html, html[data-text] { font-size: 100%; } }
     :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     /* The top line: the Dashboard+ button, where the records are kept, and Save and exit.
        :where keeps it weaker than a page's own print rule that leaves the header off paper. */
-    :where(.top) { display: flex; align-items: center; gap: .6rem 1rem; min-height: 72px; padding: .6rem 1.5rem .6rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg); }
-    .brand { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; min-width: 208px; padding: 0 1.2rem; border: 1.5px solid var(--edge); border-radius: 14px;
+    :where(.top) { display: flex; align-items: center; gap: .6rem 1rem; min-height: 4.5rem; padding: .6rem 1.5rem .6rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+    .brand { display: inline-flex; align-items: center; justify-content: center; min-height: 2.875rem; min-width: 13rem; padding: 0 1.2rem; border: 1.5px solid var(--edge); border-radius: 14px;
              color: var(--brand); background: var(--bg); font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; text-decoration: none; box-shadow: 0 1px 2px rgba(40,42,48,.14); }
     .brand:hover { background: var(--hover); border-color: var(--accent); } .brand:active { box-shadow: none; }
     /* Read or Edit, in the top bar (decision 0382) */
     .read-edit { display: inline-flex; align-items: center; gap: .4rem; margin: 0 0 0 auto; font-size: .9rem; } .read-edit + .menu-button { margin-left: .5rem; }
-    .read-edit button { padding: .3rem .7rem; min-height: 36px; } .read-edit-now { font-weight: 700; }
+    .read-edit button { padding: .3rem .7rem; min-height: 2.25rem; } .read-edit-now { font-weight: 700; }
     .read-edit-side { display: none; margin: .6rem .8rem; }
     @media (max-width: 56rem) { .top .read-edit { display: none; } .read-edit-side { display: flex; } }
     .read-off { color: var(--muted); cursor: not-allowed; font-style: italic; }
@@ -50,13 +54,13 @@
     .frame { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: calc(100vh - 73px); }
     .side { background: var(--soft); border-right: 1px solid var(--line); padding: .7rem .75rem 2rem; font-size: .97rem; line-height: 1.3; }
     .side ul { list-style: none; margin: 0; padding: 0; }
-    .side li > a, .side summary { display: flex; align-items: center; gap: .8rem; min-height: 45px; padding: .3rem .8rem; border-radius: 12px; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+    .side li > a, .side summary { display: flex; align-items: center; gap: .8rem; min-height: 2.8125rem; padding: .3rem .8rem; border-radius: 12px; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
     .side li > a:hover, .side summary:hover { background: var(--hover); }
     .side a[aria-current] { background: var(--bg); font-weight: 700; box-shadow: 0 0 0 1px var(--edge), 0 1px 3px rgba(40,42,48,.14); }
     .side li > a > span { min-width: 0; }
     .side summary { cursor: pointer; } .nav-views ul { padding-left: 1rem; }
     .side-title { font-size: .84rem; font-weight: 600; color: var(--muted); margin: 0; padding: .9rem .8rem .3rem; }
-    .side-icon { flex: 0 0 23px; width: 23px; height: 23px; }
+    .side-icon { flex: 0 0 1.4375rem; width: 1.4375rem; height: 1.4375rem; }
     .side .side-close { display: none; }
     @media (max-width: 56rem) {
       .top { flex-wrap: wrap; min-height: 0; padding: .5rem 1rem; } .brand { min-width: 0; }
@@ -64,6 +68,21 @@
       .mode-phone { display: block; flex-basis: 100%; line-height: 1.3; }
       .frame { display: block; min-height: 0; } .side { display: none; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
       .menu-open .side { display: block; } .side .side-close { display: block; }
+    }
+    /* The same fold, at the wider widths where larger text no longer leaves the page room beside the menu (media queries ignore the root size). */
+    @media screen and (max-width: 70rem) {
+      html[data-text="larger"] .top { flex-wrap: wrap; min-height: 0; padding: .5rem 1rem; } html[data-text="larger"] .brand { min-width: 0; }
+      html[data-text="larger"] .menu-button { display: inline-block; margin-left: auto; } html[data-text="larger"] .top .close-link, html[data-text="larger"] .mode-wide { display: none; }
+      html[data-text="larger"] .mode-phone { display: block; flex-basis: 100%; line-height: 1.3; }
+      html[data-text="larger"] .frame { display: block; min-height: 0; } html[data-text="larger"] .side { display: none; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
+      html[data-text="larger"] .menu-open .side { display: block; } html[data-text="larger"] .side .side-close { display: block; }
+    }
+    @media screen and (max-width: 84rem) {
+      html[data-text="largest"] .top { flex-wrap: wrap; min-height: 0; padding: .5rem 1rem; } html[data-text="largest"] .brand { min-width: 0; }
+      html[data-text="largest"] .menu-button { display: inline-block; margin-left: auto; } html[data-text="largest"] .top .close-link, html[data-text="largest"] .mode-wide { display: none; }
+      html[data-text="largest"] .mode-phone { display: block; flex-basis: 100%; line-height: 1.3; }
+      html[data-text="largest"] .frame { display: block; min-height: 0; } html[data-text="largest"] .side { display: none; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
+      html[data-text="largest"] .menu-open .side { display: block; } html[data-text="largest"] .side .side-close { display: block; }
     }
     @media (forced-colors: active) { .side a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; } }
     @media print { .side, .menu-button, .top .close-link { display: none; } .frame { display: block; } .top { min-height: 0; } }
@@ -96,8 +115,8 @@
        The word always says which, so nothing is told by colour alone. Made with the status macro in _status.html. */
     .status, .problem, form.record .error, p.error { position: relative; padding-left: 1.35rem; }
     .status { color: var(--muted); }
-    .status::before, .problem::before, form.record .error::before, p.error::before { content: ""; position: absolute; left: 0; top: .75em; width: 12px; height: 12px;
-      margin-top: -6px; border-radius: 50%; background: var(--red); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .status::before, .problem::before, form.record .error::before, p.error::before { content: ""; position: absolute; left: 0; top: .75em; width: .75rem; height: .75rem;
+      margin-top: -.375rem; border-radius: 50%; background: var(--red); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .status-warning::before { background: var(--yellow); }
     span.status { display: inline-block; }
     .status-list { list-style: none; padding: 0; } .status-list li { margin: .3rem 0; }
@@ -108,7 +127,7 @@
     /* Buttons are neutral grey outlines. Two kinds stand out (decision 0374, to confirm with User 1): `primary-expected`,
        purple, is the one action a person is expected to take, so at most one on a screen; `danger` is an action that
        destroys or takes away, a red outline, and `danger confirm` is filled red on the page that asks "are you sure". */
-    button, .button { background: var(--bg); color: var(--fg); border: 1px solid var(--edge); border-radius: 22px; min-height: 44px; padding: .5rem 1.1rem; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+    button, .button { background: var(--bg); color: var(--fg); border: 1px solid var(--edge); border-radius: 22px; min-height: 2.75rem; padding: .5rem 1.1rem; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
     button:hover, .button:hover { background: var(--hover); }
     button.primary-expected, .button.primary-expected { background: var(--brand); color: var(--on-brand); border-color: var(--brand); padding-left: 1.6rem; padding-right: 1.6rem; }
     button.primary-expected:hover, .button.primary-expected:hover { background: var(--brand-hover); }
@@ -148,7 +167,7 @@
     form.record .help { color: var(--muted); font-size: .9rem; margin: .2rem 0 0; }
     form.record .error { font-size: .95rem; margin: .2rem 0 0; }
     input[type=text], input.secret-box, input[type=search], input[type=number], input[type=date], input[type=datetime-local], select, textarea {
-      width: 100%; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--field); border-radius: 6px; min-height: 44px; padding: .5rem .8rem; }
+      width: 100%; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--field); border-radius: 6px; min-height: 2.75rem; padding: .5rem .8rem; }
     ::placeholder { color: var(--muted); opacity: 1; }  /* example words in a box stay readable in dark mode (0201) */
     code { overflow-wrap: anywhere; }
     .has-error input, .has-error select, .has-error textarea { border: 2px solid var(--red); }
@@ -164,8 +183,8 @@
        print draw it in the text colour, with the parts kept apart by a line in the page's colour. */
     .area-name { display: flex; align-items: center; gap: .9rem; }
     .area-name > span { min-width: 0; overflow-wrap: anywhere; }
-    .area-icon { --cut: var(--soft); flex: 0 0 24px; width: 24px; height: 24px; }
-    .area-name .area-icon { --cut: #fff; flex-basis: 52px; width: 52px; height: 52px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+    .area-icon { --cut: var(--soft); flex: 0 0 1.5rem; width: 1.5rem; height: 1.5rem; }
+    .area-name .area-icon { --cut: #fff; flex-basis: 3.25rem; width: 3.25rem; height: 3.25rem; padding: .5rem; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
     .ic-b { fill: var(--icon-blue); } .ic-r { fill: var(--red); } .ic-y { fill: var(--icon-yellow); } .ic-g { fill: var(--icon-green); } .ic-w { fill: #fff; }
     .ic-bl { stroke: var(--icon-blue); } .ic-rl { stroke: var(--red); } .ic-yl { stroke: var(--icon-yellow); } .ic-gl { stroke: var(--icon-green); } .ic-wl { stroke: #fff; }
     .ic-bl, .ic-rl, .ic-yl, .ic-gl { stroke-width: 2.2; } .ic-wl { stroke-width: 1.7; } .ic-cut { stroke: var(--cut); stroke-width: 1.2; }
