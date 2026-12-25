@@ -759,7 +759,7 @@ def _flush(path: Path) -> None:
     if db.store_for(path) is not None:
         return  # held in memory (decision 0376)
     with open(path, "rb+") as handle:
-        os.fsync(handle.fileno())
+        db.fsync(handle.fileno())
 
 
 def _flush_folder(folder: Path) -> None:
@@ -771,7 +771,7 @@ def _flush_folder(folder: Path) -> None:
     except OSError:
         return
     try:
-        os.fsync(descriptor)
+        db.fsync(descriptor)
     except OSError:
         pass
     finally:

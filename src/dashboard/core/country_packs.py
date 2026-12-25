@@ -145,7 +145,7 @@ def load_file(path: Path, problems: list[str]) -> Pack | None:
     where = path.name
     before = len(problems)
     try:
-        raw = tomllib.loads(path.read_text(encoding="utf-8"))
+        raw = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         problems.append(f"{where} could not be read: {error}")
         return None

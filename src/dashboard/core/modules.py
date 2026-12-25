@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from dashboard import textfiles
 from dashboard.core import fraud_guard, prompts as prompt_files, seasonal as seasonal_files
 from dashboard.core.settings import EXACT_SIZES, HOUSEHOLD_CHOICES
 from dashboard.core.migrations import Migration, load_track, MigrationError
@@ -17,6 +18,8 @@ from dashboard.errors import PlainError
 
 CORE_API = "1"
 NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+WINDOWS_DEVICE_NAMES = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+# Windows cannot make a folder or file with these names (even with an extension), so a module could not be unzipped there.
 RESERVED_NAMES = {"core"}  # the program's own tables begin "core__"; no module may take that name (decision 0069)
 CHOICE_KEY = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
@@ -418,9 +421,8 @@ def _read_toml(path: Path, problems: list[str], required: bool) -> dict:
             problems.append(f"The file {path.name} is missing.")
         return {}
     try:
-        with open(path, "rb") as handle:
-            return tomllib.load(handle)
-    except tomllib.TOMLDecodeError as error:
+        return textfiles.read_toml(path)
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         problems.append(f"{path.name} could not be read: {error}.")
         return {}
 
@@ -442,6 +444,9 @@ def _check_module_toml(folder: Path, data: dict, problems: list[str]) -> None:
     if isinstance(name, str) and NAME.match(name):
         if name in RESERVED_NAMES:
             problems.append(f"{where}: '{name}' is reserved for the program itself. Choose another name.")
+        elif name in WINDOWS_DEVICE_NAMES:
+            problems.append(f"{where}: '{name}' is a name Windows keeps for itself, so the folder could not be made there. "
+                            "Choose another name.")
         elif "__" in name or name.endswith("_"):
             problems.append(f"{where}: the name '{name}' may not contain two underscores in a row or end with an "
                             f"underscore, because that could be mistaken for another module's tables.")
@@ -3844,7 +3849,7 @@ def _load_catalogues(folder: Path, labels: dict, tables: dict[str, Table], probl
             if bad:
                 problems.append(f"{where}: fills names columns that do not exist: {', '.join(bad)}.")
                 continue
-            with open(path, encoding="utf-8", newline="") as handle:
+            with open(path, encoding="utf-8-sig", newline="") as handle:
                 reader = csv.DictReader(handle)
                 header = reader.fieldnames or []
                 missing = [h for h in ["name", *fills.values()] if h not in header]
@@ -4077,7 +4082,7 @@ def _ledger_rows(path: Path, needed: list[str], problems: list[str]) -> list[dic
     if not path.is_file():
         problems.append(f"A money ledger needs its starter list {path.name} in the module folder.")
         return []
-    with open(path, encoding="utf-8", newline="") as handle:
+    with open(path, encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         missing = [h for h in needed if h not in (reader.fieldnames or [])]
         if missing:

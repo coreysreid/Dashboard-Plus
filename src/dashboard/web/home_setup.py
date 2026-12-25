@@ -46,7 +46,7 @@ def _common_names(info) -> dict[str, list[str]]:
     path = info.module.folder / "places.csv"
     if not path.exists():
         return found
-    with open(path, encoding="utf-8", newline="") as handle:
+    with open(path, encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
             found["rooms" if row.get("kind") == "room" else "spots"].append(row.get("name", ""))
     return found

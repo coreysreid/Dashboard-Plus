@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from dashboard import textfiles
+
 URL_VARIABLE = "DASHBOARD_PLUS_URL"
 ADDRESS_FILE_VARIABLE = "DASHBOARD_PLUS_ADDRESS_FILE"  # Dashboard's address file, read again for every call (0092)
 KEY_VARIABLE = "DASHBOARD_PLUS_KEY"
@@ -60,11 +62,10 @@ def check_key(text: str | None) -> tuple[str | None, str | None]:
 
 def _read_file(path: Path) -> tuple[dict, str | None]:
     try:
-        with open(path, "rb") as handle:
-            raw = tomllib.load(handle)
+        raw = textfiles.read_toml(path)
     except OSError:
         return {}, "The connector's settings file could not be opened. Check the path given after --config."
-    except tomllib.TOMLDecodeError:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError):  # not plain text, or not TOML
         return {}, ('The connector\'s settings file could not be read. It needs two lines: '
                     'url = "http://127.0.0.1:<port>/api/v1" and key = "<your key>".')
     return {k: v for k, v in raw.items() if k in ("url", "address_file", "key") and isinstance(v, str)}, None

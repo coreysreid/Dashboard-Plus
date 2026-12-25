@@ -27,6 +27,9 @@ from dashboard.web.tls_door import IN_MEMORY, Door
 HOST = "127.0.0.1"
 STARTING_SECONDS = 90  # how long a second copy waits for the first one to finish starting (decision 0386)
 log = logging.getLogger("dashboard.server")
+# Asks only this computer, and never through a proxy: Windows and Mac pass on the household's proxy settings (an office or
+# school computer has one), and a proxy would be asked for 127.0.0.1, answer "not found" and make a running copy look closed.
+_OWN_COMPUTER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 @dataclass
@@ -66,7 +69,7 @@ def is_responding(state: RunState, timeout: float = 1.0) -> bool:
     """True if this very run is answering at the recorded port. After a crash another program, or Dashboard Plus on
     another data folder, may have been given the same port: that is not this one, and is never sent its keys (0386)."""
     try:
-        with urllib.request.urlopen(state.url + "api/ping", timeout=timeout) as response:
+        with _OWN_COMPUTER.open(state.url + "api/ping", timeout=timeout) as response:
             found = json.loads(response.read(4096))
     except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
         return False
@@ -294,7 +297,7 @@ def close_running(data_dir: Path, timeout: float = 10.0) -> bool:
     request = urllib.request.Request(
         state.url + "api/shutdown", method="POST", headers={"X-Shutdown-Token": state.token}
     )
-    with urllib.request.urlopen(request, timeout=timeout):
+    with _OWN_COMPUTER.open(request, timeout=timeout):
         pass
     deadline = timeout
     step = 0.2

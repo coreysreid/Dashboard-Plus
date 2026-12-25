@@ -53,7 +53,7 @@ def write_private(path: Path, data: bytes) -> None:
         with os.fdopen(os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600), "wb") as handle:
             handle.write(data)
             handle.flush()
-            os.fsync(handle.fileno())
+            db.fsync(handle.fileno())
         db.replace_file(fresh, path)
     finally:
         fresh.unlink(missing_ok=True)
