@@ -157,6 +157,14 @@ So where a choice would have waited for User 1, the recommended option that fits
 | A blocked delete says "something else that is kept" when a hidden list links to the record. | Say nothing about why. | 0387 |
 | Sign-in asks for a real name while somebody is still called "Me"; it is a note and stops nothing. | Block until renamed. | 0387 |
 
+## The second check before desktop 2.0 (0393)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| The days of cover kept each day are hidden whole from somebody who cannot see People or Pets. | Show the days without the numbers of people and pets (the days and litres give them away). | 0393 |
+| After a restore, sync still brings back what only the other computer has, and the restore page says so. | Stop syncing at a restore until somebody answers. | 0393 |
+| Copies of another data folder on this computer are pointed to, not listed. | List them and restore with one press. | 0393 |
+
 ## Help text and first run (0388)
 
 | Taken | Not taken | Where |
