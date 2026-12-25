@@ -119,7 +119,7 @@ class ReadFirstTests(BarsTestCase):
             "_csrf": client.csrf, "pet": str(self.rex), "day": "19/11/26", "weight": "31.9", "back": back,
             "then": "back"})
         self.assertEqual(reply.status_code, 302)
-        self.assertTrue(reply.headers["Location"].endswith(back))
+        self.assertTrue(reply.headers["Location"].partition("?added=")[0].endswith(back))
         self.assertIn("31.9 kg on 19/11/26 (up 0.7 kg)", plain(section(self.page(back, client), "sec-summary")))
 
     def test_needs_attention_fill_this_in_opens_the_form_at_the_field(self):

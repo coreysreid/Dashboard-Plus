@@ -137,7 +137,7 @@ def _check_page(store, reading: intake.Reading, shop: str, typed_date: str, day:
         "receipt_intake.html", step="check", lines=shown, text=reading.text, shop=shop, typed_date=typed_date,
         day=dates.show(day, style), left_out=left_out, masked=masked, too_many=reading.too_many, counts=counts,
         problems=problems, general=problems.get(0), max_lines=intake.MAX_LINES, hint=dates.HINTS[style],
-        earlier=dates.show(earlier["batch"]["created_at"][:10], style) if earlier else None,
+        earlier=dates.show(dates.saved_day(earlier["batch"]["created_at"]), style) if earlier else None,
         owner=display.table_title(_tables(store)[1]), owner_name=_tables(store)[1].name), status
 
 

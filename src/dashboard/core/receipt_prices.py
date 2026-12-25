@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from dashboard.core import db, proposals, records, records_prices
-from dashboard.errors import PlainError
+from dashboard.errors import PlainError, with_label
 
 # The form fields of "Save a price with this Stock in?"; they are the same names as the Stock in's own columns.
 FIELDS = ("price", "price_basis", "currency")
@@ -44,7 +44,7 @@ def words(info, problems: dict[str, str]) -> str:
     rule = info.table.price
     names = {rule["paid"]: labels["price"], rule["basis"]: labels["price_basis"],
              rule["currency"]: labels["currency"]} if rule else {}
-    return " ".join(f"{names.get(column, column)} {message}" for column, message in problems.items())
+    return " ".join(with_label(names.get(column, column), message) for column, message in problems.items())
 
 
 def check(conn, registry: dict, proposal_id: int, price: dict) -> None:

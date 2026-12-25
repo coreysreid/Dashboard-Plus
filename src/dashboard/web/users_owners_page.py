@@ -72,7 +72,7 @@ def _changes(conn, names: dict[str, str]) -> list[dict]:
     for line in owning.history(conn, _every(), _viewer()):
         titles = _titles(lists, line["after"]["lists"])
         words = [_owner_words(conn, tuple(line[side]["owner"]), me, names) for side in ("before", "after")]
-        found.append({"at": dates.show(line["at"][:10], style), "who": display.actor_text(line["actor"], conn, several),
+        found.append({"at": dates.show(dates.saved_day(line["at"]), style), "who": display.actor_text(line["actor"], conn, several),
                       "what": f"changed who sees {', '.join(titles) or 'a list you no longer see'}: "
                               f"{words[0]} before, {words[1]} now", "sort": line["at"]})
     every = _every()
@@ -81,7 +81,7 @@ def _changes(conn, names: dict[str, str]) -> list[dict]:
         to = "you" if line["to"] == me else names.get(line["to"], "somebody who is no longer here")
         what = {"offered": f"asked {to} to take over {title}", "refused": f"said no to taking over {title}",
                 "taken_back": f"no longer asks {to} to take over {title}"}[line["state"]]
-        found.append({"at": dates.show(line["at"][:10], style), "who": display.actor_text(line["actor"], conn, several),
+        found.append({"at": dates.show(dates.saved_day(line["at"]), style), "who": display.actor_text(line["actor"], conn, several),
                       "what": what, "sort": line["at"]})
     return sorted(found, key=lambda h: h["sort"], reverse=True)[:30]
 
@@ -184,7 +184,7 @@ def _groups_page(problem: str | None = None, status: int = 200, typed: str = "")
                      "members": [m | {"role_words": owning.ROLES[m["role"]], "me": m["uid"] == viewer.uid} for m in inside],
                      "others": [u for u in everybody if u["uid"] not in {m["uid"] for m in inside}],
                      "asks": owning.joining_asks(conn, _every(), uid),
-                     "history": [{"at": dates.show(h["at"][:10], style),
+                     "history": [{"at": dates.show(dates.saved_day(h["at"]), style),
                                   "who": display.actor_text(h["actor"], conn, several),
                                   "what": GROUP_WORDS[h["action"]].format(
                                       name=h["line"].get("name"), person=names.get(h["line"].get("user"), "somebody"),

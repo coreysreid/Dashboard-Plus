@@ -9,7 +9,7 @@ from flask import Blueprint, current_app, redirect, render_template, request, ur
 
 from dashboard.core import actions, dates, proposals, receipts, records, receipt_prices
 from dashboard.core.units import unit_for
-from dashboard.errors import PlainError
+from dashboard.errors import PlainError, with_label
 from dashboard.web import display, review
 from dashboard.web.review import visible
 
@@ -193,7 +193,7 @@ def save(line_id):
     except receipts.LineStale as error:
         return _existing(store, ctx, int(item), {"_form": str(error)}, typed, status=409)
     except records.ValidationError as error:
-        labelled = {field: f"{display.column_label(owner, owner.table.columns[field])} {message}"
+        labelled = {field: with_label(display.column_label(owner, owner.table.columns[field]), message)
                     if field in owner.table.columns else message for field, message in error.problems.items()}
         if making:
             return _new(store, ctx, values, {"_form": "Nothing was saved. " + " ".join(labelled.values()),

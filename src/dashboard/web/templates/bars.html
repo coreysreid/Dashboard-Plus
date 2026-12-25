@@ -15,6 +15,14 @@
 {% endif %}
 <h2>{% if chosen %}{{ chosen.name }}{% else %}{{ view.name }}{% endif %} · {{ view.title }}</h2>
 {% with bv = view, level = 3 %}{% include "_bars.html" %}{% endwith %}
+{% if own_notes and not view.empty %}{# the household's own notes on the days shown (decision 0399) #}
+{% if own_notes.rows %}<h3 id="{{ view.id }}-notes">Your notes on these dates</h3>
+<ul class="chart-notes" data-own-notes>
+  {% for n in own_notes.rows %}<li><span class="muted">{{ n.when }}:</span> {{ n.text }} · <a href="{{ n.href }}" aria-label="Open the note of {{ n.when }}">Open</a></li>{% endfor %}
+</ul>
+<p class="muted">A note says what you wrote down, not why an amount changed.</p>{% endif %}
+{% if own_notes.add %}<p><a href="{{ own_notes.add }}">Add a note to this chart</a> <span class="muted">(for example “Started the new food”, on a day or across several days)</span></p>{% endif %}
+{% endif %}
 {% if chosen and not view.private and shows("my_views") %}<p class="pin-tools my-2"><a href="{{ pin_href('display:bars:' ~ view.table ~ ':' ~ view.key ~ ':' ~ chosen.id ~ ':' ~ view.by) }}" aria-label="Pin this chart to a view">Pin to a view</a></p>{% endif %}
 {% if subject_href %}<p><a href="{{ subject_href }}">{% if view.private and not view.show %}Open the person's page{% else %}Back to {{ chosen.name }}{% endif %}</a></p>{% endif %}
 {% endif %}

@@ -7,6 +7,7 @@ from flask import abort, current_app, redirect, render_template, request, url_fo
 
 from dashboard.core import actions, dates, on_order, on_order_forecast, receipt_prices, records
 from dashboard.core.schema import table_name
+from dashboard.errors import with_label
 from dashboard.web import display
 from dashboard.web.pages import _info, _render_form, _store, pages
 
@@ -218,7 +219,7 @@ def _form_problems(info, store, problems: dict) -> dict:
     """The Stock in's own problems under the form's own field names (a price on its own line says what it is)."""
     into = on_order.into_of(store.registry, info)
     labels = {"price": "What you paid", "price_basis": "That price is", "currency": "Currency"}
-    named = {c: (f"{labels[c]} {m}" if c in labels else m) for c, m in problems.items()}
+    named = {c: with_label(labels.get(c, ""), m) for c, m in problems.items()}
     return {("amount" if c == into.table.adjusts["amount"] else c): m for c, m in named.items()}
 
 

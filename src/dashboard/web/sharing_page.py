@@ -150,7 +150,7 @@ def _history(conn, registry) -> list[dict]:
                 continue
             lines.append(f"{_name(registry, key)}: {_words(registry, key, before)} → {_words(registry, key, after)}"
                          if before else f"{_name(registry, key)}: {_words(registry, key, after)}")
-        found.append({"id": entry["id"], "on": dates.show(entry["at"][:10], style), "lines": lines,
+        found.append({"id": entry["id"], "on": dates.show(dates.saved_day(entry["at"]), style), "lines": lines,
                       "undo": entry["action"] == "sharing_undo", "loosened": entry["loosened"],
                       "restore": entry.get("actor") == "system:restore",  # decision 0307
                       "can_undo": sharing.undoable(conn, registry, entry)})

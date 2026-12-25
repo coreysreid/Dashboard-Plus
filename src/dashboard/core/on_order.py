@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from dashboard.core import actions, dates, db, units
@@ -326,7 +326,10 @@ def check_future_stock_in(store: Records, info: TableInfo, cleaned: dict, curren
     day, reason = whole.get(rule["dated_by"]), whole.get(rule["direction"])
     if current is not None and all(current.get(k) == whole.get(k) for k in (rule["dated_by"], rule["direction"])):
         return
-    if reason in reasons and day and str(day)[:10] > date.today().isoformat():
+    from dashboard.core import daily
+    ahead = daily.today(store.conn) - datetime.now().date()  # home's own date, if this computer is in an earlier zone
+    today = date.today() + max(ahead, timedelta(0))
+    if reason in reasons and day and str(day)[:10] > today.isoformat():
         raise ValidationError({rule["dated_by"]: FUTURE_WORDS})
 
 
@@ -400,7 +403,7 @@ def receipt_match(store: Records, info: TableInfo, values: dict, ordered: dict |
         return None
     order = next((o for o in orders if Decimal(str(o[order_rule["amount"]])) == amount), orders[0])
     style = dates.household_style(store.conn)
-    when = dates.show(str(order["created_at"])[:10], style)
+    when = dates.show(dates.saved_day(order["created_at"]), style)
     revision = actions.revision(store, found, order["id"])
     return {"order": order["id"], "table": found.name, "token": f"order-{order['id']}-{revision}",
             "words": THIS_LOOKS.format(when=when, order=order_words(order, order_rule, style, date.today())),

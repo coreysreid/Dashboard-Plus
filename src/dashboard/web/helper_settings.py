@@ -193,10 +193,8 @@ def _starting_message(helper: helpers.Helper) -> str:
 
 
 def _when(text: str | None) -> str | None:
-    try:
-        return datetime.fromisoformat(text).strftime("%d %b %Y").lstrip("0") if text else None
-    except ValueError:
-        return None
+    when = dates.saved_at(text) if text else None  # the day here, not in UTC (decision 0399)
+    return when.strftime("%d %b %Y").lstrip("0") if when else None
 
 
 def _all_lists(helper: helpers.Helper | None = None) -> dict:
@@ -364,7 +362,7 @@ def _access_lines(conn, helper_id: int, registry: dict, style: str) -> list[dict
             words = ([f"let it read the sensitive details of {_list_names(given, registry)}"] if given else []) + (
                 [f"took back the sensitive details of {_list_names(back, registry)}"] if back else [])
         if words:
-            found.append({"at": dates.show(line["at"][:10], style), "who": display.actor_text(line["actor"], conn, several),
+            found.append({"at": dates.show(dates.saved_day(line["at"]), style), "who": display.actor_text(line["actor"], conn, several),
                           "what": " and ".join(words), "password": bool(after.get("password"))})
     return found
 

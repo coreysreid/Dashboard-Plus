@@ -17,7 +17,7 @@ from decimal import Decimal, InvalidOperation
 from dashboard.core import confirm, connections_crossed, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts, sensitive
 from dashboard.core.records import Records, ValidationError
 from dashboard.core.schema import target_table
-from dashboard.errors import PlainError
+from dashboard.errors import PlainError, with_label
 
 MAX_ENTRIES = 50
 MAX_PER_DAY = 200
@@ -941,7 +941,7 @@ def _why_not(store: Records, info, error: ValidationError) -> str:
     parts = []
     for field, message in error.problems.items():
         label = store._label(info, field) if field in info.table.columns else field
-        parts.append(f"{label} {message}" if field else message)
+        parts.append(with_label(label, message))
     return "This can't be added as it is: " + " ".join(parts) + " Reject it, or add the record yourself."
 
 

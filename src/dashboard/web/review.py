@@ -320,7 +320,7 @@ def _message(args) -> tuple[str, str] | None:
     if done == "line_added":
         words = _line_added_words(args.get("line", 0, type=int))
         if words:
-            return "notice", f"{words} Review the remaining lines."
+            return "notice", words + (" Review the remaining lines." if _lines_left(args.get("line", 0, type=int)) else "")
     if done == "finished":
         conn = current_app.config["CONNECT"]()
         return "notice", "Finished this receipt: " + receipts.outcome_text(
@@ -370,6 +370,12 @@ def _line_added_words(line_id: int) -> str | None:
     if not words:
         return None
     return f"Added{words[len('Add'):]} from this line." if words.startswith("Add ") else f"{words}."
+
+
+def _lines_left(line_id: int) -> bool:
+    """Whether the receipt of this line still has a line waiting, so the page only points at lines that are there."""
+    conn = current_app.config["CONNECT"]()
+    return bool(receipts.outcome(conn, receipts.line(conn, line_id)["batch_id"])["waiting"])
 
 
 def _already_there(store: records.Records, cache: dict, item: dict) -> str | None:
@@ -483,7 +489,7 @@ def _repeat_view(conn, store: records.Records, batch: dict, style: str, on_revie
         who = f"by {earlier['helper_name'] or 'a connected program'}"
     goods = found["matched"] + len(found["only_here"])
     return {"level": found["level"], "kept": found["kept"], "earlier": earlier["id"],
-            "when": dates.show(earlier["created_at"][:10], style), "who": visible(who),
+            "when": dates.show(dates.saved_day(earlier["created_at"]), style), "who": visible(who),
             "goods": goods, "matched": found["matched"], "state": receipts.state_words(found["states"]),
             "only_here": [visible(receipts.line_words(line, items, style)) for line in found["only_here"]],
             "only_there": [visible(receipts.line_words(line, items, style)) for line in found["only_there"]],
@@ -540,6 +546,12 @@ def _prime_links(store: records.Records, items: list[dict]) -> None:
             store.prime(store.registry[table], ids)
 
 
+def _so_far(conn, batch_id: int) -> str:
+    """"Nothing has been added." until a row of this receipt was accepted, then how many were (decision 0399)."""
+    added = receipts.outcome(conn, batch_id)["added"]
+    return f"{_plural(added, 'row')} added already." if added else "Nothing has been added."
+
+
 @review_pages.get("/review")
 def review():
     conn, store = current_app.config["CONNECT"](), _store()
@@ -554,7 +566,7 @@ def review():
     on_review = {b["id"] for b in batches}
     _prime_links(store, [item for b in batches for item in b["proposals"]])
     for batch in batches:
-        batch["when"] = dates.show(batch["created_at"][:10], style)
+        batch["when"] = dates.show(dates.saved_day(batch["created_at"]), style)
         batch["bought"] = dates.show(batch["receipt"]["purchase_date"], style) if batch["receipt"] else None
         batch["why"] = visible(batch["why"])
         waiting = {item["position"]: item for item in batch["proposals"]}
@@ -583,6 +595,7 @@ def review():
         batch["twice"] = sum(1 for item in batch["proposals"] if item["twice"])
         batch["lines"] = [_line_view(store, line, style) for line in batch["lines"]]
         batch["lines_waiting"] = sum(1 for line in batch["lines"] if line["status"] == "waiting")
+        batch["added"] = _so_far(conn, batch["id"]) if batch["lines_waiting"] else None
         batch["repeat"] = _repeat_view(conn, store, batch, style, on_review) if batch["receipt"] else None
         batch["held"] = bool(batch["repeat"] and batch["repeat"]["level"] == "repeat" and not batch["repeat"]["kept"])
         batch["finishing"] = bool(batch["lines"]) and not batch["proposals"] and not batch["lines_waiting"]
@@ -841,7 +854,7 @@ def earlier(batch_id):
                                                               for label, t in text["parts"]), "state": state})
     who = proposals.author(batch["kind"], batch["source_name"], batch["helper_name"])
     return render_template("review_batch.html", rows=rows, who=visible(who),
-                           when=dates.show(batch["created_at"][:10], style),
+                           when=dates.show(dates.saved_day(batch["created_at"]), style),
                            bought=dates.show(json.loads(batch["receipt_json"])["purchase_date"], style))
 
 

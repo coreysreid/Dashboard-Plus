@@ -84,14 +84,14 @@
   <h2 class="mt-0" id="batch-{{ b.id }}">{{ b.helper }} · {{ ready }} row{{ "" if ready == 1 else "s" }} waiting{% if b.lines %} · {{ b.lines | length }} receipt line{{ "" if b.lines | length == 1 else "s" }}{% endif %}</h2>
   {% if b.from_list %}<p class="muted my-1" data-typed-receipt data-from-list>You brought these in from your shopping list{% if b.receipt.shop_label %} (<bdi>{{ b.receipt.shop_label }}</bdi>){% endif %}, bought on {{ b.bought }}, and sent them here on {{ b.when }}. Check each row before you accept: nothing is added to your Stock until you do.</p>
   {% else %}<p class="muted my-1" data-typed-receipt>You typed this receipt{% if b.receipt.shop_label %} from <bdi>{{ b.receipt.shop_label }}</bdi>{% endif %}, bought on {{ b.bought }}, and sent it here on {{ b.when }}. Check each row before you accept: nothing is added to your Stock until you do.</p>{% endif %}
-  {% if b.lines_waiting %}<p class="my-2"><strong>{{ ready }} row{{ " is" if ready == 1 else "s are" }} ready to check; {{ b.lines_waiting }} line{{ " needs" if b.lines_waiting == 1 else "s need" }} your choice. Nothing has been added.</strong></p>{% endif %}
+  {% if b.lines_waiting %}<p class="my-2"><strong>{{ ready }} row{{ " is" if ready == 1 else "s are" }} ready to check; {{ b.lines_waiting }} line{{ " needs" if b.lines_waiting == 1 else "s need" }} your choice. {{ b.added }}</strong></p>{% endif %}
   {% elif b.kind == "import" %}
   <h2 class="mt-0" id="batch-{{ b.id }}">{{ b.helper }} · {{ ready }} row{{ "" if ready == 1 else "s" }} waiting</h2>
   <p class="muted my-1">You imported these rows from the spreadsheet <bdi>{{ b.source_name }}</bdi> on {{ b.when }}{% if b.receipt %}, as one receipt{% endif %}. Check them before you accept: each is added as a new record.</p>
   {% else %}
   <h2 class="mt-0" id="batch-{{ b.id }}">{{ b.helper }} · {{ ready }} suggestion{{ "" if ready == 1 else "s" }}{% if b.lines %} · {{ b.lines | length }} receipt line{{ "" if b.lines | length == 1 else "s" }}{% endif %}</h2>
   <p class="muted my-1">Suggested {{ b.when }}. The reason and the values below were written by {{ b.helper }}, not by Dashboard Plus: check them before you accept.</p>
-  {% if b.lines_waiting %}<p class="my-2"><strong>{{ b.helper }} read {{ ready + b.lines_waiting }} good{{ "" if ready + b.lines_waiting == 1 else "s" }}{% if b.receipt %} from one receipt{% endif %}. {{ ready }} row{{ " is" if ready == 1 else "s are" }} ready to check; {{ b.lines_waiting }} line{{ " needs" if b.lines_waiting == 1 else "s need" }} your choice. Nothing has been added.</strong></p>{% endif %}
+  {% if b.lines_waiting %}<p class="my-2"><strong>{{ b.helper }} read {{ ready + b.lines_waiting }} good{{ "" if ready + b.lines_waiting == 1 else "s" }}{% if b.receipt %} from one receipt{% endif %}. {{ ready }} row{{ " is" if ready == 1 else "s are" }} ready to check; {{ b.lines_waiting }} line{{ " needs" if b.lines_waiting == 1 else "s need" }} your choice. {{ b.added }}</strong></p>{% endif %}
   <figure class="helper-text my-2">
     <figcaption class="muted">{{ b.helper }} says why:</figcaption>
     <blockquote style="margin:.2rem 0;padding:.3rem .8rem;border-left:3px solid var(--line);white-space:pre-line"><bdi>{{ b.why }}</bdi></blockquote>
@@ -285,7 +285,7 @@
   {% endif %}
 </section>
 {% endfor %}
-{% if batches %}
+{% if batches | selectattr("groups") | list or batches | selectattr("changes") | list %}{# nothing to tick when only receipt lines wait (decision 0399) #}
 <div class="ticked-bar">
   <div class="actions">
     <span class="muted" id="ticked-count">Tick rows, then:</span>

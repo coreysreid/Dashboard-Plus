@@ -296,7 +296,7 @@ def _changes(conn, lists: dict, names: dict[str, str]) -> list[dict]:
         shared = _labels(info, line["after"]) if info is not None and line["list"] in lists else []
         what = (f"{title}: {who} can now read {', '.join(shared) or 'some details'}" if line["after"]
                 else f"stopped sharing {title} with {who[:1].lower() + who[1:] if line['to'][0] == owning.GROUP else who}")
-        found.append({"at": dates.show(line["at"][:10], style), "who": display.actor_text(line["actor"], conn, several),
+        found.append({"at": dates.show(dates.saved_day(line["at"]), style), "who": display.actor_text(line["actor"], conn, several),
                       "what": what})
     return found
 
