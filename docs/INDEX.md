@@ -8,7 +8,7 @@
 | BACKLOG.md | User 1's feedback from using it, and what happened to each item | adding feedback or choosing the next fix |
 | WORKSTREAMS.md | How two agents split the work: lanes, owned files, contracts, status | before starting any work |
 | DECISIONS_FOR_REVIEW.md | Every choice taken for User 1 where it would have waited, with what was not taken, for review on 27 December and a 2.1 | when changing a decision, or before a release |
-| RELEASE_2_0_CHECKLIST.md | What User 1 clicks through on each computer before publishing 2.0, and how to publish it | before publishing 2.0 |
+| RELEASE_2_0_CHECKLIST.md | What machines checked in the 2.0 dry run (decision 0395), what User 1 clicks through on each computer before publishing 2.0, and how to publish it | before publishing 2.0 |
 | JOURNEYS.md | Short stories of real use, each an acceptance test | reviewing the experience |
 | plans/ | Build plans for larger pieces of work, such as the Agent API | building or reviewing a big feature |
 | INFLUENCES.md | Books and ideas we build on, credited, and how we credit | adding or checking a credit |
