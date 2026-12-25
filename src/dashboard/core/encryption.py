@@ -208,7 +208,7 @@ def write_whole(path: Path, data: bytes, beside: str = ".new") -> None:
         db.keep_private(fresh)
         handle.write(data)
         handle.flush()
-        os.fsync(handle.fileno())
+        db.fsync(handle.fileno())
     db.replace_file(fresh, path)  # tries again for a moment where Windows holds the old file
     flush_folder(path.parent)
 
@@ -222,7 +222,7 @@ def flush_folder(folder: Path) -> None:
     except OSError:
         return
     try:
-        os.fsync(descriptor)
+        db.fsync(descriptor)
     except OSError:
         pass
     finally:

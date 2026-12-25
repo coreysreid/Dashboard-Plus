@@ -464,7 +464,8 @@ def _zip(readme: str, manifest: dict, files: dict[str, bytes], made: datetime) -
     stamp = max((made.year, made.month, made.day, made.hour, made.minute, made.second), (1980, 1, 1, 0, 0, 0))
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for name, content in [("README.txt", readme.encode("utf-8")),
+        # Windows line endings in the read-me, so an older Notepad shows lines and not one long one (a Mac or Linux reads them too).
+        for name, content in [("README.txt", readme.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")),
                               ("manifest.json", json.dumps(manifest, indent=1, ensure_ascii=False).encode("utf-8")),
                               *sorted(files.items())]:
             entry = zipfile.ZipInfo(name, date_time=stamp)

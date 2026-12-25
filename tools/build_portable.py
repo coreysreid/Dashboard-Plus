@@ -19,7 +19,8 @@ FOLDER_NAME = "Dashboard Plus"
 OPEN_BAT = r"""@echo off
 rem Starts Dashboard Plus with the Python bundled in this folder.
 rem It does not install anything or change any settings on this computer.
-cd /d "%~dp0"
+rem pushd, not cd: it also works when this folder is on a network drive (\\server\share).
+pushd "%~dp0"
 title Dashboard Plus
 if not exist "%~dp0app\python\python.exe" (
   echo Dashboard Plus is not unzipped yet, or some of its files are missing.
@@ -34,7 +35,7 @@ if errorlevel 1 pause
 
 CLOSE_BAT = r"""@echo off
 rem Closes Dashboard Plus safely so the drive can be unplugged.
-cd /d "%~dp0"
+pushd "%~dp0"
 "%~dp0app\python\python.exe" -m dashboard --data "%~dp0data" --close
 pause
 """

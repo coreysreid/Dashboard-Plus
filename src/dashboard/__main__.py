@@ -23,6 +23,18 @@ def write_report(data_dir: Path, error: BaseException) -> Path | None:
         return None
 
 
+def keep_printing() -> None:
+    """Never let a letter the console cannot show stop the program. A Windows console on a Western code page, or output
+    sent to a file, cannot print every letter of a folder or record name; it prints a ? there instead of failing."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse the command line and run; failures are explained in plain words."""
     parser = argparse.ArgumentParser(prog="dashboard", description="Dashboard Plus")
@@ -35,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="keep backups in the data folder only, not also on this computer")
     parser.add_argument("--version", action="store_true", help="print the version and stop")
     args = parser.parse_args(argv)
+    keep_printing()
 
     if args.version:
         print(f"Dashboard Plus {__version__}")
