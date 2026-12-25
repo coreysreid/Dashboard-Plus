@@ -199,7 +199,7 @@ STAGES = [
      {"goto": "/settings"}),
     ("22-close", "Save and exit", "A final backup is made before it stops, so a USB stick can be unplugged.",
      {"goto": "/close"}),
-    ("23-closed", "Saved and closed", "Safe to unplug.", {"submit": "form button[type=submit]"}),
+    ("23-closed", "Saved and closed", "Safe to unplug.", {"submit": "form[action=\"/api/shutdown\"] button.primary-expected"}),
 ]
 # Which record each household shows on the person and stock item pages.
 # How each household's browser shows dates, as it would in their country.
@@ -335,7 +335,11 @@ def make(household: str, work: Path, executable: str | None) -> list[tuple[str, 
             if "type" in action:
                 steps.append({"type": action["type"][0], "value": action["type"][1]})
             if "submit" in action:
+                if action.get("media") == "print":
+                    steps.append({"media": "screen"})  # printed pages hide buttons (0397): press it on screen, then print
                 steps.append({"submit": action["submit"]})
+                if action.get("media") == "print":
+                    steps.append({"media": "print"})
             steps.append({"shot": str(out / f"{name}.png")})
             shown.append((f"{name}.png", title, caption))
         pages = run_browser({"base": launch.split("/?")[0], "steps": steps, "width": WIDTH, "height": HEIGHT,

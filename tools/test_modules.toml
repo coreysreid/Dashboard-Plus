@@ -2,6 +2,7 @@
 # "*" means every module. A test missing here is treated as using every module. Generated; do not edit by hand.
 [loads]
 test_a11y_0391 = "*"
+test_access_0397 = "*"
 test_accessible_names_0135 = "*"
 test_actions = []
 test_adjusts = []
@@ -227,6 +228,7 @@ test_record_read_first = ["medicine_doses", "people", "pet_feeding", "pets", "ro
 test_record_read_first_fit = ["medicine_doses", "people", "pet_feeding", "pets", "routines", "stock"]
 test_record_summary_fixes_0168 = "*"
 test_records = []
+test_recovery_0398 = "*"
 test_refunds_and_review_price = "*"
 test_release_dry_run_0395 = []
 test_repofiles = []
