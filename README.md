@@ -577,7 +577,8 @@ what goes wrong on the
   computers in one home each keep a full copy of the lists you share, and swap
   changes over your home network when you press **Sync now**. No internet, no
   company and no server. If the same detail was changed on both, **Needs a
-  choice** on Review shows both and you pick; nothing is overwritten silently.
+  choice** on Review shows what each computer has and you pick; nothing is
+  overwritten silently. A sync that is interrupted goes on at the next press.
   Another person's computer never gets a list that is only yours. Money, files
   and group lists do not sync yet.
 - **Who sees each list and Groups** (decision 0375): with Sign-in on, a list

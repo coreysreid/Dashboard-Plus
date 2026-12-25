@@ -61,7 +61,8 @@ If a step fails, stop there and write down the computer, the step and the words 
 - [ ] **Other devices at home:** pair a phone. Windows or the Mac may ask about its firewall: allow *private networks*
       only. Compare the fingerprint on both screens.
 - [ ] **Sync:** with two computers on the same version, join them and press *Sync now*. Change the same thing on both
-      and sync again: Review asks which to keep.
+      and sync again: Review asks which to keep. Put one to sleep during a sync, wake it and sync again. On a Mac, allow
+      the question about the local network. What else only two computers can show is listed in decision 0390.
 
 ## 8. Read
 

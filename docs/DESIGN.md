@@ -2344,7 +2344,9 @@ only to choose which pack applies; nothing is looked up online.
   person sees, then the stricter of today's sharing choice and what was agreed),
   compares both computers with one-way marks of what they last agreed on, and
   keeps a real conflict for Review. `core/sync_exchange.py` runs the three
-  steps; each side saves in one transaction, so stopping anywhere is safe.
+  steps; each side saves in one transaction, so stopping anywhere is safe. Each
+  sync leaves a random mark on both sides, so an old data folder put back by hand
+  is noticed and every difference is asked about (decision 0390).
 - **Encrypted records** (decision 0376), off until turned on in Settings.
   `core/encryption.py` makes the keys (PBKDF2-HMAC-SHA256 over a printed Secret
   Key and the password, wrapping a random data key) and the AES-256-GCM file;

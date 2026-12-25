@@ -47,7 +47,7 @@ PROBLEMS = {
     "version": (True, "The two computers have different versions of Dashboard Plus. Update both to the same one."),
     "again": (False, "Something changed on one of the computers during the sync. Press Sync now again."),
     "large": (True, "Your lists are larger than one sync can carry (16 MB packed), so nothing was changed. Long notes take the "
-                    "most room. Keep one long list only on each computer, in What your other computers get, then try again."),
+                    "most room. In What your other computers get, keep one long list on this computer only, then try again."),
     "odd": (True, "{name} sent something this computer did not understand, so nothing was saved. Update both computers to the "
                   "same version."),
     "locked": (False, "{name} is locked. Type its password there, and press Sync now again."),
