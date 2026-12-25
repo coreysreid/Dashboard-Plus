@@ -107,7 +107,8 @@ Look after what your household has.
 The Linux folder is a preview: built and started automatically on GitHub, not
 yet tried by a person on every kind of Linux. Keep a copy of anything important
 somewhere else too. It is for 64-bit Intel or AMD computers
-(uname -m says x86_64) with a current Linux, such as Ubuntu 20.04 or later. It is not for ARM computers such as a Raspberry Pi.
+(uname -m says x86_64) with a current Linux, such as Ubuntu 20.04 or later (not
+a very small one such as Alpine). It is not for ARM computers such as a Raspberry Pi.
 
 To unpack:  tar -xzf Dashboard-Plus-...-linux-x86_64.tar.gz
 To start:   in a terminal, in this folder, run ./open-dashboard.sh (some file
@@ -132,6 +133,10 @@ An older version cannot open records a newer one has updated.
 
 Moving to a new computer? Copy the whole Dashboard Plus folder, data included,
 or see Restore from a backup in Settings.
+
+To uninstall: click Save and exit, run ./remove-from-menu.sh if you added it to
+the menu, copy the "data" folder out if you want your records, then delete the
+Dashboard Plus folder. Nothing else was installed.
 
 The program only listens on this computer.
 """

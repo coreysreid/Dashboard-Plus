@@ -100,10 +100,12 @@ To update:   Save and exit, then drag the new app into Applications and choose
              records before changing anything; check your records are there. An older
              version cannot open records a newer one has updated.
 
-The first time, macOS says it "could not verify" Dashboard Plus. Click Done
-(not Move to Bin). Then open System Settings, Privacy & Security, scroll down
-and click "Open Anyway" next to Dashboard Plus, and confirm. You may need to
-do this again for each new unsigned preview build. If the warning or button
+The first time, macOS says it "could not verify" Dashboard Plus. That is
+because the app is not signed by Apple, not because anything is wrong. Click
+Done (not Move to Trash, called Move to Bin on some Macs). Then open System Settings, Privacy & Security, scroll down
+and click "Open Anyway" next to Dashboard Plus, and confirm. That button only
+shows after you have tried to open the app once. You may need to do this again
+for each new unsigned preview build. If the warning or button
 looks different, stop and tell us your macOS version and the words on screen.
 Do not turn off Mac security checks.
 
@@ -114,6 +116,11 @@ to this Mac account or its backups may be able to read them. A second backup
 copy is kept in Library/Application Support/Dashboard Plus Backups (in your home
 folder). Second copies made before this version stay in .local/share/dashboard-plus
 (a hidden folder: in Finder press Command-Shift-. to see it).
+
+To uninstall: click Save and exit, then delete only Dashboard Plus from
+Applications. Your records stay in the folder above and a new copy of the app
+finds them. Delete that folder and Dashboard Plus Backups only if you want your
+records gone.
 
 Dashboard Plus runs on this Mac and does not send your records to an online
 service by itself. If you connect an online program or AI, information you allow
