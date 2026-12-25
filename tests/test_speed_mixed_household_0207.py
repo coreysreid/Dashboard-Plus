@@ -312,7 +312,7 @@ class MixedHouseholdTests(TempDirTestCase):
             ("Dose calendar, shown", "POST", "/calendar/medicine_doses__doses", {"month": "2026-11"}, 65),
             ("Dose calendar a year ago, shown", "POST", "/calendar/medicine_doses__doses", {"month": "2025-11"}, 65),
             ("Doses by day", "GET", "/daily/medicine_doses__doses", {}, 21),  # 20 to 21: the text size (0391)
-            ("Doses by day, shown", "POST", "/daily/medicine_doses__doses", {"subject": str(person)}, 30),
+            ("Doses by day, shown", "POST", "/daily/medicine_doses__doses", {"subject": str(person)}, 31),  # 30 to 31: the text size is read once a page (0391)
             ("Review: three receipts and a spreadsheet waiting", "GET", "/review", {}, 60),
             ("Month by month", "GET", "/outcomes", {}, 15),
             ("My views", "GET", "/views", {}, 20),
