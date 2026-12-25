@@ -33,7 +33,8 @@ NOT_SAVED = ("Your last change could not be saved to the drive. Check that it is
 CHANGED_ELSEWHERE = ("The data file was changed by something else while it was open here, such as a second copy of Dashboard "
                      "Plus or a program that syncs files. To keep both, nothing was written over it. Close Dashboard Plus: "
                      "a backup of what is open here is made as it closes.")
-TOO_OLD = "This computer's copy of SQLite is too old for encryption. Nothing was changed."
+TOO_OLD = ("The Python on this computer is too old to encrypt your records. Nothing was changed. Install the newest Python, then "
+           "try again.")
 IN_USE = "Another page is still using your records. Wait a moment and try again. Nothing was changed."
 ALREADY_ON = "Your records are encrypted already. Nothing was changed."
 NOT_ON = "Your records are not encrypted. Nothing was changed."

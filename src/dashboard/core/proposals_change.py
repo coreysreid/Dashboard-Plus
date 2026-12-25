@@ -20,7 +20,7 @@ from decimal import Decimal
 
 from dashboard.core import confirm, connections_crossed, db, helpers, proposals, proposals_undo
 from dashboard.core.records import Records, ValidationError
-from dashboard.errors import PlainError
+from dashboard.errors import PlainError, with_label
 
 CHANGE = "change"
 CHANGE_KEYS = {"kind", "table", "id", "revision", "set"}
@@ -372,7 +372,7 @@ def _why_not(store: Records, info, error: ValidationError) -> str:
     parts = []
     for field, message in error.problems.items():
         label = store._label(info, field) if field in info.table.columns else field
-        parts.append(f"{label} {message}" if field else message)
+        parts.append(with_label(label, message))
     return "This can't be changed as it is: " + " ".join(parts) + " Reject it, or change the record yourself."
 
 

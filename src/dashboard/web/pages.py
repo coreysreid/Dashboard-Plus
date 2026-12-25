@@ -318,12 +318,10 @@ def _under(store, info, record) -> list[dict]:
 
 def _history_time(stamp: str, style: str) -> str:
     """A history line's time the household's way ("27/11/26, 3:38 pm"), not as 2026-11-27 15:38 (decision 0144)."""
-    day, _, clock = str(stamp).replace(" ", "T").partition("T")
-    try:
-        hour, minute = int(clock[:2]), clock[3:5]
-    except ValueError:
+    when = dates.saved_at(stamp)  # on this computer's clock, not in UTC (decision 0399)
+    if when is None:
         return str(stamp)[:16]
-    return f"{dates.show(day, style)}, {hour % 12 or 12}:{minute} {'pm' if hour >= 12 else 'am'}"
+    return f"{dates.show(when.date(), style)}, {when.hour % 12 or 12}:{when:%M} {'pm' if when.hour >= 12 else 'am'}"
 
 
 def _batches(store, info, record) -> list[dict]:
@@ -655,6 +653,52 @@ def _back(form) -> str | None:
     return back if back.startswith("/t/") or back.startswith("/ledger/") else None
 
 
+def _owner_of_batch(info, store, given: dict) -> dict:
+    """"Add to Stock in and out" on a batch's page names the batch; its item is the batch's own, so it is filled in
+    too (decision 0399). Before, Save was refused with "Item is required"."""
+    rule = info.table.adjusts
+    if not rule or not rule.get("belongs_to") or rule["belongs_to"] in given \
+            or not str(given.get(rule["link"], "")).isdecimal() or not given[rule["link"]].isascii():
+        return {}
+    batches = store.registry[schema.target_table(info.module.name, info.table.columns[rule["link"]])]
+    try:
+        owner = store.get(batches.name, int(given[rule["link"]])).get(rule["belongs_to"])
+    except records.RecordNotFound:
+        return {}
+    return {rule["belongs_to"]: owner} if owner is not None else {}
+
+
+RESTORED = "Restored. It is back in its list, as it was."
+
+
+def _said_added(back: str, table: str, record_id: int) -> str:
+    """The page a Save goes back to, told which record was just added so it can say so (decision 0399)."""
+    address, _, place = back.partition("#")
+    return f"{address}{'&' if '?' in address else '?'}added={table}:{record_id}{'#' + place if place else ''}"
+
+
+@pages.app_context_processor
+def _just_added():
+    """`just_added()`: "Saved Rice in Stock items." for the page after Save (decision 0399): the address names only
+    the list and the record's number. A private list's entry is never named, only its list."""
+    def found() -> dict | None:
+        table, _, number = request.args.get("added", "").partition(":") if request else ("", "", "")
+        info = current_app.config["REGISTRY_FOR_REQUEST"]().get(table) if number.isascii() and number.isdecimal() else None
+        if info is None:
+            return None
+        store, title = _store(), display.table_title(info)
+        try:
+            record = store.get(table, int(number))
+        except records.RecordNotFound:
+            return None
+        href = f"/t/{table}/{int(number)}"
+        name = None if info.table.private else display.display_name(info, record, store)
+        name = None if name == f"{title} #{int(number)}" else name  # nothing to call it by, so only the list
+        return {"words": f'Saved "{name}" in {title}.' if name else f"Saved in {title}.",
+                "href": None if request.path == href else href}
+    return {"just_added": found}
+
+
 @pages.get("/t/<table>/new")
 def new_record(table):
     """An empty form; values in the address (for example ?item=3) are filled in."""
@@ -669,6 +713,7 @@ def new_record(table):
                     for c in info.table.columns.values() if c.default_from})
     from_address = {k: v for k, v in request.args.items() if k in info.table.columns and k != "saved"}
     prefill.update(from_address)
+    prefill.update(_owner_of_batch(info, store, from_address))
     back = None
     for name, value in from_address.items():
         column = info.table.columns[name]
@@ -746,7 +791,7 @@ def _reworded_notice(store, info, record: dict) -> dict | None:
                  if e["action"] == "update" and shows in (e["after"] or {}) and e["at"] > record["created_at"]]
         if later:
             return {"words": f"{display.column_label(info, column)} was corrected on "
-                             f"{dates.show(later[-1][:10], style)}, after this was saved. The earlier words are kept "
+                             f"{dates.show(dates.saved_day(later[-1]), style)}, after this was saved. The earlier words are kept "
                              f"in its own history."}
     return None
 
@@ -802,8 +847,8 @@ def create_record(table):
         return redirect(url_for("pages.new_record", table=table, saved=display.display_name(
             info, store.get(table, record_id), store)))
     if then == "back" and back:
-        return redirect(back)
-    return redirect(url_for("pages.grid", table=table))
+        return redirect(_said_added(back, table, record_id))
+    return redirect(url_for("pages.grid", table=table, added=f"{table}:{record_id}"))
 
 
 @pages.get("/t/<table>/<int:record_id>")
@@ -821,12 +866,14 @@ def edit_record(table, record_id):
     if info.table.private:  # decision 0121: nothing of a private record is in the page until a pressed Show
         return render_template("private_record.html", info=info, title=display.table_title(info), record=record,
                                words=PRIVATE_WORDS, saved=request.args.get("saved"),
+                               restored=RESTORED if request.args.get("restored") == "1" and not record["deleted_at"] else None,
                                plan_link=plan_change_link(store, info, record),
                                erase_href=erase_page.href(store, info, record)), 200
     return _render_form(info, store, record, {}, False, record=record, saved=request.args.get("saved"),
                         editing=request.args.get("mode") == record_page.EDIT,
                         arranging=request.args.get("mode") == record_page.ARRANGE,
-                        done=display.done_words(info, request.args.get("done")),
+                        done=display.done_words(info, request.args.get("done"))
+                        or (RESTORED if request.args.get("restored") == "1" and not record["deleted_at"] else None),
                         notice=action_form.done_notice(store, info, record_id, request.args.get("op"))
                         or on_order_pages.received_notice(store, info, record_id, request.args.get("received"))
                         or takes_from_form.taken_notice(store, info, record_id, request.args.get("taken"))
@@ -949,7 +996,7 @@ def restore_record(table, record_id):
                            for k, m in error.problems.items())
         return _render_form(info, store, record, {"_form": f"Nothing was restored. {message}"}, False, record=record,
                             status=409)
-    return redirect(url_for("pages.edit_record", table=table, record_id=record_id))
+    return redirect(url_for("pages.edit_record", table=table, record_id=record_id, restored="1"))
 
 
 from dashboard.web import action_form, count  # noqa: E402,F401 - adds action forms and "Count this batch" to these pages

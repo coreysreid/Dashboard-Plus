@@ -104,7 +104,7 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
             try:
                 applied += migrations.migrate(conn, {module.name: module.migrations})
             except migrations.MigrationError as error:
-                failures.setdefault(module.name, []).append(f"Its database change could not be applied, so it "
+                failures.setdefault(module.name, []).append(f"Its update could not be made, so it "
                                                             f"was left out and its records were not changed. {error}")
                 continue
             missing = _missing_columns(conn, module)

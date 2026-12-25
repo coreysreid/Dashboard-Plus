@@ -83,7 +83,7 @@ def _checked(field: str = "current") -> bytes:
 def _page(problem: str | None = None, status: int = 200):
     conn, store = _conn(), _store()
     style = dates.household_style(conn)
-    history = [{"at": dates.show(h["at"][:10], style), "who": display.actor_text(h["actor"], conn),
+    history = [{"at": dates.show(dates.saved_day(h["at"]), style), "who": display.actor_text(h["actor"], conn),
                 "what": WORDS.get(h["action"], "made a change")} for h in store_.history(conn)]
     failed = request.args.get("failed", type=int) or 0
     return render_template(

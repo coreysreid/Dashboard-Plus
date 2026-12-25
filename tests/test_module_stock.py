@@ -95,7 +95,7 @@ class StockModuleTests(TempDirTestCase):
         response = client.post("/t/stock__movements/new", base_url=BASE, data={
             "_csrf": app.config["CSRF_TOKEN"], "item": str(rice), "reason": "bought", "amount": "3",
             "happened_on": "2026-11-09", "then": "back", "back": f"/t/stock__items/{rice}"})
-        self.assertEqual(response.headers["Location"], f"/t/stock__items/{rice}")
+        self.assertEqual(response.headers["Location"], f"/t/stock__items/{rice}?added=stock__movements:1")
         self.assertEqual(self.records.get("stock__items", rice)["quantity"], 4)
         self.assertEqual(watch.running_low(self.conn, self.registry), [])
         refused = client.post("/t/stock__movements/new", base_url=BASE, data={

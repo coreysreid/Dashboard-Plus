@@ -152,9 +152,9 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
         row_id = f"{chart_id}-row-{month.start.isoformat()}"
         if month.checks and month.changed and month.entries:
             complete = (f"Needs checking again: an entry was added, changed or deleted after it was checked on "
-                        f"{dates.show(str(month.checks[-1]['created_at'])[:10], style)}")
+                        f"{dates.show(dates.saved_day(month.checks[-1]['created_at']), style)}")
         elif month.checks:
-            complete = f"Yes, checked on {dates.show(str(month.checks[0]['created_at'])[:10], style)}"
+            complete = f"Yes, checked on {dates.show(dates.saved_day(month.checks[0]['created_at']), style)}"
         elif not month.entries:
             complete = "No entries"
         elif month.so_far:

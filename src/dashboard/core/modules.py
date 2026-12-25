@@ -478,6 +478,14 @@ def _check_module_toml(folder: Path, data: dict, problems: list[str]) -> None:
         problems.append(f"{where}: kind is 'code' but there is no sources.py.")
 
 
+UNIT_SYMBOLS = frozenset({"g", "kg", "mg", "ml", "km", "mi", "lb", "mm", "cm"})  # never written "Ml" or "G" (0399)
+
+
+def _choice_words(key: str) -> str:
+    """How a choice with no label of its own reads: "Dry food" for dry_food, and a unit as it is written, "ml"."""
+    return key if key in UNIT_SYMBOLS else key.replace("_", " ").capitalize()
+
+
 def _parse_choices(where: str, raw, problems: list[str]) -> list[Choice]:
     if not isinstance(raw, list) or not raw:
         problems.append(f"{where}: 'choices' must be a non-empty list.")
@@ -485,9 +493,9 @@ def _parse_choices(where: str, raw, problems: list[str]) -> list[Choice]:
     choices: list[Choice] = []
     for item in raw:
         if isinstance(item, str):
-            key, label = item, item.replace("_", " ").capitalize()
+            key, label = item, _choice_words(item)
         elif isinstance(item, dict) and "key" in item:
-            key, label = item["key"], item.get("label", str(item["key"]).replace("_", " ").capitalize())
+            key, label = item["key"], item.get("label", _choice_words(str(item["key"])))
         else:
             problems.append(f"{where}: each choice must be a word like \"dry_food\" or {{ key = \"dry_food\", label = \"Dry food\" }}.")
             continue
@@ -2082,7 +2090,7 @@ def _check_bars(file: str, table: Table, tables: dict[str, Table], raw, problems
                       "unit": rule.get("unit"),
                       # a unit choice with its own short label ("US gal" for us_gallons) is said in it (0197)
                       "unit_words": {c.key: c.label for c in unit.choices
-                                     if c.label != c.key.replace("_", " ").capitalize()}
+                                     if c.label != _choice_words(c.key)}
                       if unit is not None and unit.type == "choice" else {},
                       "fixed_unit": fixed, "where": dict(choices), "group": group, "by": list(by),
                       "entry": [w.strip() for w in rule["entry"]], "verb": (rule.get("verb") or "").strip(),

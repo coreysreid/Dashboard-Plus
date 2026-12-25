@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlencode
 
 from flask import Blueprint, abort, current_app, make_response, render_template, request
 
-from dashboard.core import bars, daily, dates, records, units_custom
+from dashboard.core import bars, chart_notes, daily, dates, records, units_custom
 from dashboard.core.checklist import week_start
 from dashboard.core.schema import target_table
 from dashboard.web import charts, display
@@ -380,6 +380,7 @@ def bars_view(store: records.Records, info, rule: dict, subject_id: int | None, 
         pressed = [p for p in pressed if p]
         by_links, unit_links, earlier, later = [], [], None, None
     return {"id": chart_id, "table": info.name, "key": rule["key"], "title": title, "name": name,
+            "days": (first.start.isoformat(), last.end.isoformat()),
             "subject_id": subject_id, "by": by, "end": keep_end or "", "unit": chosen, "summary": summary,
             "notes": notes, "empty": empty, "caveat": caveat, "chart": chart, "caption": caption, "rows": rows,
             "heading": f"{rule['title']} for {name} · {span}", "value_label": (
@@ -425,6 +426,19 @@ def _end(text: str | None) -> date | None:
         return max(date.fromisoformat(text), EARLIEST) if text else None
     except ValueError:
         return None
+
+
+def _own_notes(store: records.Records, info, subject_table: str, subject_id: int, view: dict) -> dict | None:
+    """The household's own notes on the days these bars show, listed under them (decision 0399): "New food brand" beside
+    the week the food dropped, as journey J7 asks. Listed, not drawn: a one-day note is not a whole week's bar."""
+    if info.table.private or not chart_notes.tables_for(store.registry, subject_table):
+        return None
+    style = dates.household_style(store.conn)
+    rows = [{"when": dates.show(n.start.isoformat(), style) + ("" if n.one_day else
+                                                               f" to {dates.show(n.end.isoformat(), style)}"),
+             "text": n.text, "href": f"/t/{n.table}/{n.id}"}
+            for n in chart_notes.notes(store.conn, store.registry, subject_table, subject_id, *view["days"])]
+    return {"rows": rows, "add": chart_notes.add_link(store.registry, subject_table, subject_id)}
 
 
 @bar_pages.get("/bars/<table>/<key>")
@@ -484,4 +498,5 @@ def _bars_page(table, key, show: bool):
                      request.values.get("unit"), show=show)
     return render_template("bars.html", title=rule["title"], view=view, subjects=subjects, chosen=chosen, rule=rule,
                            no_subject=None, subject_href=f"/t/{subject_info.name}/{chosen['id']}",
-                           latest_first=latest_first, list_href=f"/t/{info.name}")
+                           latest_first=latest_first, list_href=f"/t/{info.name}",
+                           own_notes=_own_notes(store, info, subject_info.name, chosen["id"], view))

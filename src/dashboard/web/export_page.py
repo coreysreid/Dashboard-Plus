@@ -70,7 +70,7 @@ def _health_done(conn, registry) -> list[dict]:
     """Earlier detailed health exports, in words."""
     from dashboard.web.display import actor_text, table_title
     style, several = dates.household_style(conn), users.more_than_one(conn)
-    return [{"at": dates.show(h["at"][:10], style), "who": actor_text(h["actor"], conn, several),
+    return [{"at": dates.show(dates.saved_day(h["at"]), style), "who": actor_text(h["actor"], conn, several),
              "lists": ", ".join(table_title(i) for i in h["lists"])} for h in export.health_history(conn, registry)]
 
 

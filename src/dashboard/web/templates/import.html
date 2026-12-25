@@ -107,7 +107,7 @@
       <input type="text" id="purchase-date" name="purchase_date" value="{{ receipt.typed }}" inputmode="numeric" autocomplete="off" size="12">
       <p class="help mt-1 mb-0 mx-0">{{ receipt.hint }} Tick this only when every row is from the same receipt. Review then tells you if the same goods, amounts and date were sent before, and asks you to choose. Press Check again after ticking.</p></div>
     {% if receipt.error %}<p class="problem my-2" role="alert">{{ receipt.error }}</p>{% endif %}
-    {% if receipt.lookalike %}<p class="notice my-2" role="status" data-lookalike>These receipt rows look like one put on Review on {{ receipt.lookalike }}. You can still send them to Review, where you must choose whether this is another purchase.</p>{% endif %}
+    {% if receipt.lookalike %}<p class="notice my-2" role="status" data-lookalike>These receipt rows look like one put on Review on {{ receipt.lookalike }}. You can still send them to Review, where you choose whether this is another purchase.</p>{% endif %}
     {% endif %}
     {% set waiting_dates = date_open %}
     {% if waiting_dates %}<p class="notice my-2" role="status">Nothing can be sent until you say whether the dates are day first or month first. Choose above, then press Check again. Nothing has been sent.</p>{% endif %}

@@ -468,6 +468,12 @@ def look(conn: sqlite3.Connection, registry: dict[str, TableInfo], limit: int = 
     return (review + fresh)[:limit], covered
 
 
+def not_yet_again(today: date) -> str:
+    """When a Not yet comes back, unless the person chose a day: in a month, not with the year's suggested date
+    (decision 0399)."""
+    return dates.add_period(today, 1, "months")
+
+
 def save(store: Records, prompt_set: PromptSet, prompt_id: str, answer: str, review_on: str | None = None,
          note: str | None = None, record: str | None = None, today: date | None = None,
          actor: str = "person") -> int:
@@ -489,7 +495,8 @@ def save(store: Records, prompt_set: PromptSet, prompt_id: str, answer: str, rev
             raise ValidationError({"record": "that record cannot be used for this answer. Choose again."})
         chosen = offered[record]
     values = {"prompt": prompt_id, "answer": answer, "answered_on": today.isoformat(),
-              "review_on": review_on or dates.add_period(today, prompt.review_every, "months"),
+              "review_on": review_on or (not_yet_again(today) if answer == "not_yet" else
+                                         dates.add_period(today, prompt.review_every, "months")),
               "note": (note or "").strip() or None, "record": chosen.key if chosen else None,
               "record_check": chosen.check if chosen else None}
     existing = current_answers(store.conn, prompt_set).get(prompt_id)

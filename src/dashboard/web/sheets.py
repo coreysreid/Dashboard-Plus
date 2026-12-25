@@ -5,7 +5,7 @@ from datetime import date
 
 from flask import Blueprint, abort, current_app, render_template, request
 
-from dashboard.core import db, records, reminder_moves
+from dashboard.core import dates, db, records, reminder_moves
 from dashboard.core.schema import join_table_name, table_name, target_table
 from dashboard.web import display
 from dashboard.web.country_pack_pages import sheet_numbers
@@ -49,7 +49,7 @@ def _private_labels(registry: dict, parts: list) -> list[str]:
                 column, owner = target.table.columns[field_name], target
             else:
                 column, owner = info.table.columns[spec], info
-            label = display.column_label(owner, column)
+            label = f"{display.column_label(owner, column)} ({display.table_title(owner)})"
             if column.sensitive and label not in found:
                 found.append(label)
     return found
@@ -208,4 +208,4 @@ def show_sheet(module, name):
     pack = sheet_numbers(conn, registry, current_app.config["TODAY"]()) if sheet.get("country_pack") else None
     return render_template("sheet.html", sheet=sheet, sections=sections, private=private or with_notes, redacted=bool(held) and not detailed,
                            pack=pack, module=module, notes=[] if held else notes, with_notes=with_notes,
-                           printed=date.today().strftime("%d %B %Y"))
+                           printed=dates.long(date.today(), dates.household_style(conn)))

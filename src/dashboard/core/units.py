@@ -7,6 +7,8 @@ _SINGULAR = {
     "cans": "can", "jars": "jar", "bags": "bag", "packets": "packet", "litres": "litre",
     "liters": "liter", "rolls": "roll", "sachets": "sachet", "cartons": "carton", "pairs": "pair",
     "pouches": "pouch", "scoops": "scoop", "pieces": "piece",
+    "bars": "bar", "pens": "pen", "puffers": "puffer", "kits": "kit", "torches": "torch", "batteries": "battery",
+    "tablets": "tablet", "blankets": "blanket",
 }
 
 

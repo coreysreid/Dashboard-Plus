@@ -51,7 +51,7 @@ def _recent(store, info) -> list[dict]:
     style = dates.household_style(store.conn)
     found = []
     for item in bring_in.recent(store, info):
-        found.append({"id": item["id"], "day": dates.show(item["at"][:10], style), "count": item["count"],
+        found.append({"id": item["id"], "day": dates.show(dates.saved_day(item["at"]), style), "count": item["count"],
                       "file": item.get("file") or "", "undone": item["undone"],
                       "can_undo": bring_in.undo_problem(store, info, item) is None})
     return found
@@ -251,7 +251,7 @@ def _done(store, info, audit_id: int, notice: str | None = None, error: str | No
                            many=many, found=found, file=found.get("file") or "", notice=notice, error=error,
                            can_undo=bring_in.undo_problem(store, info, found) is None,
                            why_not=bring_in.undo_problem(store, info, found),
-                           day=dates.show(found["at"][:10], dates.household_style(store.conn))), status
+                           day=dates.show(dates.saved_day(found["at"]), dates.household_style(store.conn))), status
 
 
 @bring_in_pages.get(PREFIX + "/<table>/done/<int:audit_id>")

@@ -38,8 +38,8 @@ def _page(problem: str | None = None, status: int = 200, at: str = ""):
     style = dates.household_style(conn)
     found = passwords.people(conn)
     names = {u["uid"]: u["name"] for u in users.listing(conn)}
-    rows = [dict(p, since=dates.show(p["set_at"][:10], style) if p["set_at"] else None) for p in found]
-    history = [{"at": dates.show(line["at"][:10], style), "what": WORDS.get(line["action"], "A change").format(
+    rows = [dict(p, since=dates.show(dates.saved_day(p["set_at"]), style) if p["set_at"] else None) for p in found]
+    history = [{"at": dates.show(dates.saved_day(line["at"]), style), "what": WORDS.get(line["action"], "A change").format(
         name=names.get(line["user_uid"], "someone"), who=users.actor_name(conn, line["actor"]) or "An owner")}
         for line in passwords.history(conn, 20)]
     return render_template("setup_password.html", people=rows, any_set=any(p["has_password"] for p in found),

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 
 DAY_FIRST, MONTH_FIRST, YEAR_FIRST = "dmy", "mdy", "ymd"
 MONTH_FIRST_COUNTRIES = {"United States"}
@@ -157,6 +157,22 @@ def long(value, style: str) -> str:
     if style == MONTH_FIRST:
         return f"{MONTHS[when.month - 1]} {when.day}, {when.year}"
     return f"{when.day} {MONTHS[when.month - 1]} {when.year}"
+
+
+def saved_at(stamp) -> datetime | None:
+    """When something was saved, on this computer's own clock. Stamps are kept in UTC, so before mid-morning in
+    Australia their first ten characters name yesterday (decision 0399). One with no offset is already local."""
+    try:
+        when = datetime.fromisoformat(str(stamp).replace(" ", "T"))
+    except ValueError:
+        return None
+    return when.astimezone().replace(tzinfo=None) if when.tzinfo else when
+
+
+def saved_day(stamp) -> str:
+    """The day something was saved, as 2026-11-27, on this computer's own clock."""
+    when = saved_at(stamp)
+    return when.date().isoformat() if when else str(stamp)[:10]
 
 
 def _stored(value) -> date | None:

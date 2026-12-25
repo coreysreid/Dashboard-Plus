@@ -29,7 +29,7 @@ def erased_page(store, info, record: dict, status: int = 200):
                 "erased": bool(e["before"] or e["after"]) and e["action"] != erase.ACTION}
                for e in reversed(store.history(info.name, record["id"]))]
     return render_template("erased.html", info=info, title=display.table_title(info), history=history,
-                           on=dates.show(at[:10], style), traces=request.args.get("traces") == "1"), status
+                           on=dates.show(dates.saved_day(at), style), traces=request.args.get("traces") == "1"), status
 
 
 def _refused(info, words: str, status: int, back: str | None = None):

@@ -42,7 +42,7 @@
     {{ no_secrets("note-nosecrets") }}</div>
   <div class="{% if errors.review_on %}has-error{% endif %}"><label for="review_on">Look at this again on</label>
     <input type="text" id="review_on" name="review_on" value="{{ review_value }}" inputmode="numeric">
-    <p class="help">{{ date_hint }}. Suggested: in {{ interval }} months. For Not yet, choose when to bring it back. This is a reminder you choose, not an official deadline.</p>
+    <p class="help">{{ date_hint }}. Suggested: in {{ interval }} months. Not yet comes back in 1 month, unless you choose another day. This is a reminder you choose, not an official deadline.</p>
     {% if errors.review_on %}<p class="error">{{ errors.review_on }}</p>{% endif %}</div>
 
   <div class="answers">

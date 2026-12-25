@@ -201,9 +201,9 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
                    f"{week.days} of 7 days") if week.entries else "No entries"
         if week.checks and week.changed and week.entries:  # decision 0162: edited after the check
             complete = (f"Needs checking again: an entry was added, changed or deleted after it was checked on "
-                        f"{dates.show(str(week.checks[-1]['created_at'])[:10], style)}")
+                        f"{dates.show(dates.saved_day(week.checks[-1]['created_at']), style)}")
         elif week.checks:
-            complete = f"Yes, checked on {dates.show(str(week.checks[0]['created_at'])[:10], style)}"
+            complete = f"Yes, checked on {dates.show(dates.saved_day(week.checks[0]['created_at']), style)}"
         elif not week.entries:
             complete = "No entries"
         elif week.so_far:
