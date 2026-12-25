@@ -408,7 +408,9 @@ def keep_cover(conn: sqlite3.Connection, supplies: list, today: date) -> None:
             conn.execute("INSERT INTO core__cover_kept (day, supply, days, target_days, people, pets, kept_at) "
                          "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (supply, day) DO UPDATE SET days = excluded.days, "
                          "target_days = excluded.target_days, people = excluded.people, pets = excluded.pets, "
-                         "kept_at = excluded.kept_at",
+                         "kept_at = excluded.kept_at WHERE days IS NOT excluded.days OR "
+                         "target_days IS NOT excluded.target_days OR people IS NOT excluded.people OR "
+                         "pets IS NOT excluded.pets",  # nothing is written when the figure is the same (0392)
                          (today.isoformat(), supply.table, max(0.0, float(supply.days)), float(supply.target_days),
                           home.people if home else None, home.pets if home else None, _now()))
     except sqlite3.Error:
@@ -455,7 +457,8 @@ def keep_low(conn: sqlite3.Connection, registry: dict, low: list, today: date) -
             items.append({"table": item.table, "id": item.record_id})
         conn.execute("INSERT INTO core__low_kept (day, low, none_left, items, kept_at) VALUES (?, ?, ?, ?, ?) "
                      "ON CONFLICT (day) DO UPDATE SET low = excluded.low, none_left = excluded.none_left, "
-                     "items = excluded.items, kept_at = excluded.kept_at",
+                     "items = excluded.items, kept_at = excluded.kept_at WHERE low IS NOT excluded.low OR "
+                     "none_left IS NOT excluded.none_left OR items IS NOT excluded.items",  # same state: no write (0392)
                      (today.isoformat(), len(items), none_left, json.dumps(items), _now()))
     except sqlite3.Error:
         import logging
@@ -493,7 +496,7 @@ def keep_looked_at(conn: sqlite3.Connection, covered: dict[str, dict], today: da
             fit, looked_at = int(cover.get("fit") or 0), int(cover.get("looked_at") or 0)
             conn.execute("INSERT INTO core__looked_at_kept (day, module, looked_at, fit, kept_at) VALUES (?, ?, ?, ?, ?) "
                          "ON CONFLICT (module, day) DO UPDATE SET looked_at = excluded.looked_at, fit = excluded.fit, "
-                         "kept_at = excluded.kept_at",
+                         "kept_at = excluded.kept_at WHERE looked_at IS NOT excluded.looked_at OR fit IS NOT excluded.fit",
                          (today.isoformat(), module, min(looked_at, fit), fit, _now()))
     except sqlite3.Error:
         import logging

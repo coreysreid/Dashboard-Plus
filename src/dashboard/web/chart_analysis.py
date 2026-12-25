@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 
-from dashboard.core import analysis, chart_notes, checklist, daily, dates, outcomes
+from dashboard.core import analysis, chart_notes, checklist, daily, db, dates, outcomes
 from dashboard.web import charts, display
 from dashboard.web.display import module_title
 
@@ -71,7 +71,7 @@ def _choices(conn, registry: dict) -> list[dict]:
         info = registry.get(subject_table)
         if info is None:
             continue
-        for row in conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL ORDER BY id"):
+        for row in db.kept_rows(conn, f"SELECT * FROM {info.name} WHERE deleted_at IS NULL ORDER BY id"):  # once a page (0392)
             name = display.display_name(info, dict(row))
             found.append({"value": f"{measure.key}:{row['id']}", "measure": measure, "subject": row["id"],
                           "label": f"{name}: {measure.title} ({source})", "name": f"{name}: {measure.title}"})

@@ -65,7 +65,8 @@ def _stamp(when: datetime | None = None) -> str:
 
 
 def _ready(conn: sqlite3.Connection) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (TABLE,)).fetchone() is not None
+    return db.kept_read(conn, ("has_table", TABLE), lambda: conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (TABLE,)).fetchone() is not None)  # once a page (0392)
 
 
 # ----- hashes, new passwords and recovery codes ---------------------------------------------------------------
