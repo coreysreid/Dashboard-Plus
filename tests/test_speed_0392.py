@@ -232,7 +232,9 @@ class FilesTests(TempDirTestCase):
         for system in ("win32", "darwin"):
             with mock.patch.object(db.sys, "platform", system):
                 self.assertEqual(db._file_key(folder / "Dashboard.db"), db._file_key(same / "dashboard.db"), system)
-        with mock.patch.object(db.sys, "platform", "linux"):
+        # On a Linux drive two spellings are two files. normcase is also set back to "leave it as it is", because on a real
+        # Windows computer it would lower the letters whatever platform the test says.
+        with mock.patch.object(db.sys, "platform", "linux"), mock.patch.object(db.os.path, "normcase", lambda text: text):
             self.assertNotEqual(db._file_key(same / "A.db"), db._file_key(same / "a.db"))
 
     def test_the_lock_file_and_data_file_open_in_a_folder_with_non_ascii_letters(self):
