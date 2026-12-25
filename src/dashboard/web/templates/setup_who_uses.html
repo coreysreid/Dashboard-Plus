@@ -7,8 +7,8 @@
 <p class="lead">The people who use Dashboard Plus on this computer. This is not the same as People: People holds everyone your household keeps details about, such as a child or the vet. Here you list who uses the program.</p>
 <div class="notice" role="note" data-sign-in-later>
   {% if sign_in_on %}<p class="mt-0"><strong><a href="/settings/sign-in">Sign-in</a> is on.</strong> Everyone here signs in with their password, and only an owner changes this list. They see every list that belongs to everyone; <a href="/settings/lists">Who sees each list</a> says which are for one person or a group.</p>
-  {% elif several %}<p class="mt-0"><strong>Sign-in is off.</strong> Nobody signs in, and anyone at this computer sees everything, as now. You can turn on <a href="/settings/sign-in">Sign-in</a> once everyone here has a password.</p>
-  {% else %}<p class="mt-0"><strong>Sign-in comes in a later step.</strong> You can turn it on once two or more people are listed here. Until then nobody signs in, and anyone at this computer sees everything, as now. This list does not change what anyone can see or do.</p>{% endif %}
+  {% elif several %}<p class="mt-0"><strong>Sign-in is off.</strong> Nobody signs in, and anyone at this computer sees everything. You can turn on <a href="/settings/sign-in">Sign-in</a> once everyone here has a password.</p>
+  {% else %}<p class="mt-0"><strong>Sign-in is off.</strong> You can turn it on once two or more people are listed here. Until then nobody signs in, and anyone at this computer sees everything. This list does not change what anyone can see or do.</p>{% endif %}
   <p class="mb-0">This list stays on this computer and in your backups. It is not in Export my records, not kept ready for your other computers and never given to a connection.</p>
 </div>
 <p><a href="/settings/password">Your password</a>: each person can have one. {% if sign_in_on %}It is what they sign in with.{% else %}It is optional and does not lock the program.{% endif %}</p>
@@ -16,7 +16,7 @@
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
 
 <h2>People who use it</h2>
-<p class="help mt-0">An owner looks after this list, and at least one owner always stays on. A member uses Dashboard Plus. Both can do everything, as now{% if sign_in_on %}, except that only an owner changes this list and who sees the household's lists{% endif %}.</p>
+<p class="help mt-0">An owner looks after this list, and at least one owner always stays on. A member uses Dashboard Plus. Both can do everything{% if sign_in_on %}, except that only an owner changes this list and who sees the household's lists{% endif %}.</p>
 {% for u in on %}
 <div class="card who-uses-row">
   <h3 style="margin:0 0 .25rem">{{ u.name }}</h3>

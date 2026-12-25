@@ -9,7 +9,7 @@
 <p class="muted filter-help">Printing prints the rows shown here. Export my records in Settings always has every record.</p>
 {% endif %}
 {% if shows("sorting") %}
-<details class="filter-box"{% if filtering.active or filtering.problems %} open{% endif %}>
+<details class="filter-box"{% if filtering.problems or (filtering.active and not filtering.matched) %} open{% endif %}>
   <summary>Filter</summary>
   <form method="get" action="{{ filtering.action }}">
     {% if filtering.sort %}<input type="hidden" name="sort" value="{{ filtering.sort }}">{% endif %}{% for k, v in filtering.extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}

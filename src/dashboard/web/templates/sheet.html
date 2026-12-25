@@ -11,6 +11,7 @@
   .sheet .group-count { font-weight: normal; }  /* grey on the grey row was too faint (0201) */
   .sheet .grouped { margin-bottom: .8rem; }
   .sheet td { overflow-wrap: anywhere; }
+  @media screen { .sheet { overflow-x: auto; } }  /* a wide sheet scrolls on its own, never the page (0396) */
   @media screen and (max-width: 600px) {
     .sheet table, .sheet tbody, .sheet tr, .sheet td { display: block; width: 100%; }
     .sheet thead { position: absolute; left: -9999px; }
@@ -39,7 +40,7 @@
 </style>
 <p class="muted no-print"><a href="/">Home</a></p>
 <div class="actions no-print">
-  <button type="button" data-print>Print</button>
+  <button type="button" data-print class="needs-script">Print</button>
   <span class="muted">Fits on one page for most households. Works without the internet.</span>
 </div>
 {% if notes and not with_notes %}<form method="post" action="/sheet/{{ module }}/{{ sheet.name }}" class="no-print" data-add-notes>

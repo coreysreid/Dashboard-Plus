@@ -146,6 +146,7 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
     heading = f"{rule['title']} for {name} · {span} months, {month_name(first)} to {month_name(last)}"
     keep = dict(months=span, end=None if last.so_far else last.end.isoformat())
     vol, dist = VOLUME_WORDS[found.volume_unit][0], DISTANCE_WORDS[found.distance_unit][0]
+    table_page = _link(info, subject_id, months=span) if panel else ""  # a panel has no table of its own (0396)
     rows, fuel_marks, distance_marks, economy_dots = [], [], [], []
     for month in months:
         row_id = f"{chart_id}-row-{month.start.isoformat()}"
@@ -185,16 +186,16 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
             else ", partial" if month.entries else "")
         fuel_marks.append(charts.WeekMark(
             month.start, float(month.total) if month.total else None,
-            bool(month.checks) and not month.changed and not month.so_far, fuel_said, f"#{row_id}", month.end))
+            bool(month.checks) and not month.changed and not month.so_far, fuel_said, f"{table_page}#{row_id}", month.end))
         if month.status == compare.COMPLETE:  # a dot only for a compared month; the rest get none, never zero
             economy_dots.append(charts.Dot(month.start + (month.end - month.start) / 2, float(month.rate),
-                                           f"{month_name(month)}: {rate(month.rate, found)}", f"#{row_id}"))
+                                           f"{month_name(month)}: {rate(month.rate, found)}", f"{table_page}#{row_id}"))
         shown = month.distance if month.distance is not None and month.distance > 0 else None
         distance_marks.append(charts.WeekMark(
             month.start, float(shown) if shown else None, month.status == compare.COMPLETE,
             f"{month_name(month)}: " + (f"{distance(shown, found.distance_unit)} between the first and last reading"
                                         if shown else "no distance: fewer than two readings, or not higher"),
-            f"#{row_id}", month.end))
+            f"{table_page}#{row_id}", month.end))
     fuel_chart = distance_chart = economy_chart = None
     if found.compared:
         axis = charts.WeekAxis(first.start, last.end)

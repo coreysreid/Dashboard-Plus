@@ -136,7 +136,7 @@ class MenuTests(SpeedTestCase):
         page = self.page("/")
         self.assertIn('<button type="button" class="menu-button" aria-expanded="false" aria-controls="side">Menu</button>', page)
         self.assertIn('id="side"', page)
-        self.assertRegex(page, r"<noscript><style>[^<]*\.side \{ display: block; \}")
+        self.assertRegex(page, r"<noscript><style>[^<]*\.side \{ display: block !important; \}")
 
     def test_no_screen_has_more_than_one_expected_action(self):
         seen = 0

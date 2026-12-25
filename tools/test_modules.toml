@@ -215,6 +215,7 @@ test_project_map = []
 test_purchase_prices = "*"
 test_qa_0387 = "*"
 test_qa_0393 = ["documents", "home_layout", "people", "pets", "readiness", "stock"]
+test_qa_0396 = "*"
 test_question_loop_0171 = "*"
 test_read_edit_0382 = "*"
 test_readiness_ask_again = ["home_layout", "medical", "people", "pets", "readiness", "stock"]

@@ -30,7 +30,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for k, v in sorting.hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="sort" value="{{ sorting.encoded }}">
   <label for="view-name">Name this view</label> <input type="text" id="view-name" name="name" maxlength="40" size="20" autocomplete="off">
   <button type="submit" class="quiet" data-save-view>Save this view</button>
-  <span class="muted">Keeps this sort{% if filtering %} and these filters{% endif %} for quick recall. It is kept for you only{% if not sorting.person %} (everyone here, until people sign in){% endif %}.</span>
+  <span class="muted">Keeps this sort{% if filtering %} and these filters{% endif %} for quick recall. {% if sorting.person %}It is kept for you only.{% else %}Everyone here can use it.{% endif %}</span>
 </form>
 {% endif %}
 {% if sorting.views %}

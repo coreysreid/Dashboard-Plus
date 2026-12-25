@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {# One account (decision 0147): its entries newest first, a page at a time (decision 0323); amounts, who or what, the balance after each and a picture of the balance by day (decision 0260) only after a pressed Show. #}
-{% macro move(href, words, show, csrf_token) %}
+{% macro page_move(href, words, show, csrf_token) %}
 {% if href %}{% if show %}<form method="post" action="{{ href }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">{{ words }}</button></form>{% else %}<a class="button quiet" href="{{ href }}">{{ words }}</a>{% endif %}{% endif %}
 {% endmacro %}
 {% macro pager(paging, show, csrf_token) %}
 <div class="actions" data-entry-pages>
-  {{ move(paging.newer, "Newer", show, csrf_token) }}
+  {{ page_move(paging.newer, "Newer", show, csrf_token) }}
   <span class="muted">Entries {{ paging.words }}</span>
-  {{ move(paging.older, "Older", show, csrf_token) }}
+  {{ page_move(paging.older, "Older", show, csrf_token) }}
 </div>
 {% endmacro %}
 {% block title %}{{ title }} · {{ led.title }} · Dashboard Plus{% endblock %}
