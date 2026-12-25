@@ -304,7 +304,7 @@ def settle(data_dir: Path) -> None:
         with closing(sqlite3.connect(fresh)) as conn:
             whole = db.integrity_ok(conn)
         if whole:
-            os.replace(fresh, path)
+            db.replace_file(fresh, path)
 
 
 def is_locked(data_dir: Path) -> bool:
@@ -337,8 +337,8 @@ def unlock(data_dir: Path, password: str, secret: bytes) -> Store:
         if candidate == fresh:
             log.warning("The data file was missing or damaged; the copy that was being written is used")
             if path.exists():
-                os.replace(path, path.with_name(f"dashboard-damaged-{secrets.token_hex(3)}.db"))  # kept, never deleted
-            os.replace(fresh, path)
+                db.replace_file(path, path.with_name(f"dashboard-damaged-{secrets.token_hex(3)}.db"))  # kept, never deleted
+            db.replace_file(fresh, path)
         else:
             fresh.unlink(missing_ok=True)  # half written when the program was stopped: that change was never "saved"
         store._written = head.nonce

@@ -52,7 +52,7 @@ def write_private(path: Path, data: bytes) -> None:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(fresh, path)
+        db.replace_file(fresh, path)
     finally:
         fresh.unlink(missing_ok=True)
 
