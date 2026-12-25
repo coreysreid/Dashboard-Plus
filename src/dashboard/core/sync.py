@@ -87,6 +87,11 @@ def _put(conn, key: str, value: str) -> None:
                  "UPDATE SET value = excluded.value, updated_at = excluded.updated_at", (key, value, _now()))
 
 
+def put_state(conn, key: str, value: str) -> None:
+    """Keep a short word of this computer's own about a sync, beside the household's identity (decision 0390)."""
+    _put(conn, key, value)
+
+
 def _start_epoch(conn, epoch: int, reason: str, new_ids: int = 0) -> None:
     _put(conn, "epoch", str(epoch))
     conn.execute("INSERT INTO core__sync_epochs (epoch, started_at, reason, new_ids) VALUES (?, ?, ?, ?)",

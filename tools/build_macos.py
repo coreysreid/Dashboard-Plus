@@ -187,6 +187,8 @@ def info_plist(version: str) -> dict:
         "LSMinimumSystemVersion": MINIMUM_MACOS,
         # No Dock icon or menu: the dashboard is the browser page, and "Save and exit" closes it.
         "LSUIElement": True,
+        # macOS asks before an app may reach another computer at home, and shows these words (sync, decision 0390).
+        "NSLocalNetworkUsageDescription": "Dashboard Plus reaches your main computer at home when you press Sync now.",
         "NSHumanReadableCopyright": "Copyright (C) 2026 the Dashboard Plus contributors. GNU AGPL v3 or later.",
     }
 

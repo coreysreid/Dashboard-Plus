@@ -6,6 +6,7 @@ import hmac
 import http.client
 import json
 import logging
+import secrets
 import sqlite3
 import ssl
 import threading
@@ -19,15 +20,22 @@ from dashboard.errors import PlainError
 
 log = logging.getLogger("dashboard.sync")
 PROTOCOL = 1
-MOST_SENT = 16 * 1024 * 1024  # packed, as much as the door takes (web/tls_door.py)
+MOST_SENT = 16 * 1024 * 1024 - 1024  # packed, either way: what the door takes (web/tls_door.py), less a little
 MOST_UNPACKED = 200 * 1024 * 1024
-SECONDS = 110
+CONNECT_SECONDS, SECONDS = 15, 110  # to be let in, and to be answered
+CLOCKS = (9, 10)  # what OpenSSL calls a certificate that is not valid yet, or not any more
 _one_at_a_time = threading.Lock()
 
 # What can go wrong, by the short word kept and sent: (whether it needs a person, the words).
 PROBLEMS = {
-    "unreachable": (False, "Could not reach {name}. Check that it is on, that Dashboard Plus is open there, and that both "
-                           "computers are on the same home network. Nothing is lost: the next sync brings everything."),
+    "unreachable": (False, "Could not reach {name}. Check that it is on, that Dashboard Plus is open and not locked there, and "
+                           "that both computers are on the same home network. Nothing is lost: the next sync brings everything."),
+    "slow": (False, "{name} did not finish answering in time. It may still be working on it, so wait a few minutes, then press "
+                    "Sync now again. Nothing is lost."),
+    "unfinished": (False, "The last sync was stopped before it finished. Nothing is lost, and nothing is there twice: the next "
+                          "sync goes on from here."),
+    "clock": (True, "The date or time looks wrong on this computer or on {name}, so the connection could not be checked and "
+                    "nothing was sent. Set both to the right date and time, then press Sync now again."),
     "certificate": (True, "The computer at that address is not {name}, or it made a new home certificate. Nothing was sent. "
                           "Check the address, or take it off the list and join again."),
     "unknown": (True, "{name} does not know this computer any more, or its person is turned off there. Join again with a new code."),
@@ -38,10 +46,15 @@ PROBLEMS = {
     "yes_there": (True, "{name} needs its owner to say yes again. Open Settings, Sync there."),
     "version": (True, "The two computers have different versions of Dashboard Plus. Update both to the same one."),
     "again": (False, "Something changed on one of the computers during the sync. Press Sync now again."),
-    "large": (True, "There is more to send than one sync can carry. Nothing was changed."),
+    "large": (True, "Your lists are larger than one sync can carry (16 MB packed), so nothing was changed. Long notes take the "
+                    "most room. In What your other computers get, keep one long list on this computer only, then try again."),
     "odd": (True, "{name} sent something this computer did not understand, so nothing was saved. Update both computers to the "
                   "same version."),
     "locked": (False, "{name} is locked. Type its password there, and press Sync now again."),
+    "saving_here": (False, "This computer could not save the sync, such as when its drive is full or being checked by another "
+                           "program. Nothing is lost. Make some room, then press Sync now again."),
+    "saving_there": (False, "{name} could not save the sync, such as when its drive is full or in use. Nothing is lost. Look at "
+                            "that computer, then press Sync now again."),
     "busy": (False, "A sync is running already. Wait a moment."),
 }
 
@@ -88,8 +101,8 @@ def offered(conn, registry: dict, computer: dict) -> dict:
     return merging.offers(conn, registry, _person(computer), consent["rules"])[0]
 
 
-def _about(conn, data_dir: Path, mine: dict) -> dict:
-    return {"protocol": PROTOCOL, "epoch": (sync.read_state(conn) or {}).get("epoch", 0),
+def _about(conn, data_dir: Path, mine: dict, link: str) -> dict:
+    return {"protocol": PROTOCOL, "epoch": (sync.read_state(conn) or {}).get("epoch", 0), "turn": _turn(conn, link),
             "encrypted": db.is_encrypted(database_path(data_dir)),
             "lists": {name: offer.manifest() for name, offer in mine.items()}}
 
@@ -112,11 +125,21 @@ def _peer(conn, computer: dict) -> dict:
     return dict(conn.execute("SELECT * FROM core__sync_peers WHERE link_id = ?", (computer["id"],)).fetchone())
 
 
-def _same_past(conn, computer: dict, both: dict, here: int, there: int) -> bool:
-    """Whether what was agreed before still holds: not after a backup was put back on either computer. Then every
-    difference is asked about, because nobody can say which side is the newer one."""
+def _turn(conn, link: str) -> str:
+    """The random mark of the last sync saved here, or nothing. The main computer keeps the last two until the
+    joined one says it saved, because it never heard the newest when a sync stopped at that moment."""
+    row = conn.execute("SELECT value FROM core__sync_state WHERE key = ?", (f"turn:{link}",)).fetchone()
+    return row[0] if row else ""
+
+
+def _same_past(conn, computer: dict, both: dict, here: int, there: int, turn: str | None = None) -> bool:
+    """Whether what was agreed before still holds: not after a backup was put back on either computer, nor after a data
+    folder was copied back by hand, which only the `turn` the other computer names gives away (decision 0390). Then
+    every difference is asked about, because nobody can say which side is the newer one."""
     peer = _peer(conn, computer)
     held = (peer["epoch_here"], peer["epoch_there"]) == (here, there)
+    if turn is not None and turn not in _turn(conn, computer["id"]).split(" "):
+        held = False
     merging.forget(conn, computer["id"], both if held else None)
     conn.execute("UPDATE core__sync_peers SET epoch_here = ?, epoch_there = ? WHERE link_id = ?", (here, there, computer["id"]))
     return held
@@ -148,8 +171,8 @@ def _entries(found, both: dict) -> list[dict]:
 
 # ----- the main computer answers -----------------------------------------------------------------------------------------
 
-def answer(conn: sqlite3.Connection, loaded: list, data_dir: Path, computer: dict, step: str, sent: dict) -> dict:
-    """The main computer's reply to one step from a joined computer. Raises SyncStopped, and ValueError, KeyError or
+def answer(conn: sqlite3.Connection, loaded: list, data_dir: Path, computer: dict, step: str, sent: dict) -> bytes:
+    """The main computer's packed reply to one step from a joined computer. Raises SyncStopped, and ValueError, KeyError or
     TypeError for something odd; whatever it raises, nothing of that step is kept."""
     registry = registry_of(conn, loaded)
     try:
@@ -158,10 +181,10 @@ def answer(conn: sqlite3.Connection, loaded: list, data_dir: Path, computer: dic
     except SyncStopped as stop:
         with db.transaction(conn):
             _peer(conn, computer)
-            _result(conn, computer, "yes_here" if stop.why == "yes_here" else stop.why)
+            _result(conn, computer, stop.why)
         raise SyncStopped("yes_there") if stop.why == "yes_here" else stop
     if step == "start":
-        return _about(conn, data_dir, mine)
+        return pack(_about(conn, data_dir, mine, computer["id"]))
     store = records.Records(conn, registry)
     both = merging.in_both(store, mine, sent["lists"])
     if sent["both"] != _agreed_on(both):
@@ -170,10 +193,15 @@ def answer(conn: sqlite3.Connection, loaded: list, data_dir: Path, computer: dic
         first = not _synced(conn, computer)
         if first:
             backups.before_sync(data_dir)
-        with db.transaction(conn):
-            return _exchange(store, data_dir, computer, both, sent)
+        try:
+            with db.transaction(conn):
+                return pack(_exchange(store, data_dir, computer, both, sent))  # too large, and nothing is kept here either
+        except SyncStopped as stop:
+            with db.transaction(conn):
+                _result(conn, computer, stop.why)
+            raise
     with db.transaction(conn):
-        return _confirm(store, computer, both, sent)
+        return pack(_confirm(store, computer, both, sent))
 
 
 def _synced(conn, computer: dict) -> bool:
@@ -185,7 +213,11 @@ def _exchange(store, data_dir, computer: dict, both: dict, sent: dict) -> dict:
     conn, link = store.conn, computer["id"]
     marks = merging.Marks(link, both)
     here_now = (sync.read_state(conn) or {}).get("epoch", 0)
-    held = _same_past(conn, computer, both, here_now, sent["epoch"])
+    given = sent["turn"]
+    if not isinstance(given, str) or len(given) > 40 or " " in given:
+        raise ValueError("turn")
+    held, turn = _same_past(conn, computer, both, here_now, sent["epoch"], given), secrets.token_hex(8)
+    sync.put_state(conn, f"turn:{link}", f"{given} {turn}")
     there = merging.from_wire(both, sent["records"])
     here = merging.state(conn, both)
     before = merging.read_marks(conn, merging.BASE, link)
@@ -212,8 +244,8 @@ def _exchange(store, data_dir, computer: dict, both: dict, sent: dict) -> dict:
             choices.append({"list": name, "id": gid, "detail": "", "kind": "refused", "reason": "rule_main"})
     merging.write_marks(conn, merging.BASE, link, base, before)
     waiting = merging.write_choices(conn, link, choices, "here", _now())
-    _result(conn, computer)
-    return {"changes": theirs, "choices": choices, "saved": len({(d["list"], d["id"]) for d in saved.done}), "waiting": waiting}
+    _result(conn, computer, "unfinished")  # until the other one says that it saved its part
+    return {"turn": turn, "changes": theirs, "choices": choices, "saved": len({(d["list"], d["id"]) for d in saved.done}), "waiting": waiting}
 
 
 def _agree(base: dict, done: list) -> None:
@@ -239,6 +271,7 @@ def _confirm(store, computer: dict, both: dict, sent: dict) -> dict:
                      (link, e["list"], e["id"], "deleted" if used else "refused", "used" if used else "rule_joined",
                       "false" if used else "null", json.dumps(_marks(e["marks"]) if used else {}, sort_keys=True), _now()))
     waiting = conn.execute(f"SELECT COUNT(*) FROM {merging.CHOICES} WHERE link_id = ? AND keep = 0", (link,)).fetchone()[0]
+    sync.put_state(conn, f"turn:{link}", _turn(conn, link).split(" ")[-1])  # it has the newest: an older one is an old copy
     _result(conn, computer, done=True)
     links.note(conn, "sync_done", "system", name=computer["name"], got=int(sent["saved"]), sent=len(done), waiting=waiting)
     return {}
@@ -256,22 +289,26 @@ def _context(certificate: str) -> ssl.SSLContext:
 
 def _ask(address: str, port: int, certificate: str, path: str, sent: dict, key: str = "") -> dict:
     """One question to the main computer over TLS, and its answer."""
-    body = gzip.compress(json.dumps(sent).encode(), 6)
-    if len(body) > MOST_SENT:
-        raise SyncStopped("large")
-    asking = http.client.HTTPSConnection(address, port, timeout=SECONDS, context=_context(certificate))
+    body = _squeeze(sent)
+    asking = http.client.HTTPSConnection(address, port, timeout=CONNECT_SECONDS, context=_context(certificate))
+    let_in = False
     try:
+        asking.connect()
+        let_in = True
+        asking.sock.settimeout(SECONDS)
         asking.request("POST", path, body, {"Content-Type": "application/json", "Content-Encoding": "gzip",
                                             "Origin": f"https://{address}:{port}", "Authorization": f"Bearer {key}"})
         reply = asking.getresponse()
-        data, status = reply.read(MOST_SENT * 4 + 1), reply.status
+        data, status = reply.read(MOST_SENT + 1), reply.status
     except ssl.SSLCertVerificationError as error:
-        raise SyncStopped("certificate") from error
+        raise SyncStopped("clock" if error.verify_code in CLOCKS else "certificate") from error
+    except TimeoutError as error:
+        raise SyncStopped("slow" if let_in else "unreachable") from error
     except (OSError, http.client.HTTPException) as error:
         raise SyncStopped("unreachable") from error
     finally:
         asking.close()
-    if len(data) > MOST_SENT * 4:
+    if len(data) > MOST_SENT:
         raise SyncStopped("large")
     if status == 403 and not data.startswith(b"\x1f\x8b"):
         raise SyncStopped("paused")  # the door's own page: Sign-in is off there
@@ -284,8 +321,17 @@ def _ask(address: str, port: int, certificate: str, path: str, sent: dict, key: 
     return found
 
 
+def _squeeze(found: dict) -> bytes:
+    plain = json.dumps(found).encode()
+    packed = gzip.compress(plain, 6)
+    if len(packed) > MOST_SENT or len(plain) > MOST_UNPACKED:
+        raise SyncStopped("large")
+    return packed
+
+
 def pack(found: dict) -> bytes:
-    return gzip.compress(json.dumps(found).encode(), 6)
+    """An answer as it is sent, or SyncStopped when it is more than one sync can carry."""
+    return _squeeze(found)
 
 
 def unpack(data: bytes) -> dict:
@@ -365,12 +411,16 @@ def run(loaded: list, data_dir: Path, extra_backup_dir: Path | None = None) -> d
             conn = db.connect(path)
             try:
                 return _run(conn, loaded, data_dir, computer, extra_backup_dir)
-            except (KeyError, TypeError, ValueError, SyncStopped) as error:
-                stop = error if isinstance(error, SyncStopped) else SyncStopped("odd")
-                log.warning("A sync stopped (%s)", stop.why)
-                with db.transaction(conn):
-                    _peer(conn, computer)
-                    _result(conn, computer, stop.why)
+            except (KeyError, TypeError, ValueError, AttributeError, OSError, sqlite3.Error, PlainError) as error:
+                stop = error if isinstance(error, SyncStopped) else SyncStopped(
+                    "saving_here" if isinstance(error, (OSError, sqlite3.Error, PlainError)) else "odd")
+                log.warning("A sync stopped (%s, %s)", stop.why, type(error).__name__)
+                try:
+                    with db.transaction(conn):
+                        _peer(conn, computer)
+                        _result(conn, computer, stop.why)
+                except sqlite3.Error:
+                    pass  # the drive that could not take the sync may not take this line either
                 raise stop from error
             finally:
                 conn.close()
@@ -385,7 +435,10 @@ def _run(conn, loaded, data_dir, computer: dict, extra_backup_dir) -> dict:
     def ask(step: str, sent: dict) -> dict:
         return _ask(computer["address"], computer["port"], computer["certificate"], f"/sync/{step}", sent, computer["key"])
 
-    about = _about(conn, data_dir, mine)
+    with db.transaction(conn):
+        _peer(conn, computer)
+        _result(conn, computer, "unfinished")  # what this computer says if it is switched off before the end
+    about = _about(conn, data_dir, mine, link)
     main = ask("start", about)
     _check_about(data_dir, main)
     both = merging.in_both(store, mine, main["lists"])
@@ -412,7 +465,7 @@ def _run(conn, loaded, data_dir, computer: dict, extra_backup_dir) -> dict:
                      "reason": "used" if r["why"] == "used" else "rule_joined", "here": True,
                      "marks_here": {merging.GONE: 1} if r["why"] == "used" else {}} for r in refused]
         waiting = merging.write_choices(conn, link, choices, "there", _now())
-        _result(conn, computer)
+        sync.put_state(conn, f"turn:{link}", str(reply["turn"])[:40])
     done = [{"list": k[0], "id": k[1], "marks": m} for k, m in found.items()]
     ask("confirm", dict(about, done=done, refused=refused, saved=int(reply["saved"])))
     with db.transaction(conn):

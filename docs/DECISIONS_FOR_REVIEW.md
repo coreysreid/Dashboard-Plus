@@ -60,6 +60,11 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Nothing is matched by name, so an item typed on both is there twice after the first sync. | Guess that they are the same. | 0381 |
 | A record already shared cannot be erased for good. | A way to erase it on every computer. | 0381 |
 | A detail the household marked sensitive follows the list's sharing answer, as 0351 decided. | A mark also keeps it on this computer. | 0381 |
+| After an old data folder is put back by hand, the next sync asks about every difference. | The old values win, or the other computer's do. | 0390 |
+| A wrong date on either computer stops the sync and says so. | Ignore the date, since the computers know each other. | 0390 |
+| One sync carries at most 16 MB packed, in both directions. | A larger limit, or sending in parts. | 0390 |
+| The buttons on Review say Keep this computer's and Keep the other computer's, with each name beside its value. | The computer's name on the button. | 0390 |
+| A renamed Mac is still the same computer; a renamed Windows or Linux computer joins again. | All three go by their name, or none does. | 0390 |
 
 ## Read/Edit, wide pages and Is my data healthy (0382)
 

@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import socket
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -20,6 +21,7 @@ HOME_DAYS = 5 * 365  # each device installs the home certificate once, so it las
 HOME_WARN_DAYS = 60
 SERVER_DAYS = 90
 SERVER_RENEW_DAYS = 30  # with this many days left a new one is made; no device notices
+LEFT_SECONDS = 3600  # a file still being written is never this old
 CLOCK_SLACK = timedelta(days=1)  # a device whose clock is a little behind still accepts a new certificate
 # The only addresses the home certificate can ever vouch for: the private ranges routers hand out, and this computer.
 HOME_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")
@@ -55,6 +57,12 @@ def write_private(path: Path, data: bytes) -> None:
         db.replace_file(fresh, path)
     finally:
         fresh.unlink(missing_ok=True)
+    for left in path.parent.glob(f"{path.name}.*.new"):  # a key half written when the power went, long ago (0390)
+        try:
+            if time.time() - left.stat().st_mtime > LEFT_SECONDS:
+                left.unlink()
+        except OSError:
+            pass  # another try at the next write
 
 
 # ----- where this computer can be reached -------------------------------------------------------------------------
