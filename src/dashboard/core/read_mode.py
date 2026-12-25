@@ -10,7 +10,7 @@ READ, EDIT = "read", "edit"
 HOUSEHOLD = "household"
 # The only things that may be sent from a page in Read. None of them changes a record: they show a private detail
 # the person pressed Show for, open a print sheet, save the display choice itself, sign in, lock, or make an export.
-SAFE_POSTS = (r"/settings/read-edit", r"/whats-new/dismiss", r"/settings/detail/.*", r".*/show", r"/t/[^/]+/\d+/reveal", r"/t/[^/]+/total",
+SAFE_POSTS = (r"/settings/read-edit", r"/whats-new/dismiss", r"/settings/detail/.*", r"/settings/text-size", r".*/show", r"/t/[^/]+/\d+/reveal", r"/t/[^/]+/total",
               r"/recent", r"/sheet/.+", r"/sign-in.*", r"/unlock", r"/report", r"/settings/export", r"/settings/usefulness",
               r"/settings/encryption/lock", r"/settings/backups/[^/]+/[^/]+/open",
               # Show on a page of its own address (decision 0387): the same page, with what waited behind Show.

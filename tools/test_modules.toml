@@ -1,6 +1,7 @@
 # Which modules each test module loads, recorded by: python tools/run_tests.py --record-modules (decision 0212).
 # "*" means every module. A test missing here is treated as using every module. Generated; do not edit by hand.
 [loads]
+test_a11y_0391 = "*"
 test_accessible_names_0135 = "*"
 test_actions = []
 test_adjusts = []
@@ -92,6 +93,7 @@ test_grab_receipt_drafts_0210 = "*"
 test_grouped_suggestions = ["stock"]
 test_health_lists_ask_first_0145 = ["medical", "medicine_doses", "people", "pets", "stock"]
 test_health_weight_watch_0183 = ["people", "pets"]
+test_help_0388 = "*"
 test_help_index_groups_0328 = ["documents", "grab_list", "people", "stock"]
 test_help_links_0203 = "*"
 test_help_pages_0189 = "*"
@@ -122,6 +124,7 @@ test_lane_b_sweep_0196 = "*"
 test_list_views_0380 = "*"
 test_list_wording_0198 = "*"
 test_lock_requirements = []
+test_look_0384 = ["stock"]
 test_main = []
 test_mcp_connector = []
 test_medicine_plan_drafts_0209 = ["medicine_doses", "medicine_plan", "people"]
@@ -209,6 +212,7 @@ test_private_lists_and_dose_calendar = ["medicine_doses", "people"]
 test_private_reveal = ["medicine_doses", "people"]
 test_project_map = []
 test_purchase_prices = "*"
+test_qa_0387 = "*"
 test_question_loop_0171 = "*"
 test_read_edit_0382 = "*"
 test_readiness_ask_again = ["home_layout", "medical", "people", "pets", "readiness", "stock"]
@@ -239,6 +243,7 @@ test_sensitive_0351 = "*"
 test_server = "*"
 test_server_m1_checks = "*"
 test_server_usb_stick = "*"
+test_settings_tiles_0389 = ["people", "stock"]
 test_setup = ["people"]
 test_sharing_0378 = ["documents", "home_layout", "people", "pets", "stock"]
 test_sharing_consent_0383 = ["documents", "home_layout", "people", "pets", "stock"]

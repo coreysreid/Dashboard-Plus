@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Text size · Dashboard Plus{% endblock %}
+{% block body %}
+{# Decision 0391: three sizes, one press each, so it works without scripts. The page itself changes size when one is chosen. #}
+<p class="muted"><a href="/settings">Settings</a></p>
+<h1>Text size</h1>
+<p class="lead">Make everything bigger to read: the menu, lists, forms and charts. Printed sheets keep their own size.</p>
+{% if done %}<p class="notice" role="status">Saved. Every page now uses {{ now | capitalize }} text.</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<p id="whose">{% if signed_in %}This is only for you, {{ signed_in.name }}.{% else %}This is for everyone who uses this computer. With <a href="/settings/sign-in">Sign-in</a> on, each person has their own.{% endif %} Your text size is <strong>{{ now | capitalize }}</strong>.</p>
+<div class="cards text-sizes">
+{% for s in sizes %}
+<section class="card{% if s.key == now %} detail-mine{% endif %}" aria-labelledby="size-{{ s.key }}">
+  <h2 id="size-{{ s.key }}">{{ s.name }}</h2>
+  <p>{{ s.words }}</p>
+  {% if s.key == now %}<p><strong>Your text size now</strong></p>{% else %}
+  <form method="post" action="/settings/text-size" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" name="size" value="{{ s.key }}">Use {{ s.name }}</button></form>{% endif %}
+</section>
+{% endfor %}
+</div>
+<p class="muted">Your browser's own zoom (Ctrl and +) also works, and adds to this. <a href="/help/text-size">Help with text size</a></p>
+{% endblock %}

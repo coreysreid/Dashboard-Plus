@@ -137,15 +137,15 @@ class LargeHouseholdTests(TempDirTestCase):
         item = self.one("SELECT id FROM stock__items WHERE name = 'Example supply 0150'")
         place = self.one("SELECT id FROM stock__places WHERE name = 'Level 5 place 150'")
         return [
-            ("Home", "/", 77),  # 78 to 77 with 0392 (nothing rewritten when a kept figure is the same); 66 to 78: Read or Edit, and the data health check once a day (0382); # 61 since On order is one more Stock list on Home (decision 0324); 62 to 64: the menu lists views on every page (0340) and Home reads the planned-dose choice (0348); 64 to 65: which lists are not everyone's (0375); 65 to 66: how much this person sees (0379)
+            ("Home", "/", 78),  # 77 with 0392 plus one for the text size read once a page (0391); 78 to 77 with 0392 (nothing rewritten when a kept figure is the same); 66 to 78: Read or Edit, and the data health check once a day (0382); # 61 since On order is one more Stock list on Home (decision 0324); 62 to 64: the menu lists views on every page (0340) and Home reads the planned-dose choice (0348); 64 to 65: which lists are not everyone's (0375); 65 to 66: how much this person sees (0379)
             ("Needs attention", "/attention", 30),
-            ("Stock list", "/t/stock__items", 12),
-            ("Stock list sorted by name, last first", "/t/stock__items?sort=name&desc=1", 12),
-            ("Stock list sorted by amount", "/t/stock__items?sort=quantity", 12),
+            ("Stock list", "/t/stock__items", 13),  # 12 to 13: the text size (0391)
+            ("Stock list sorted by name, last first", "/t/stock__items?sort=name&desc=1", 13),  # 12 to 13: the text size (0391)
+            ("Stock list sorted by amount", "/t/stock__items?sort=quantity", 13),  # 12 to 13: the text size (0391)
             ("Stock list, last rows", "/t/stock__items/rows?offset=1950", 12),
             ("Stock search", "/t/stock__items/suggest?column=name&q=supply 1234", 10),
             ("Place search by a middle name", "/t/stock__places/suggest?column=name&q=Level 3 place 040", 10),
-            ("Stock item page", f"/t/stock__items/{item}", 32),  # 31 to 32: Read or Edit (0382); # 26 to 27: On order (0324); 27 to 28: 0343 to 0345; 28 to 29: the menu lists views (0340); 29 to 30: which lists are not everyone's (0375); 30 to 31: how much this person sees (0379)
+            ("Stock item page", f"/t/stock__items/{item}", 33),  # 32 to 33: the text size (0391); # 31 to 32: Read or Edit (0382); # 26 to 27: On order (0324); 27 to 28: 0343 to 0345; 28 to 29: the menu lists views (0340); 29 to 30: which lists are not everyone's (0375); 30 to 31: how much this person sees (0379)
             ("Add a Stock item (600 places to choose from)", "/t/stock__items/new", 12),
             ("Place page", f"/t/stock__places/{place}", 30),
             ("Batches", "/t/stock__lots", 20),

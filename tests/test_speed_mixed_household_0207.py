@@ -288,8 +288,8 @@ class MixedHouseholdTests(TempDirTestCase):
             # Home also checks every measure for Noticed in your records (decision 0225): 120 measured, one question
             # per list of records rather than one per record. The pinned view's weights chart drawn on its card
             # (decision 0265) adds 12, so 135 became 150.
-            ("Home with This week at a glance", "GET", "/", {}, 165),  # 166 to 165 with 0392; 153 to 166: Read or Edit, and the data health check once a day (0382); # 150 to 151: the menu lists views on every page (decision 0340); 151 to 152: which lists are not everyone's (0375); 152 to 153: how much this person sees (0379)
-            ("Noticed in your records", "GET", "/analysis/noticed", {}, 29),
+            ("Home with This week at a glance", "GET", "/", {}, 166),  # 165 with 0392 plus one for the text size (0391); 166 to 165 with 0392; 153 to 166: Read or Edit, and the data health check once a day (0382); # 150 to 151: the menu lists views on every page (decision 0340); 151 to 152: which lists are not everyone's (0375); 152 to 153: how much this person sees (0379)
+            ("Noticed in your records", "GET", "/analysis/noticed", {}, 30),
             ("Needs attention", "GET", "/attention", {}, 40),
             ("Money accounts, shown", "POST", "/ledger/money", {}, 20),
             ("A Money account with three years of entries", "GET", f"/ledger/money/account/{card}", {}, 25),
@@ -301,7 +301,7 @@ class MixedHouseholdTests(TempDirTestCase):
             ("Money plan, shown", "POST", "/ledger/money/plan", {"month": "2026-10"}, 40),
             ("Money back: choose the purchase", "POST", f"/ledger/money/money-back/{pay}", {}, 25),
             ("Money back: search the purchases", "POST", f"/ledger/money/money-back/{pay}/pick", {"words": "shop"}, 25),
-            ("Transactions list", "GET", "/t/money__transactions", {}, 13),
+            ("Transactions list", "GET", "/t/money__transactions", {}, 14),  # 13 to 14: the text size (0391)
             # Each of the file's 28 rows is checked for real before it is shown (decision 0150): this grows with
             # the file, never with the household.
             ("Bank file preview, 28 rows", "POST", f"/ledger/money/account/{everyday}/bring-in/read",
@@ -311,7 +311,7 @@ class MixedHouseholdTests(TempDirTestCase):
             ("Dose calendar", "GET", "/calendar/medicine_doses__doses?month=2026-11", {}, 25),
             ("Dose calendar, shown", "POST", "/calendar/medicine_doses__doses", {"month": "2026-11"}, 65),
             ("Dose calendar a year ago, shown", "POST", "/calendar/medicine_doses__doses", {"month": "2025-11"}, 65),
-            ("Doses by day", "GET", "/daily/medicine_doses__doses", {}, 20),
+            ("Doses by day", "GET", "/daily/medicine_doses__doses", {}, 21),  # 20 to 21: the text size (0391)
             ("Doses by day, shown", "POST", "/daily/medicine_doses__doses", {"subject": str(person)}, 30),
             ("Review: three receipts and a spreadsheet waiting", "GET", "/review", {}, 60),
             ("Month by month", "GET", "/outcomes", {}, 15),
@@ -324,7 +324,7 @@ class MixedHouseholdTests(TempDirTestCase):
             ("Pet timeline", "GET", f"/timeline/pets__pets/{pet}", {}, 20),
             ("Vehicle timeline, Earlier", "GET", f"/timeline/vehicles__vehicles/{car}?before=2025-01-01", {}, 15),
             ("Person page", "GET", f"/t/people__people/{person}", {}, 40),
-            ("Pet page", "GET", f"/t/pets__pets/{pet}", {}, 46),
+            ("Pet page", "GET", f"/t/pets__pets/{pet}", {}, 47),  # 46 to 47: the text size (0391)
             ("Vehicle page with Fuel and distance", "GET", f"/t/vehicles__vehicles/{car}", {}, 45),
             ("Fuel and distance", "GET", f"/compare-months/vehicle_running__fuel/distance?subject={car}", {}, 25),
             ("Things to do: Calendar", "GET", "/to-do/calendar?month=2026-11", {}, 50),

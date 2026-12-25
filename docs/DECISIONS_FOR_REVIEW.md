@@ -179,6 +179,15 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Search matches every typed word in the title, sentence, heading or hidden words, and stores nothing. | Match any word; remember searches. | 0389 |
 | "Updates and about" holds Help and the version only; there is no update checker. | An update checker. | 0389 |
 
+## Accessibility and Text size (0391)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Three named sizes: Normal, Larger (125%) and Largest (150%), in Settings, Look and feel. | A slider or typed percentage; asking on the first run. | 0391 |
+| Kept per person with sign-in and per household without; Read mode allows it. | Kept only in the browser. | 0391 |
+| The menu folds behind Menu sooner at bigger text; printed sheets stay at normal size. | A squeezed menu; printing at the chosen size. | 0391 |
+| Sign-in and unlock pages stay at Normal. | Reading a saved choice before sign-in. | 0391 |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.
