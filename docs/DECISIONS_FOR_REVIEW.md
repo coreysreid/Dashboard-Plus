@@ -234,6 +234,15 @@ So where a choice would have waited for User 1, the recommended option that fits
 | **Intel Macs: no download**, as 0386 decided. | An old `cryptography` for them. |
 | **The release still shows for about half an hour with no files** after it is published on the website (0291). | A draft first, which needs a computer with git to push the tag. |
 
+## The third check, in a real browser (0396)
+
+| Taken | Not taken |
+|---|---|
+| A filter's boxes fold once it is in use, so the rows come first. | Keep them open, as 0394 had it. |
+| At Larger and Largest, a chart's table turns into cards on a wider window than at Normal (800 and 960 px, not 640). | Keep the table and let it scroll sideways in a frame. |
+| In Read, the buttons that lead to a form for a change are grey words. | Leave them live and explain on the next page. |
+| With scripts off, Print and Copy are left out; the browser's own Print still works. | Show them, though they do nothing. |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.

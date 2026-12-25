@@ -267,7 +267,7 @@
 {% if u.intro %}<p><strong>{{ u.intro }}</strong></p>{% endif %}
 {% if u.rows %}
 {% if u.reveal and u.rows | selectattr("private") | list %}<p><button type="button" class="quiet" data-reveal-all="under-{{ u.table }}">{{ u.reveal }}</button></p>{% endif %}
-<table class="grid chart-table">
+<div class="scroll"><table class="grid chart-table">
   <thead><tr><th scope="col">Record</th>{% for l in u.labels %}<th scope="col">{{ l }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for r in u.rows %}
@@ -277,7 +277,7 @@
   </tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 {% if u.more %}<p class="muted">The latest {{ u.rows | length }} of {{ u.total }} are shown. <a href="{{ u.list }}">Open {{ u.list_title | lower }}</a> for the rest.</p>{% endif %}
 {% else %}<p class="muted" data-empty-list>{{ empty_words(u.list_title, record_name) }}</p>{% endif %}
 {% for r in related if r.table == u.table %}<div class="actions">{{ add_button(r) }}</div>{% endfor %}

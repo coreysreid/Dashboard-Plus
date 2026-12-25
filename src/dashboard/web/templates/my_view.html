@@ -20,7 +20,7 @@
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <button type="submit" class="quiet" data-show-view>Show details</button></form>{% endif %}
   {% if shown or printing %}<a class="button quiet" href="/views/{{ view.id }}">Hide details</a>{% endif %}
-  <button type="button" class="quiet" data-print>{{ "Print with private details" if printing else "Print this view" }}</button>
+  <button type="button" class="quiet needs-script" data-print>{{ "Print with private details" if printing else "Print this view" }}</button>
   {% if can_print_detailed %}<form class="m-0" method="post" action="/views/{{ view.id }}/print">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <button type="submit" class="quiet" data-print-detailed>Print detailed…</button></form>{% endif %}

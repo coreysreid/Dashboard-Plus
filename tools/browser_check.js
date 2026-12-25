@@ -2177,7 +2177,8 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
   async function checkTextSize() {  // Text size (decision 0391): Larger and Largest scale the whole page, remembered, and still fit a phone
     const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     const rootPx = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
-    const samples = ['/', '/settings', '/to-do', '/attention', '/help', '/charts/utilities__readings', '/t/people__people'];
+    const samples = ['/', '/settings', '/to-do', '/attention', '/help', '/charts/utilities__readings', '/t/people__people',
+                     '/t/people__people/1', '/t/people__people/new', '/settings/import', '/supplies/stock__items'];  // forms and long words (0396)
     try {
       await goto('/settings/text-size');
       expect(await rootPx() === 16, 'Text should start at Normal (16px).');
@@ -2209,12 +2210,20 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
         }
       }
       expect(read >= 8, `Only ${read} pages could be read with Largest text.`);
+      // With scripts off nothing can press Menu, so the menu has to be open already, at Largest too (decision 0396).
+      const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 800 }, storageState: await page.context().storageState() });
+      try {
+        const bare = await plain.newPage();
+        await bare.goto(base + '/');
+        expect(await bare.isVisible('.side a[href="/settings"]') && !(await bare.isVisible('.menu-button')),
+               'With scripts off at 360px and Largest text the menu should be open, with no Menu button that does nothing.');
+      } finally { await plain.close(); }
       await goto('/settings/text-size');
       await submit('button:text-is("Use Larger")');
       expect(await rootPx() === 20, 'Larger should make the page text 20px.');
       await submit('button:text-is("Use Normal")');
       expect(await rootPx() === 16, 'Normal should put the text back to 16px.');
-      ok(`text size: Normal, Larger (20px) and Largest (24px), remembered, ${read} pages read at 1280 and 360px with no sideways scroll, and the menu folds behind Menu (0391)`);
+      ok(`text size: Normal, Larger (20px) and Largest (24px), remembered, ${read} pages read at 1280 and 360px with no sideways scroll, the menu folds behind Menu (0391), and it is open with scripts off (0396)`);
     } finally {
       await page.setViewportSize({ width: 1280, height: 720 });
     }

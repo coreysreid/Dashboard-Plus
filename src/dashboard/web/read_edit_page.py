@@ -14,7 +14,8 @@ WORDS = "You are in Read, so nothing was changed. Switch to Edit at the top of t
 FORM = re.compile(r"<form\b[^>]*>.*?</form>", re.S | re.I)
 # A link that opens a page for adding or changing something. The page still opens by its address, with its forms left out.
 LINK = re.compile(r"<a\b[^>]*?href=\"([^\"]*)\"[^>]*>(.*?)</a>", re.S | re.I)
-CHANGE_ADDRESS = re.compile(r"(/new|/add|/edit|/import|/arrange(-home)?|/split|/unit|/change|/set-aside|/count|/erase|/restore)([/?#].*)?$"
+CHANGE_ADDRESS = re.compile(r"(/new|/add|/edit|/import|/arrange(-home)?|/split|/unit|/change|/set-aside|/count|/erase|/restore|/receipt"
+                            r"|/do/[a-z_]+|/bring-in/[a-z_]+)([/?#].*)?$"
                             r"|[?&](mode=(edit|arrange)|new=1)")
 
 

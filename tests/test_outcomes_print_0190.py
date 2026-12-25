@@ -35,7 +35,7 @@ class PrintTests(OutcomesTestCase):
         self.assertNotIn("<a ", sheet)
         print_rules = re.search(r"@media print \{(.*?)\n  \}", page, re.S).group(1)
         self.assertIn(".no-print { display: none !important; }", print_rules)
-        self.assertRegex(page, r'<div class="actions no-print">\s*<button type="button" data-print>Print</button>')
+        self.assertRegex(page, r'<div class="actions no-print">\s*<button type="button" data-print class="needs-script">Print</button>')
 
     def test_page_rules_suit_a4_and_letter(self):
         page = self.page()

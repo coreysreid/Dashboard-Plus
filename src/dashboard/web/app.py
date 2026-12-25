@@ -28,6 +28,11 @@ OPEN_PATHS = {"/api/ping", "/api/shutdown", "/start"}
 # Helper API refusals for an address or method no route takes (decision 0191): they point at the one list of routes.
 ROUTES_LISTED = "GET /api/v1/openapi.json lists every helper address and what each takes."
 UNKNOWN_HELPER_ADDRESS = "There is nothing at this helper address. " + ROUTES_LISTED
+# What a person reads when the web library refuses a request before any page of ours answers (decision 0396).
+REFUSED_WORDS = {
+    405: "There is nothing to show at this address by itself. It is where a form was sent. Nothing was changed.",
+    413: "That was too big to read, so nothing was saved. Try a smaller file, or fewer words.",
+    None: "That could not be done, and nothing was changed. Go back and try again."}
 # The Content-Security-Policy sent on every response (decision 0139). Scripts run only from this program's own
 # /static/ files. Styles may also be inline, because pages carry style attributes and small style blocks.
 CONTENT_SECURITY_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -648,7 +653,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                        405: wrong_method(error)}.get(error.code, "That request was refused.")
             return api_error(error.code or 400, code, message)
         # Ordinary refusals (wrong method, bad request) are not crashes: no error report, the right code.
-        return render_template("error.html", message=error.description or "That request was refused."), error.code
+        # The web library's own sentences ("The method is not allowed for the requested URL") never reach a person (0396).
+        own = error.description if error.description != type(error).description else None
+        return render_template("error.html", message=own or REFUSED_WORDS.get(error.code, REFUSED_WORDS[None])), error.code
 
     @app.errorhandler(Exception)
     def unexpected(error):
