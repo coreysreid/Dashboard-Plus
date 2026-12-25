@@ -205,13 +205,14 @@ class QueryLimitTests(SpeedCase):
     # Stock item page 28 to 29 with decision 0340: the menu lists the household's views, one fixed read of core__views on every page.
     # Stock item page 29 to 30, and Service page 20 to 21, with decision 0375: one fixed question on every page asks which lists are not the whole household's.
     # Stock item page 30 to 31, and Service page 21 to 22, with decision 0379: one fixed question on every page asks how much this person sees.
-    LIMITS = {"Home": 162, "Needs attention": 55, "Feeding calendar, this month": 20,
+    # One more question a page with decision 0391 (the text size is read once a page): Home 162 to 163 and any limit raised by one below.
+    LIMITS = {"Home": 163, "Needs attention": 55, "Feeding calendar, this month": 20,
               "Vehicle services calendar": 35, "Things to do: Calendar, all lists": 70,
               "Feeding bars by month": 20, "Spent per month: after Show": 45, "Pet timeline, first page": 20,
-              "Pet timeline, Earlier": 25, "Pet page with panels": 46, "Vehicle page with panels": 45,
-              "Routine page with panels": 30, "Home care job page": 30, "Service page (history)": 23,
-              "Person page with panels": 35, "Stock item page": 32, "Garden job page": 20, "Alarm page": 20,
-              "Lent out page": 20, "Garden calendar": 35, "Alarm checks calendar": 20, "Lent out calendar": 25,
+              "Pet timeline, Earlier": 25, "Pet page with panels": 47, "Vehicle page with panels": 45,
+              "Routine page with panels": 30, "Home care job page": 30, "Service page (history)": 24,
+              "Person page with panels": 35, "Stock item page": 33, "Garden job page": 20, "Alarm page": 20,
+              "Lent out page": 20, "Garden calendar": 35, "Alarm checks calendar": 21, "Lent out calendar": 25,
               "Routines calendar": 20, "Routines bars by week": 20, "Home care bars by month": 20}
 
     def test_pages_answer_within_their_query_limits(self):

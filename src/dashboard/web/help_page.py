@@ -198,7 +198,7 @@ NEW_TOPICS = (
     Topic("read-and-edit", 'Reading without changing anything: Read and Edit', 'Look around without changing anything by accident, and switch back.',
           ('Switch to Read', 'Switch to Edit', 'Show')),
     Topic("text-size", 'Text size: Normal, Larger and Largest', 'Make everything bigger to read, and put it back.',
-          ('Settings', 'Text size', 'Use Larger', 'Use Largest', 'Use Normal', 'Menu')),
+          ('Settings', 'Text size', 'Menu')),
     Topic("whats-new", "What's new in 2.0", 'Where to find each new part of Dashboard Plus 2.0, in plain words.',
           ()),
     Topic("after-an-update", 'When Dashboard Plus is updated', 'The copy made before an update, what Home says, backing up first and going back.',
