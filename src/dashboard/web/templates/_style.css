@@ -29,7 +29,7 @@
     body { margin: 0; background: var(--bg); color: var(--fg); font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     /* Text size (decision 0391): one root size; every length here is in rem, so the menu, tables, forms and charts follow. Paper keeps its own. */
     html { font-size: 100%; }
-    @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }  /* nothing moves now; this keeps it so (0391) */
+    @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }  /* nothing is animated now; this keeps it so (0391) */
     html[data-text="larger"] { font-size: 125%; } html[data-text="largest"] { font-size: 150%; }
     @media print { html, html[data-text] { font-size: 100%; } }
     :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
