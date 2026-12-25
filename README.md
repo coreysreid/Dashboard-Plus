@@ -29,13 +29,28 @@ and what needs doing. You do not need to be good with computers.
 
 ## How to install it
 
-Windows, Mac and Linux each have their own step-by-step guide below:
-[Windows](#using-it-on-windows), [Mac](#on-a-mac-preview-not-signed-yet) and
-[Linux](#on-linux-preview). Downloads are on the
-[Releases page](https://github.com/coreysreid/Dashboard-Plus/releases). Unzip it,
-open it, and answer a few short questions. Already using an earlier version?
-Press **Save and exit** and copy your data folder somewhere safe first; the
-[release notes](docs/releases/v2.0.0.md) say how to update.
+There is no installer and no administrator password: you unpack a folder and open
+it. Your records are kept in a `data` folder you can see (on a Mac, in your
+Library folder), and they stay on your computer. Get the download for your
+computer from the [Releases page](https://github.com/coreysreid/Dashboard-Plus/releases):
+
+| Your computer | Download | Then |
+|---|---|---|
+| Windows 10 or 11 | `Dashboard-Plus-2.0.0-windows.zip` | Right-click it, choose *Extract All*, then double-click **Open Dashboard**. |
+| Mac with Apple silicon (M1 or later) | `Dashboard-Plus-2.0.0-macos-arm64-unsigned.zip` | Drag **Dashboard Plus** into Applications and open it. |
+| Linux, 64-bit Intel or AMD | `Dashboard-Plus-2.0.0-linux-x86_64.tar.gz` | Unpack it, then run `./open-dashboard.sh`. |
+
+Windows and macOS **will warn you the first time**, because this free program is
+not signed with a paid certificate. That is expected, and each guide says
+exactly what to click: [Windows](#using-it-on-windows),
+[Mac](#on-a-mac-preview-not-signed-yet) and [Linux](#on-linux-preview). Each
+guide also says how to check your download, update, get your records back and
+uninstall without losing them.
+
+To **update**, click **Save and exit**, copy your `data` folder somewhere safe,
+and put the new program in place without touching `data` (the
+[release notes](docs/releases/v2.0.0.md) have the steps). A copy of your records is made
+before anything changes.
 
 ## Our promise about your privacy
 
@@ -666,10 +681,12 @@ USB stick.
    Right-click the zip, choose *Extract All…*, then *Extract*. You get a folder
    called `Dashboard Plus`. Opening it inside the zip does not work; it tells
    you to extract it first. Leave it out of a folder that syncs to the internet, such as OneDrive.
-3. **Double-click `Open Dashboard`.** A small black window opens (leave it
-   open while you use the dashboard) and your browser shows the dashboard. If
-   no page appears, double-click it again; if your browser cannot be opened,
-   the black window shows an address to copy into it.
+3. **Double-click `Open Dashboard`.** Windows will probably warn you first
+   (see "Warnings you may see" below: click *More info*, then *Run anyway*). Then
+   a small black window opens (leave it open while you use the dashboard) and
+   your browser shows the dashboard. If no page appears, double-click it again;
+   if your browser cannot be opened, the black window shows an address to copy
+   into it.
 4. **Answer the setup questions:** who lives here, your country and type of
    home, and what you want to track. You can change these later in *Settings*.
 
@@ -688,32 +705,42 @@ Get-FileHash Dashboard-Plus-<version>-windows.zip
 Compare the code under *Hash* with the line for that file. Capitals do not
 matter. If they differ, delete the file and download it again.
 
-### "Windows protected your PC"
+### Warnings you may see, and why
 
-The first time, Windows will probably show a blue box saying **"Windows
-protected your PC"** and **"Unknown publisher"**. This is because Dashboard Plus
-is free and not signed with a paid certificate, not because anything is wrong
-with it. To carry on:
+Dashboard Plus is free and not signed with a paid certificate, so Windows does
+not know who made it. **Nothing is wrong with the file.** You can check it is
+the one GitHub built, as above.
 
-1. Click **More info**.
-2. Check the file is `Open Dashboard.bat`, then click **Run anyway**.
-
-Windows may ask again for *Save and exit Dashboard*; answer the same way. To
-stop these questions for good, before unzipping, right-click the zip, choose
-*Properties*, tick **Unblock** at the bottom and click *OK*. Only do this for a
-zip you downloaded from this project's GitHub page.
+- **A blue box, "Windows protected your PC", "Unknown publisher".** Click
+  **More info**, check the file is `Open Dashboard.bat`, then click **Run anyway**.
+- **Or a smaller box, "Open File - Security Warning".** Click **Run**.
+- Windows may ask again for *Save and exit Dashboard*; answer the same way. To
+  stop these questions for good, before unzipping, right-click the zip, choose
+  *Properties*, tick **Unblock** at the bottom and click *OK*. Only do this for a
+  zip you downloaded from this project's GitHub page.
+- **Your antivirus removes or blocks a file.** A new, unsigned program is
+  sometimes flagged by mistake. Check the download as above. If it matches, open your
+  antivirus's history of blocked items, restore the file and allow the
+  `Dashboard Plus` folder, or tell us on the Issues page which antivirus and
+  which file. If it does not match, delete the download.
+- **The Windows firewall asks about "Python".** It only does this if you turn on
+  *Other devices at home* in Settings, because Dashboard Plus uses its own copy of
+  Python. Tick **Private networks** only, then *Allow access*. Choose *Cancel*
+  if you do not use other devices.
 
 Dashboard Plus listens only on this computer (the address starts with
 `127.0.0.1`), so no other device can open it. That changes only if you turn on
-*Other devices at home* in Settings; Windows may then ask about its firewall,
-and *Private networks* is the only one it needs. It finds a free port by itself,
-so another program using one never stops it.
+*Other devices at home*. It finds a free port by itself, so another program using
+one never stops it. If a security program stops it from listening at all, the
+black window says so.
 
 ### Closing it
 
 Click **Save and exit** at the top of the page, or double-click `Save and exit
 Dashboard` in the folder. It makes a backup and finishes writing before it stops.
-**Always do this before unplugging a USB stick.**
+**Always do this before unplugging a USB stick.** If you close the black window or
+shut the computer down instead, nothing is lost, but the closing backup is
+skipped; the next start carries on as normal.
 
 ### Where your data is
 
@@ -751,6 +778,13 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
   `data` folder; they get their own setup questions.
 - To **move to a new computer**, copy the whole folder with its `data` folder.
 
+### Uninstalling
+
+Click **Save and exit**. Copy the `data` folder out if you want to keep your
+records, then delete the `Dashboard Plus` folder. Nothing else was installed.
+The second backup copy in `%LOCALAPPDATA%\Dashboard Plus` stays until you
+delete that folder too; leave it if you may want your records back.
+
 ### If something goes wrong
 
 Error pages explain the problem in plain words and offer **Save a report**,
@@ -777,10 +811,10 @@ if **Chip** begins with M1, M2, M3 or a later Apple chip and your macOS version
 is 11 or later. If it says **Processor: Intel**, this download is not for your
 Mac.
 
-To check the download, open **Terminal** (in Applications, Utilities), type
-`shasum -a 256 ` with a space after it, drag the zip into the window and press
-Return. The code should match the line for that file in the release's
-`SHA256SUMS.txt`.
+To check the download (if you like), open **Terminal** (in Applications,
+Utilities), type `shasum -a 256 ` with a space after it, drag the zip into the
+window and press Return. The code should match the line for that file in the
+release's `SHA256SUMS.txt`. If it does not, delete the zip and download it again.
 
 1. **Get the zip.** Open the [Releases page](https://github.com/coreysreid/Dashboard-Plus/releases) and, under the newest
    release, download `Dashboard-Plus-<version>-macos-arm64-unsigned.zip`, then
@@ -791,14 +825,18 @@ Return. The code should match the line for that file in the release's
    a ZIP inside a ZIP: open the outer one, then the inner one.)
 2. **Drag `Dashboard Plus.app` into your Applications folder.**
 3. **Double-click Dashboard Plus.** The first time, macOS says it could not
-   verify that Dashboard Plus is free of malware. Click **Done** (not *Move to
-   Bin*). Then open **System Settings**, choose **Privacy & Security**, scroll
-   down to the message about Dashboard Plus and click **Open Anyway**, then
-   confirm with your password or Touch ID. You may need to allow each new
-   unsigned preview build separately. If the warning or button is different
-   from these steps, stop and tell us your macOS version and the words on
-   screen. Do not turn off Mac security checks. On macOS 14 or earlier you can
-   instead Control-click the app, choose **Open**, then **Open** again.
+   verify that Dashboard Plus is free of malware. This is because the app is
+   not signed by Apple, and every app downloaded from the internet is checked
+   like this; it does not mean anything is wrong. Click **Done** (not *Move to
+   Trash*, which is called *Move to Bin* on some Macs). Then open **System
+   Settings**, choose **Privacy & Security**, scroll down to the message about
+   Dashboard Plus and click **Open Anyway**, then confirm with your password or
+   Touch ID. The button only appears after you have tried to open the app once,
+   and for about an hour afterwards. You may need to allow each new unsigned
+   preview build separately. If the warning or button is different from these
+   steps, stop and tell us your macOS version and the words on screen. Do not
+   turn off Mac security checks. On macOS 14 or earlier you can instead
+   Control-click the app, choose **Open**, then **Open** again.
 4. Your browser shows the dashboard. Answer the setup questions as on Windows.
 
 There is no separate app window or Dock icon: after opening the app, look for a
@@ -808,6 +846,10 @@ the tab, open the app once to bring the page back. To stop Dashboard Plus
 itself, click **Save and exit** on that page and wait for **Saved and closed**.
 If a failure alert appears, note its words (without personal details) for the
 Issues page.
+
+**If you close the browser tab,** Dashboard Plus is still running: open the app
+again to get the page back. If you restart the Mac without clicking **Save and
+exit**, your records are safe and the app simply starts again next time.
 
 **Where your data is:** in this Mac account's Application Support folder,
 separate from the app: `Library/Application Support/Dashboard Plus` inside your
@@ -823,9 +865,11 @@ Applications; if Finder asks, choose **Replace**. Open it, follow any new
 unsigned-app warning, and check that your existing records are still there. Do
 not delete the Application Support folder during an update.
 
-**To remove the app:** delete only **Dashboard Plus** from Applications. Delete
-the record and backup folders only if you deliberately want to erase your local
-copies, after checking any backup you want to keep. They are separate folders:
+**To uninstall without losing your records:** click **Save and exit**, then
+delete only **Dashboard Plus** from Applications. Your records stay where they
+are, and a new copy of the app finds them. Delete the folders below only if you
+deliberately want to erase your local copies, after checking any backup you want
+to keep. They are separate folders:
 
 - `~/Library/Application Support/Dashboard Plus` (your records)
 - `~/Library/Application Support/Dashboard Plus Backups` (the second backup copy)
@@ -838,9 +882,10 @@ There is a portable **preview** folder for Linux (decision 0290). It is built,
 unpacked, started and closed automatically on GitHub for every change, but has
 not yet been tried by a person on every kind of Linux. You need a 64-bit Intel
 or AMD computer (`uname -m` says `x86_64`) with a current Linux, such as Ubuntu
-20.04 or later. It is not for ARM computers such as a Raspberry Pi; those run it
-from the project folder (see *For contributors*). Nothing is installed and no
-administrator rights are needed.
+20.04 or later (not a very small one such as Alpine). It is not for ARM computers
+such as a Raspberry Pi; those run it from the project folder (see *For
+contributors*). Nothing is installed and no administrator rights are needed. The
+download is about 30 MB, and about 100 MB once unpacked.
 
 1. **Get the tar.gz.** Open the [Releases page](https://github.com/coreysreid/Dashboard-Plus/releases) and, under the newest
    release, download `Dashboard-Plus-<version>-linux-x86_64.tar.gz`. To check
@@ -859,9 +904,18 @@ administrator rights are needed.
 writes one file in your home folder, and `./remove-from-menu.sh` takes it out. If it cannot start from the menu, a
 window says why. If no browser opens, run it in a terminal: it shows an address
 to copy.
-Your records are in the `data` folder beside the launchers. **To update:** Save
-and exit, copy `data` somewhere safe, then replace everything in the folder
-except `data`. The next start backs up your records first and Home says so.
+Your records are in the `data` folder beside the launchers, so the folder you
+unpacked is the one to look after. **To update:** Save and exit, copy `data`
+somewhere safe, then replace everything in the folder except `data`. The next
+start backs up your records first and Home says so. Backups are also kept in
+`data/backups` and in `~/.local/share/dashboard-plus`; *Restore from a backup*
+in Settings brings one back.
+
+**To uninstall without losing your records:** Save and exit, run
+`./remove-from-menu.sh` if you added it to the menu, copy `data` somewhere safe
+if you want your records, then delete the `Dashboard Plus` folder. Nothing else
+was installed. The second backup copies in `~/.local/share/dashboard-plus` stay
+until you delete that folder.
 
 ## About the project
 

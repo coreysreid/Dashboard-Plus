@@ -77,8 +77,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build the portable folder
-        run: python tools/build_portable.py --out dist
+      - name: Build the portable folder (a release refuses to build without a pinned checksum)
+        run: python tools/build_portable.py --out dist --release
       - name: Start it, check it answers, close it safely
         run: python tools/smoke_test_portable.py "dist/Dashboard Plus"
       - uses: actions/upload-artifact@v4

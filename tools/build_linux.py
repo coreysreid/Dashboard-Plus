@@ -107,7 +107,8 @@ Look after what your household has.
 The Linux folder is a preview: built and started automatically on GitHub, not
 yet tried by a person on every kind of Linux. Keep a copy of anything important
 somewhere else too. It is for 64-bit Intel or AMD computers
-(uname -m says x86_64) with a current Linux, such as Ubuntu 20.04 or later. It is not for ARM computers such as a Raspberry Pi.
+(uname -m says x86_64) with a current Linux, such as Ubuntu 20.04 or later (not
+a very small one such as Alpine). It is not for ARM computers such as a Raspberry Pi.
 
 To unpack:  tar -xzf Dashboard-Plus-...-linux-x86_64.tar.gz
 To start:   in a terminal, in this folder, run ./open-dashboard.sh (some file
@@ -133,8 +134,30 @@ An older version cannot open records a newer one has updated.
 Moving to a new computer? Copy the whole Dashboard Plus folder, data included,
 or see Restore from a backup in Settings.
 
+To uninstall: click Save and exit, run ./remove-from-menu.sh if you added it to
+the menu, copy the "data" folder out if you want your records, then delete the
+Dashboard Plus folder. Nothing else was installed.
+
 The program only listens on this computer.
 """
+
+
+def strip_debug_info(python_dir: Path) -> list[Path]:
+    """Cut the debugging notes out of the bundled Python's shared library, which are five sixths of its size (204 MB
+    of 239 MB in the 20250409 build) and of no use to a household. Nothing the program runs is touched. Skipped, with
+    a note, where there is no `strip` program; returns the files made smaller."""
+    tool = shutil.which("strip")
+    libraries = [p for p in sorted((python_dir / "lib").glob("libpython*.so*")) if p.is_file() and not p.is_symlink()]
+    if not libraries:
+        return []
+    if tool is None:
+        print("Note: no strip program here, so the bundled Python keeps its debugging notes and the download is larger.")
+        return []
+    done = []
+    for library in libraries:
+        if subprocess.run([tool, "--strip-debug", str(library)], capture_output=True).returncode == 0:
+            done.append(library)
+    return done
 
 
 def load_config(path: Path = ROOT / "tools" / "linux.toml") -> dict:
@@ -197,6 +220,7 @@ def build(out: Path, python_archive: Path | None = None, skip_libraries: bool = 
             download(config["url"], source)
         verify(source, config.get("sha256", ""), require_pinned=True)
         python_dir = extract_python(source, app_dir)
+    strip_debug_info(python_dir)
     write_pth(python_dir, ".".join(config["version"].split(".")[:2]))
 
     lib_dir = app_dir / "lib"
