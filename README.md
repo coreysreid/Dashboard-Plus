@@ -13,19 +13,35 @@ and what needs doing. You do not need to be good with computers.
 
 ## What 2.0 includes
 
-- A cleaner look, and **How much you see**: Simple, Standard or Advanced.
+- **Modules, one for each part of a home** (27 come with it, each can be switched
+  on or off): People, Household stock, Pets and their feeding and treatment plans,
+  Medical readiness, Medicine doses and plan, Doctor and other visits, Vehicles and
+  their running log, Home layout, Home inventory, Home care, Vegetable garden,
+  Routines, Bills and insurance, Utilities, Money, Important documents, Things
+  lent out, Collections, Wine, Readiness, Site plans, Grab list and What our
+  records did. A module is made of plain files, so you can [write your own](docs/MODULES.md).
+- **A cleaner look**, and **How much you see**: Simple, Standard or Advanced.
 - **Read and Edit**, so you can look around without changing anything.
 - **Text size** (Normal, Larger or Largest), kept for each person, so everything is easy to read.
-- Lists you can sort and keep in your own order.
-- **Who sees what**: each list can belong to everyone, one person or a group,
-  and you can share just a few details of a list.
+- **Sorting, filters and saved views:** press a heading to sort, show only the rows
+  you want, and keep a sort with its filters under a name.
+- **Accounts and sharing:** each person can have a password and sign in; each list
+  can belong to everyone, one person or a group, and you can share just a few
+  details of a list. **Shared with me** shows what others share with you.
 - **Encrypted records** (optional), **Is my data healthy?**, and a copy made
   before every update.
+- **Backups and restore:** a copy every day and when you close, a preview of any
+  copy, **Restore from a backup** with Undo, and **Export my records**.
 - **Other devices at home** (a phone's browser) and **Sync** between your own
   computers, both optional and kept inside your home.
-- Your own unit conversions, a pet's plan kept apart from its doses, printing
-  that leaves private details out unless you ask, and short **Help** pages for
-  every part. After an update, Home links to **What's new in 2.0**.
+- **Printing and sheets:** an emergency sheet for the fridge and a sheet for most
+  modules, in black on white, leaving private details out unless you ask.
+- Your own unit conversions, a pet's plan kept apart from its doses, and short
+  **Help** pages for every part. After an update, Home links to **What's new in 2.0**.
+
+**Not in 2.0:** phone and tablet apps (planned for 3.0; a phone can use its
+browser at home), automatic sync, and the four modules planned after it (Mapping,
+Meal plan, Paper copies and Fitness). See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## How to install it
 
@@ -59,7 +75,7 @@ before anything changes.
   another computer of your own in step over your home network (Sync).
 - **No passwords, ID numbers or full card or bank numbers are ever kept.** It
   asks who to call, where something is kept, or only the last four digits.
-- There is no account, no company server and no advertising.
+- There is no online account, no company server and no advertising. A password, if you set one, is only for telling the people in your home apart on your own computer.
 - Encryption is off until you turn it on. If you do, keep the Emergency Kit
   safe: if you lose both the password and the Secret Key, the records cannot be
   opened by anyone.
@@ -70,7 +86,7 @@ States, one person in the United Kingdom, and the Nguyens with four years of
 records for charts and timelines) at every stage, from the first start
 to saving and exiting. To load the fourth: `python tools/load_example.py nguyen --data <an empty folder>`.
 
-**Status: beta.** Version 2.0 is being made ready for Windows, Mac (preview) and Linux
+**Status: beta.** Version 2.0 is made for Windows, Mac (preview, Apple silicon) and Linux
 (preview) ([release notes](docs/releases/v2.0.0.md), decision 0386). It works, but
 it is new: keep a copy of anything important somewhere else too, and tell us
 what goes wrong on the
@@ -92,7 +108,7 @@ what goes wrong on the
   to call*, in order; important details such as allergies, hidden on screen
   until you choose to show them.
 - **Help:** short pages, one task each, from **Help** at the top of every page
-  or in Settings, under six plain headings: getting started, what is new in 2.0, updates, Read and Edit, private details
+  or in Settings, under six plain headings: getting started, what is new in 2.0, updates, Read and Edit, Text size, sorting and filtering a list, private details
   and Show, what is never kept, stock and batches with the Shopping list and
   receipts, Needs attention, Things to do and routines, calendars, records for
   people, pets and vehicles, the timeline, charts, My views, Month by month,
@@ -891,7 +907,7 @@ or AMD computer (`uname -m` says `x86_64`) with a current Linux, such as Ubuntu
 20.04 or later (not a very small one such as Alpine). It is not for ARM computers
 such as a Raspberry Pi; those run it from the project folder (see *For
 contributors*). Nothing is installed and no administrator rights are needed. The
-download is about 30 MB, and about 100 MB once unpacked.
+download is about 27 MB, and about 100 MB once unpacked.
 
 1. **Get the tar.gz.** Open the [Releases page](https://github.com/coreysreid/Dashboard-Plus/releases) and, under the newest
    release, download `Dashboard-Plus-<version>-linux-x86_64.tar.gz`. To check

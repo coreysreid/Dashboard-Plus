@@ -54,6 +54,16 @@ If a step fails, stop there and write down the computer, the step and the words 
 `tests/test_release_dry_run_0395.py` runs these facts on every change, on Linux, with no network. GitHub's own computers
 also build, start and close the Windows, Mac and Linux downloads for every change (`tools/smoke_test_portable.py`).
 
+**Also checked by machine since the dry run** (decisions 0396 to 0398, and `tests/test_docs_0401.py`):
+
+- [x] Every link from Home and Help opens, at three window widths, every detail level, Larger and Largest text, by keyboard
+      only and with scripts off (0396).
+- [x] A damaged, emptied, locked, read-only or full data file is said in plain words, and the good copy is never touched;
+      a failed backup shows on Home; a restore refuses a cut or wrong copy (0398).
+- [x] 20,000 records over fourteen lists: Home about 1 second, a list page under 100 ms, filters 0.25 s (0398).
+- [x] Every relative link and heading link in `docs/` and the README resolves, `docs/INDEX.md` lists every document, and the
+      version in the release notes, README and package agree (0401).
+
 ## Part B. Only a real computer can confirm
 
 Not checked: **a real Windows PC, a real Mac, a desktop Linux used by hand, what Windows and macOS say about a real
@@ -71,12 +81,15 @@ download, a firewall's question, antivirus, or Windows on ARM.** Nothing is sign
 - [ ] The browser shows the welcome questions. Answer them.
 - [ ] Add three things to Household stock, one of them with a use-by date next week.
 - [ ] Home shows that date under Needs attention.
-- [ ] Press a heading in the Stock list: it sorts.
+- [ ] Press a heading in the Stock list: it sorts. Use the **Filter** box on it: the count says "Showing … of …".
+- [ ] Settings, **Text size**: choose Largest. Nothing runs off the screen. Put it back to Normal.
+- [ ] Open **Help** and **What's new in 2.0**: both open, and every link on them works.
 - [ ] Switch to **Read**: nothing can be changed. Switch back to **Edit**.
 - [ ] Print the emergency sheet. It fits on one page.
 - [ ] Close only the browser tab, then open Dashboard Plus again: the page comes back.
 - [ ] Open it twice, quickly: one dashboard, no error.
 - [ ] Settings, **Is my data healthy?** says all is well.
+- [ ] Make a backup, look at it, then **Restore from a backup** and press Undo: everything is as it was.
 - [ ] **Save and exit**. Wait for *Saved and closed*, open it again: everything is there.
 - [ ] The folder or app can be **deleted** afterwards as the guide says, and a copy of the `data` folder (or on a Mac, of
       the Application Support folder) still opens with a fresh copy of the program.
@@ -137,6 +150,7 @@ download, a firewall's question, antivirus, or Windows on ARM.** Nothing is sign
 
 ### 8. Read
 
+- [ ] The [README](../README.md) top (**What 2.0 includes**) says what the program now does and no more.
 - [ ] The release notes, [`releases/v2.0.0.md`](releases/v2.0.0.md). If sections 3 and 4 passed, take out the line
       "Not tested by hand on real Windows or Mac computers".
 - [ ] [`DECISIONS_FOR_REVIEW.md`](DECISIONS_FOR_REVIEW.md): what to change for 2.1, and the list *Decisions taken for User 1
