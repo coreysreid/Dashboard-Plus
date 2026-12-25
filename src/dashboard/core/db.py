@@ -101,6 +101,72 @@ def keep_private(*paths: Path) -> None:
             pass  # a drive that doesn't keep permissions (such as a FAT USB stick) is left as it is
 
 
+DAMAGED_FILE = ("The data file ({name}) is damaged, so it was not opened and nothing was changed. {copies}")
+USE_A_COPY = ("Close Dashboard Plus, keep the damaged file somewhere safe (rename it, never delete it), then copy your "
+              "newest backup from the 'backups' folder into the data folder and name the copy {name}. Or ask whoever "
+              "helps you with your computer.")
+
+
+def _newest_copy(path: Path) -> str:
+    """The sentence that points to the newest backup beside this data file, or one that says there is none."""
+    try:
+        found = sorted((p for p in (Path(path).parent / "backups").glob("*.db") if p.stat().st_size),
+                       key=lambda p: p.stat().st_mtime)
+    except OSError:
+        found = []
+    if not found:
+        return "No backup copies were found beside it. If you have a copy of your records elsewhere, put it back here."
+    return USE_A_COPY.format(name=Path(path).name) + f" The newest copy is {found[-1].name}."
+
+
+def explain(error: BaseException, path: Path) -> DatabaseError:
+    """Say in plain words what went wrong with the data file and what to do, for an error from the file or the drive. The
+    words never name the database program or show how the error was raised, and never say a record was lost."""
+    path = Path(path)
+    text = str(error).lower()
+    code = getattr(error, "errno", None)
+    if isinstance(error, DatabaseError):
+        return error
+    if "locked" in text or "busy" in text:
+        return DatabaseError("The data file is in use by another program, such as a second copy of Dashboard Plus or a "
+                             "program that syncs or scans the folder. Close it, wait a moment and try again. Nothing was "
+                             "changed.")
+    if code == 28 or "full" in text:
+        return DatabaseError("The drive is full, so this could not be saved. Free some space (empty the bin, or move "
+                             "something else off the drive) and try again. Your earlier records were not changed.")
+    if isinstance(error, PermissionError) or code in (1, 13, 30) or "readonly" in text or "read-only" in text \
+            or "read only" in text:
+        return DatabaseError("The data folder cannot be written to. It may be read-only, locked, or belong to another "
+                             "account. Check the drive's lock switch, or move the data folder somewhere you can save to. "
+                             "Nothing was changed.")
+    if isinstance(error, FileNotFoundError) or "unable to open" in text or code in (2, 5, 19, 121):
+        return DatabaseError(f"The data file could not be opened ({path.name}). Is the drive still plugged in? Plug it in "
+                             "and open Dashboard Plus again. Nothing was changed.")
+    if "i/o" in text or "disk" in text and "image" not in text:
+        return DatabaseError("The drive stopped answering while the records were being read or saved. Check that it is "
+                             "plugged in, then open Dashboard Plus again. Nothing was changed.")
+    if isinstance(error, (sqlite3.DatabaseError, UnicodeError)):
+        return DatabaseError(DAMAGED_FILE.format(name=path.name, copies=_newest_copy(path)))
+    return DatabaseError("The records could not be read or saved. Nothing was changed. Check the drive and try again.")
+
+
+def check_before_opening(path: Path) -> None:
+    """Refuse, in plain words and without changing anything, to start on something that is not a data file: a folder where the
+    file should be, or an empty file (an empty file is a data file that was cut short, and starting new on it would hide the
+    household's backups) while backups exist. A missing file is a new household and is allowed."""
+    path = Path(path)
+    if path.is_dir():
+        raise DatabaseError(f"There is a folder named {path.name} where the data file should be. Rename or remove that "
+                            "folder (it is not your records), then open Dashboard Plus again.")
+    try:
+        empty = path.is_file() and path.stat().st_size == 0
+    except OSError:
+        return
+    if empty and (Path(path).parent / "backups").is_dir() and "No backup copies" not in _newest_copy(path):
+        raise DatabaseError(f"The data file ({path.name}) is empty, which usually means it was cut short when a drive was "
+                            f"unplugged or the computer stopped. It was left as it is. {_newest_copy(path)}")
+
+
 def connect(path: Path) -> sqlite3.Connection:
     """Open the database file with the removable-drive settings from decision 0009.
 

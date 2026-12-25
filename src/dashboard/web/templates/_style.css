@@ -103,6 +103,8 @@
     .cards > .detail-mine { border: 2px solid var(--fg); }
     @media print { .page-help { display: none; } }
     @media print { .detail-note { display: none; } }
+    main h1, main h2, main h3, main p, main li, main dd, main summary, main legend { overflow-wrap: anywhere; }  /* a very long name or web address wraps instead of widening the page (0398) */
+    main td, main dd, main h1, input, textarea { unicode-bidi: plaintext; }  /* a name in Hebrew or Arabic reads the right way round and keeps its punctuation (0398) */
     h1 { font-size: 2.2rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; margin: 0 0 .4rem; }
     h2 { font-size: 1.35rem; font-weight: 600; line-height: 1.3; margin: 2rem 0 .6rem; }
     h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.3; }

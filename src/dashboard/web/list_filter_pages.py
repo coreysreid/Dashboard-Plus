@@ -42,7 +42,10 @@ def keep(info, store, conditions) -> set[int] | None:
     columns = filterable(info, store)
     formatter = display.Formatter(store)
     rows = store.every(info.name)
-    formatter.prime(info, rows)
+    # Only a link that is tested by its words needs the names it points to; reading them all made a long list slow (0398).
+    named = {c.column for c in conditions if columns[c.column].type == "link" and c.op not in list_filters.NO_VALUE}
+    if named:
+        formatter.prime(info, rows, only=named)
     found = set()
     for row in rows:
         for c in conditions:

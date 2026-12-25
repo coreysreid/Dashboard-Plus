@@ -171,7 +171,9 @@ def backup_report(data_dir) -> dict:
     """How the last backup went, in words for the Settings and home pages."""
     found = backups.status(data_dir) if data_dir is not None else {}
     second = found.get("second", {})
-    return {"main": _when(found.get("main", {}).get("at")), "second_state": second.get("state"),
+    failed = found.get("main_failed") or {}
+    return {"main": _when(found.get("main", {}).get("at")), "main_problem": failed.get("reason"),
+            "main_problem_at": _when(failed.get("at")), "second_state": second.get("state"),
             "second_at": _when(second.get("at")), "second_last_ok": _when(second.get("last_ok")),
             "second_reason": second.get("reason")}
 

@@ -88,6 +88,7 @@ def _write(data_dir: Path, extra_dir: Path | None, filename: str) -> list[Path]:
                         second = {"state": "ok", "folder": str(folder)}
                 except Exception as error:  # noqa: BLE001 - the main copy must not depend on the second
                     if i == 0:
+                        _record_main_failure(data_dir, error)  # the household is told on Home, not only in a log (0398)
                         raise
                     log.warning("The second backup copy could not be written (%s)", _reason(error))
                     second = {"state": "failed", "folder": str(folder), "reason": _reason(error)}
@@ -148,6 +149,17 @@ def _record(data_dir: Path, filename: str | None, second: dict) -> None:
                         encoding="utf-8")
     except OSError:
         log.warning("Could not record how the backup went")
+
+
+def _record_main_failure(data_dir: Path, error: Exception) -> None:
+    """Remember that the copy in the data folder could not be made (a full or read-only drive), with the reason in plain
+    words. The next copy that is made takes the note away (decision 0398)."""
+    found = status(data_dir)
+    found["main_failed"] = {"at": datetime.now().isoformat(timespec="seconds"), "reason": _reason(error)}
+    try:
+        (Path(data_dir) / "backups" / STATUS_FILE).write_text(json.dumps(found, indent=1), encoding="utf-8")
+    except OSError:
+        log.warning("Could not record that the backup failed")
 
 
 def status(data_dir: Path) -> dict:

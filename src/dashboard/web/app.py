@@ -14,6 +14,7 @@ from flask import Flask, abort, g, jsonify, redirect, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from dashboard import __version__, launching
+from dashboard.errors import PlainError
 from dashboard.core import backups, db, proposals, questions, records, users_owners, watch, weight_watch
 from dashboard.core.startup import database_path
 from dashboard.web import display, tls_pages, users_sign_in_page
@@ -452,11 +453,28 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     def ping():
         return jsonify(ok=True, version=__version__, run=launching.run_mark(app.config["SESSION_KEY"]))
 
+    def unsaved_change() -> str | None:
+        """Why the program is not closed yet: encrypted records are written whole to the drive, and if the last change
+        could not be (the drive is full, unplugged or read-only) closing would drop it. Tried once more here; None when
+        everything is on the drive."""
+        store = db.store_for(database_path(app.config["DATA_DIR"]))
+        if store is None or not store.unsaved:
+            return None
+        try:
+            store.save()
+        except db.DatabaseError as error:
+            return str(error)
+        return None
+
     @app.post("/api/shutdown")
     def shutdown():
         supplied = request.headers.get("X-Shutdown-Token") or request.form.get("token", "")
         if not hmac.compare_digest(supplied, shutdown_token):
             abort(403)
+        if request.form and request.form.get("anyway") != "1" and app.config["DATA_DIR"] is not None:
+            problem = unsaved_change()  # encrypted records whose last change is not on the drive yet (decision 0398)
+            if problem:
+                return render_template("close.html", token=shutdown_token, problem=problem)
         on_shutdown()
         if request.form:
             return render_template("closed.html")
@@ -662,6 +680,12 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         log.exception("Unexpected error", exc_info=error)
         if for_helpers():
             return api_error(500, "server_error", "Something went wrong. Nothing was changed.")
+        # A damaged file, a full or locked drive and the like are said as they are, with what to do (decision 0398); a
+        # message written for the household (PlainError) is shown as it is. Nothing here names the database program.
+        if isinstance(error, (sqlite3.Error, OSError)):
+            error = db.explain(error, database_path(app.config["DATA_DIR"] or "."))
+        if isinstance(error, PlainError):
+            return render_template("error.html", can_report=True, message=str(error)), 500
         return render_template("error.html", can_report=True,
                                message="Something went wrong. Your data is safe. "
                                        "You can save a report to share with whoever helps you."), 500

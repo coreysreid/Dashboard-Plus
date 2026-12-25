@@ -2,7 +2,18 @@
 {% block title %}Save and exit{% endblock %}
 {% block body %}
 <h1>Save and exit</h1>
+{% if problem %}
+<p class="lead">Dashboard Plus is still open, so nothing was lost. Your last change is not on the drive yet.</p>
+<p>{{ problem }}</p>
+<p>Fix that, then press Save and exit again. If you cannot, you can close anyway: a backup copy that includes your last change is kept on this computer if it can be, but the drive itself will not have it.</p>
+<form method="post" action="/api/shutdown">
+  <input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="anyway" value="1">
+  <button type="submit">Close anyway</button>
+</form>
+{% else %}
 <p class="lead">Your changes are saved as you go. This makes a final backup and stops the program, so it is safe to unplug a USB drive.</p>
+{% endif %}
 <form method="post" action="/api/shutdown">
   <input type="hidden" name="token" value="{{ token }}">
   <button type="submit" class="primary-expected">Save and exit now</button>
