@@ -1,0 +1,34 @@
+{% extends "help/_help.html" %}
+{% block help %}
+<p class="lead">Show only the rows you want in a list, such as everything in Pantry, or everything with an amount above 3. Nothing is changed or deleted: the other rows are only out of sight.</p>
+
+<h2 id="what-it-is">What it is</h2>
+<p>Above every list there is a <strong>Filter</strong> box. It reads like a sentence: <strong>Show only rows where</strong> a column is, is not, contains, is before, is after, is empty or is not empty something. You can add up to three of these. A row has to pass all of them.</p>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+  <li>Open <strong>Filter</strong> and pick a column, a way and a value. Type the value as the list shows it, such as Pantry, 3 or 31/12/26.</li>
+  <li>Press <strong>Show only these rows</strong>. The list says <strong>Showing 12 of 40</strong>: the rows that pass, of all the rows.</li>
+  <li>Press <strong>Clear filters</strong> to see every row again. Your sort stays.</li>
+</ol>
+<p>For numbers, <em>is before</em> means less than and <em>is after</em> means more than. Capitals and accents do not matter. A column that is a link to another list is filtered by the name it shows.</p>
+
+<h2 id="with-sorting-and-saved-views">With sorting and saved views</h2>
+<ul>
+  <li>Filtering and sorting work together. Sort the rows that are left, and the filter stays.</li>
+  <li><strong>Save this view</strong> keeps the filters as well as the sort, under a name. A saved view with filters only is fine too.</li>
+  <li><strong>Back to the original order</strong> clears the sort and keeps the filters.</li>
+</ul>
+<p>More about sorting is in <a href="/help/sorting-and-saved-views">Sorting a list and saving the order</a>.</p>
+
+<h2 id="what-it-does-and-does-not-do">What it does and does not do</h2>
+<ul>
+  <li>Private details are never used. A column that is hidden behind Show is not in the Filter box, so a filter cannot show you, or count, what is behind it.</li>
+  <li>You only filter the lists and columns you are allowed to see.</li>
+  <li>Printing prints the rows shown on the page, with the filters and the count above them. Export my records in Settings always has every record.</li>
+  <li>Private history lists, such as medicine doses, have no filter.</li>
+</ul>
+
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p>If a list looks too short, look above it for the filters in use and press <strong>Clear filters</strong>. If a condition is left out, the page says why, for example that a number was not a number.</p>
+{% endblock %}

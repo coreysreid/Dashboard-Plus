@@ -26,6 +26,7 @@
 {% elif total %}
 {% if private %}<p class="actions"><a class="button quiet" href="/t/{{ info.name }}" data-hide-details>Hide details</a> <span class="muted">Showing {{ private.range }}, latest first.</span></p>{% endif %}
 {% if sorting %}{% include "_list_sort.html" %}{% endif %}
+{% if filtering %}{% include "_list_filter.html" %}{% endif %}
 <div class="scroll sticky-head">
 <table class="grid" data-sort-table>
   <thead><tr>
