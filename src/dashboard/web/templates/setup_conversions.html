@@ -23,7 +23,7 @@
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 <h2>Yours</h2>
 {% if own %}
-<div class="scroll"><table class="grid" data-conversions><thead><tr><th scope="col">Conversion</th><th scope="col">For</th><th scope="col">Remove</th></tr></thead>
+<div class="scroll"><table class="grid" data-conversions><caption class="vh">Your own conversions</caption><thead><tr><th scope="col">Conversion</th><th scope="col">For</th><th scope="col">Remove</th></tr></thead>
   <tbody>{% for c in own %}
     <tr><th class="plain" scope="row">{{ c.words }}</th><td>{{ c["for"] }}</td>
       <td><form method="post" action="/settings/conversions/{{ c.id }}/remove" class="inline-form" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet" aria-label="Remove {{ c.words }}, for {{ c['for'] }}">Remove</button></form></td></tr>{% endfor %}

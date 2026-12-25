@@ -88,7 +88,7 @@
 
 <h2>Paired devices</h2>
 {% if devices %}
-<div class="scroll"><table class="grid">
+<div class="scroll"><table class="grid"><caption class="vh">Paired devices</caption>
   <thead><tr><th scope="col">Device</th><th scope="col">Paired</th><th scope="col">Last used</th><th scope="col">Access</th></tr></thead>
   <tbody>{% for d in devices %}<tr><td>{{ d.name }}</td><td>{{ d.paired }}</td><td>{{ d.seen }}</td>
     <td><form method="post" action="/settings/devices/{{ d.id }}/off" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="danger" aria-label="Turn off access for {{ d.name }}">Turn off access</button></form></td></tr>{% endfor %}</tbody>

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -75,7 +76,11 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
     for module in found:
         tracks[module.name] = module.migrations
     path = database_path(data_dir)
-    conn = db.connect(path)
+    db.check_before_opening(path)  # a folder or an emptied file where the records should be (decision 0398)
+    try:
+        conn = db.connect(path)
+    except (sqlite3.Error, OSError) as error:  # a damaged file or a drive that cannot be used: say what to do (0398)
+        raise db.explain(error, path) from error
     try:
         # One backup before anything changes, then the core must update; a module whose update fails is
         # left out and reported, like any broken module.
@@ -131,6 +136,8 @@ def prepare(data_dir: Path, modules_dir: Path | None = None) -> StartupReport:
         connections_cleared.once(conn, registry)
         conn.commit()
         version = conn.execute("PRAGMA user_version").fetchone()[0]
+    except (sqlite3.Error, OSError) as error:  # damage found part-way, or a drive that is full or locked (0398)
+        raise db.explain(error, path) from error
     finally:
         conn.close()
     for name, problems in failures.items():

@@ -234,6 +234,39 @@ So where a choice would have waited for User 1, the recommended option that fits
 | **Intel Macs: no download**, as 0386 decided. | An old `cryptography` for them. |
 | **The release still shows for about half an hour with no files** after it is published on the website (0291). | A draft first, which needs a computer with git to push the tag. |
 
+## The third check, in a real browser (0396)
+
+| Taken | Not taken |
+|---|---|
+| A filter's boxes fold once it is in use, so the rows come first. | Keep them open, as 0394 had it. |
+| At Larger and Largest, a chart's table turns into cards on a wider window than at Normal (800 and 960 px, not 640). | Keep the table and let it scroll sideways in a frame. |
+| In Read, the buttons that lead to a form for a change are grey words. | Leave them live and explain on the next page. |
+| With scripts off, Print and Copy are left out; the browser's own Print still works. | Show them, though they do nothing. |
+
+## Accessibility pass 2 and paper copies (0397)
+
+| Taken | Not taken |
+|---|---|
+| Darker outlines on buttons, chips and fields (3 to 1) for everyone, in both colours. | Keeping the lighter grey outlines of 0374's first look. |
+| Hidden captions that name every table. | A visible caption on every table. |
+| Paper is always black on white, with no buttons, whatever the screen's colours. | Printing the screen's colours; or a Print "in colour" choice. |
+| The area pictures and the yellow dot keep their colours (the words carry the meaning). | Darkening the yellow and green, or ringing the dot. |
+| No screen reader run for 2.0; a short session with one is the next step. | Holding 2.0 for one. |
+
+## Data safety and scale (0398)
+
+| Taken | Not taken |
+|---|---|
+| A damaged data file stops the start, is left exactly as it is, and the page names the newest backup and says how to put it back. | Put the newest backup back automatically (a wrong guess would hide a newer change). |
+| A zero-byte file with backups beside it stops the start; with none it is a new household. | Always start new; always stop. |
+| Save and exit stays open if the encrypted file cannot be written, and offers Close anyway. | Close at once as before; never allow closing. |
+| A failed backup in the data folder is said on Home until the next one works. | Only in the log; a pop-up at the moment it fails. |
+| A record page, Needs attention and other pages wrap one very long word; table cells still scroll. | Break words in table cells too. |
+| The text direction of a name, cell or box follows its first letter. | A setting for right-to-left households; always left to right. |
+| Home stays at about 1 s at 20,000 records. | Make "Noticed in your records" check only records changed recently (a different result), or move it off Home. |
+| A filter reads the list by id and names links only when asked to; the speed ceilings are not raised. | Filter in SQL (0394 left that open). |
+| The computer's day, the household's saved zone and the backup count are left as they are (above). | Pick one clock or a smaller backup count now. |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.

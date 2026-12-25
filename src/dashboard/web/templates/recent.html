@@ -40,7 +40,7 @@
 {% for d in view.days %}
 <h2 id="day-{{ d.day.isoformat() }}">{{ d.heading }}</h2>
 <div class="scroll">
-<table class="grid chart-table" style="table-layout: fixed">
+<table class="grid chart-table" style="table-layout: fixed"><caption class="vh">{{ d.heading }}</caption>
   <thead><tr><th scope="col" style="width: 50%">What happened</th><th scope="col" style="width: 50%">Open or undo</th></tr></thead>
   <tbody>
   {% for l in d.lines %}<tr>

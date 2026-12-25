@@ -192,6 +192,7 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
     span_end = "today" if last.so_far else dates.show(last.end, style)
     heading = f"{rule['title']} for {name} · {span} weeks, {dates.show(first.start, style)} to {span_end}"
     keep = dict(weeks=span, end=None if last.so_far else last.end.isoformat(), unit=unit or None)
+    table_page = _link(info, subject_id, weeks=span, unit=unit or None) if panel else ""  # the table is there (0396)
     rows, marks = [], []
     for week in weeks:
         row_id = f"{chart_id}-row-{week.start.isoformat()}"
@@ -224,7 +225,7 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
         said = f"{_week_words(week, style)}: {food}" + (
             ", complete" if week.status == compare.COMPLETE else ", partial, not compared" if week.entries else "")
         marks.append(charts.WeekMark(week.start, float(week.amounts.total) if week.amounts.added else None,
-                                     week.status == compare.COMPLETE, said, f"#{row_id}"))
+                                     week.status == compare.COMPLETE, said, f"{table_page}#{row_id}"))
     food_chart = weight_chart = None
     if found.gate.met:
         axis = charts.WeekAxis(first.start, last.end)
@@ -238,7 +239,7 @@ def compare_view(store: records.Records, info, subject_id: int, span: int | None
         what = other.table.chart["what"][1]
         dots = [charts.Dot(r["_day"], float(r["_value"]),
                            f"{_weight(r['_value'], found.weight_unit)} on {dates.show(r['_day'], style)}",
-                           f"#{chart_id}-row-{next(w.start for w in weeks if w.start <= r['_day'] <= w.end)}")
+                           f"{table_page}#{chart_id}-row-{next(w.start for w in weeks if w.start <= r['_day'] <= w.end)}")
                 for r in found.readings]
         weight_chart = charts.week_dots_chart(
             f"{chart_id}-weight", f"Recorded {what} for {name}, in {found.weight_unit}",

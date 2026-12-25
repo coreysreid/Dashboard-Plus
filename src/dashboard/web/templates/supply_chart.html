@@ -25,7 +25,7 @@
 
 {% if rows %}
 <h2 id="{{ chart_id }}-table">How the current {{ supply.label }} estimate is worked out</h2>
-<table class="grid chart-table">
+<table class="grid chart-table"><caption class="vh">How the current {{ supply.label }} estimate is worked out</caption>
   <thead><tr><th scope="col">Item</th>{% if place_label %}<th scope="col">{{ place_label }}</th>{% endif %}<th scope="col">Current amount</th><th scope="col">Saved unit</th>{% if answer_label %}<th scope="col">{{ answer_label }}</th>{% endif %}<th scope="col">Counted {{ unit }} or why it is left out</th></tr></thead>
   <tbody>
   {% for r in rows %}

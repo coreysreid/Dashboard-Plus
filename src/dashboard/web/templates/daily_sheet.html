@@ -45,7 +45,7 @@
 <div class="problem" role="alert"><p class="m-0">{{ too_long.words }}</p></div>
 {% if too_long.pieces %}<p>Shorter ranges:</p><ul>{% for p in too_long.pieces %}<li><a href="{{ p.href }}">{{ p.words }}</a></li>{% endfor %}</ul>{% endif %}
 {% else %}
-<div class="actions no-print"><button type="button" data-print>Print</button>
+<div class="actions no-print"><button type="button" data-print class="needs-script">Print</button>
   <span class="muted">Every entry in the range is on this sheet.</span></div>
 <div class="sheet">
   <h1>{{ title }}: {{ chosen.name }}</h1>
@@ -54,7 +54,7 @@
   <p class="muted">Printed {{ printed }}. Notes are left off this sheet.</p>
   {% for d in days %}
   <h2>{{ d.day }}</h2>
-  <table>
+  <table><caption class="vh">{{ d.day }}</caption>
     <thead><tr>{% for h in headings %}<th>{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>{% for line in d.lines %}<tr>{% for cell in line %}<td data-label="{{ headings[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>

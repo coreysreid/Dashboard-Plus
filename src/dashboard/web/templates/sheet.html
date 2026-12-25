@@ -11,6 +11,7 @@
   .sheet .group-count { font-weight: normal; }  /* grey on the grey row was too faint (0201) */
   .sheet .grouped { margin-bottom: .8rem; }
   .sheet td { overflow-wrap: anywhere; }
+  @media screen { .sheet { overflow-x: auto; } }  /* a wide sheet scrolls on its own, never the page (0396) */
   @media screen and (max-width: 600px) {
     .sheet table, .sheet tbody, .sheet tr, .sheet td { display: block; width: 100%; }
     .sheet thead { position: absolute; left: -9999px; }
@@ -39,7 +40,7 @@
 </style>
 <p class="muted no-print"><a href="/">Home</a></p>
 <div class="actions no-print">
-  <button type="button" data-print>Print</button>
+  <button type="button" data-print class="needs-script">Print</button>
   <span class="muted">Fits on one page for most households. Works without the internet.</span>
 </div>
 {% if notes and not with_notes %}<form method="post" action="/sheet/{{ module }}/{{ sheet.name }}" class="no-print" data-add-notes>
@@ -61,21 +62,22 @@
   {% if private %}<p data-sheet-version="detailed"><strong>{{ "This sheet includes private Notes." if with_notes else "Detailed sheet: it includes private details." }}</strong> Anyone holding the paper can read them, so keep printed copies somewhere sensible.</p>
   {% elif redacted %}<p data-sheet-version="redacted"><strong>Redacted sheet:</strong> private details are left off, so it can be handed to a visitor.</p>{% endif %}
   {% for section in sections %}
-  <h2>{{ section.title }}</h2>
+  {% set sec = loop.index %}
+  <h2 id="section-{{ sec }}">{{ section.title }}</h2>
   {% if section.note %}<p>{{ section.note }}</p>{% endif %}
   {% if section.count %}<p><strong>{{ section.count }}</strong></p>{% endif %}
   {% if section.rows and section.groups %}
   {% for group in section.groups %}
-  <table class="grouped">
+  <table class="grouped" aria-labelledby="group-{{ sec }}-{{ loop.index }}">
     <thead>
-      <tr class="group-row"><th colspan="{{ section.headings | length }}">{{ group.title }} <span class="group-count">({{ group.count }})</span></th></tr>
+      <tr class="group-row"><th id="group-{{ sec }}-{{ loop.index }}" colspan="{{ section.headings | length }}">{{ group.title }} <span class="group-count">({{ group.count }})</span></th></tr>
       <tr class="col-row">{% for h in section.headings %}<th>{{ h }}</th>{% endfor %}</tr>
     </thead>
     <tbody>{% for row in group.rows %}<tr>{% for cell in row %}<td data-label="{{ section.headings[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>
   {% endfor %}
   {% elif section.rows %}
-  <table>
+  <table aria-labelledby="section-{{ sec }}">
     <thead><tr>{% for h in section.headings %}<th>{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>{% for row in section.rows %}<tr>{% for cell in row %}<td data-label="{{ section.headings[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>
