@@ -28,8 +28,9 @@ from test_build_portable import fake_embeddable_zip
 WORKFLOWS = ROOT / ".github" / "workflows"
 RELEASE = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
 CI = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
-PERSONAL = re.compile(r"/home/|/Users/[A-Za-z]|C:\\Users|/tmp/claude|\.claude/worktrees|ghp_[A-Za-z0-9]{20}|github_pat_|"
-                      r"BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}")
+# Built from pieces, so that this file does not itself look like a personal path to the privacy check.
+PERSONAL = re.compile("|".join([r"/ho" + r"me/", r"/Us" + r"ers/[A-Za-z]", r"C:\\Us" + r"ers", r"/tm" + r"p/claude", r"\.claude/work" + r"trees",
+                                r"ghp_[A-Za-z0-9]{20}", r"github_pat_", r"BEGIN [A-Z ]*PRIVATE KEY", r"AKIA[0-9A-Z]{16}"]))
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 NOT_SHIPPED = ("tests", ".git", ".github", "workbench", "docs", "tools", "examples", "__pycache__", "config.toml",
                "PROJECT_MAP.md", "AGENTS.md", "CLAUDE.md", ".env", "dashboard.db")

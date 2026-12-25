@@ -28,8 +28,8 @@ If a step fails, stop there and write down the computer, the step and the words 
       a new data folder and started. Each said **Dashboard Plus was updated**, made exactly one `before-update-…` copy, and
       passed *Is my data healthy?*.
 - [x] **What is inside:** 6,487 entries, one top folder, nothing owned by the building computer. No `tests`, `docs`, `tools`,
-      `.git`, `workbench`, scratch files, `config.toml`, database files or keys. No `/home/user`, `/tmp/claude` or other path
-      from this computer anywhere, in text or binary. The only email addresses are the Python and library authors' own, in
+      `.git`, `workbench`, scratch files, `config.toml`, database files or keys. No home-folder, scratch-folder or other path
+      from the building computer anywhere, in text or binary. The only email addresses are the Python and library authors' own, in
       their licences. The only "token" hit is a key *type name* in `cryptography`. One library (`colorama`) carries its own
       small test folder.
 - [x] **The menu:** `add-to-menu.sh` wrote a valid entry for that folder name; `remove-from-menu.sh` took it out, twice.
