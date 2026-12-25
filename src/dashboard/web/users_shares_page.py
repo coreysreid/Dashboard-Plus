@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from datetime import date
+from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, jsonify, make_response, redirect, render_template, request, url_for
 
-from dashboard.core import (connections, dates, records, sensitive, users, users_offers as offers, users_owners as owning, users_password as passwords,
+from dashboard.core import (connections, dates, list_filters, records, sensitive, users, users_offers as offers, users_owners as owning, users_password as passwords,
                             users_shares as sharing, watch)
 from dashboard.core.schema import target_table
-from dashboard.web import display
+from dashboard.web import display, list_filter_pages
 
 share_pages = Blueprint("share_pages", __name__)
 DONE = {"changed": "Saved. It holds from now.", "same": "Nothing was changed: it was already like that.",
@@ -96,9 +97,17 @@ class _Words:
 
 
 def _shared_part(conn, words: _Words, part: sharing.Part, whose: str, today: date) -> dict:
-    """One list of somebody else's: only the shared details, and nothing that opens the record."""
+    """One list of somebody else's: only the shared details, and nothing that opens the record. It can be filtered
+    (decision 0394) by the details that are shown as they are, never by one that waits behind Show, and a link is
+    not used because its blank could say there is a link into a list this person does not see."""
     info, rows = words.every[part.name], []
     columns = [info.table.columns[d] for d in part.details]
+    usable = {c.name: c for c in columns if c.name not in part.waits and not c.sensitive and c.type in list_filters.FILTERABLE and c.type != "link"}
+    key = f"{part.name}~{part.owner}"  # which list's filter is in the address, when the same list is shared by two people
+    mine = request.values.get("list") == key
+    style = dates.household_style(conn)
+    conditions, left_out = list_filters.parse(request.values, usable, style) if mine else ([], [])
+    everything = 0
     for number, record in enumerate(sharing.read(conn, words.every, part), 1):
         cells = []
         for column in columns:
@@ -112,11 +121,21 @@ def _shared_part(conn, words: _Words, part: sharing.Part, whose: str, today: dat
                 value = record["values"][column.name]
                 cells.append({"text": words.text(info, column, value), "light": _light(info, column, value, today)})
         if any(c.get("text") or c.get("show") for c in cells):
-            rows.append({"cells": cells, "href": None})
+            everything += 1
+            if all(list_filters.matches(usable[c.column], c, record["values"][c.column],
+                                        next(x["text"] for x, col in zip(cells, columns) if col.name == c.column))
+                   for c in conditions):
+                rows.append({"cells": cells, "href": None})
     more = len(rows) if len(rows) > ROWS and request.args.get("all") != part.name else 0
-    return {"name": part.name, "title": display.table_title(info), "why": _why(conn, part.via, whose), "total": len(rows),
+    here = f"/shared-with-me?{urlencode({'all': part.name, 'list': key} | list_filters.params(conditions))}" if conditions else \
+        f"/shared-with-me?all={part.name}"
+    filtering = list_filter_pages.build(
+        usable, lambda c: display.column_label(info, c), style, conditions, left_out, len(rows) if conditions else None, everything,
+        action=f"/shared-with-me#list-{part.name}", sort="", unfiltered=f"/shared-with-me#list-{part.name}", extra={"list": key},
+        typed=mine, idp=f"f-{part.name}-{part.owner}-") if usable and everything else None
+    return {"name": part.name, "title": display.table_title(info), "why": _why(conn, part.via, whose), "total": everything,
             "heads": [display.column_label(info, c) for c in columns], "rows": rows[:ROWS] if more else rows, "owner": part.owner,
-            "all": f"/shared-with-me?all={part.name}#list-{part.name}" if more else None, "opens": False}
+            "all": f"{here}#list-{part.name}" if more else None, "opens": False, "filtering": filtering}
 
 
 def _group_part(conn, words: _Words, info, marks, due: dict) -> dict:

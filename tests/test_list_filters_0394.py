@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 from test_list_views_0380 import SortCase, listed
 from test_owners_groups_0375 import PAPERS, SECRET, OwnersTestCase
+from test_sharing_0378 import NOTE, SharingTestCase
+from dashboard.core import users_owners as owning
 from test_stock_on_order_0324 import ITEMS, ORDERS, words
 from dashboard.core import list_filters, list_views
 from dashboard.core.list_filters import Condition
@@ -301,3 +303,40 @@ class SignedInTests(OwnersTestCase):
         self.press(self.leo, f"/t/{PAPERS}/views", name="Leo filter", sort="", fc1="name", fo1="contains", fv1="Quo")
         self.assertEqual(list_views.listing(self.conn, PAPERS, self.leo), [])
         self.assertNotIn("Rosa filter", self.see(self.rosa, "/shared-with-me"))
+
+
+class SharedWithMeTests(SharingTestCase):
+    """The details somebody shares are filtered on the Shared with me screen, and only by what is shown as it is."""
+
+    def setUp(self):
+        super().setUp()
+        for name in ("Birth papers", "Car papers", "Boat papers"):
+            self.store.create(PAPERS, {"name": name, "kind": "other", "renew_by": "2026-09-01"})
+        self.share(self.ines, PAPERS, (owning.PERSON, self.leo), "name", "renew_by")
+
+    def rows(self, query=""):
+        page = self.see(self.leo, "/shared-with-me" + query)
+        return page, re.findall(r'<tr data-whose="[^"]+"><td><strong>[^<]+</strong></td>\s*<td>([^<]*)</td>', page)
+
+    def key(self):
+        return f"list={PAPERS}~{self.ines}"
+
+    def test_a_shared_list_can_be_filtered_and_says_how_many_are_shown(self):
+        page, every = self.rows()
+        self.assertEqual(len(every), 4)
+        self.assertIn(f'<input type="hidden" name="list" value="{PAPERS}~{self.ines}">', page)
+        page, found = self.rows(f"?{self.key()}&fc1=name&fo1=contains&fv1=PAPERS")
+        self.assertEqual(sorted(found), ["Birth papers", "Boat papers", "Car papers"])
+        self.assertIn("Showing 3 of 4", words(page))
+        page, found = self.rows(f"?{self.key()}&fc1=name&fo1=is&fv1=zzz")
+        self.assertEqual(found, [])
+        self.assertIn("No rows match", words(page))
+        self.assertIn("4 records in 1 list.", page)
+
+    def test_a_detail_that_is_not_shared_cannot_be_filtered_on_or_counted(self):
+        page, every = self.rows(f"?{self.key()}&fc1=notes&fo1=filled")
+        self.assertEqual(len(every), 4)
+        self.assertNotIn('<option value="notes"', page)
+        self.assertNotIn('<option value="kind"', page)
+        self.assertNotIn("data-showing", page)
+        self.assertNotIn(NOTE, page)

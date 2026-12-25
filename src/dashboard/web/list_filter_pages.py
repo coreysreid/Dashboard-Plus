@@ -74,23 +74,31 @@ def _shown(column, condition, style: str) -> str:
 
 
 def panel(info, store, conditions, problems, found, matched: int | None, total: int) -> dict:
-    """What the list page shows about filtering: the box's three rows (as typed), the conditions in use in words, and how
-    many rows are shown of how many."""
+    """What a list page shows about filtering (see `build`)."""
     columns = filterable(info, store)
     style = dates.household_style(store.conn)
+    return build(columns, lambda c: display.column_label(info, c), style, conditions, problems, matched, total,
+                 action=f"/t/{info.name}", sort=list_sorting.encode(found),
+                 unfiltered=f"/t/{info.name}" + ("?" + _query({"sort": list_sorting.encode(found)}) if found else ""))
+
+
+def build(columns: dict, label, style: str, conditions, problems, matched: int | None, total: int, action: str, sort: str,
+          unfiltered: str, extra: dict | None = None, typed: bool = True, idp: str = "") -> dict:
+    """The filter bar's words: the box's three rows (as typed), the conditions in use in words, and how many rows are
+    shown of how many. `extra` is hidden fields the form must send back (the list's name on Shared with me)."""
     slots = []
     for n in range(1, list_filters.MAX_CONDITIONS + 1):
-        name = request.values.get(f"fc{n}", "")
+        name = request.values.get(f"fc{n}", "") if typed else ""
         slots.append({"n": n, "column": name if name in columns else "",
-                      "op": request.values.get(f"fo{n}") if request.values.get(f"fo{n}") in list_filters.WORDS else "is",
-                      "value": request.values.get(f"fv{n}", "")[:list_filters.MAX_VALUE]})
-    active = [list_filters.sentence(display.column_label(info, columns[c.column]), columns[c.column], c,
-                                    _shown(columns[c.column], c, style)) for c in conditions]
+                      "op": request.values.get(f"fo{n}") if typed and request.values.get(f"fo{n}") in list_filters.WORDS else "is",
+                      "value": request.values.get(f"fv{n}", "")[:list_filters.MAX_VALUE] if typed else ""})
+    active = [list_filters.sentence(label(columns[c.column]), columns[c.column], c, _shown(columns[c.column], c, style))
+              for c in conditions]
     return {"slots": slots, "active": active, "problems": problems, "matched": matched, "total": total,
-            "columns": [{"name": n, "label": display.column_label(info, c)} for n, c in columns.items()],
+            "columns": [{"name": n, "label": label(c)} for n, c in columns.items()],
             "ops": [{"key": k, "label": v} for k, v in list_filters.WORDS.items()],
-            "hidden": list_filters.params(conditions),
-            "unfiltered": f"/t/{info.name}" + ("?" + _query({"sort": list_sorting.encode(found)}) if found else "")}
+            "hidden": list_filters.params(conditions), "action": action, "sort": sort, "extra": extra or {},
+            "unfiltered": unfiltered, "idp": idp}
 
 
 def _query(values: dict) -> str:
