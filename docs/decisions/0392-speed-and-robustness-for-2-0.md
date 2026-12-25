@@ -42,8 +42,10 @@ places where Windows or a Mac could trip the program up when it saves a file wer
    now ignores capital letters on Windows and Mac and writes accents one way, so a folder reached by a different spelling
    (for example "Familia" with a combined or a split accent from a Mac) is still the same gate and the same open encrypted
    file. An unclosed memory copy of encrypted records in the new speed test was closed.
-6. **ResourceWarnings.** The full test run was repeated with warnings on; what was found is listed in the report to User 1
-   (see the end of this file).
+6. **ResourceWarnings.** The whole test run was repeated with warnings on (4,227 tests). None came from the program's own
+   code. Three groups came from tests: the new speed test left the memory copy of the encrypted records open (closed now);
+   `test_settings_tiles_0389` read three files without closing them (now `Path.read_text`); and a few tests that upload a
+   file leave open the temporary file Flask's own test client makes for the upload (not ours, and a test client only).
 
 ## Why we chose it
 - A household with years of records is the usual case; Home is what everyone opens first.
