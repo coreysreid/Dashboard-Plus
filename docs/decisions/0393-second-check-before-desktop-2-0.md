@@ -31,6 +31,8 @@ The rest is **Project decision**.
 - Two people in turn on one running program, in all four examples: nothing of one person in the other's pages.
 - A change made and then read, in the Garcia and Smith examples: never an old answer.
 - Data files from the three older versions we keep, plain and encrypted, then with Sign-in, a private list and sync turned on.
+- Each list hidden in turn in the Smith and Nguyen examples, and looked for on every page and in the downloads.
+- Odd answers in every form while a list is hidden: refused in plain words, never a crash.
 - Every export and print, with each list hidden in turn, in the Garcia example.
 - Review's "Needs a choice" rows and the Settings tiles at Largest, on a wide, a middle and a phone-sized window.
 - Journeys J4, J5 and J7 from start to finish.
@@ -45,7 +47,7 @@ The rest is **Project decision**.
 - **Low:** erasing a record does not say first who it is shared with.
 - **Low:** replies to connected programs still say "Helpers" (0354 keeps their words as they are).
 - **Low:** a person added after a backup was made is gone after that backup is put back, unless they own a list or are in a group.
-- **Only partly checked:** odd answers in every form with lists hidden (a part of the Smith example; none for Nguyen or Taylor), and the search for hidden words in the Nguyen example.
+- **Only partly checked:** odd answers with a list hidden. Every form was tried with 23 different lists hidden in the Smith example and with four in Nguyen and Taylor, not with every list. Exports and prints with a hidden list were tried in full only in the Garcia example.
 - **Not checked:** a real phone, a real Windows PC or Mac, a screen reader, and two real computers.
 
 ## Why we chose it
