@@ -121,6 +121,7 @@ test_lane_b_batch22_fixes = ["bills_insurance", "documents", "home_care", "home_
 test_lane_b_batch23_fixes = ["medicine_doses", "people", "pet_feeding", "pets"]
 test_lane_b_batch23_privacy = ["home_layout", "people", "stock"]
 test_lane_b_sweep_0196 = "*"
+test_list_filters_0394 = ["documents", "home_inventory", "home_layout", "medicine_doses", "people", "pets", "stock"]
 test_list_views_0380 = "*"
 test_list_wording_0198 = "*"
 test_lock_requirements = []
