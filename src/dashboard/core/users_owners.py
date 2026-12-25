@@ -219,8 +219,10 @@ def shade(conn: sqlite3.Connection, out: set[str], reading: bool) -> None:
     if reading:
         have = {r[0] for r in conn.execute("SELECT name FROM main.sqlite_master WHERE type = 'table'")}
         views |= {name: "0" for name in out if name in have}
+    there = {r[0] for r in conn.execute("SELECT name FROM temp.sqlite_master WHERE type = 'view'")}  # a fresh connection has none: nothing to drop (0392)
     for name, keep in views.items():
-        conn.execute(f'DROP VIEW IF EXISTS temp."{name}"')
+        if name in there:
+            conn.execute(f'DROP VIEW IF EXISTS temp."{name}"')
         conn.execute(f'CREATE TEMP VIEW "{name}" AS SELECT * FROM main."{name}" WHERE {keep}')
 
 

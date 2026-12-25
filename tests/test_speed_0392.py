@@ -95,7 +95,11 @@ class SignedInHousehold(TempDirTestCase):
 
     @classmethod
     def tearDownClass(cls):
-        db.set_store(cls.who["data"] / "dashboard.db", None)
+        path = cls.who["data"] / "dashboard.db"
+        store = db.store_for(path)
+        db.set_store(path, None)
+        if store is not None:
+            store.close()  # its memory copy of the records is a database connection too
         for patch in cls._patches:
             patch.stop()
         cls._keep.cleanup()
@@ -114,3 +118,128 @@ class SignedInHousehold(TempDirTestCase):
         response = self.browsers[who].get(path, base_url=time_pages.BASE)
         seconds = time.perf_counter() - started
         return response, len(self.bucket), seconds
+
+    # ----- the gate ------------------------------------------------------------------------------------------
+    PAGES = [  # (label, path, ceiling for Rosa, ceiling for Leo): measured (decision 0392) plus 2
+        ("Home", "/", 111, 96),
+        ("Needs attention", "/attention", 46, 59),
+        ("Settings tiles", "/settings", 19, 37),
+        ("Shared with me", "/shared-with-me", 41, 66),
+        ("Review", "/review", 21, 39),
+        ("Data health", "/settings/health", 67, 73),
+        ("Analysis", "/analysis", 17, 34),
+        ("Noticed in your records", "/analysis/noticed", 26, 41),
+        ("Stock list", "/t/stock__items", 20, 38),
+        ("Stock list, last rows", "/t/stock__items/rows?offset=1950", 18, 36),
+        ("Batches", "/t/stock__lots", 25, 43),
+        ("People list", "/t/people__people", 18, 36),
+        ("Groups", "/settings/groups", 46, 64),
+        ("Sharing", "/settings/sharing", 19, 37),
+        ("Encryption", "/settings/encryption", 20, 38),
+    ]
+
+    def test_every_page_stays_under_its_query_ceiling_and_opens_in_time_for_both_people(self):
+        for label, path, rosa, leo in self.PAGES:
+            for who, ceiling in (("rosa", rosa), ("leo", leo)):
+                with self.subTest(page=label, who=who):
+                    response, asked, seconds = self.open(who, path)
+                    self.assertEqual(response.status_code, 200, path)
+                    self.assertLessEqual(asked, ceiling, f"{label} for {who}: {asked} database questions")
+                    self.assertLess(seconds, SECONDS, f"{label} for {who}: {seconds:.2f} s")
+
+    # ----- the same pages, read ahead and read one by one ------------------------------------------------------
+    def test_reading_ahead_shows_exactly_what_reading_one_by_one_showed(self):
+        """What a page keeps for one request (0199, 0392) never changes what it shows, for the owner and for a member who
+        may not see a list, in Read and with encryption unlocked."""
+        stamp = re.compile(r"\d{1,2}(:|%3A)\d\d( ?[ap]m)?")
+        paths = [path for _, path, _, _ in self.PAGES]
+        for who in ("rosa", "leo"):
+            ahead = {p: stamp.sub("TIME", self.open(who, p)[0].get_data(as_text=True)) for p in paths}
+            with mock.patch.object(db, "keep_reads", lambda conn: None):
+                for path in paths:
+                    self.assertEqual(stamp.sub("TIME", self.open(who, path)[0].get_data(as_text=True)), ahead[path],
+                                     f"{who} {path}")
+
+    def test_a_member_never_sees_what_is_the_owners(self):
+        self.assertIn("Example Pet 01", self.open("rosa", "/t/pets__pets")[0].get_data(as_text=True))
+        self.assertEqual(self.open("leo", "/t/pets__pets")[0].status_code, 404)
+        self.assertNotIn("Example Pet 01", self.open("leo", "/")[0].get_data(as_text=True))
+
+    # ----- one piece of work once ------------------------------------------------------------------------------
+    def test_a_second_visit_to_home_writes_nothing_to_the_encrypted_file(self):
+        """Home keeps today's figures; the same figures twice must not seal and write the whole file again."""
+        path = self.who["data"] / "dashboard.db"
+        self.open("rosa", "/")
+        first = encryption.read_head(path).nonce
+        self.open("rosa", "/")
+        self.open("leo", "/")
+        self.assertEqual(encryption.read_head(path).nonce, first)
+
+    def test_home_sorts_a_long_list_into_its_subjects_once(self):
+        """2,000 Stock items are each asked about by Noticed in your records: that must not search every row for each."""
+        self.open("rosa", "/")
+        _, asked, seconds = self.open("rosa", "/")
+        self.assertLess(seconds, 1.5)
+        self.assertLessEqual(asked, 111)
+
+
+class KeptFiguresTests(TempDirTestCase):
+    def test_a_figure_kept_again_unchanged_is_not_written_again(self):
+        from dashboard.core import outcomes
+        report = startup.prepare(self.tmp / "data", self.tmp / "no-modules")
+        conn = db.connect(self.tmp / "data" / "dashboard.db")
+        self.addCleanup(conn.close)
+        supply = mock.Mock(table="stock__items", days=4.5, target_days=3.0, household=None)
+        day = date(2026, 11, 20)
+        outcomes.keep_cover(conn, [supply], day)
+        after_first = conn.total_changes
+        outcomes.keep_cover(conn, [supply], day)
+        self.assertEqual(conn.total_changes, after_first)
+        supply.days = 4.0  # a new figure is still kept
+        outcomes.keep_cover(conn, [supply], day)
+        self.assertGreater(conn.total_changes, after_first)
+        self.assertEqual(conn.execute("SELECT days FROM core__cover_kept").fetchone()[0], 4.0)
+        outcomes.keep_looked_at(conn, {"stock": {"fit": 5, "looked_at": 3}}, day)
+        kept = conn.total_changes
+        outcomes.keep_looked_at(conn, {"stock": {"fit": 5, "looked_at": 3}}, day)
+        self.assertEqual(conn.total_changes, kept)
+
+
+class FilesTests(TempDirTestCase):
+    def test_a_swap_is_tried_again_where_windows_holds_the_old_file(self):
+        (self.tmp / "a").write_text("new", encoding="utf-8")
+        (self.tmp / "b").write_text("old", encoding="utf-8")
+        real, calls = db.os.replace, []
+
+        def busy(source, target):
+            calls.append(1)
+            if len(calls) < 3:
+                raise PermissionError("held by a scanner")
+            return real(source, target)
+        with mock.patch.object(db.os, "replace", busy), mock.patch.object(db.time, "sleep") as slept:
+            db.replace_file(self.tmp / "a", self.tmp / "b")
+        self.assertEqual((self.tmp / "b").read_text(encoding="utf-8"), "new")
+        self.assertEqual((len(calls), slept.call_count), (3, 2))
+
+    def test_a_swap_that_never_works_says_so(self):
+        with mock.patch.object(db.os, "replace", side_effect=PermissionError("held")), mock.patch.object(db.time, "sleep"):
+            with self.assertRaises(PermissionError):
+                db.replace_file(self.tmp / "a", self.tmp / "b")
+
+    def test_one_file_is_one_file_however_its_name_is_spelled_on_windows_and_mac(self):
+        folder = self.tmp / "Garcia Fami\u0301lia"  # an accent written as two characters, as a Mac may hand it back
+        same = self.tmp / "Garcia Fam\u00edlia"
+        for system in ("win32", "darwin"):
+            with mock.patch.object(db.sys, "platform", system):
+                self.assertEqual(db._file_key(folder / "Dashboard.db"), db._file_key(same / "dashboard.db"), system)
+        with mock.patch.object(db.sys, "platform", "linux"):
+            self.assertNotEqual(db._file_key(same / "A.db"), db._file_key(same / "a.db"))
+
+    def test_the_lock_file_and_data_file_open_in_a_folder_with_non_ascii_letters(self):
+        folder = self.tmp / "Fam\u00edlia \u2013 \u6bcd"
+        with db.connect(folder / "dashboard.db") as conn:
+            conn.execute("CREATE TABLE t (x)")
+        conn.close()
+        from dashboard import launching
+        with launching.only_one(folder) as got:
+            self.assertTrue(got)
