@@ -137,7 +137,7 @@ class LargeHouseholdTests(TempDirTestCase):
         item = self.one("SELECT id FROM stock__items WHERE name = 'Example supply 0150'")
         place = self.one("SELECT id FROM stock__places WHERE name = 'Level 5 place 150'")
         return [
-            ("Home", "/", 78),  # 66 to 78: Read or Edit, and the data health check once a day (0382); # 61 since On order is one more Stock list on Home (decision 0324); 62 to 64: the menu lists views on every page (0340) and Home reads the planned-dose choice (0348); 64 to 65: which lists are not everyone's (0375); 65 to 66: how much this person sees (0379)
+            ("Home", "/", 77),  # 78 to 77 with 0392 (nothing rewritten when a kept figure is the same); 66 to 78: Read or Edit, and the data health check once a day (0382); # 61 since On order is one more Stock list on Home (decision 0324); 62 to 64: the menu lists views on every page (0340) and Home reads the planned-dose choice (0348); 64 to 65: which lists are not everyone's (0375); 65 to 66: how much this person sees (0379)
             ("Needs attention", "/attention", 30),
             ("Stock list", "/t/stock__items", 12),
             ("Stock list sorted by name, last first", "/t/stock__items?sort=name&desc=1", 12),

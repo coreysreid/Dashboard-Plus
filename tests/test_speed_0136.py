@@ -205,7 +205,8 @@ class QueryLimitTests(SpeedCase):
     # Stock item page 28 to 29 with decision 0340: the menu lists the household's views, one fixed read of core__views on every page.
     # Stock item page 29 to 30, and Service page 20 to 21, with decision 0375: one fixed question on every page asks which lists are not the whole household's.
     # Stock item page 30 to 31, and Service page 21 to 22, with decision 0379: one fixed question on every page asks how much this person sees.
-    LIMITS = {"Home": 162, "Needs attention": 55, "Feeding calendar, this month": 20,
+    # Home 162 to 161 with decision 0392 (unchanged figures kept for Noticed are no longer written again, reads kept per page).
+    LIMITS = {"Home": 161, "Needs attention": 55, "Feeding calendar, this month": 20,
               "Vehicle services calendar": 35, "Things to do: Calendar, all lists": 70,
               "Feeding bars by month": 20, "Spent per month: after Show": 45, "Pet timeline, first page": 20,
               "Pet timeline, Earlier": 25, "Pet page with panels": 46, "Vehicle page with panels": 45,

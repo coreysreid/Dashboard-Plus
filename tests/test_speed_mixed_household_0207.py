@@ -288,8 +288,8 @@ class MixedHouseholdTests(TempDirTestCase):
             # Home also checks every measure for Noticed in your records (decision 0225): 120 measured, one question
             # per list of records rather than one per record. The pinned view's weights chart drawn on its card
             # (decision 0265) adds 12, so 135 became 150.
-            ("Home with This week at a glance", "GET", "/", {}, 166),  # 153 to 166: Read or Edit, and the data health check once a day (0382); # 150 to 151: the menu lists views on every page (decision 0340); 151 to 152: which lists are not everyone's (0375); 152 to 153: how much this person sees (0379)
-            ("Noticed in your records", "GET", "/analysis/noticed", {}, 31),
+            ("Home with This week at a glance", "GET", "/", {}, 165),  # 166 to 165 with 0392; 153 to 166: Read or Edit, and the data health check once a day (0382); # 150 to 151: the menu lists views on every page (decision 0340); 151 to 152: which lists are not everyone's (0375); 152 to 153: how much this person sees (0379)
+            ("Noticed in your records", "GET", "/analysis/noticed", {}, 29),
             ("Needs attention", "GET", "/attention", {}, 40),
             ("Money accounts, shown", "POST", "/ledger/money", {}, 20),
             ("A Money account with three years of entries", "GET", f"/ledger/money/account/{card}", {}, 25),
