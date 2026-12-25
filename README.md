@@ -618,6 +618,12 @@ what goes wrong on the
   again for Z to A, add a second and third column in **Sort by**, and
   **Save this view** to keep a sort as a button above the list, for you only.
   Printed sheets are not affected.
+- **Filters on every list** (decision 0394): open **Filter** above a list and say, in
+  plain words, **Show only rows where** a column is, is not, contains, is before,
+  is after, is empty or is not empty something; up to three conditions, all of which
+  a row must pass. The list says **Showing 12 of 40**, works together with sorting,
+  and **Save this view** keeps the filters too. Private details are never filtered on
+  or counted. Printing prints the rows shown; Export my records always has every record.
 - **One look on every page** (decisions 0374 and 0384): a menu on the left, white
   and grey tiles that sit slightly raised, quiet grey buttons, one purple button
   for the one thing you are expected to do on a screen, red only for a risky action

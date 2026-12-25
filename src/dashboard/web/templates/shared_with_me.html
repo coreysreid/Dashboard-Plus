@@ -41,6 +41,7 @@
   {% for l in s.lists if l.total or not l.opens %}
   <h3 id="list-{{ l.name }}">{{ l.title }}</h3>
   {% if not l.opens %}<p class="muted">{{ l.why }} You can read it, not change it.</p>{% if not device %}<form method="post" action="/shared-with-me/seeing/{{ l.name }}/{{ l.owner }}" class="my-1" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Stop seeing<span class="vh"> {{ l.title }}, {{ s.whose }}</span></button></form>{% endif %}{% endif %}
+  {% if l.filtering %}{% with filtering=l.filtering %}{% include "_list_filter.html" %}{% endwith %}{% endif %}
   {% if l.rows %}
   <div class="scroll" style="position:relative"><table class="grid" aria-label="{{ l.title }}, {{ s.whose }}">
     <thead><tr><th scope="col">Whose</th>{% if l.opens %}<th scope="col">Record</th>{% endif %}{% for h in l.heads %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
