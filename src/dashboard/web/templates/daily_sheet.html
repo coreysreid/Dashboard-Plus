@@ -54,7 +54,7 @@
   <p class="muted">Printed {{ printed }}. Notes are left off this sheet.</p>
   {% for d in days %}
   <h2>{{ d.day }}</h2>
-  <table>
+  <table><caption class="vh">{{ d.day }}</caption>
     <thead><tr>{% for h in headings %}<th>{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>{% for line in d.lines %}<tr>{% for cell in line %}<td data-label="{{ headings[loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>

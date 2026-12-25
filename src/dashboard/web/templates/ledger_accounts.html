@@ -18,7 +18,7 @@
 {% for part, heading in ((open, "Open accounts"), (closed, "Closed accounts")) %}{% if part %}
 <h2>{{ heading }}</h2>
 <div class="scroll">
-<table class="grid">
+<table class="grid"><caption class="vh">{{ heading }}</caption>
   <thead><tr><th scope="col">Account</th><th scope="col">Kind</th><th scope="col">Entries</th><th scope="col">Balance</th></tr></thead>
   <tbody>
   {% for a in part %}

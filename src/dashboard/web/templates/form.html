@@ -201,7 +201,7 @@
 {% if item.units %}<p class="muted">{{ item.units }}</p>{% endif %}
 <p class="muted">{{ item.late }}</p>
 {% set fold = not shows("tables", menu=True) %}{% if fold %}<details class="numbers-fold" data-print-open><summary>{{ item.title }}, as a table</summary>{% endif %}
-<table class="grid chart-table">
+<table class="grid chart-table"><caption class="vh">{{ item.title }}, as a table</caption>
   <thead><tr><th scope="col">Day</th><th scope="col">{{ item.what }}</th>{% if item.keep_label %}<th scope="col">Compared with {{ item.keep_label }}</th>{% endif %}</tr></thead>
   <tbody>
   {% for r in item.rows %}
@@ -216,7 +216,7 @@
 {% if item.forecast %}<p data-order-forecast>{{ item.forecast }}</p>{% endif %}
 <p class="muted">{{ item.intro }}</p>
 {% if item.rows %}
-<table class="grid chart-table">{# on a phone each row is a card, as in a chart's table #}
+<table class="grid chart-table"><caption class="vh">Orders and when they are expected</caption>{# on a phone each row is a card, as in a chart's table #}
   <thead><tr><th scope="col">How much</th><th scope="col">Expected</th><th scope="col">Late</th><th scope="col">From</th><th scope="col">Notes</th><th scope="col"><span class="vh">Actions</span></th></tr></thead>
   <tbody>
   {% for r in item.rows %}
@@ -244,7 +244,7 @@
 {% elif item.show %}
 <p><strong>To have {{ item.total }} by {{ item.due }}</strong>, choose the one that suits when you are paid:</p>
 {% set by_now = item.by_now %}
-<table class="grid chart-table">
+<table class="grid chart-table"><caption class="vh">Amounts to set aside</caption>
   <thead><tr><th scope="col">How often</th><th scope="col">Set aside</th><th scope="col">Time it covers</th>{% if by_now %}<th scope="col">Adds up by now to</th>{% endif %}</tr></thead>
   <tbody>
   {% for r in item.rows %}<tr><th scope="row">{{ r.period }}</th><td data-label="Set aside">{{ r.each }}</td><td data-label="Time it covers">{{ r.left }}</td>{% if by_now %}<td data-label="Adds up by now to">{{ r.by_now }}</td>{% endif %}</tr>
@@ -267,7 +267,7 @@
 {% if u.intro %}<p><strong>{{ u.intro }}</strong></p>{% endif %}
 {% if u.rows %}
 {% if u.reveal and u.rows | selectattr("private") | list %}<p><button type="button" class="quiet" data-reveal-all="under-{{ u.table }}">{{ u.reveal }}</button></p>{% endif %}
-<table class="grid chart-table">
+<table class="grid chart-table"><caption class="vh">Records that point here</caption>
   <thead><tr><th scope="col">Record</th>{% for l in u.labels %}<th scope="col">{{ l }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for r in u.rows %}

@@ -3,7 +3,7 @@
        pictures, one red and one yellow status dot (always beside a word), one purple for the Dashboard+ name and for the
        one action a person is expected to take, and that same red on an action that destroys or takes away. */
     :root { --bg: #ffffff; --fg: #1d1e21; --muted: #5a5d65; --card: #ffffff; --soft: #f5f6f7; --hover: #ecedf0; --line: #e0e2e6;
-            --edge: #b9bcc4; --field: #858890; --accent: #2b2d32; --tile-edge: #d9dbe0;
+            --edge: #858890; --field: #858890; --accent: #2b2d32; --tile-edge: #d9dbe0;
             --brand: #6b1fff; --on-brand: #ffffff; --brand-hover: #5510db;
             --red: #d50a2a; --on-red: #ffffff; --yellow: #ffcc00;
             --icon-blue: #1a6dff; --icon-yellow: #ffc107; --icon-green: #12a84a;
@@ -11,9 +11,9 @@
             --wide: 70rem; }
     @media (prefers-color-scheme: dark) {
       :root { color-scheme: dark; --bg: #1b1c1f; --fg: #ecedef; --muted: #a9acb4; --card: #1b1c1f; --soft: #232529; --hover: #2e3036; --line: #35373d;
-              --edge: #5a5d66; --field: #8c9099; --accent: #e4e5e9; --tile-edge: #3c3f46;
+              --edge: #7a7e87; --field: #8c9099; --accent: #e4e5e9; --tile-edge: #3c3f46;
               --brand: #b79bff; --on-brand: #17181b; --brand-hover: #cbb7ff;
-              --red: #ff5263; --on-red: #17181b;
+              --red: #ff6574; --on-red: #17181b;
               --lift: 0 1px 1px rgba(0,0,0,.7), 0 2px 5px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.4); }
     }
     /* Spacing scale and small shared helpers (decision 0384): a page uses these names, never its own inline margin. */
@@ -150,7 +150,7 @@
     .grid tbody tr:hover { background: var(--soft); }
     .grid td:first-child { min-width: 9rem; }
     @media (min-width: 56rem) { .sticky-head { max-height: 80vh; overflow: auto; padding: 0 1px 3px; } .sticky-head thead th { position: sticky; top: 0; z-index: 1; } }
-    .scroll { overflow-x: auto; }
+    .scroll { overflow-x: auto; position: relative; }  /* a hidden name inside a table stays inside the frame, not out at the table's far edge (0397) */
     /* Controls (decision 0384): ticks and round choices in the one dark grey, a ring that shows on white, grey and dark,
        and one look for every "Show more" line. */
     input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; }
@@ -429,3 +429,14 @@
     .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: .4rem 0; }
     .filter-levels { margin: .2rem 0 .6rem 1.4rem; padding: 0; }
     @media print { .filter-box, .filter-help { display: none; } }
+    /* Paper (decision 0397): black on white whatever colours the screen uses, no buttons or skip link, no shadows, and a link is
+       only its words (never its address). Last, so it wins over the dark-mode colours above. */
+    @media print {
+      :root { color-scheme: light; --bg: #fff; --fg: #000; --muted: #333; --card: #fff; --soft: #fff; --hover: #fff; --line: #999; --edge: #000;
+              --field: #000; --accent: #000; --tile-edge: #999; --brand: #000; --on-brand: #fff; --lift: none; }
+      body { background: #fff; color: #000; }
+      button, .button, .skip-main, .menu-button, .page-help { display: none !important; }
+      .card, table.grid { box-shadow: none; }
+      a { color: #000; }
+      a[href]::after { content: none; }
+    }

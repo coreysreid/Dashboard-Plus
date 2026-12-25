@@ -52,7 +52,7 @@
 
   <h2>Which column is which</h2>
   {% if layout.remembered %}<p class="muted mt-0">These are the columns you chose last time for this account.</p>{% else %}<p class="muted mt-0">Guessed from the headings. Change any that are wrong; they are remembered for this account's next file.</p>{% endif %}
-  <div class="scroll"><table class="grid">
+  <div class="scroll"><table class="grid"><caption class="vh">The first rows of the file</caption>
     <thead><tr><th scope="col">Row</th>{% for h in headers %}<th scope="col"><bdi>{{ h }}</bdi></th>{% endfor %}</tr></thead>
     <tbody>{% for number, cells in first_rows %}<tr><td>{{ number }}</td>{% for cell in cells %}<td><bdi>{{ cell }}</bdi></td>{% endfor %}</tr>{% endfor %}</tbody>
   </table></div>
@@ -88,7 +88,7 @@
     <p class="muted my-1" data-bank-counts>Nothing has been added yet.{% if counts.repeat %} {{ counts.repeat }} likely already recorded, left unticked.{% endif %}{% if counts.early %} {{ counts.early }} before the starting date, left unticked.{% endif %}{% if counts.problem %} {{ counts.problem }} can't be brought in.{% endif %}</p>
     {% if plan.either_way %}<p class="notice" role="note">Every date in this file could be read either way, so they are read as {{ orders[layout.order] }}. Check a few against your statement; change the date order above if they are wrong.</p>{% endif %}
     <datalist id="money-categories">{% for c in categories %}<option value="{{ c }}"></option>{% endfor %}</datalist>
-    <div class="scroll"><table class="grid" data-bank-rows>
+    <div class="scroll"><table class="grid" data-bank-rows><caption class="vh">Transactions to bring in</caption>
       <thead><tr><th scope="col">Bring in</th><th scope="col">Row</th><th scope="col">Day</th><th scope="col">Who or what it was</th><th scope="col">Money in</th><th scope="col">Money out</th><th scope="col">What was this for? (optional)</th></tr></thead>
       <tbody>{% for r in rows %}
       <tr{% if r.problem %} data-row-problem{% elif not r.ticked %} data-row-unticked{% endif %}>

@@ -1,12 +1,12 @@
 {# The look of the pages that stand alone, without base.html (decision 0384): unlock, the device pages. The same tokens as _style.css (a test keeps them equal), because these pages cannot reach the menu or the shared sheet. #}
     :root { --bg: #ffffff; --fg: #1d1e21; --muted: #5a5d65; --card: #ffffff; --soft: #f5f6f7; --hover: #ecedf0; --line: #e0e2e6;
-            --edge: #b9bcc4; --field: #858890; --accent: #2b2d32; --tile-edge: #d9dbe0;
+            --edge: #858890; --field: #858890; --accent: #2b2d32; --tile-edge: #d9dbe0;
             --brand: #6b1fff; --on-brand: #ffffff; --brand-hover: #5510db; --red: #d50a2a; --on-red: #ffffff;
             --lift: 0 1px 1px rgba(28,30,36,.16), 0 2px 4px rgba(28,30,36,.10), 0 10px 24px rgba(28,30,36,.09); }
     @media (prefers-color-scheme: dark) {
       :root { color-scheme: dark; --bg: #1b1c1f; --fg: #ecedef; --muted: #a9acb4; --card: #1b1c1f; --soft: #232529; --hover: #2e3036; --line: #35373d;
-              --edge: #5a5d66; --field: #8c9099; --accent: #e4e5e9; --tile-edge: #3c3f46;
-              --brand: #b79bff; --on-brand: #17181b; --brand-hover: #cbb7ff; --red: #ff5263; --on-red: #17181b;
+              --edge: #7a7e87; --field: #8c9099; --accent: #e4e5e9; --tile-edge: #3c3f46;
+              --brand: #b79bff; --on-brand: #17181b; --brand-hover: #cbb7ff; --red: #ff6574; --on-red: #17181b;
               --lift: 0 1px 1px rgba(0,0,0,.7), 0 2px 5px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.4); }
     }
     * { box-sizing: border-box; }

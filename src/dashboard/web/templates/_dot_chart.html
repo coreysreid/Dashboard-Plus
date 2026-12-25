@@ -20,7 +20,7 @@
 {% include "_analysis_links.html" %}
 {% set fold = not shows("tables", menu=True) %}{% if fold %}<details class="numbers-fold" data-print-open><summary>{{ view.heading }}, as a table</summary>{% endif %}{# folded unless the detail level opens tables (decision 0379) #}
 <h3>{{ view.heading }}</h3>
-<table class="grid chart-table">
+<table class="grid chart-table"><caption class="vh">{{ view.heading }}, as a table</caption>
   <thead><tr><th scope="col">{{ view.x_label }}</th><th scope="col">{{ view.y_label }}</th><th scope="col">Record</th></tr></thead>
   <tbody>
   {% for r in view.rows %}
@@ -40,7 +40,7 @@
   {{ view.between.chart }}
   <figcaption class="muted">Choose a bar to go to its row.</figcaption>
 </figure>
-<table class="grid chart-table">
+<table class="grid chart-table"><caption class="vh">Average a day between readings</caption>
   <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Days</th><th scope="col">Average a day</th></tr></thead>
   <tbody>
   {% for p in view.between.rows %}

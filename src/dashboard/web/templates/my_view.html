@@ -81,7 +81,7 @@
 <p class="muted my-1">{{ card.month }} · soonest first</p>
 {% if card.hidden %}<p data-private-due>{{ card.hidden_words }} also due. Private — press Show details above to see them. They are not printed.</p>{% endif %}
 {% if card.rows %}
-<table class="grid chart-table" data-view-table data-due-table>
+<table class="grid chart-table" data-view-table data-due-table><caption class="vh">{{ card.title }}, what is due</caption>
   <thead><tr><th scope="col">Due</th><th scope="col">What</th><th scope="col">What is due</th><th scope="col">From</th><th scope="col">Record</th></tr></thead>
   <tbody>
   {% for r in card.rows %}
@@ -103,7 +103,7 @@
 <div{% if card.shown and not printing %} class="view-private"{% endif %}>
 {% if card.filter or card.sort %}<p class="muted my-1">{% if card.filter %}{{ card.filter }}{% endif %}{% if card.filter and card.sort %} · {% endif %}{% if card.sort %}{{ card.sort }}{% endif %}</p>{% endif %}
 {% if card.rows %}
-<table class="grid chart-table" data-view-table>
+<table class="grid chart-table" data-view-table><caption class="vh">{{ card.title }}</caption>
   <thead><tr>{% for l in card.labels %}<th scope="col">{{ l }}</th>{% endfor %}<th scope="col">Record</th></tr></thead>
   <tbody>
   {% for r in card.rows %}
