@@ -197,6 +197,8 @@ TOPICS = (
 NEW_TOPICS = (
     Topic("read-and-edit", 'Reading without changing anything: Read and Edit', 'Look around without changing anything by accident, and switch back.',
           ('Switch to Read', 'Switch to Edit', 'Show')),
+    Topic("text-size", 'Text size: Normal, Larger and Largest', 'Make everything bigger to read, and put it back.',
+          ('Settings', 'Text size', 'Menu')),
     Topic("whats-new", "What's new in 2.0", 'Where to find each new part of Dashboard Plus 2.0, in plain words.',
           ()),
     Topic("after-an-update", 'When Dashboard Plus is updated', 'The copy made before an update, what Home says, backing up first and going back.',
@@ -222,13 +224,13 @@ NEW_TOPICS = (
     Topic("other-devices-at-home", 'Other devices at home', 'Open your records on a phone or tablet at home, with a secure connection and a pairing code.',
           ('Other devices at home', 'Turn on for this home network', 'Secure connection OK', 'Make a pairing code', 'Pair this device', 'Turn off access', 'Turn off for every device', 'Make a new home certificate')),
     Topic("sync-between-computers", 'Sync between computers', 'Keep the same records on two or more computers at home, and what to do when both changed the same thing.',
-          ('Sign-in', 'Other devices at home', 'Sync', 'Share them or keep them here?', 'Add a computer to this one', 'What crosses', 'Make a code', 'Join the main computer', 'Sync now', 'Needs a choice', 'Take off the list')),
+          ('Sign-in', 'Other devices at home', 'Sync', 'Share them or keep them here?', 'Add a computer to this one', 'What crosses', 'Make a code', 'Join the main computer', 'Sync now', 'Needs a choice', "Keep this computer's", "Keep the other computer's", 'Take off the list')),
 )
 OLD_SLUGS = {"helpers-and-review": "connections-and-review"}  # an old bookmark is sent on (decision 0354)
 # The Help index's plain headings (decision 0195), in a household's order; every topic is in exactly one, and TOPICS
 # follows the same order so each page's "Other help pages" list reads the same way.
 GROUPS = (
-    ("First steps", ("getting-started", "whats-new", "after-an-update", "read-and-edit", "detail-levels",
+    ("First steps", ("getting-started", "whats-new", "after-an-update", "read-and-edit", "detail-levels", "text-size",
                      "private-and-show", "never-kept")),
     ("Every day", ("stock-and-batches", "my-own-conversions", "needs-attention", "things-to-do", "calendars",
                    "sorting-and-saved-views", "my-views", "charts")),
@@ -356,6 +358,7 @@ PAGE_HELP: dict[str, str | None] = {
     "helper_settings.crossed": "connections-and-review#what-crossed",  # decision 0353
     "sensitive_pages.page": "private-and-show#what-is-sensitive",  # decision 0351
     "detail_pages.page": "detail-levels",  # decision 0379
+    "text_size_pages.page": "text-size",  # decision 0391
     "who_uses_pages.who_uses": "sharing#who-uses-dashboard-plus",  # decision 0309
     "approval_pages.page": "connections-and-review#sensitive-details",  # decision 0368
     "owner_pages.lists_page": "owners-and-groups",  # decision 0375

@@ -493,6 +493,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(who_uses_pages)
     from dashboard.web.settings_detail_page import detail_pages  # How much you see: the detail level (decision 0379)
     app.register_blueprint(detail_pages)
+    from dashboard.web.settings_text_size_page import text_size_pages  # Text size (decision 0391)
+    app.register_blueprint(text_size_pages)
     from dashboard.web.read_edit_page import read_edit_pages  # Read or Edit for the whole app (decision 0382)
     app.register_blueprint(read_edit_pages)
     from dashboard.web.integrity_page import integrity_pages  # Is my data healthy? (decision 0382)

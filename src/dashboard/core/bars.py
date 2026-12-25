@@ -128,12 +128,17 @@ def entries(conn: sqlite3.Connection, info, rule: dict, subject_id: int | None, 
     whole = per and subject_id is not None and group_id is None and db.keeps_reads(conn)
     clause, params = subject_clause({**rule, "per": None} if whole else rule, subject_id, group_id, info)
     group = f", {group_sql(info, rule)} AS _group" if rule.get("group") else ""
-    rows = db.kept_rows(
-        conn, f"SELECT *{group} FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
-        f"AND {rule['when']} >= ? AND {rule['when']} < ?{clause} ORDER BY {rule['when']}, id",
-        [low, high, *params])
-    if whole:
-        rows = [r for r in rows if r[per] is not None and str(r[per]) == str(subject_id)]
+    sql = (f"SELECT *{group} FROM {info.name} WHERE deleted_at IS NULL AND review_status = 'confirmed' "
+           f"AND {rule['when']} >= ? AND {rule['when']} < ?{clause} ORDER BY {rule['when']}, id")
+    rows = db.kept_rows(conn, sql, [low, high, *params])
+    if whole:  # sorted into each subject's rows once for the page, so a long list is not searched once per subject (0392)
+        def by_subject() -> dict:
+            grouped: dict[str, list] = {}
+            for r in rows:
+                if r[per] is not None:
+                    grouped.setdefault(str(r[per]), []).append(r)
+            return grouped
+        rows = db.kept_read(conn, ("by_subject", sql, tuple([low, high, *params]), per), by_subject).get(str(subject_id), ())
     found = []
     for row in rows:
         entry = dict(row)

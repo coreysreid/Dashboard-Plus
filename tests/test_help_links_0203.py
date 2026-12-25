@@ -194,6 +194,7 @@ class HelpLinksTest(TempDirTestCase):
             "export_pages.export_page": ("/settings/export", ok),
             "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
             "detail_pages.page": ("/settings/detail", ok),  # decision 0379
+            "text_size_pages.page": ("/settings/text-size", ok),  # decision 0391
             "integrity_pages.page": ("/settings/health", ok),  # decision 0382
             "whats_new_pages.page": ("/whats-new", ok),  # decision 0388
             "integrity_pages.preview": ("/settings/health/fix/indexes", ok),

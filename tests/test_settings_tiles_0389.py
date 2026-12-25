@@ -1,4 +1,5 @@
 """Tests for decision 0389: Settings as a tidy overview of tiles. Every address the old long page led to is still reached from it, the tiles sit under plain headings, a light shows only when something needs attention, a plain GET search filters them, and a person's detail level, owner role and the paired-device rule decide which tiles they see."""
+from pathlib import Path
 import re
 from unittest import mock
 
@@ -61,8 +62,8 @@ class OverviewTests(TileTestCase):
     def test_old_anchors_point_at_the_page_that_holds_them(self):
         base = tiles.__file__.replace("settings_tiles_page.py", "")
         for template, anchor in (("templates/checklist.html", "week-starts"), ("templates/home.html", "backup-status")):
-            self.assertIn(f"/settings/home#{anchor}", open(base + template, encoding="utf-8").read())
-        script = open(base + "static/settings-tiles.js", encoding="utf-8").read()
+            self.assertIn(f"/settings/home#{anchor}", Path(base + template).read_text(encoding="utf-8"))
+        script = Path(base + "static/settings-tiles.js").read_text(encoding="utf-8")
         self.assertIn('"/settings/home#"', script)  # an old /settings#anchor opened with scripts is sent on
         self.assertIn("/static/settings-tiles.js", self.overview())
 
@@ -209,6 +210,6 @@ class NarrowScreenTests(TileTestCase):
     def test_the_tiles_sit_on_the_shared_card_grid_that_stacks_on_a_phone(self):
         page = self.overview()
         self.assertIn('<div class="cards">', page)
-        style = open(tiles.__file__.replace("settings_tiles_page.py", "templates/_style.css"), encoding="utf-8").read()
+        style = Path(tiles.__file__.replace("settings_tiles_page.py", "templates/_style.css")).read_text(encoding="utf-8")
         self.assertIn("grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr))", style)
         self.assertIn('<meta name="viewport"', page)

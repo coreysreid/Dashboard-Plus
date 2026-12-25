@@ -60,6 +60,11 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Nothing is matched by name, so an item typed on both is there twice after the first sync. | Guess that they are the same. | 0381 |
 | A record already shared cannot be erased for good. | A way to erase it on every computer. | 0381 |
 | A detail the household marked sensitive follows the list's sharing answer, as 0351 decided. | A mark also keeps it on this computer. | 0381 |
+| After an old data folder is put back by hand, the next sync asks about every difference. | The old values win, or the other computer's do. | 0390 |
+| A wrong date on either computer stops the sync and says so. | Ignore the date, since the computers know each other. | 0390 |
+| One sync carries at most 16 MB packed, in both directions. | A larger limit, or sending in parts. | 0390 |
+| The buttons on Review say Keep this computer's and Keep the other computer's, with each name beside its value. | The computer's name on the button. | 0390 |
+| A renamed Mac is still the same computer; a renamed Windows or Linux computer joins again. | All three go by their name, or none does. | 0390 |
 
 ## Read/Edit, wide pages and Is my data healthy (0382)
 
@@ -173,6 +178,23 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Detail levels hide only Connections and the Usefulness report; Read mode shows every tile. | Hide more at Simple; hide change-only tiles in Read. | 0389 |
 | Search matches every typed word in the title, sentence, heading or hidden words, and stores nothing. | Match any word; remember searches. | 0389 |
 | "Updates and about" holds Help and the version only; there is no update checker. | An update checker. | 0389 |
+
+## Accessibility and Text size (0391)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Three named sizes: Normal, Larger (125%) and Largest (150%), in Settings, Look and feel. | A slider or typed percentage; asking on the first run. | 0391 |
+| Kept per person with sign-in and per household without; Read mode allows it. | Kept only in the browser. | 0391 |
+| The menu folds behind Menu sooner at bigger text; printed sheets stay at normal size. | A squeezed menu; printing at the chosen size. | 0391 |
+| Sign-in and unlock pages stay at Normal. | Reading a saved choice before sign-in. | 0391 |
+
+## Speed and robustness (0392)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Backups are left as they are for 2.0: at most 79 full copies in each of two folders (about 1.1 GB for a 14 MB file), and "before restore" and "before undo" copies are never cleared. Proposed for 2.1: keep the newest 5 of those, and lower "before a tidy" from 30 to 10. | Pruning now. | 0392 |
+| Folder paths over 260 letters on Windows are not handled specially. Proposed for 2.1: ask for a shorter folder when the path is over 200 letters. | Handling now. | 0392 |
+| The speed tests keep a loose 4 second backstop per page, because Windows CI is slow. | A tight time limit. | 0392 |
 
 ## Held pull requests 416 to 418 (0383)
 

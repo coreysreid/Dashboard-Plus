@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 
 from flask import Blueprint, Response, abort, current_app, g, redirect, render_template, request, url_for
 
@@ -24,14 +25,15 @@ DONE = {"on": "Sync is on. Nothing is sent until you connect a computer below.",
 WORDS = {"sync_on": "turned Sync on", "sync_off": "turned Sync off", "sync_joined": "connected {name}",
          "sync_taken_off": "took {name} off the list", "sync_moved": "changed the address of {name}",
          "sync_code_stopped": f"stopped a code after {devices.CODE_TRIES} wrong tries"}
-STAYS = {merging.KEPT: "Only on this computer, by your choice, or not answered yet",
+STAYS = {merging.KEPT: "Kept on this computer",
          merging.MONEY: "Money does not sync yet", merging.GROUP: "Belongs to a group, and groups do not sync yet",
          merging.NEEDED: "A detail every record needs stays on this computer, so the list does too",
          merging.WITH: "It goes only together with another list, and that one stays"}
-REASONS = {"rule_main": "The main computer could not save this record, because it does not fit the rules there, such as two "
-                        "places joined twice.",
-           "rule_joined": "The joined computer could not save this record, because it does not fit the rules there, such as "
-                          "two places joined twice."}
+ASKED = "Not answered yet: share it or keep it here?"
+REASONS = {"rule_main": "The main computer could not save what the other one has for this record, because it does not fit the "
+                        "rules there, such as two places joined twice.",
+           "rule_joined": "The joined computer could not save what the main one has for this record, because it does not fit the "
+                          "rules there, such as two places joined twice."}
 OWNERS = "Only an owner, with their own password, can do that. Nothing was changed."
 NOT_ANSWERED = ("Some lists have no answer yet to “Share them or keep them here?”. Answer each one first in What your other "
                 "computers get. Nothing was changed.")
@@ -95,7 +97,8 @@ def _computer(conn, computer: dict, whole: dict, me: dict | None) -> dict:
     elif not (peer and peer["synced_at"]):
         words = "Not synced yet."
     else:
-        words = "Everything both computers share is the same on both." if not open_ones else "Synced, except what needs a choice."
+        words = "The last sync finished. Both computers got each other's changes up to then" + \
+            (", except what needs a choice." if open_ones else ".")
     return {"id": computer["id"], "name": computer["name"], "main": computer["role"] == links.JOINED, "light": light, "words": words,
             "person": person["name"] if person else "Somebody no longer here", "waiting": len(open_ones),
             "address": f"{computer['address']}:{computer['port']}" if computer["address"] else "",
@@ -119,11 +122,11 @@ def _crossing(conn, person: str | None) -> dict:
     """What would cross now, and what stays, for this person's own eyes."""
     shown = _registry()
     goes, stays = merging.offers(conn, shown, person, None)
-    marked = sensitive.marks(conn)
+    marked, asked = sensitive.marks(conn), sharing.unanswered(conn, shown)
     return {"goes": [{"title": display.table_title(o.info), "yours": o.who == merging.YOURS,
                       "private": [display.column_label(o.info, o.info.table.columns[f]) for f in o.fields
                                   if o.info.table.columns[f].sensitive or (o.info.name, f) in marked]} for o in goes.values()],
-            "stays": [{"title": display.table_title(shown[n]), "why": STAYS[why]} for n, why in stays.items()]}
+            "stays": [{"title": display.table_title(shown[n]), "why": ASKED if n in asked else STAYS[why]} for n, why in stays.items()]}
 
 
 def _page(problem: str | None = None, status: int = 200, code: str | None = None):
@@ -133,10 +136,11 @@ def _page(problem: str | None = None, status: int = 200, code: str | None = None
     computers = [_computer(conn, c, whole, me) for c in state["computers"]]
     several = users.more_than_one(conn)
     unanswered = sharing.unanswered(conn, _registry())
+    chosen = conn.execute(f"SELECT 1 FROM {merging.CHOICES} WHERE keep = 1 LIMIT 1").fetchone()
     return render_template(
         "setup_sync.html", on=state["on"], paused=state["on"] and not sign_in.is_on(data), blocked=not sign_in.is_on(data),
         needs_sign_in=links.SIGN_IN, computers=computers, main=next((c for c in computers if c["main"]), None),
-        crossing=_crossing(conn, me["uid"] if me else None), unanswered=len(unanswered),
+        crossing=_crossing(conn, me["uid"] if me else None), unanswered=len(unanswered), chosen=bool(chosen),
         door_open=bool(door and door.open), addresses=[f"{a}:{door.port}" for a in door.open] if door else [],
         code=code, waiting=_joining().waiting(), minutes=devices.CODE_MINUTES, people=[u for u in users.listing(conn) if not u["disabled_at"]],
         me=me, owner=bool(me and me["uid"] in [p["uid"] for p in passwords.approvers(conn)]), problem=problem,
@@ -358,8 +362,8 @@ def choose(choice_id: int, which: str):
 
 # ----- what a joined computer asks, through the encrypted door -------------------------------------------------------------
 
-def _reply(found: dict, status: int = 200) -> Response:
-    return Response(exchange.pack(found), status, mimetype="application/octet-stream")
+def _reply(found: dict | bytes, status: int = 200) -> Response:
+    return Response(found if isinstance(found, bytes) else exchange.pack(found), status, mimetype="application/octet-stream")
 
 
 @sync_pages.before_request
@@ -411,6 +415,9 @@ def answer(step: str):
         return _reply({"problem": stop.why}, 409)
     except db.LockedError:
         return _reply({"problem": "locked"}, 409)
+    except (sqlite3.Error, OSError, PlainError) as error:  # such as a full drive: nothing of this step was kept
+        log.warning("A joined computer could not be answered (%s)", type(error).__name__)
+        return _reply({"problem": "saving_there"}, 503)
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         log.warning("A joined computer sent something odd (%s)", type(error).__name__)
         return _reply({"problem": "odd"}, 400)

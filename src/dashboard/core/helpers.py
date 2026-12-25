@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hmac
 import json
-import os
 import re
 import secrets
 import sqlite3
@@ -68,7 +67,7 @@ def _write_keys(data_dir: Path, keys: dict[str, str]) -> None:
     partial = path.with_name(path.name + ".partial")
     partial.write_text(json.dumps(keys, sort_keys=True), encoding="utf-8")
     db.keep_private(partial)
-    os.replace(partial, path)
+    db.replace_file(partial, path)
     db.keep_private(path)
 
 

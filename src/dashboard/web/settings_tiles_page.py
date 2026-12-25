@@ -118,6 +118,8 @@ TILES = (
 
     Tile("detail", LOOK, "How much you see", "Choose Simple, Standard or Advanced, and switch single things on or off.",
          "/settings/detail", "detail level simple standard advanced"),
+    Tile("text_size", LOOK, "Text size", "Make everything bigger to read: Normal, Larger or Largest.", "/settings/text-size",
+         "larger largest bigger font zoom reading glasses"),
     Tile("read_edit", LOOK, "Read or Edit", "The switch at the top of every page. Read only means nothing can be changed.", None,
          "read only editing lock", when=lambda c: c["read_edit"]),
     Tile("dates", LOOK, "Dates and units", "The first day of the week, odometer, weight and fuel units, and your currency.",

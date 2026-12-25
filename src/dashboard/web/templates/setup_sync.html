@@ -28,8 +28,9 @@
   <li>Nothing goes over the internet, and no company or server is involved. The computers talk only on your home network, over an encrypted connection.</li>
   <li>A computer gets only what its person may see: lists that belong to everyone in the household, and lists that are only theirs. Somebody else's private list is never sent, or named.</li>
   <li>Your answers in <a href="/settings/sharing">What your other computers get</a> hold. A list or detail kept on this computer stays here.</li>
-  <li>If the same detail was changed on both computers, or a record was deleted on one and changed on the other, <a href="/review">Review</a> asks you. Nothing is overwritten without a word.</li>
-  <li>It happens when you press Sync now.</li>
+  <li>If the same detail was changed on both computers, or a record was deleted on one and changed on the other, <a href="/review">Review</a> shows both and asks which to keep. Nothing is overwritten without a word.</li>
+  <li>Stock used on both computers is added up, so nobody's is lost.</li>
+  <li>It happens when you press Sync now on the second computer. If it is interrupted, press it again: nothing is lost or there twice.</li>
 </ul>
 {% if blocked %}
 <p class="notice" role="note">{{ needs_sign_in }}</p>
@@ -50,7 +51,7 @@
 <div class="card" data-computer>
   <h3 class="mt-0"><bdi>{{ c.name }}</bdi></h3>
   <p{% if c.light %} class="status status-{{ c.light }}"{% endif %} role="status">{{ c.words }}{% if c.waiting %} <a href="/review">{{ c.waiting }} {{ "needs" if c.waiting == 1 else "need" }} a choice on Review</a>.{% endif %}</p>
-  <p class="muted">Last synced: {{ c.synced or "never" }}.{% if not c.main %} Belongs to <bdi>{{ c.person }}</bdi>.{% endif %}</p>
+  <p class="muted">Last synced: {{ c.synced or "never" }}.{% if c.main and chosen %} What you chose on Review goes with the next sync.{% endif %}{% if not c.main %} Belongs to <bdi>{{ c.person }}</bdi>.{% endif %}</p>
   {% if on and not paused and c.main %}
   <form method="post" action="/settings/sync/now" data-once>{{ csrf() }}<button type="submit">Sync now</button></form>
   {% elif on and not c.main %}<p>Press <strong>Sync now</strong> on that computer. This one needs to be on, with Dashboard Plus open.</p>{% endif %}

@@ -10,7 +10,7 @@
               --lift: 0 1px 1px rgba(0,0,0,.7), 0 2px 5px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.4); }
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--soft); color: var(--fg); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--soft); color: var(--fg); font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     .stand-name { max-width: 42rem; margin: 0 auto; padding: 1.2rem 1rem 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; color: var(--brand); }
     main { max-width: 42rem; margin: 1rem auto 3rem; padding: 1.6rem 1.8rem 2rem; background: var(--card); border: 1px solid var(--tile-edge); border-radius: 6px; box-shadow: var(--lift); }
     @media (max-width: 40rem) { main { margin: .8rem .6rem 2rem; padding: 1.2rem 1rem 1.5rem; } }

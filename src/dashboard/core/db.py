@@ -5,7 +5,10 @@ import json
 import os
 import secrets
 import sqlite3
+import sys
 import threading
+import time
+import unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,7 +38,24 @@ _open_stores: dict[str, object] = {}
 
 
 def _file_key(path: Path) -> str:
-    return os.path.normcase(str(Path(path).resolve()))
+    """One text for one file however it is spelled: the full path, with capital letters ignored on Windows and Mac (their
+    drives treat "Dashboard.db" and "dashboard.db" as one file) and letters with accents written one way (a Mac may hand
+    back a folder name in the other form), so a lock or an open encrypted file is never missed by a different spelling."""
+    key = unicodedata.normalize("NFC", os.path.normcase(str(Path(path).resolve())))
+    return key.casefold() if sys.platform in ("win32", "darwin") else key
+
+
+def replace_file(source: Path, target: Path) -> None:
+    """Put `source` in place of `target` in one step. On Windows a virus scanner or the search indexer can hold the old
+    file for a moment and the swap is refused with PermissionError: it is tried again a few times, then the error stays."""
+    for wait in (.05, .1, .2, .4, .8, None):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def store_for(path: Path):
@@ -271,7 +291,7 @@ def backup_to(conn: sqlite3.Connection, destination: Path) -> Path:
     if not ok:
         partial.unlink(missing_ok=True)
         raise DatabaseError("A backup copy failed its check and was not kept.")
-    os.replace(partial, destination)
+    replace_file(partial, destination)
     return destination
 
 

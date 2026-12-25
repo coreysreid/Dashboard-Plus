@@ -15,6 +15,7 @@ and what needs doing. You do not need to be good with computers.
 
 - A cleaner look, and **How much you see**: Simple, Standard or Advanced.
 - **Read and Edit**, so you can look around without changing anything.
+- **Text size** (Normal, Larger or Largest), kept for each person, so everything is easy to read.
 - Lists you can sort and keep in your own order.
 - **Who sees what**: each list can belong to everyone, one person or a group,
   and you can share just a few details of a list.
@@ -577,7 +578,8 @@ what goes wrong on the
   computers in one home each keep a full copy of the lists you share, and swap
   changes over your home network when you press **Sync now**. No internet, no
   company and no server. If the same detail was changed on both, **Needs a
-  choice** on Review shows both and you pick; nothing is overwritten silently.
+  choice** on Review shows what each computer has and you pick; nothing is
+  overwritten silently. A sync that is interrupted goes on at the next press.
   Another person's computer never gets a list that is only yours. Money, files
   and group lists do not sync yet.
 - **Who sees each list and Groups** (decision 0375): with Sign-in on, a list

@@ -95,8 +95,20 @@ def sign_in_problem(conn: sqlite3.Connection, data_dir: Path | None) -> str | No
 
 # ----- on, off, and where -----------------------------------------------------------------------------------------
 
+def _mac_number() -> str:
+    """The number a Mac keeps for itself whatever it is called, or nothing."""
+    import ctypes
+    found = ctypes.create_string_buffer(16)
+    try:
+        return found.raw.hex() if ctypes.CDLL(None).gethostuuid(found, (ctypes.c_long * 2)(5, 0)) == 0 else ""
+    except (OSError, AttributeError):
+        return ""
+
+
 def this_computer() -> str:
-    """A scrambled mark of this computer, so a data folder carried to another one does not open a door there."""
+    """A scrambled mark of this computer, so a data folder carried to another one does not open a door there. A Mac's
+    name is left out where its number is known: a Mac renames itself when the network has another of that name, and
+    that would shut the door and end every sync (decision 0390)."""
     number = ""
     try:
         if sys.platform == "win32":
@@ -108,6 +120,9 @@ def this_computer() -> str:
     except OSError:
         pass  # the name alone still tells most computers apart
     name = socket.gethostname().split(".")[0].lower()
+    if sys.platform == "darwin":
+        number = _mac_number()
+        name = "mac" if number else name
     return hashlib.sha256(f"dashboard-plus|{name}|{number}".encode()).hexdigest()
 
 
