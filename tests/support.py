@@ -56,6 +56,8 @@ def before_sync(conn) -> None:
         conn.execute(f"DROP TABLE IF EXISTS core__sync_{table}")
     for table in ("unit_conversions", "list_offers", "shares_put_away"):  # core 0036 (decision 0383), made after 0035
         conn.execute(f"DROP TABLE IF EXISTS core__{table}")
+    if "filters" in {r[1] for r in conn.execute("PRAGMA table_info(core__list_views)")}:  # core 0037 (decision 0394)
+        conn.execute("ALTER TABLE core__list_views DROP COLUMN filters")
 
 
 def before_connections(conn) -> None:

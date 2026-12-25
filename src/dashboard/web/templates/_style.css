@@ -423,3 +423,9 @@
     .save-view { margin: .6rem 0; } .manage-row { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .4rem 0; }
     th[aria-sort] { background: var(--soft); }
     @media print { .list-sort { display: none; } }
+    /* Filtering a list in plain words (decision 0394). The boxes are never printed; what is shown, and how many, is. */
+    .list-filter { margin: .6rem 0 1rem; }
+    .filter-box > summary { cursor: pointer; color: var(--accent); margin: .4rem 0; padding: .35rem .2rem; }
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: .4rem 0; }
+    .filter-levels { margin: .2rem 0 .6rem 1.4rem; padding: 0; }
+    @media print { .filter-box, .filter-help { display: none; } }

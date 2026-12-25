@@ -36,4 +36,8 @@
 {% endif %}
 <h2>A backup from another computer</h2>
 <p>Copy the backup file into the <code>backups</code> folder inside your data folder, then open this page again. It is listed even if its name now ends in something like (1).</p>
+{% if others %}
+<h2 id="lost-stick">From a lost USB stick</h2>
+<p>This computer also holds backups of another data folder, such as one on a USB stick. They are in <code>{{ others }}</code>, in a folder of their own for each data folder. Copy the newest one the same way.</p>
+{% endif %}
 {% endblock %}

@@ -5,7 +5,7 @@ from datetime import datetime
 
 from flask import Blueprint, current_app, g, has_app_context, redirect, render_template, request, url_for
 
-from dashboard.core import backups, dates, db, encryption, encryption_store, records, restore
+from dashboard.core import backups, dates, db, encryption, encryption_store, records, restore, sync_link
 from dashboard.errors import PlainError
 from dashboard.web.daily_pages import clock_text
 from dashboard.web.display import table_title
@@ -83,7 +83,8 @@ def _copy_or_404(place: str, name: str):
 @restore_pages.get("/settings/backups")
 def backup_list():
     copies = [restore.check(c, _tracks()) for c in restore.find(_folders())]
-    return render_template("restore_list.html", copies=copies, when=when, size=size, undo=_undo_offer(),
+    others = restore.other_folders(current_app.config["EXTRA_BACKUP_DIR"], current_app.config["CONNECT"]())
+    return render_template("restore_list.html", copies=copies, others=others, when=when, size=size, undo=_undo_offer(),
                            earlier=_earlier(), kept=request.args.get("kept") == "1")
 
 
@@ -100,7 +101,9 @@ def _preview(copy, problem: str | None = None, status: int = 200):
                              "then": then.get(name), "differs": (then.get(name) or 0) != (now.get(name) or 0)})
         rows.sort(key=lambda r: (r["area"].lower(), r["title"].lower()))
     return render_template("restore_preview.html", copy=copy, rows=rows, when=when, size=size,
-                           problem=problem, undo=_undo_offer(), sign_in_on=g.get("sign_in_on"), encrypted_now=_encrypted_now()), status
+                           problem=problem, undo=_undo_offer(), sign_in_on=g.get("sign_in_on"), encrypted_now=_encrypted_now(),
+                           lists_hidden=bool(g.get("lists_hidden")),
+                           connected=bool(sync_link.read(current_app.config["DATA_DIR"])["computers"])), status
 
 
 def _encrypted_now() -> bool:

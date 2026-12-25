@@ -1,14 +1,15 @@
-"""Saved list views (decision 0380): a named way of sorting one list, kept for each person, or for the household while nobody signs in."""
+"""Saved list views (decisions 0380 and 0394): a named way of sorting and filtering one list, kept for each person, or for the household while nobody signs in."""
 from __future__ import annotations
 
 import sqlite3
 from datetime import datetime, timezone
 
-from dashboard.core import db, fraud_guard, list_sorting
+from dashboard.core import db, fraud_guard, list_filters, list_sorting
 from dashboard.errors import PlainError
 
 TABLE = "core__list_views"
 MAX_NAME = 40
+NO_SORT = "-"  # what a view that only filters keeps as its sort: no column, so the list's own order
 MAX_PER_LIST = 12  # a row of chips above a list stays short enough to read
 
 
@@ -40,9 +41,9 @@ def _mine(uid: str | None) -> tuple[str, tuple]:
 def listing(conn: sqlite3.Connection, list_name: str, uid: str | None) -> list[dict]:
     """This person's saved views of one list (the household's when nobody signs in), oldest first."""
     where, args = _mine(uid)
-    rows = conn.execute(f"SELECT id, name, sort FROM main.{TABLE} WHERE list_name = ? AND {where} ORDER BY id",
-                        (list_name, *args)).fetchall()
-    return [dict(r) for r in rows]
+    rows = conn.execute(f"SELECT id, name, sort, COALESCE(filters, '') AS filters FROM main.{TABLE} "
+                        f"WHERE list_name = ? AND {where} ORDER BY id", (list_name, *args)).fetchall()
+    return [dict(r, sort="" if r["sort"] == NO_SORT else r["sort"]) for r in rows]
 
 
 def get(conn: sqlite3.Connection, view_id, list_name: str, uid: str | None) -> dict | None:
@@ -53,24 +54,24 @@ def get(conn: sqlite3.Connection, view_id, list_name: str, uid: str | None) -> d
     return dict(row) if row else None
 
 
-def save(conn: sqlite3.Connection, list_name: str, uid: str | None, name, levels) -> int:
-    """Save `levels` under `name`. A name already used for this list is replaced by the new sort. Refused, with
-    nothing saved, for an empty sort or when the row of views is full."""
+def save(conn: sqlite3.Connection, list_name: str, uid: str | None, name, levels, filters=()) -> int:
+    """Save `levels` and `filters` under `name`. A name already used for this list is replaced by the new sort and
+    filters. Refused, with nothing saved, for a view that neither sorts nor filters or when the row of views is full."""
     name = check_name(name)
-    sort = list_sorting.encode(levels)
-    if not sort:
-        raise ViewProblem("Sort the list by at least one column first, then save the view.")
+    sort, kept = list_sorting.encode(levels), list_filters.encode(filters)
+    if not sort and not kept:
+        raise ViewProblem("Sort or filter the list first, then save the view.")
     where, args = _mine(uid)
     with db.transaction(conn):
         same = conn.execute(f"SELECT id FROM main.{TABLE} WHERE list_name = ? AND {where} AND name = ? COLLATE NOCASE",
                             (list_name, *args, name)).fetchone()
         if same:
-            conn.execute(f"UPDATE main.{TABLE} SET sort = ? WHERE id = ?", (sort, same["id"]))
+            conn.execute(f"UPDATE main.{TABLE} SET sort = ?, filters = ? WHERE id = ?", (sort or NO_SORT, kept, same["id"]))
             return same["id"]
         if len(listing(conn, list_name, uid)) >= MAX_PER_LIST:
             raise ViewProblem(f"This list has {MAX_PER_LIST} saved views, the most there can be. Delete one first.")
-        return conn.execute(f"INSERT INTO main.{TABLE} (list_name, name, sort, owner_uid, created_at) "
-                            f"VALUES (?, ?, ?, ?, ?)", (list_name, name, sort, uid or None, _now())).lastrowid
+        return conn.execute(f"INSERT INTO main.{TABLE} (list_name, name, sort, filters, owner_uid, created_at) "
+                            f"VALUES (?, ?, ?, ?, ?, ?)", (list_name, name, sort or NO_SORT, kept, uid or None, _now())).lastrowid
 
 
 def rename(conn: sqlite3.Connection, view_id, list_name: str, uid: str | None, name) -> None:

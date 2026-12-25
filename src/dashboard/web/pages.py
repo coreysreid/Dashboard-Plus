@@ -30,7 +30,7 @@ def guided(store, info, record: dict | None = None) -> dict | None:
     answers to its questions on the question's own page, and its practice runs on Think it through. These pages
     supply the rules the generic form cannot (one answer per known question, a look-again date, a known step), so
     the generic Add, form and Save lead there and save nothing. Reading a record, its history and Delete stay."""
-    from dashboard.core import questions
+    from dashboard.core import drills, questions
     for module, prompt_set in questions.prompt_sets(store.registry).items():
         if info.name == questions.answers_table(prompt_set):
             prompt = (record or {}).get("prompt")
@@ -38,7 +38,7 @@ def guided(store, info, record: dict | None = None) -> dict | None:
             return {"href": f"/questions/{module}/{known}" if known else f"/questions/{module}",
                     "words": "Answer on the question's page" if known else "Go to the questions"}
         runs = [schema.table_name(module, t) for t in (prompt_set.runs, prompt_set.run_steps) if t]
-        if info.name in runs:
+        if info.name in runs and module in drills.drill_sets(store.registry):  # both its lists are there to see (0393)
             return {"href": f"/drills/{module}", "words": "Go to Think it through"}
     return None
 
@@ -49,7 +49,8 @@ def _paths(store, info) -> dict[int, str]:
     return {rid: display.path_name(info, rows, row) for rid, row in rows.items()}
 
 
-def _rows(store, info, offset, found):
+def _rows(store, info, offset, found, kept=None):
+    """One page of the list. `kept` is the ids that passed the filters (decision 0394), None for no filter."""
     formatter = display.Formatter(store)
     columns = display.list_columns(info)
     name_col = display.name_column(info)
@@ -57,8 +58,13 @@ def _rows(store, info, offset, found):
     checked = bool(evidence.columns(info) & {c.name for c in columns})
     if paths and not found:
         # Nested records are listed by full path, so each room is followed by what is inside it.
-        ordered = sorted(paths, key=lambda rid: paths[rid].lower())[offset:offset + PAGE_SIZE]
+        ordered = sorted((rid for rid in paths if kept is None or rid in kept),
+                         key=lambda rid: paths[rid].lower())[offset:offset + PAGE_SIZE]
         store.prime(info, ordered)  # the page's rows in one go (decision 0202)
+        rows = [store.get(info.name, rid) for rid in ordered]
+    elif kept is not None:
+        ordered = list_filter_pages.ordered_ids(info, store, found, kept)[offset:offset + PAGE_SIZE]
+        store.prime(info, ordered)
         rows = [store.get(info.name, rid) for rid in ordered]
     else:
         rows = store.page(info.name, offset=offset, limit=PAGE_SIZE, order=found or [("id", False)])
@@ -118,7 +124,7 @@ def _private_grid(info, store, show: bool):
                for c in display.list_columns(info)] if show else []
     after = offset + len(rows)
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
-                           total=total, next_offset=None, sorting=None, moves_choice=None, moves_review=None,
+                           total=total, next_offset=None, sorting=None, filtering=None, moves_choice=None, moves_review=None,
                            empty=_empty(info),
                            private={"show": show, "words": PRIVATE_WORDS, "offset": offset,
                                     "next": after if show and after < total else None,
@@ -142,7 +148,10 @@ def _grid(info, store, problem: str | None = None):
     found = list_sort_pages.levels(info, store)
     table = info.name
     total = store.count(table)
-    rows = _rows(store, info, 0, found)
+    conditions, left_out = list_filter_pages.asked(info, store)
+    kept = list_filter_pages.keep(info, store, conditions)
+    shown = total if kept is None else len(kept)
+    rows = _rows(store, info, 0, found, kept)
     off = store.off_links(info)  # a link into a list that is switched off is not sorted by (decision 0115)
     columns = [{"name": c.name, "label": display.column_label(info, c), "sortable": c.name not in off and not c.sensitive}
                for c in display.list_columns(info)]
@@ -152,9 +161,11 @@ def _grid(info, store, problem: str | None = None):
     from dashboard.web import moves_pages  # one reminder per policy: the household's choice (decision 0117)
     from dashboard.web.receipt_pages import offered as receipt_offered  # Bring in a receipt (decision 0170)
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
-                           total=total, next_offset=len(rows) if len(rows) < total else None,
+                           total=total, next_offset=len(rows) if len(rows) < shown else None,
                            receipt_link=receipt_offered(store.registry, info),
-                           sorting=list_sort_pages.panel(info, store, found, problem),
+                           sorting=list_sort_pages.panel(info, store, found, problem, conditions,
+                                                         list_filter_pages.filterable(info, store)),
+                           filtering=list_filter_pages.panel(info, store, conditions, left_out, found, shown, total),
                            moves_choice=moves_pages.choice_box(store, info),
                            moves_review=moves_pages.review_link(store, info), see_also=_see_also(store, info),
                            guided=guided(store, info), empty=_empty(info))
@@ -238,8 +249,9 @@ def more_rows(table):
     if info.table.private:
         abort(404)
     offset = max(0, request.args.get("offset", 0, type=int))
-    rows = _rows(store, info, offset, list_sort_pages.levels(info, store))
-    total = store.count(table)
+    kept = list_filter_pages.keep(info, store, list_filter_pages.asked(info, store)[0])
+    rows = _rows(store, info, offset, list_sort_pages.levels(info, store), kept)
+    total = store.count(table) if kept is None else len(kept)
     next_offset = offset + len(rows) if offset + len(rows) < total else None
     return render_template("rows.html", info=info, rows=rows, next_offset=next_offset)
 
@@ -947,5 +959,6 @@ from dashboard.web import erase_page  # noqa: E402 - Erase for good (decision 03
 from dashboard.web import held_detail_page  # noqa: E402 - Replace this detail (decision 0303)
 from dashboard.web import ledger_set_aside  # noqa: E402 - Set aside on a yearly cost (decision 0326)
 from dashboard.web import on_order_pages  # noqa: E402 - On order and Received (decision 0324)
+from dashboard.web import list_filter_pages  # noqa: E402 - Filter a list in plain words (decision 0394)
 from dashboard.web import list_sort_pages  # noqa: E402 - Sort a list by columns and save the sort (decision 0380)
 from dashboard.web import stock_split_pages  # noqa: E402 - Use across batches (decision 0370)

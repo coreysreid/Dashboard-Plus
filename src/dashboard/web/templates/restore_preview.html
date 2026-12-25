@@ -17,16 +17,19 @@
     <td>{{ r.now }}{% if r.differs %} <span class="muted">(different)</span>{% endif %}</td></tr>
   {% endfor %}</tbody>
 </table></div>
-{% if sign_in_on %}<p class="help">Only the lists you can see are shown. Everything in the backup goes back, also lists of one person or a group. Who sees each list stays as it is today.</p>{% endif %}
+{% elif lists_hidden %}
+<p class="muted">There is nothing to compare in the lists you can see.</p>
 {% else %}
 <p class="muted">Neither this backup nor your records now have any records yet.</p>
 {% endif %}
+{% if sign_in_on and (rows or lists_hidden) %}<p class="help">Only the lists you can see are shown. Everything in the backup goes back, also lists of one person or a group. Who sees each list stays as it is today.</p>{% endif %}
 
 <h2>What will happen</h2>
 <ol>
   <li>A copy of your records as they are now is made first, so you can undo this.</li>
   <li>This backup is copied and checked again.{% if copy.pending %} It was made by an older version, so the copy is brought up to date.{% endif %} The backup itself is not changed.</li>
   <li>The copy replaces your records. Anything added or changed after {{ when(copy.made) }} is replaced.</li>
+  {% if connected %}<li id="then-sync">Your other computer keeps its records. The next sync asks on Review about what differs. Records and details that only the other computer has come back by themselves.</li>{% endif %}
 </ol>
 <p class="muted">Connection keys are not part of a backup. A connection added after this backup was made will need a new key. A key you turned off stays off.</p>
 <form method="post" action="/settings/backups/{{ copy.place }}/{{ copy.name | urlencode }}/restore" class="actions">

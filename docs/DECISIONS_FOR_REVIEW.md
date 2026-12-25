@@ -157,6 +157,14 @@ So where a choice would have waited for User 1, the recommended option that fits
 | A blocked delete says "something else that is kept" when a hidden list links to the record. | Say nothing about why. | 0387 |
 | Sign-in asks for a real name while somebody is still called "Me"; it is a note and stops nothing. | Block until renamed. | 0387 |
 
+## The second check before desktop 2.0 (0393)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| The days of cover kept each day are hidden whole from somebody who cannot see People or Pets. | Show the days without the numbers of people and pets (the days and litres give them away). | 0393 |
+| After a restore, sync still brings back what only the other computer has, and the restore page says so. | Stop syncing at a restore until somebody answers. | 0393 |
+| Copies of another data folder on this computer are pointed to, not listed. | List them and restore with one press. | 0393 |
+
 ## Help text and first run (0388)
 
 | Taken | Not taken | Where |
@@ -195,6 +203,36 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Backups are left as they are for 2.0: at most 79 full copies in each of two folders (about 1.1 GB for a 14 MB file), and "before restore" and "before undo" copies are never cleared. Proposed for 2.1: keep the newest 5 of those, and lower "before a tidy" from 30 to 10. | Pruning now. | 0392 |
 | Folder paths over 260 letters on Windows are not handled specially. Proposed for 2.1: ask for a shorter folder when the path is over 200 letters. | Handling now. | 0392 |
 | The speed tests keep a loose 4 second backstop per page, because Windows CI is slow. | A tight time limit. | 0392 |
+
+## Filters on every list (0394)
+
+| Taken | Not taken |
+|---|---|
+| Up to three conditions, all joined by "and". | More conditions; "or"; groups of conditions. |
+| The ways are is, is not, contains, is before, is after, is empty, is not empty, with "less than" and "more than" worded for numbers. | A different set of ways for each kind of column. |
+| Values are typed in a box (the list's own words for a choice and a yes or no, the household's way for a date). | A drop-down of the choices, which needs a script. |
+| A condition that cannot be used is left out and said in words; the list is not emptied by it. | Show an empty list; or refuse the whole filter. |
+| A private column is not offered and an address that names it is ignored; the count and "is empty" never use it. | Offer it behind Show. |
+| A saved view keeps its sort and its filters together; a view may only filter. | Save filters apart from sorts. |
+| Back to the original order clears the sort only; Clear filters clears the filters only. | One button to clear both; the "Original order" button does that. |
+| Print follows what is shown, with the conditions and the count; Export my records always has everything. | Export only the filtered rows. |
+| On Shared with me, only shown, shared details are filtered; links are not. | Filter on every shared column. |
+| The box sits with Sorting in detail levels (Standard and above). | A feature of its own in the detail levels page. |
+| Filtering in the program after the rows are read. | SQL on the visible columns. |
+
+## Release dry run (0395)
+
+| Taken | Not taken |
+|---|---|
+| **Tag `v2.0.0-beta` first** (marked a pre-release) until a person has run the Windows and Mac downloads (checklist sections 3 and 4); then `v2.0.0` from the same build. | Publishing `v2.0.0` straight away; or waiting for real machines before publishing anything. |
+| **Stay unsigned** on Windows and macOS; explain the warnings instead. | Paid certificates (Windows) and an Apple Developer ID with notarisation, which need User 1's accounts and a yearly fee. |
+| **Cut the debugging notes out of the Linux Python** (26.8 MB, not 71.6 MB). | Shipping the Python build as it is; or also cutting `tkinter`, `idlelib`, `ensurepip` and the terminal tables (about 15 MB unpacked) in 2.1. |
+| **A system stop is a *Save and exit*.** | Leaving it to the next start to tidy up. |
+| **Windows' closed black window is not specially handled** beyond SIGBREAK; the guide says nothing is lost. | A small window or tray icon to close from (a different program on each system). |
+| **Linux stays a plain tar.gz** for 64-bit Intel and AMD, with menu scripts, and says it is not for Alpine or ARM. | An AppImage, `.deb` or Flatpak (more to build and check); an ARM download. |
+| **No Terminal command to strip the Mac's "quarantine"** is offered; *Open Anyway* is the way. | `xattr -dr com.apple.quarantine`, quick but it teaches a household to switch checks off. |
+| **Intel Macs: no download**, as 0386 decided. | An old `cryptography` for them. |
+| **The release still shows for about half an hour with no files** after it is published on the website (0291). | A draft first, which needs a computer with git to push the tag. |
 
 ## Held pull requests 416 to 418 (0383)
 

@@ -65,12 +65,24 @@ An older version cannot open records a newer one has updated.
 Moving to a new computer? Copy the whole Dashboard Plus folder, data included,
 or see Restore from a backup in Settings.
 
-Before unzipping, right-click the zip, choose Properties, tick Unblock and click
-OK. Only for a zip from this project's GitHub page.
+The first time you open it, Windows may show a blue box, "Windows protected your
+PC", or a smaller "Open File - Security Warning". That is because this free
+program is not signed with a paid certificate, not because anything is wrong.
+In the blue box choose "More info", then "Run anyway"; in the small one choose
+"Run". To stop these questions, before unzipping, right-click the zip, choose
+Properties, tick Unblock and click OK (only for a zip from this project's
+GitHub page). If your antivirus removes a file, that is a false alarm: restore
+it from the antivirus's list of blocked items and tell us which one it was.
+The program only listens on this computer. If you turn on "Other devices at
+home" in Settings, Windows may ask about its firewall for "Python": allow
+Private networks only.
 
-The first time you open it, Windows may say "Windows protected your PC" because
-this free program is not signed by a paid certificate. Choose "More info", then
-"Run anyway". The program only listens on this computer.
+If you close the black window without clicking Save and exit, your records are
+safe; only the closing backup is skipped.
+
+To uninstall: click Save and exit, copy the "data" folder out if you want your
+records, then delete the Dashboard Plus folder. Nothing else was installed.
+A second backup copy stays in %LOCALAPPDATA%\Dashboard Plus until you delete it.
 
 This program is new. It is started and checked automatically on Windows for every
 change, but few people have used it yet. Keep a copy of anything important

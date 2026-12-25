@@ -100,7 +100,7 @@ class SavedViewTests(SortCase):
         self.save("a", "name")
         self.assertEqual([v["sort"] for v in list_views.listing(self.conn, ITEMS, None)], ["name"])
         for name, sort, said in (("", "name", "Give this view a name."), ("x" * 41, "name", "40 letters"),
-                                 ("Fine", "", "at least one column")):
+                                 ("Fine", "", "Sort or filter the list first")):
             with self.subTest(name=name[:5], sort=sort):
                 refused = self.save(name, sort)
                 self.assertEqual(refused.status_code, 422)
