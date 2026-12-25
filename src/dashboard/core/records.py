@@ -193,12 +193,16 @@ class Records:
     def every(self, name: str) -> list[dict]:
         """Every record of a table that is not deleted, oldest first, read a page at a time, for a page that needs
         them all at once, such as every place's full path (decision 0202: a page of 500 used to be all there was)."""
+        info = self.info(name)
         found: list[dict] = []
-        while True:
-            rows = self.page(name, offset=len(found), limit=MAX_PAGE)
-            found += rows
+        last = 0
+        while True:  # from where the last page ended, by id: a very long list is not counted over again for each page (0398)
+            rows = db.kept_rows(self.conn, f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND id > ? ORDER BY id "
+                                f"LIMIT ?", (last, MAX_PAGE))
+            found += [_without_retired(info, dict(r)) for r in rows]
             if len(rows) < MAX_PAGE:
                 return found
+            last = rows[-1]["id"]
 
     def after(self, name: str, after_id: int = 0, limit: int = 50) -> list[dict]:
         """Records with an id above `after_id`, oldest first, deleted ones left out (for paging by id)."""

@@ -202,12 +202,13 @@ class Formatter:
     def target(self, info: TableInfo, column: Column) -> TableInfo:
         return self.records.registry[target_table(info.module.name, column)]
 
-    def prime(self, info: TableInfo, rows, depth: int = 0) -> None:
+    def prime(self, info: TableInfo, rows, depth: int = 0, only: set | None = None) -> None:
         """Read every record these rows link to in one go per list, with the places around a nested one and the
         records a linked record's own name mentions (a batch's item and place), so a page of 50 rows asks a
-        handful of questions rather than several per row (decision 0202). Nothing changes in what is shown."""
+        handful of questions rather than several per row (decision 0202). Nothing changes in what is shown.
+        `only` names the link columns to read, for a caller that will name just those (a filter, decision 0398)."""
         for column in info.table.columns.values():
-            if column.type != "link" or column.optional:
+            if column.type != "link" or column.optional or (only is not None and column.name not in only):
                 continue
             target = self.records.registry.get(target_table(info.module.name, column))
             if target is None:
