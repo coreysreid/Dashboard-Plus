@@ -4,8 +4,8 @@
 {% block body %}
 <h1 id="top">When it changed</h1>
 {% if page.notice %}
-<div class="notice" role="status"><p style="margin:0">{{ page.notice.words }}</p>
-  {% if page.notice.undo %}<form method="post" action="{{ page.notice.undo }}" style="margin:.4rem 0 0">
+<div class="notice" role="status"><p class="m-0">{{ page.notice.words }}</p>
+  {% if page.notice.undo %}<form class="mt-2 mb-0 mx-0" method="post" action="{{ page.notice.undo }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="look" value="change">
     <input type="hidden" name="first" value="{{ page.first }}"><input type="hidden" name="range" value="{{ page.range }}">
     <input type="hidden" name="which" value="{{ page.notice.which }}"><input type="hidden" name="row" value="{{ page.notice.row }}">

@@ -1,8 +1,10 @@
 name = "pets"
 title = "Pets"
-version = "1.2.0"
+version = "1.3.0"
 description = "Your pets: their vet, weight, food, medicine and treatments, and when the next one is due."
 core_api = "1"
 kind = "declarative"
 requires = ["people"]
 outbound_hosts = []
+# Decision 0385: Pets starts off. Set up asks whether the household has pets, and naming one switches it on.
+starts_on = false

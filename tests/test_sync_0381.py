@@ -5,7 +5,7 @@ import shutil
 import unittest
 from unittest import mock
 
-from support import ROOT, before_sync, freeze_today
+from support import ROOT, before_sync, freeze_today, pets_chosen
 from test_tls_0377 import HERE, free_port
 from test_users_password_0367 import BASE, GOOD, PORT, PasswordTestCase
 from dashboard.core import backups, db, encryption_store, records, restore, settings, startup, sync_consent, sync_exchange as exchange
@@ -88,6 +88,7 @@ class SyncTestCase(unittest.TestCase):
         import tempfile
         from pathlib import Path
         freeze_today(self)
+        pets_chosen(self)  # both computers chose Pets (decision 0385)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.tmp = Path(folder.name)
@@ -351,8 +352,9 @@ class LeakTests(SyncTestCase):
         sharing.apply(self.desk.conn, self.desk.registry, {"pets__pets.breed": "local"})
         self.desk.store.update("pets__pets", 1, {"breed": "Secret breed"})
         said = self.sent(self.sync)
-        for words in ("Neighbour Kim", "555 0100", "98765", "Secret breed"):
+        for words in ("Neighbour Kim", "555 0100", "Secret breed"):
             self.assertNotIn(words, said)
+        self.assertNotRegex(said, r"(?<![0-9a-f])98765(?![0-9a-f])")  # the price; a random mark may hold these digits
         self.assertEqual(self.laptop.names("pets__pets"), ["Biscuit"])
         self.assertEqual(self.desk.one("pets__pets", "Biscuit")["owner"], person, "the link that stays is kept here")
 

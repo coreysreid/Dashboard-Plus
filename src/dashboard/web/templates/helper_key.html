@@ -4,7 +4,7 @@
 <h1>Here is the key for {{ helper.name }}</h1>
 <p class="lead">Copy it now: it will not be shown again.</p>
 <div class="card">
-  <label for="helper-key" style="font-weight:600">Access key</label>
+  <label class="strong" for="helper-key">Access key</label>
   <input type="text" id="helper-key" value="{{ key }}" readonly autocomplete="off" spellcheck="false" style="font-family:monospace">
   <div class="actions"><button type="button" id="copy-key">Copy</button><span id="copied" class="muted" role="status"></span></div>
 </div>

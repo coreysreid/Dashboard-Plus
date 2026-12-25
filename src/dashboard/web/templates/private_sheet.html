@@ -5,7 +5,7 @@
 <h1>{{ sheet.title }}</h1>
 {% if confirm %}
 <div class="card" data-sheet-confirm>
-  <h2 style="margin-top:0">{{ "Show the detailed sheet?" if held else "Print private Notes on this sheet?" }}</h2>
+  <h2 class="mt-0">{{ "Show the detailed sheet?" if held else "Print private Notes on this sheet?" }}</h2>
   {% if held %}<p>It will include {{ held | join(", ") }}.</p>{% endif %}
   {% if notes %}<p data-notes-warning><strong>It will also print private Notes: {{ notes | join(", ") }}.</strong> Notes are printed word for word, and may say more than you remember writing.</p>{% endif %}
   <p>Anyone holding the printed paper, or looking at this screen, can read them.</p>
@@ -27,7 +27,7 @@
 {% else %}
 <p>This sheet can be printed two ways. The choice is yours each time you print it.</p>
 <div class="card" data-sheet-choice="redacted">
-  <h2 style="margin-top:0">Redacted sheet <span class="muted">(suggested)</span></h2>
+  <h2 class="mt-0">Redacted sheet <span class="muted">(suggested)</span></h2>
   <p><strong>Good:</strong> safe to hand to a visitor, a tradesperson or a neighbour, or to leave on a bench or the fridge.</p>
   <p><strong>Not so good:</strong> it leaves out {{ held | join(", ") }}, so you will not have those to hand.</p>
   <form method="post" action="/sheet/{{ module }}/{{ name }}">
@@ -37,13 +37,13 @@
   </form>
 </div>
 <div class="card" data-sheet-choice="detailed">
-  <h2 style="margin-top:0">Detailed sheet</h2>
+  <h2 class="mt-0">Detailed sheet</h2>
   <p><strong>Good:</strong> complete. It also has {{ held | join(", ") }}.</p>
   <p><strong>Not so good:</strong> anyone holding the paper can read those private details. We ask once more before showing it.</p>
   <form method="post" action="/sheet/{{ module }}/{{ name }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <input type="hidden" name="version" value="detailed">
-    {% if notes %}<p><label style="font-weight:400"><input type="checkbox" name="notes" value="yes"> Also print private Notes: {{ notes | join(", ") }}</label></p>{% endif %}
+    {% if notes %}<p><label class="plain"><input type="checkbox" name="notes" value="yes"> Also print private Notes: {{ notes | join(", ") }}</label></p>{% endif %}
     <button class="button quiet" type="submit">Show detailed sheet</button>
   </form>
 </div>

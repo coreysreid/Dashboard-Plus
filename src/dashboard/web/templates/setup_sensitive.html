@@ -6,8 +6,8 @@
 <h1>What is sensitive</h1>
 <p class="lead">Some details are more private than others: medical details, money, serial and registration numbers. Dashboard Plus marks these itself, and says why. You can mark more.</p>
 <div class="notice" role="note">
-  <p style="margin-top:0">A detail marked sensitive is not sent to any <a href="/settings/connections">connection</a>, unless an owner says yes to it for that connection with their password. That holds from its next request.</p>
-  <p style="margin-bottom:0">Marking one here changes nothing on your own pages, your printed sheets, Export my records or <a href="/settings/sharing">What your other computers get</a>. What a connection already read cannot be taken back. Notes and names are not checked for what they say: a diagnosis typed in an ordinary note is an ordinary note.</p>
+  <p class="mt-0">A detail marked sensitive is not sent to any <a href="/settings/connections">connection</a>, unless an owner says yes to it for that connection with their password. That holds from its next request.</p>
+  <p class="mb-0">Marking one here changes nothing on your own pages, your printed sheets, Export my records or <a href="/settings/sharing">What your other computers get</a>. What a connection already read cannot be taken back. Notes and names are not checked for what they say: a diagnosis typed in an ordinary note is an ordinary note.</p>
 </div>
 {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
@@ -17,28 +17,28 @@
   {% for list in group.lists %}
   <div class="card" data-sensitive-list="{{ list.name }}">
     <h3 style="margin:0 0 .25rem">{{ list.title }}</h3>
-    {% if list.whole %}<p style="margin:.1rem 0">The whole list is sensitive ({{ list.whole }}). {% if list.never %}No connection is ever given it.{% else %}A connection is given it only if you tick Let it use health lists for that connection.{% endif %}</p>{% endif %}
+    {% if list.whole %}<p class="my-05">The whole list is sensitive ({{ list.whole }}). {% if list.never %}No connection is ever given it.{% else %}A connection is given it only if you tick Let it use health lists for that connection.{% endif %}</p>{% endif %}
     {% if list.details or list.marked %}
     <ul style="margin:.25rem 0">
       {% for d in list.details %}<li>{{ d.label }}: {{ d.reason }}</li>
       {% endfor %}{% for d in list.marked %}<li>{{ d.label }}: marked by your household
-        <form method="post" action="/settings/sensitive/take-off" style="display:inline">
+        <form class="d-inline" method="post" action="/settings/sensitive/take-off">
           <input type="hidden" name="_csrf" value="{{ csrf_token }}">
           <input type="hidden" name="detail" value="{{ d.key }}">
           <button type="submit" class="quiet" aria-label="Take the mark off {{ d.label }} in {{ list.title }}">Take off the mark</button>
         </form></li>
       {% endfor %}
     </ul>
-    {% elif not list.whole %}<p class="muted" style="margin:.1rem 0">Nothing here is marked sensitive.</p>{% endif %}
-    {% if list.hints %}<p class="help" style="margin:.1rem 0">Also kept from a connection unless you tick Let it read access hints for it: {{ list.hints | join(", ") }}.</p>{% endif %}
+    {% elif not list.whole %}<p class="muted my-05">Nothing here is marked sensitive.</p>{% endif %}
+    {% if list.hints %}<p class="help my-05">Also kept from a connection unless you tick Let it read access hints for it: {{ list.hints | join(", ") }}.</p>{% endif %}
     {% if list.more %}
     <details>
       <summary>Mark more in {{ list.title }}</summary>
       <form method="post" action="/settings/sensitive">
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-        <fieldset style="border:0;padding:0;margin:0"><legend class="vh">Details of {{ list.title }} to mark as sensitive</legend>
+        <fieldset class="bare-box"><legend class="vh">Details of {{ list.title }} to mark as sensitive</legend>
           <div class="choices">{% for d in list.more %}
-            <label style="font-weight:400"><input type="checkbox" name="detail" value="{{ d.key }}"> {{ d.label }}</label>{% endfor %}
+            <label class="plain"><input type="checkbox" name="detail" value="{{ d.key }}"> {{ d.label }}</label>{% endfor %}
           </div></fieldset>
         <p class="help">Only the details you tick are kept back. A total worked out from one is still sent unless you mark the total too. If a new record needs a detail you mark, connections can no longer suggest new records here.</p>
         <button type="submit" class="quiet" aria-label="Mark as sensitive in {{ list.title }}">Mark as sensitive</button>

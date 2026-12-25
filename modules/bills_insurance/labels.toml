@@ -21,7 +21,7 @@ columns.notes = { label = "Private notes", help = "Optional and private on this 
 # moving them here, from Lane B's RENEWAL.md (batch 21 item 105, now in git history).
 [tables.commitments.takes_over]
 title = "Vehicle insurance already in Vehicles"
-intro = "You have {count} vehicle insurance record(s) in Vehicles. Keep their reminders in Vehicles, or move these records' renewal dates into Bills and insurance. Each policy will have one reminder. We will show the name, vehicle and date before you choose; we will not copy notes, policy numbers or cover details. You can decide later."
+intro = "Vehicle insurance records in Vehicles: {count}. Keep their reminders in Vehicles, or move these records' renewal dates into Bills and insurance. Each policy will have one reminder. We will show the name, vehicle and date before you choose; we will not copy notes, policy numbers or cover details. You can decide later."
 keep = "Keep reminders in Vehicles"
 review = "Review and move to Bills"
 later = "Decide later"

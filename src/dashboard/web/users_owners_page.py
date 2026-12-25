@@ -1,7 +1,7 @@
 """Settings, Who sees each list and Groups (decision 0375): choose the household, one person or a group for each list, and make groups, add or take out people, and rename them."""
 from __future__ import annotations
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, g, redirect, render_template, request, url_for
 
 from dashboard.core import dates, users, users_offers as offers, users_owners as owning, users_password as passwords
 from dashboard.web import display
@@ -98,7 +98,7 @@ def lists_page():
             {"name": first, "title": _set_words(lists, together), "short": display.table_title(info),
              "seen_by": _owner_words(conn, owner, viewer.uid, names), "asked": names.get(asked.get(first)),
              "mine": owning.decides(conn, owner, viewer.uid)})
-    return render_template("setup_lists.html", groups=list(groups.values()), signed_in=viewer.uid is not None,
+    return render_template("setup_lists.html", groups=list(groups.values()), signed_in=g.get("signed_in"),
                            history=_changes(conn, names), done=DONE.get(request.args.get("done", "")))
 
 
@@ -130,7 +130,7 @@ def _list_page(name: str, problem: str | None = None, status: int = 200, chosen:
                            may=owning.decides(conn, owner, viewer.uid), who=owning.who_decides(conn, owner),
                            goes_with=_titles(lists, sorted(owning.goes_with(_every(), together) - set(together))),
                            asked=names.get(offers.offered(conn, _every(), viewer).get(together[0])) if viewer.uid else None,
-                           needed=_titles(lists, needed), asks=owning.sensitive(conn, lists, together), signed_in=viewer.uid is not None,
+                           needed=_titles(lists, needed), asks=owning.sensitive(conn, lists, together), signed_in=g.get("signed_in"),
                            problem=problem), status
 
 
@@ -190,7 +190,7 @@ def _groups_page(problem: str | None = None, status: int = 200, typed: str = "")
                                       name=h["line"].get("name"), person=names.get(h["line"].get("user"), "somebody"),
                                       role=owning.ROLES.get(h["line"].get("role"), "").lower())}
                                  for h in owning.group_history(conn, uid)]})
-    return render_template("setup_groups.html", groups=rows, signed_in=viewer.uid is not None, problem=problem,
+    return render_template("setup_groups.html", groups=rows, signed_in=g.get("signed_in"), problem=problem,
                            typed=typed, name_max=users.NAME_MAX, done=DONE.get(request.args.get("done", ""))), status
 
 

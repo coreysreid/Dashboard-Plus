@@ -68,6 +68,8 @@ def _owner() -> dict:
 def _went(line: dict) -> str:
     if line["action"] != "sync_done":
         return WORDS.get(line["action"], "made a change").format(name=line.get("name", ""))
+    if g.get("lists_hidden"):  # the numbers cover every list, so they would tell of changes in another person's (0387)
+        return f"synced with {line['name']}"
     counts = [f"{line['got']} {'change' if line['got'] == 1 else 'changes'} came in", f"{line['sent']} went out"]
     if line["waiting"]:
         counts.append(f"{line['waiting']} {'needs' if line['waiting'] == 1 else 'need'} a choice")

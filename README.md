@@ -3,16 +3,50 @@
 **Look after what your household has.**
 Know what you have, where it is, and when it's running out.
 
-A free, portable, local-first "CRM for a home". Track the pantry and when to
-reorder, the weekly shopping, emergency water, the tools and screws you have
-stacked away, your pets, and anything else you care about: an art project, an electronics
-hobby, Lego sets you flip, a wine collection. See it in charts, and
-get gentle questions that help you understand *why* numbers change. The habit
-of looking after what you have is what makes a home resilient.
+## What it is
 
-Everything stays on your own computer. Nothing is sent anywhere unless you
-choose to: make a connection (a program or AI assistant you give a key) or keep
-another computer of your own in step over your home network (Sync).
+Dashboard Plus is a free program for your own computer. It keeps track of
+what your home has: the pantry and when to reorder, emergency water, tools,
+your pets, the people to call in an emergency, and anything else you care
+about. It shows you in plain pictures and gentle questions what is running low
+and what needs doing. You do not need to be good with computers.
+
+## What 2.0 includes
+
+- A cleaner look, and **How much you see**: Simple, Standard or Advanced.
+- **Read and Edit**, so you can look around without changing anything.
+- Lists you can sort and keep in your own order.
+- **Who sees what**: each list can belong to everyone, one person or a group,
+  and you can share just a few details of a list.
+- **Encrypted records** (optional), **Is my data healthy?**, and a copy made
+  before every update.
+- **Other devices at home** (a phone's browser) and **Sync** between your own
+  computers, both optional and kept inside your home.
+- Your own unit conversions, a pet's plan kept apart from its doses, printing
+  that leaves private details out unless you ask, and short **Help** pages for
+  every part. After an update, Home links to **What's new in 2.0**.
+
+## How to install it
+
+Windows, Mac and Linux each have their own step-by-step guide below:
+[Windows](#using-it-on-windows), [Mac](#on-a-mac-preview-not-signed-yet) and
+[Linux](#on-linux-preview). Downloads are on the
+[Releases page](https://github.com/coreysreid/Dashboard-Plus/releases). Unzip it,
+open it, and answer a few short questions. Already using an earlier version?
+Press **Save and exit** and copy your data folder somewhere safe first; the
+[release notes](docs/releases/v2.0.0.md) say how to update.
+
+## Our promise about your privacy
+
+- **Your records stay on your own computer.** Nothing is sent anywhere unless
+  you choose to: make a connection (a program or AI assistant you give a key) or keep
+  another computer of your own in step over your home network (Sync).
+- **No passwords, ID numbers or full card or bank numbers are ever kept.** It
+  asks who to call, where something is kept, or only the last four digits.
+- There is no account, no company server and no advertising.
+- Encryption is off until you turn it on. If you do, keep the Emergency Kit
+  safe: if you lose both the password and the Secret Key, the records cannot be
+  opened by anyone.
 
 **See it first:** [`docs/EXAMPLES.md`](docs/EXAMPLES.md) shows four made-up
 households (a family with pets in Australia, three generations in the United
@@ -20,11 +54,11 @@ States, one person in the United Kingdom, and the Nguyens with four years of
 records for charts and timelines) at every stage, from the first start
 to saving and exiting. To load the fourth: `python tools/load_example.py nguyen --data <an empty folder>`.
 
-**Status: beta.** It works, but it is new: keep a copy of anything important
-somewhere else too, and tell us what goes wrong on the
-[Issues page](https://github.com/coreysreid/Dashboard-Plus/issues). Downloads
-for Windows, Mac (preview) and Linux (preview) are on the
-[Releases page](https://github.com/coreysreid/Dashboard-Plus/releases), each marked as a beta (decision 0291). See
+**Status: beta.** Version 2.0 is being made ready for Windows, Mac (preview) and Linux
+(preview) ([release notes](docs/releases/v2.0.0.md), decision 0386). It works, but
+it is new: keep a copy of anything important somewhere else too, and tell us
+what goes wrong on the
+[Issues page](https://github.com/coreysreid/Dashboard-Plus/issues). See
 [`docs/ROADMAP.md`](docs/ROADMAP.md) for what comes next.
 
 ## What it does today
@@ -42,12 +76,12 @@ for Windows, Mac (preview) and Linux (preview) are on the
   to call*, in order; important details such as allergies, hidden on screen
   until you choose to show them.
 - **Help:** short pages, one task each, from **Help** at the top of every page
-  or in Settings, under five plain headings: getting started, private details
+  or in Settings, under six plain headings: getting started, what is new in 2.0, updates, Read and Edit, private details
   and Show, what is never kept, stock and batches with the Shopping list and
   receipts, Needs attention, Things to do and routines, calendars, records for
   people, pets and vehicles, the timeline, charts, My views, Month by month,
   prices, Money, bringing in an old tracker, getting ready for emergencies,
-  backups, connections and Review, and sharing. They work without the internet and
+  backups, Is my data healthy?, encrypted records, connections and Review, sharing, owners and groups, other devices at home and sync. They work without the internet and
   print cleanly.
 - **How much you see:** choose Simple, Standard or Advanced in **Settings**, and
   switch single things on or off. Each person has their own with sign-in on.
@@ -61,7 +95,13 @@ for Windows, Mac (preview) and Linux (preview) are on the
   United States so far): national emergency numbers, national bodies and the
   drinking water amount an official page gives, each linked to that page with
   the day it was checked, ending with a question to check with your local
-  authority. Other countries see "No country pack yet".
+  authority. Other countries see "No country pack yet". When a state or council
+  is chosen, its numbers print on the emergency sheet too; none has been checked
+  and added yet (decision 0385).
+- **Pets are off until chosen:** naming a pet in the welcome questions switches
+  Pets on. A treatment's plan (what, how much, how often, from when) is kept
+  apart from each dose given, so changing the plan never changes a dose
+  (decision 0385).
 - **Set up my home:** one page, offered after the welcome questions and always
   on Home and in Settings, to add your rooms and areas, the storage spots inside
   them (Kitchen › Pantry › Shelf 3), and which rooms connect, through a door,
@@ -285,8 +325,8 @@ for Windows, Mac (preview) and Linux (preview) are on the
   on, Needs attention shows one line such as "2 visits to go back to soon", or
   that a Go back by day has passed. It never names a person, clinic, reason or
   date, links to the closed Visits list and shows nothing when the count is zero.
-  **Dismiss** puts it away, with **Undo**; it returns only if a date is edited
-  (decision 0350).
+  Each visit has its own **Dismiss**, which puts away that visit only, with
+  **Undo**; it returns only if its date is edited (decisions 0350 and 0385).
 - **Money back and a price on Review:** on a Stock in with a price, **Record
   money back** saves a refund tied to it, in the same currency and never more
   than was paid unless you tick that it is. **Spent per month** says it in
@@ -561,6 +601,12 @@ for Windows, Mac (preview) and Linux (preview) are on the
   again for Z to A, add a second and third column in **Sort by**, and
   **Save this view** to keep a sort as a button above the list, for you only.
   Printed sheets are not affected.
+- **One look on every page** (decisions 0374 and 0384): a menu on the left, white
+  and grey tiles that sit slightly raised, quiet grey buttons, one purple button
+  for the one thing you are expected to do on a screen, red only for a risky action
+  or a problem, and a yellow or red dot with a word for status (nothing for fine).
+  The unlock and device pages match the rest, tables keep their column names in view
+  on long lists, and printed sheets stay plain black on white.
 - **Read or Edit, wide pages and a health check** (decision 0382): one switch at
   the top of every page makes the whole program look-only (nothing can be
   changed, even by a form sent another way; printing and Review still work), kept
@@ -603,7 +649,7 @@ anywhere, and connections can never use this.
 
 ## Using it on Windows
 
-You need Windows 10 or 11. Nothing is installed, no administrator rights are
+You need 64-bit Windows 10 or 11. Nothing is installed, no administrator rights are
 needed, and no settings on the computer are changed. A second backup copy is kept in
 your account's local app data folder. It runs happily from a
 USB stick.
@@ -616,11 +662,29 @@ USB stick.
    signed in to GitHub, and the zip is inside a zip.)
 2. **Unzip it** where you want it to live: your Documents folder or a USB stick.
    Right-click the zip, choose *Extract All…*, then *Extract*. You get a folder
-   called `Dashboard Plus`.
+   called `Dashboard Plus`. Opening it inside the zip does not work; it tells
+   you to extract it first. Leave it out of a folder that syncs to the internet, such as OneDrive.
 3. **Double-click `Open Dashboard`.** A small black window opens (leave it
-   open while you use the dashboard) and your browser shows the dashboard.
+   open while you use the dashboard) and your browser shows the dashboard. If
+   no page appears, double-click it again; if your browser cannot be opened,
+   the black window shows an address to copy into it.
 4. **Answer the setup questions:** who lives here, your country and type of
    home, and what you want to track. You can change these later in *Settings*.
+
+### Checking a download (if you like)
+
+Each release has a file `SHA256SUMS.txt`: one long code for each download. If
+the code of your file is the same, your copy is complete and is the one GitHub
+built. In File Explorer, open the folder with your download, right-click an
+empty space and choose *Open in Terminal* (or type `powershell` in the address
+bar and press Enter). Type this, with your file's name, and press Enter:
+
+```
+Get-FileHash Dashboard-Plus-<version>-windows.zip
+```
+
+Compare the code under *Hash* with the line for that file. Capitals do not
+matter. If they differ, delete the file and download it again.
 
 ### "Windows protected your PC"
 
@@ -638,7 +702,10 @@ stop these questions for good, before unzipping, right-click the zip, choose
 zip you downloaded from this project's GitHub page.
 
 Dashboard Plus listens only on this computer (the address starts with
-`127.0.0.1`), so no other device can open it.
+`127.0.0.1`), so no other device can open it. That changes only if you turn on
+*Other devices at home* in Settings; Windows may then ask about its firewall,
+and *Private networks* is the only one it needs. It finds a free port by itself,
+so another program using one never stops it.
 
 ### Closing it
 
@@ -672,8 +739,12 @@ Dashboard` in the folder. It makes a backup and finishes writing before it stops
   their private details are only in the separate *Detailed health download*,
   which asks for a password every time (decision 0383).
 - To **update**, close the dashboard, then replace everything in the
-  `Dashboard Plus` folder **except the `data` folder**. The next start backs up
-  your data before changing anything.
+  `Dashboard Plus` folder **except the `data` folder**. To be safe, copy the
+  `data` folder somewhere else first. The next start backs up your data before
+  changing anything; Home then says so, and *Restore from a backup* lists that
+  copy as *Before an update*.
+- An **older version cannot open** records a newer one has updated. It says so
+  and leaves them alone. To go back, use the `data` folder you copied.
 - To **start a fresh copy** for someone else, copy the folder without its
   `data` folder; they get their own setup questions.
 - To **move to a new computer**, copy the whole folder with its `data` folder.
@@ -688,17 +759,26 @@ include real names, phone numbers or other personal details.
 
 ## On a Mac (preview, not signed yet)
 
-There is an early **test build** for Macs. It is not yet signed or checked
-("notarised") by Apple, so macOS will warn you before it opens. Use it only if
-you are helping to test; a signed version comes later. It has only been built
+The Mac app is a **preview**. It is not signed or checked
+("notarised") by Apple, so macOS will warn you before it opens. It has only been built
 and checked automatically on GitHub's Apple silicon Macs, not yet tried by a
 person on a real Mac. You need macOS 11 (Big Sur) or later and a Mac with
-Apple silicon; an Intel version is not built yet.
+Apple silicon.
+
+**Intel Macs:** there is no version for them. A library that encrypts records
+and connections is no longer made for Intel Macs, and we do not ship an old copy
+of it (decision 0386). If another computer at home runs Dashboard Plus, an Intel
+Mac can open it in its browser: see *Other devices at home* in Settings there.
 
 **Check your Mac first.** Choose **Apple menu, About This Mac**. Continue only
 if **Chip** begins with M1, M2, M3 or a later Apple chip and your macOS version
-is 11 or later. If it says **Processor: Intel**, this preview download is not
-for your Mac.
+is 11 or later. If it says **Processor: Intel**, this download is not for your
+Mac.
+
+To check the download, open **Terminal** (in Applications, Utilities), type
+`shasum -a 256 ` with a space after it, drag the zip into the window and press
+Return. The code should match the line for that file in the release's
+`SHA256SUMS.txt`.
 
 1. **Get the zip.** Open the [Releases page](https://github.com/coreysreid/Dashboard-Plus/releases) and, under the newest
    release, download `Dashboard-Plus-<version>-macos-arm64-unsigned.zip`, then
@@ -734,7 +814,8 @@ home folder (in Finder, choose *Go*, *Go to Folder…* and paste
 account or its backups may be able to read it. Replacing the app does not erase
 it.
 
-**To update:** choose **Save and exit** and wait for **Saved and closed**.
+**To update:** choose **Save and exit** and wait for **Saved and closed**. To be
+safe, copy the folder above somewhere else first.
 Download and unzip the new preview, then drag its **Dashboard Plus** app into
 Applications; if Finder asks, choose **Replace**. Open it, follow any new
 unsigned-app warning, and check that your existing records are still there. Do
@@ -773,10 +854,12 @@ administrator rights are needed.
    before you move the folder or unplug a USB stick.
 
 `./add-to-menu.sh` lists it in your applications menu (decision 0243); it
-writes one file in your home folder, and `./remove-from-menu.sh` takes it out.
+writes one file in your home folder, and `./remove-from-menu.sh` takes it out. If it cannot start from the menu, a
+window says why. If no browser opens, run it in a terminal: it shows an address
+to copy.
 Your records are in the `data` folder beside the launchers. **To update:** Save
-and exit, then replace everything in the folder except `data`. The next start
-backs up your records first.
+and exit, copy `data` somewhere safe, then replace everything in the folder
+except `data`. The next start backs up your records first and Home says so.
 
 ## About the project
 
@@ -823,12 +906,12 @@ lists it in the applications menu (decision 0243). On other Linux
 computers, run from the project folder as above. Macs have their own app, built
 with `python tools/build_macos.py` on a Mac (unsigned for now, decision 0096).
 
-**Making a release** (decision 0291): set the version in `src/dashboard/__init__.py` and
-`pyproject.toml`, write `docs/releases/v<version>-beta.md`, merge, then push the tag
-`v<version>-beta` on `main`. GitHub builds the Windows, Mac and Linux downloads, checks each starts,
-and makes a **draft** beta release with them and their checksums. Publishing the draft is
+**Making a release** (decisions 0291 and 0386): set the version in `src/dashboard/__init__.py` and
+`pyproject.toml`, write `docs/releases/v<version>.md`, merge, then push the tag
+`v<version>` on `main` (`v<version>-beta` marks it as a beta). GitHub builds the Windows, Mac and Linux downloads, checks each holds
+every file, starts fresh and updates older records, and makes a **draft** release with them and their checksums. Publishing the draft is
 User 1's step. Without a computer at hand, User 1 can instead publish a release on GitHub's website
-with a new tag `v<version>-beta` on `main`: GitHub then builds the same downloads, checks them and adds
+with that new tag on `main`: GitHub then builds the same downloads, checks them and adds
 them, with the notes and checksums, to that release (about half an hour).
 
 GitHub runs the same checks on Windows, Linux and macOS for every change. A pull request that changes only

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, g, redirect, render_template, request, url_for
 
-from dashboard.core import checklist, erase, questions, records, settings
+from dashboard.core import checklist, detail_levels, erase, questions, records, settings
 from datetime import datetime
 
 from dashboard.core import backups
@@ -78,6 +78,17 @@ def _conn():
 def _pets_info():
     """The Pets table when that module is switched on and has the columns the wizard fills in."""
     info = current_app.config["REGISTRY_FOR_REQUEST"]().get(PETS_TABLE)
+    return info if info and {"name", "species"} <= set(info.table.columns) else None
+
+
+def _pets_offered():
+    """The Pets table while that module is installed and off (decision 0385): the first-run questions ask about pets
+    anyway, and naming one switches Pets on. None once it is on, or when this person may not see the list."""
+    from dashboard.core.schema import table_name
+    module = next((m for m in current_app.config["LOADED"] if table_name(m.name, "pets") == PETS_TABLE), None)
+    if module is None or _pets_unseen() or module.name in settings.enabled_modules(_conn()):
+        return None
+    info = records.build_registry(current_app.config["LOADED"]).get(PETS_TABLE)
     return info if info and {"name", "species"} <= set(info.table.columns) else None
 
 
@@ -183,10 +194,12 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
         people_count = conn.execute(
             f"SELECT COUNT(*) FROM {PEOPLE_TABLE} WHERE deleted_at IS NULL AND lives_here = 1").fetchone()[0]
     pets_info = _pets_info()
+    offered = _pets_offered() if mode == "setup" and pets_info is None else None  # decision 0385
+    pets_info = pets_info or offered
     pet_kinds = [(c.key, c.label) for c in pets_info.table.columns["species"].choices] if pets_info else []
     return render_template("setup.html", mode=mode, values=values, errors=errors, saved=saved,
                            sharing_questions=_sharing_questions(conn) if mode == "settings" else [],
-                           pets_table=bool(pets_info), pets_unseen=_pets_unseen(), pet_count=_pet_count(conn) if pets_info else 0,
+                           pets_table=bool(pets_info), pets_offered=bool(offered), pets_unseen=_pets_unseen(), pet_count=_pet_count(conn) if pets_info else 0,
                            pet_slots=PET_SLOTS, pet_kinds=pet_kinds, home_setup=_home_setup_on(),
                            modules=modules, people_table=_people_table_ready(), people_count=people_count,
                            name_slots=NAME_SLOTS, home_types=HOME_TYPES, hazards=HAZARDS, countries=COUNTRIES,
@@ -204,6 +217,7 @@ def _render(mode: str, values: dict, errors: dict, status: int = 200, saved: boo
                            fuel_table=_fuel_table(),
                            currencies=list(settings.HOUSEHOLD_CHOICES["currency"].items()),
                            erase_choices=list(settings.HOUSEHOLD_CHOICES["erase_for_good"].items()),
+                           first_levels=[(level.key, level.name, level.words) for level in detail_levels.LEVELS],  # decision 0388
                            data_backups=current_app.config["DATA_DIR"] / "backups",
                            extra_backups=default_extra_dir(),
                            backup=backup_report(current_app.config["DATA_DIR"])), status
@@ -217,6 +231,9 @@ def _save(form, mode: str):
     names = [n for n in names if n]
     use_people_table = mode == "setup" and _people_table_ready() and not _existing_people(conn)
     pets_info = _pets_info()
+    chosen_modules = set(form.getlist("modules"))
+    if pets_info is None and mode == "setup":
+        pets_info = _pets_offered()
     new_pets = []
     if pets_info is not None:
         kinds = {c.key for c in pets_info.table.columns["species"].choices}
@@ -226,6 +243,8 @@ def _save(form, mode: str):
                 if name:
                     new_pets.append({"name": name[:80], "species": kind if kind in kinds else "other"})
         pets = None
+        if new_pets:  # naming a pet is choosing Pets, and Pets needs People for vets (decision 0385)
+            chosen_modules |= {pets_info.module.name, *pets_info.module.requires}
     else:
         pets = _whole(form.get("pets"), 0, 50, "Number of pets", errors, "pets")
     storeys = _whole(form.get("storeys"), 1, 20, "Number of storeys", errors, "storeys")
@@ -276,7 +295,6 @@ def _save(form, mode: str):
     # needs a page that showed off, and a page that already showed off changes nothing by still saying off.
     erase_was = form.get("erase_for_good_was")
     erase_changed = erase_was == "off" if erase_choice == "on" else erase_was != "off"
-    chosen_modules = set(form.getlist("modules"))
     for module in current_app.config["LOADED"]:
         needed = [r for r in module.requires if r not in chosen_modules]
         if module.name in chosen_modules and needed:
@@ -291,8 +309,8 @@ def _save(form, mode: str):
         for name in names:
             store.create(PEOPLE_TABLE, {"name": name, "lives_here": True})
         people = len(names)
-    if new_pets:
-        store = records.Records(conn, current_app.config["REGISTRY_FOR_REQUEST"]())
+    if new_pets:  # Pets may only now be switching on, so its list is read from every module installed
+        store = records.Records(conn, records.build_registry(current_app.config["LOADED"]))
         for pet in new_pets:
             store.create(PETS_TABLE, pet)
     if pets is None:  # the Pets module counts the pets itself
@@ -338,6 +356,10 @@ def _save(form, mode: str):
     for module in current_app.config["LOADED"]:
         settings.set_module_enabled(conn, module.name, module.name in chosen_modules)
     if mode == "setup":
+        # Decision 0388: two optional answers. A level that is missing or not one of the three changes nothing (Standard).
+        level = form.get("detail_level")
+        if level in detail_levels.ORDER and level != detail_levels.DEFAULT:
+            detail_levels.choose_level(conn, None, level)
         settings.put(conn, "setup.done", True)
         # Decision 0309: the household's first owner in Who uses Dashboard Plus, by the same rule as an upgrade
         # (the only person who lives here, otherwise "Me"); renamed or linked in Settings. The wizard asks nothing new.
@@ -381,6 +403,7 @@ def _form_values(form) -> dict:
             "erase_for_good": form.get("erase_for_good", "off"),
             "erase_for_good_was": form.get("erase_for_good_was", ""),
             "names": [form.get(f"name_{i}", "") for i in range(1, NAME_SLOTS + 1)],
+            "detail_level": form.get("detail_level", ""), "who_uses": form.get("who_uses", ""),
             "pet_names": [form.get(f"pet_{i}", "") for i in range(1, PET_SLOTS + 1)],
             "pet_kinds": [form.get(f"pet_kind_{i}", "") for i in range(1, PET_SLOTS + 1)]}
 
@@ -398,15 +421,17 @@ def setup_save():
     g.pop("registry", None)  # the modules just chosen decide what Home offers next
     # Home next, where Start here offers the first thing to add; Set up my home is offered there as optional
     # (decision 0270: a newcomer landed on rooms and doors before adding anything).
-    return redirect(url_for("home", welcome="1"))
+    several = request.form.get("who_uses") == "several"  # only a pointer on Home: nobody is asked for a password here (0388)
+    return redirect(url_for("home", welcome="1", several="1") if several else url_for("home", welcome="1"))
 
 
-@setup_pages.get("/settings")
+@setup_pages.get("/settings/home")  # /settings itself is the tile overview (decision 0389)
 def settings_page():
     return _render("settings", _current(), {}, saved=request.args.get("saved") == "1")
 
 
 @setup_pages.post("/settings")
+@setup_pages.post("/settings/home")
 def settings_save():
     errors = _save(request.form, "settings")
     if errors:

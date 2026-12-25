@@ -56,6 +56,8 @@ class OutlinesOnHome(unittest.TestCase):
     def setUp(self):
         from dashboard.core import db, settings, startup
         from dashboard.web.app import create_app
+        from support import pets_chosen
+        pets_chosen(self)  # Pets starts off since decision 0385
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, True)
         for name in ("people", "pets"):

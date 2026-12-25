@@ -362,7 +362,7 @@ class OneReminderTests(BillsCase):
         self.assertEqual([d[:2] for d in self.due()], [(INSURANCE, policy)])  # switching on moves nothing
         grid = self.page(f"/t/{BILLS}")
         self.assertIn("Vehicle insurance already in Vehicles", grid)
-        self.assertIn("You have 1 vehicle insurance record(s) in Vehicles.", grid)
+        self.assertIn("Vehicle insurance records in Vehicles: 1.", grid)
         for choice in ("later", "keep"):
             reply = self.post(f"/moves/{BILLS}/choice", {"choice": choice})
             self.assertEqual(reply.status_code, 302)

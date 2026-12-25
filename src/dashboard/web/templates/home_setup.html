@@ -25,7 +25,7 @@ Come back any time: this page is on Home and in Settings.</p>
 
 {% if welcome %}
 <div class="card start-here">
-  <p style="margin-top:0"><strong>Setup is saved.</strong> Setting up your home is the next step, if you like. It is optional:
+  <p class="mt-0"><strong>Setup is saved.</strong> Setting up your home is the next step, if you like. It is optional:
   you can skip it now and come back later.</p>
   <a class="button quiet" href="/" id="skip">Skip for now and go to Home</a>
 </div>
@@ -35,8 +35,8 @@ Come back any time: this page is on Home and in Settings.</p>
 
 {% if not ready %}
 <div class="card">
-  <p style="margin-top:0">Rooms and storage spots are kept in Places, part of <strong>Household stock</strong>, which is switched off.
-  Switch it on in <a href="/settings">Settings</a> to set up your home.</p>
+  <p class="mt-0">Rooms and storage spots are kept in Places, part of <strong>Household stock</strong>, which you cannot open at the moment.
+  If Household stock is switched off, switch it on in <a href="/settings">Settings</a> to set up your home.</p>
 </div>
 {% else %}
 {# Over MOVE_ALL_LIMIT places, one small link per place to its own rename, move and delete form (decision 0207). #}
@@ -52,7 +52,7 @@ Come back any time: this page is on Home and in Settings.</p>
   <div><label for="new-room">Name of the room or area</label>
     <input type="text" id="new-room" name="name" list="room-names" maxlength="80" value="{{ typed.name if typed.form == 'room' else '' }}" {% if not rooms %}autofocus{% endif %}>
     <p class="help">Such as Kitchen, Hallway, Garage or Backyard. Start typing to pick a common name, or type your own.</p></div>
-  <div class="actions" style="margin:0"><button type="submit" class="primary-expected" id="add-room">Add room or area</button></div>
+  <div class="actions m-0"><button type="submit" class="primary-expected" id="add-room">Add room or area</button></div>
 </form>
 
 <h2>2. Your home</h2>
@@ -162,8 +162,8 @@ Come back any time: this page is on Home and in Settings.</p>
 {% endif %}
 
 <div class="card" id="way-out">
-  <h2 style="margin-top:0"><a href="/exit-sketch">Our way-out sketch</a></h2>
-  <p style="margin:0">A simple drawing of these rooms and the ways between them, to check in person and practise together, with a page to print.</p>
+  <h2 class="mt-0"><a href="/exit-sketch">Our way-out sketch</a></h2>
+  <p class="m-0">A simple drawing of these rooms and the ways between them, to check in person and practise together, with a page to print.</p>
 </div>
 
 <div class="actions">

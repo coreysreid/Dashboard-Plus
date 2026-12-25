@@ -50,7 +50,7 @@
     <p class="help" id="kit-last-help">Read it from the paper, not the screen. It shows the paper can be read. This page waits {{ minutes }} minutes.</p></div>
   <div><label><input type="checkbox" name="kept" value="yes" required> I have the Emergency Kit on paper.</label></div>
   {% if can_remember %}<div><label><input type="checkbox" name="remember" value="yes"> Remember the Secret Key on this computer</label>
-    <p class="help">Then only the password is asked for here. It is kept in a file only your account on this computer can open, in <span style="overflow-wrap:anywhere">{{ keys_dir }}</span>, never in the data folder. Leave it unticked on a shared computer.</p></div>{% endif %}
+    <p class="help">Then only the password is asked for here. It is kept in a file only your account on this computer can open, in <span class="wrap-any">{{ keys_dir }}</span>, never in the data folder. Leave it unticked on a shared computer.</p></div>{% endif %}
   <div class="actions"><button type="submit">Encrypt my records now</button></div>
 </form>
 <form method="post" action="/settings/encryption/stop"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Stop, and change nothing</button></form>

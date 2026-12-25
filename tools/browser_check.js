@@ -1287,7 +1287,7 @@ function expect(condition, message) { if (!condition) throw new Failed(message);
   }
 
   async function switchModule(name, on) {  // Settings: tick or untick one module, then Save settings
-    await goto('/settings');
+    await goto('/settings/home');
     await page.setChecked(`input[name=modules][value=${name}]`, on);
     await submit('button[type=submit]:has-text("Save settings")');
   }

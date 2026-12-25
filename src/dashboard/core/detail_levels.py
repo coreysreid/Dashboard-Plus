@@ -67,8 +67,9 @@ FEATURES = (
 
     Feature("scatter", "advanced", "Scatter plots", "One dot for each day that has both things.",
             (r"/analysis/scatter-plot",)),
-    Feature("correlation", "advanced", "Correlation line and numbers",
-            "The straight line through the dots, and the number that says how closely two things move together."),
+    Feature("correlation", "advanced", "Correlation line and table",
+            "The straight line through the dots, and the table of every way two things were lined up. The number beside "
+            "the words always shows."),
     Feature("smoothed", "advanced", "Moving averages", "A smoothed line over 7, 14 or 30 days.",
             (r"/analysis/smoothed",)),
     Feature("trends", "advanced", "When it changed or went up or down", "Looks for a shift or a steady rise or fall.",

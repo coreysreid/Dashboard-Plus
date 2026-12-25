@@ -160,7 +160,7 @@ class ReviewKeysTests(SpeedTestCase):
         self.assertIn("data-accept", page)
 
     def test_settings_saves_the_choice(self):
-        settings_page = self.client.get("/settings", base_url=BASE).get_data(as_text=True)
+        settings_page = self.client.get("/settings/home", base_url=BASE).get_data(as_text=True)
         self.assertIn('name="review_keys"', settings_page)
         reply = self.post("/settings", {"modules": ["stock"], "review_keys": "off", "week_starts": "monday"})
         self.assertEqual(reply.status_code, 302, reply.get_data(as_text=True)[:300])

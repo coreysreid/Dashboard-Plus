@@ -23,7 +23,28 @@ OPEN_SH = """#!/bin/sh
 # Your records are kept in the "data" folder next to this file.
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # -I: ignore any Python settings on this computer; only what is in this folder is used.
-exec "$HERE/app/python/bin/python3" -I -m dashboard --data "$HERE/data" "$@"
+if [ ! -x "$HERE/app/python/bin/python3" ]; then
+  echo "Some of Dashboard Plus's files are missing. Unpack the whole tar.gz again, keeping your data folder." >&2
+  exit 1
+fi
+if [ -t 1 ] || [ -n "$DASHBOARD_PLUS_NO_ALERT" ] || [ -z "$DISPLAY$WAYLAND_DISPLAY" ]; then
+  exec "$HERE/app/python/bin/python3" -I -m dashboard --data "$HERE/data" "$@"
+fi
+# Started from the applications menu, where nobody sees a terminal: if it fails, say why in a window.
+OUTPUT="$(mktemp "${TMPDIR:-/tmp}/dashboard-plus.XXXXXX")" || OUTPUT=/dev/null
+"$HERE/app/python/bin/python3" -I -m dashboard --data "$HERE/data" "$@" >"$OUTPUT" 2>&1
+CODE=$?
+if [ "$CODE" -ne 0 ]; then
+  MESSAGE="Dashboard Plus could not start.
+$(tail -n 6 "$OUTPUT" 2>/dev/null)"
+  if command -v zenity >/dev/null 2>&1; then zenity --error --no-markup --text="$MESSAGE" >/dev/null 2>&1
+  elif command -v kdialog >/dev/null 2>&1; then kdialog --error "$MESSAGE" >/dev/null 2>&1
+  elif command -v notify-send >/dev/null 2>&1; then notify-send "Dashboard Plus" "$MESSAGE" >/dev/null 2>&1
+  elif command -v xmessage >/dev/null 2>&1; then xmessage "$MESSAGE" >/dev/null 2>&1
+  fi
+fi
+[ "$OUTPUT" = /dev/null ] || rm -f "$OUTPUT"
+exit "$CODE"
 """
 
 CLOSE_SH = """#!/bin/sh
@@ -78,16 +99,15 @@ fi
 LAUNCHERS = (("open-dashboard.sh", OPEN_SH), ("save-and-exit.sh", CLOSE_SH),
              ("add-to-menu.sh", ADD_MENU_SH), ("remove-from-menu.sh", REMOVE_MENU_SH))
 
-README_TXT = """Dashboard Plus for Linux (beta, preview)
-=========================================
+README_TXT = """Dashboard Plus for Linux (preview)
+==================================
 
 Look after what your household has.
 
-This is a beta, and the Linux folder is a preview: built and started
-automatically on GitHub, not yet tried by a person on every kind of Linux.
-Keep a copy of anything important somewhere else too. It is for 64-bit
-Intel or AMD computers (uname -m says x86_64) with a current Linux, such as
-Ubuntu 20.04 or later. It is not for ARM computers such as a Raspberry Pi.
+The Linux folder is a preview: built and started automatically on GitHub, not
+yet tried by a person on every kind of Linux. Keep a copy of anything important
+somewhere else too. It is for 64-bit Intel or AMD computers
+(uname -m says x86_64) with a current Linux, such as Ubuntu 20.04 or later. It is not for ARM computers such as a Raspberry Pi.
 
 To unpack:  tar -xzf Dashboard-Plus-...-linux-x86_64.tar.gz
 To start:   in a terminal, in this folder, run ./open-dashboard.sh (some file
@@ -108,6 +128,7 @@ read may be sent by it: check Settings, Connections first.
 To update, click Save and exit, then replace everything except the "data"
 folder. The next start backs up your records first. Backups are in
 data/backups and in .local/share/dashboard-plus in your home folder.
+An older version cannot open records a newer one has updated.
 
 Moving to a new computer? Copy the whole Dashboard Plus folder, data included,
 or see Restore from a backup in Settings.

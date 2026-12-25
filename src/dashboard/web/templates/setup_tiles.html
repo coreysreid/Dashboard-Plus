@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_status.html" import status %}
+{% block title %}Settings · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a></p>
+<h1>Settings</h1>
+{% if reading_only() %}<p class="notice" role="note">You are reading only. You can look at any setting; switch to Edit at the top to change one.</p>{% endif %}
+<form method="get" action="/settings" role="search" class="settings-search" data-settings-search>
+  <label for="settings-q">Find a setting</label>
+  <input type="search" id="settings-q" name="q" value="{{ asked }}" placeholder="For example: backup, password, units" autocomplete="off">
+  <button type="submit">Search</button>
+  {% if asked %}<a href="/settings">Show every setting</a>{% endif %}
+</form>
+<p class="muted" id="settings-none" {% if sections %}hidden{% endif %} role="status">{% if asked %}Nothing matches "{{ asked }}". <a href="/settings">Show every setting</a>.{% else %}Nothing to show.{% endif %}</p>
+{% for section in sections %}
+<section class="settings-group" data-group>
+  <h2>{{ section.name }}</h2>
+  <div class="cards">
+  {% for card in section.cards %}{% set t = card.tile %}
+    <div class="card settings-tile" data-tile="{{ t.key }}" data-words="{{ card.words }}">
+      <h3 class="mt-0">{% if t.href %}<a href="{{ t.href }}">{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}</h3>
+      <p class="muted my-1">{{ t.words }}</p>
+      {% if card.light %}<p class="my-1">{{ status(card.light[0], card.light[1]) }}</p>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endfor %}
+<script src="/static/settings-tiles.js" defer></script>
+{% endblock %}

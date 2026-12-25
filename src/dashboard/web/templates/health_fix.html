@@ -4,7 +4,7 @@
 <p class="muted"><a href="/settings/health">Is my data healthy?</a></p>
 <h1>{{ fix.button }}</h1>
 <div class="card">
-  <p style="margin-top:0">{{ fix.preview }}</p>
+  <p class="mt-0">{{ fix.preview }}</p>
   <p class="muted">{{ fix.undo }}</p>
   <form method="post" action="/settings/health/fix/{{ key }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">

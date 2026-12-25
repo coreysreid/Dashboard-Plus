@@ -67,7 +67,7 @@ def add_months(day: date, months: int) -> date:
 def source_files(root: Path) -> list[Path]:
     """Every module and country pack file that holds a link, in a fixed order."""
     found = []
-    for pattern in ("modules/*/*.toml", "modules/*/*.csv", "src/dashboard/packs/*.toml"):
+    for pattern in ("modules/*/*.toml", "modules/*/*.csv", "src/dashboard/packs/*.toml", "src/dashboard/packs/*/*.toml"):
         found += [p for p in sorted(root.glob(pattern)) if "://" in p.read_text(encoding="utf-8")]
     return found
 

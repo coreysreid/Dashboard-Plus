@@ -9,7 +9,7 @@
 {% if done %}<p class="notice" role="status">{{ done }}</p>{% endif %}
 {% if waiting %}{# decision 0383: names of lists only, before a yes #}
 <section class="card" aria-labelledby="waiting" data-offers>
-  <h2 id="waiting" style="margin-top:0">Waiting for your yes</h2>
+  <h2 class="mt-0" id="waiting">Waiting for your yes</h2>
   {% for o in waiting %}
   <p><strong>{{ o.who }}</strong> asks you to take over <strong>{{ o.titles }}</strong>. If you say yes, it belongs to you: only you see and change it, until you choose otherwise. If you say no, nothing changes.</p>
   {% if device %}<p class="muted">Answer on the computer Dashboard Plus runs on.</p>{% else %}
@@ -27,7 +27,7 @@
 <div class="cards">{% for s in sections %}
   <section class="card" aria-labelledby="tile-{{ s.key }}">
     <h2 id="tile-{{ s.key }}"><a href="#{{ s.key }}">{{ s.whose }}</a></h2>
-    <p class="muted" style="margin:.2rem 0">{{ "A group you are in. " if s.group }}{{ s.records }} {{ "record" if s.records == 1 else "records" }} in {{ s.lists | length }} {{ "list" if s.lists | length == 1 else "lists" }}.</p>
+    <p class="muted my-1">{{ "A group you are in. " if s.group }}{{ s.records }} {{ "record" if s.records == 1 else "records" }} in {{ s.lists | length }} {{ "list" if s.lists | length == 1 else "lists" }}.</p>
     {% if s.passed or s.coming %}<ul class="status-list">
       {% if s.passed %}<li>{{ status("issue", s.passed ~ (" date has passed" if s.passed == 1 else " dates have passed")) }}</li>{% endif %}
       {% if s.coming %}<li>{{ status("warning", s.coming ~ (" date is" if s.coming == 1 else " dates are") ~ " coming up") }}</li>{% endif %}
@@ -40,7 +40,7 @@
   {% if s.group %}<p class="muted">The people in this group see and change these lists.</p>{% endif %}
   {% for l in s.lists if l.total or not l.opens %}
   <h3 id="list-{{ l.name }}">{{ l.title }}</h3>
-  {% if not l.opens %}<p class="muted">{{ l.why }} You can read it, not change it.</p>{% if not device %}<form method="post" action="/shared-with-me/seeing/{{ l.name }}/{{ l.owner }}" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Stop seeing<span class="vh"> {{ l.title }}, {{ s.whose }}</span></button></form>{% endif %}{% endif %}
+  {% if not l.opens %}<p class="muted">{{ l.why }} You can read it, not change it.</p>{% if not device %}<form method="post" action="/shared-with-me/seeing/{{ l.name }}/{{ l.owner }}" class="my-1" data-once><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Stop seeing<span class="vh"> {{ l.title }}, {{ s.whose }}</span></button></form>{% endif %}{% endif %}
   {% if l.rows %}
   <div class="scroll" style="position:relative"><table class="grid" aria-label="{{ l.title }}, {{ s.whose }}">
     <thead><tr><th scope="col">Whose</th>{% if l.opens %}<th scope="col">Record</th>{% endif %}{% for h in l.heads %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>

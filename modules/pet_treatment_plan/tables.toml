@@ -68,6 +68,15 @@ amount = "amount"
 unit = "unit"
 window = "window_hours"
 marks = "marks"
+past = true  # a change may start on a day already gone, with a plain warning (decision 0385)
+
+[[tables.plans.confirm]]
+key = "past_start"
+when = "past"
+column = "starts"
+with = ["treatment", "times", "days"]
+message = "This plan starts on a day that has already passed, so the calendar will show the changed plan on those days too. Treatments already recorded stay exactly as they were. To keep the earlier plan on earlier days, go back and use Change the dose or times from a day on."
+keep = "Save the plan"
 
 [tables.marks]
 title = "Pet planned times marked"

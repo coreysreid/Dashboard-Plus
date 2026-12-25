@@ -11,7 +11,9 @@ from dashboard.core import country_packs
 from dashboard.core.country_packs import Body, Number, Source
 
 FOLDERS = {"state": "states", "council": "councils"}  # a layer file lives in its kind's folder under packs/
-LAYER_KEYS = ("schema", "country", "layer", "area", "within", "review_by", "reuse", "number", "body")
+LAYER_KEYS = ("schema", "country", "layer", "area", "within", "review_by", "reuse", "status", "number", "body")
+# What a layer nobody in the project's household has read through yet says in its own file (decision 0385), shown with it.
+DRAFT = "Draft: check before relying on it"
 REGION_KEY = "household.region"  # the state or territory, kept in Settings on this computer (also set at setup)
 COUNCIL_KEY = "household.council"  # the council, kept in Settings on this computer only
 
@@ -26,6 +28,7 @@ class Layer:
     reuse: str
     numbers: list[Number] = field(default_factory=list)
     bodies: list[Body] = field(default_factory=list)
+    status: str = ""  # DRAFT until a person has read it through, else ""
 
     def sources(self) -> list[Source]:
         return [n.source for n in self.numbers] + [b.source for b in self.bodies]
@@ -62,9 +65,11 @@ def _load_file(path: Path, kind: str, problems: list[str]) -> Layer | None:
         return None
     if kind == "state" and "within" in raw:
         problems.append(f"{where}: a state layer does not say within.")
+    if raw.get("status", DRAFT) != DRAFT:
+        problems.append(f"{where}: status is \"{DRAFT}\", or left out once a person has read the layer through.")
     layer = Layer(raw["country"].strip(), kind, raw["area"].strip(), raw["within"].strip() if kind == "council" else "",
-                  raw["review_by"], raw["reuse"].strip())
-    country_packs.read_items(raw, where, layer.numbers, layer.bodies, problems)
+                  raw["review_by"], raw["reuse"].strip(), status=raw.get("status", ""))
+    country_packs.read_items(raw, where, layer.numbers, layer.bodies, problems, country_packs.LAYER_NUMBER)
     if not (layer.numbers or layer.bodies):
         problems.append(f"{where}: a layer needs at least one number or body.")
     return layer if len(problems) == before else None

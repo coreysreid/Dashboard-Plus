@@ -213,7 +213,8 @@ class AcceptanceChecks(ChecklistTestCase):
         self.assertEqual(checklist.done(self.conn, self.registry, start, end), [])  # no stale tick survives
         self.store.restore(ROUTINES, rid)
         self.assertNotIn((ROUTINES, rid), self.keys("week"))  # its next date is after this week
-        self.assertIn((ROUTINES, rid), self.keys("year"))
+        # Its next date is a week on; in the last week of December that falls in the next year, so look from there.
+        self.assertIn((ROUTINES, rid), self.keys("year", today=self.today + timedelta(days=7)))
         self.assertEqual(tuple(before), tuple(self.conn.execute(f"SELECT next_due, last_done FROM {JOBS} "
                                                                 f"WHERE id = ?", (job,)).fetchone()))
         self.assertTrue(result["operation"])
@@ -401,7 +402,7 @@ class SwitchingAndHouseholds(ChecklistTestCase):
         client = self.client()
         settings.put(self.conn, "household.country", "United States")
         self.assertEqual(checklist.week_start(self.conn), "sunday")
-        page = self.page(client, "/settings")
+        page = self.page(client, "/settings/home")
         self.assertIn('id="week_starts"', page)
         settings.put(self.conn, checklist.WEEK_START_KEY, "monday")
         self.assertEqual(checklist.week_start(self.conn), "monday")

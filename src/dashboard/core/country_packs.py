@@ -113,12 +113,18 @@ def _words(raw: dict, keys: tuple[str, ...]) -> bool:
     return all(isinstance(raw.get(k), str) and raw[k].strip() for k in keys)
 
 
-def read_items(raw: dict, where: str, numbers: list, bodies: list, problems: list[str]) -> None:
+NATIONAL_NUMBER = r"\d{2,4}"
+# A state or council gives an ordinary phone number too, written as its own page writes it: "555 0100" (decision 0385).
+LAYER_NUMBER = r"\+?\d(?:[ ]?\d){1,14}"
+
+
+def read_items(raw: dict, where: str, numbers: list, bodies: list, problems: list[str],
+               written: str = NATIONAL_NUMBER) -> None:
     """Read and check the [[number]] and [[body]] entries of a pack or a layer file (decision 0363), adding the
     good ones to `numbers` and `bodies` and every mistake to `problems` in plain words."""
     for at, entry in enumerate(raw.get("number") or [], 1):
         if not (isinstance(entry, dict) and set(entry) == {"number", "service", "source"} and _words(entry, ("service",))
-                and isinstance(entry.get("number"), str) and re.fullmatch(r"\d{2,4}", entry["number"])):
+                and isinstance(entry.get("number"), str) and re.fullmatch(written, entry["number"])):
             problems.append(f"{where}, number {at}: give number (digits in quotes), service and source.")
             continue
         source = _source(f"{where}, number {at}", entry["source"], problems)

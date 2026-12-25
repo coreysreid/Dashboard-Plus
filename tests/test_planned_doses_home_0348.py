@@ -57,7 +57,7 @@ class PlannedDosesOnHomeTests(HomeCountCase):
         self.assertNotIn('data-card="planned-doses"', text)
 
     def test_the_choice_is_on_settings_and_saves(self):
-        page = self.page("/settings", self.client())
+        page = self.page("/settings/home", self.client())
         self.assertIn("Planned doses on Home", page)
         self.assertIn("Off: Home says nothing about planned doses", page)
 

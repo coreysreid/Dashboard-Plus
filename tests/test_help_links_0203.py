@@ -142,7 +142,7 @@ class HelpLinksTest(TempDirTestCase):
             "home": ("/", ok), "start": ("/start", 403), "attention_page": ("/attention", ok),
             "all_modules.page": ("/all-modules", ok),  # decision 0337
             "open_launch_page": ("/open", 302),  # forwards to the launch page (decision 0374)
-            "close_page": ("/close", ok), "setup.setup_page": ("/setup", ok), "setup.settings_page": ("/settings", ok),
+            "close_page": ("/close", ok), "setup.setup_page": ("/setup", ok), "setup.settings_page": ("/settings/home", ok), "tile_pages.overview": ("/settings", ok),
             "analysis_pages.page": ("/analysis", ok),
             "analysis_pages.week_page": ("/analysis/days-of-the-week", ok),
             "analysis_pages.month_page": ("/analysis/months-of-the-year", ok),
@@ -195,6 +195,7 @@ class HelpLinksTest(TempDirTestCase):
             "usefulness_pages.usefulness_page": ("/settings/usefulness", ok),
             "detail_pages.page": ("/settings/detail", ok),  # decision 0379
             "integrity_pages.page": ("/settings/health", ok),  # decision 0382
+            "whats_new_pages.page": ("/whats-new", ok),  # decision 0388
             "integrity_pages.preview": ("/settings/health/fix/indexes", ok),
             "who_uses_pages.who_uses": ("/settings/who-uses", ok),  # decision 0309
             "approval_pages.page": ("/settings/connections/approve/none", 409),  # decision 0368
@@ -305,7 +306,7 @@ class HelpLinksTest(TempDirTestCase):
         self.assertEqual(help_href("a_new_page"), "/help")
         self.assertEqual(help_href(None), "/help")
         self.assertEqual(help_href("pages.grid", {"table": "new_module__things"}), "/help")
-        self.assertEqual(help_href("setup.settings_page"), "/help")  # on purpose: Settings reaches everything
+        self.assertEqual(help_href("setup.settings_page"), "/help"); self.assertEqual(help_href("tile_pages.overview"), "/help")  # on purpose: Settings reaches everything
         # A real new route, added after the app is built and named nowhere, still renders with the index link.
         self.app.url_map.add(self.app.url_rule_class("/brand-new", endpoint="brand_new_page", methods=["GET"]))
         self.app.view_functions["brand_new_page"] = lambda: render_template("error.html", message="A new page.")

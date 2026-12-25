@@ -43,10 +43,10 @@
   <ol class="receipt-lines" style="list-style:none;padding:0;margin:0">
   {% for l in lines %}
     <li class="card" id="line-{{ l.number }}" data-receipt-line="{{ 'read' if l.readable else 'unread' }}" style="margin:.8rem 0;padding:.9rem">
-      <p style="margin:0">Line {{ l.number }}: <q><bdi style="overflow-wrap:anywhere">{{ l.text }}</bdi></q></p>
-      {% if l.readable %}<p class="muted" style="margin:.2rem 0">Read as: <bdi>{{ l.words }}</bdi></p>
-      {% else %}<p class="muted" style="margin:.2rem 0">This line could not be read as a good: there is no name in it, or it is too long. Change it below and check again, send it to Review as it is, or leave it out.</p>{% endif %}
-      {% if l.problem %}<p class="problem" role="alert" style="margin:.4rem 0">{{ l.problem }}</p>{% endif %}
+      <p class="m-0">Line {{ l.number }}: <q><bdi class="wrap-any">{{ l.text }}</bdi></q></p>
+      {% if l.readable %}<p class="muted my-1">Read as: <bdi>{{ l.words }}</bdi></p>
+      {% else %}<p class="muted my-1">This line could not be read as a good: there is no name in it, or it is too long. Change it below and check again, send it to Review as it is, or leave it out.</p>{% endif %}
+      {% if l.problem %}<p class="problem my-2" role="alert">{{ l.problem }}</p>{% endif %}
       <div class="receipt-choice" style="display:grid;gap:.5rem;margin-top:.5rem">
         <div><label for="choice-{{ l.number }}" style="font-weight:600;display:block">What is it?</label>
           <select id="choice-{{ l.number }}" name="choice_{{ l.number }}" style="max-width:100%">{% for value, label in l.options %}<option value="{{ value }}"{% if value == l.choice %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>

@@ -1,7 +1,7 @@
 """All modules (decision 0337): one plain page, reached from the grid button in every page's header, that links to everything the household has switched on."""
 from __future__ import annotations
 
-from flask import Blueprint, current_app, render_template
+from flask import Blueprint, current_app, g, render_template
 
 from dashboard.web.home import home_groups
 from dashboard.web.settings_detail_page import shows
@@ -14,7 +14,7 @@ EVERYDAY = (("Home", "/", "What needs you today, by area."),
             ("Things to do", "/to-do", "Reminders and jobs by day."),
             ("Connections", "/settings/connections", "Connect an app or assistant and choose what it may see."),
             ("Needs attention", "/attention", "Running low, running out, gaps and weights."),
-            ("My views", "/views", "Your own pages of up to three panels."),
+            ("My views", "/views", "Your own pages, with up to 12 tiles each."),
             ("Review", "/review", "Suggestions from connections and imported rows, waiting for you."),
             ("Shopping list", "/shopping", "What to buy, ticked off in the shop."))
 ALWAYS_AT_THE_END = (("Settings", "/settings"), ("Help", "/help"), ("Save and exit", "/close"))
@@ -37,6 +37,10 @@ def page():
     stock_on = "stock__items" in current_app.config["REGISTRY_FOR_REQUEST"]()
     everyday = [row for row in EVERYDAY if stock_on or row[1] != "/shopping"]  # the list belongs to Stock
     if current_app.config["VIEWER"]().uid is not None:  # needs to know who is looking (decision 0378)
-        everyday.append(("Shared with me", "/shared-with-me", "what others here share with you, on one screen"))
+        everyday.append(("Shared with me", "/shared-with-me", "What others here share with you, on one screen."))
     everyday = [row for row in everyday if row[1] != "/views" or shows("my_views")]  # the detail level (decision 0379)
-    return render_template("all_modules.html", everyday=everyday, modules=modules(), at_the_end=ALWAYS_AT_THE_END)
+    at_the_end = ALWAYS_AT_THE_END
+    if g.get("device"):  # a paired device is not offered pages that open only on the main computer (decisions 0377, 0387)
+        from dashboard.web.tls_pages import MAIN_ONLY
+        everyday, at_the_end = ([row for row in rows if row[1].strip("/").split("/")[0] not in MAIN_ONLY] for rows in (everyday, at_the_end))
+    return render_template("all_modules.html", everyday=everyday, modules=modules(), at_the_end=at_the_end)

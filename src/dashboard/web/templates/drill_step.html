@@ -11,10 +11,10 @@
 
 <form class="record" method="post">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  <fieldset class="card" style="margin-top:0">
-    <legend style="font-weight:600">From your records</legend>
+  <fieldset class="card mt-0">
+    <legend class="strong">From your records</legend>
     {% if candidates %}
-    <p class="help" style="margin-top:0">A record is something to look at, not an answer. Choose one if it helps you answer.</p>
+    <p class="help mt-0">A record is something to look at, not an answer. Choose one if it helps you answer.</p>
     {% for c in candidates %}
     <label style="font-weight:400;display:block;margin:.4rem 0"><input type="radio" name="record" value="{{ c.key }}" {% if values.record == c.key or (not values and saved and saved.record == c.key) %}checked{% endif %}>
       {% if c.private %}You have a private record that may relate to this question.{% else %}{{ c.text }}{% endif %}
@@ -24,10 +24,10 @@
     {% if step.caution %}<p class="help">{{ step.caution }}</p>{% endif %}
     {% if sketch %}<p><a href="/exit-sketch">See your way-out sketch</a> <span class="muted">(rooms and the ways between them, as you recorded them)</span></p>{% endif %}
     {% elif supply %}
-    <p style="margin-top:0">{{ supply.working }}</p>
+    <p class="mt-0">{{ supply.working }}</p>
     <p class="help">An estimate from your last counts, not a promise. Your local authority's advice comes first.</p>
     {% else %}
-    {% if not water_places %}<p class="missing" style="margin-top:0">{{ step.missing }}</p>{% endif %}
+    {% if not water_places %}<p class="missing mt-0">{{ step.missing }}</p>{% endif %}
     {% if add and not water_places %}<p><a href="{{ add.href }}">Add it now</a> <span class="muted">(opens {{ add.title }}; come back to this step afterwards)</span></p>{% endif %}
     {% if sketch %}<p><a href="/exit-sketch">See your way-out sketch</a> <span class="muted">(rooms and the ways between them, as you recorded them)</span></p>{% endif %}
     {% endif %}
@@ -37,7 +37,7 @@
   </fieldset>
 
   <fieldset class="card {% if errors.choice %}has-error{% endif %}">
-    <legend style="font-weight:600">Your answer</legend>
+    <legend class="strong">Your answer</legend>
     {% for key, words in choice_words.items() %}
     <label style="font-weight:400;display:block;margin:.4rem 0"><input type="radio" name="choice" value="{{ key }}" required {% if values.choice == key or (not values and saved and saved.choice == key) %}checked{% endif %}> {{ words }}</label>
     {% endfor %}

@@ -32,7 +32,7 @@ def water_words(water: country_packs.Water) -> str:
 
 def _layer(layer: pack_layers.Layer, style: str, today: date) -> dict:
     return {"kind": layer.kind, "area": layer.area, "checked": dates.show(layer.checked, style),
-            "due": layer.due(today), "reuse": layer.reuse,
+            "due": layer.due(today), "reuse": layer.reuse, "status": layer.status, "review_by": dates.show(layer.review_by, style),
             "numbers": [{"number": n.number, "service": n.service, "source": _source(n.source, style)}
                         for n in layer.numbers],
             "bodies": [{"name": b.name, "about": b.about, "source": _source(b.source, style)} for b in layer.bodies]}
@@ -69,8 +69,9 @@ def view(conn, today: date, folder=country_packs.FOLDER) -> dict:
 
 def sheet_numbers(conn, registry, today: date) -> dict:
     """The emergency numbers a printed sheet shows: the country pack's, else the readiness module's own checked
-    number (decision 0108) while a pack has none; an empty list means "call your local emergency number"."""
-    found = view(conn, today)
+    number (decision 0108) while a pack has none; an empty list means "call your local emergency number".
+    `layers` holds the state and council the household picked (decision 0385), and is empty until it picks."""
+    found = view(conn, today, _folder())
     style = dates.household_style(conn)
     numbers = found["pack"]["numbers"] if found["pack"] else []
     if not numbers and found["country"]:

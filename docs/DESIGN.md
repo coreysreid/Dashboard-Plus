@@ -29,6 +29,16 @@ Modules           files that describe tables/labels/insights,
 Rule: modules talk to core services, never to SQLite directly. Core services
 never mention any particular topic.
 
+### The look (decisions 0374 and 0384)
+
+Every page takes its look from `templates/_style.css`: colour tokens (one red, one
+yellow, one purple for Dashboard+ and the expected action), a raised white tile, the
+button kinds (`primary-expected`, quiet by default, `danger`), the table, form and
+focus rules, and a small spacing scale (`mt-0`, `my-2`, `plain` and so on) used
+instead of inline margins. The few pages that stand alone without the menu (unlock
+and the device pages) include `_standalone.css`, which repeats the same tokens; a test
+keeps them equal. Print sheets keep their own plain rules.
+
 ## 2. Folders
 
 The program and the data are separate. Updating means replacing the program
@@ -1009,7 +1019,9 @@ owed = ["credit_card", "loan"] # kinds whose minus balance reads "250.00 AUD owe
 - Pages (`/ledger/<module>`): accounts and balances, one account's entries newest first with the balance after
   each, a month's money in and out by group and category (a server-drawn bar chart and an equal table), and the
   categories. Amounts, payees and last 4 digits appear only after a pressed Show (a POST, `no-store`).
-- `starts_on = false` in module.toml leaves a module switched off where it is first seen (Money says so).
+- `starts_on = false` in module.toml leaves a module switched off where it is first seen (Money and, since decision 0385, the pet modules).
+- `keeps` (decision 0385) copies text from the linked record onto an entry once, when it is made, so a dose given never changes with its
+  plan. A `confirm` with `when = "past"` warns, never blocks, when a saved plan is changed with a first day already gone.
 - Optional `layouts = "bank_layouts"` (decision 0150): a table with `account` (link), `date_column`,
   `description_column`, `amount_column`, `in_column`, `out_column` (column headings, text), `date_order`
   (dmy/mdy/ymd) and `signs` (minus_out/minus_in), Only on this computer, one per account. It remembers how an
@@ -2468,7 +2480,7 @@ only to choose which pack applies; nothing is looked up online.
 ### Mac app (unsigned preview)
 
 Decision 0096. `tools/build_macos.py`, run on a Mac, makes `Dashboard Plus.app`
-for that Mac's processor (Apple silicon or Intel) and zips it with a read-me.
+for Apple silicon (no Intel app, decision 0386) and zips it with a read-me.
 
 - **Inside the app:** `Contents/Resources/python` is python-build-standalone's
   CPython 3.12.10 (the same version as Windows), pinned with its checksum in

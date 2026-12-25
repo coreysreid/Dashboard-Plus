@@ -1,0 +1,32 @@
+{% extends "help/_help.html" %}
+{% block help %}
+<p class="lead">Encryption scrambles your records and backups, so a lost USB stick or a copied folder is no use to anyone. It is off until you turn it on.</p>
+
+<h2 id="the-one-thing-to-know">The one thing to know</h2>
+<p class="problem" role="note">If you lose both the password and the Secret Key, your records are gone for good. Nobody can open them for you, not even the people who made Dashboard Plus.</p>
+<p>You need both. The password is one you choose. The Secret Key is made for you and printed on a sheet called the Emergency Kit.</p>
+
+<h2 id="turn-it-on">Turn it on</h2>
+<ol>
+  <li>In Settings, open <strong>Encryption</strong>. Choose a password.</li>
+  <li>Press <strong>Make my Emergency Kit</strong>. Print the sheet, or copy it out by hand. Never write the password on it.</li>
+  <li>Type the last group of letters from the paper and press <strong>Encrypt my records now</strong>.</li>
+  <li>Keep the paper away from the computer, such as with your important papers.</li>
+</ol>
+
+<h2 id="every-day">Every day</h2>
+<ul>
+  <li>Opening Dashboard Plus asks for the password. Tick <strong>Remember the Secret Key on this computer</strong> and only the password is asked for. Leave it unticked on a shared computer.</li>
+  <li><strong>Lock now</strong> closes your records until the password is typed again.</li>
+  <li><strong>Change the password</strong> keeps the same Secret Key. <strong>Show the Emergency Kit</strong> prints it again. <strong>Turn encryption off</strong> makes your records ordinary again.</li>
+</ul>
+
+<h2 id="what-it-does-and-does-not-do">What it does and does not do</h2>
+<ul>
+  <li>It protects the files on this computer or stick. It does not protect what is on the screen while the program is open and unlocked.</li>
+  <li>If one of your computers is encrypted, the others that sync with it need it too.</li>
+</ul>
+
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p>Forgot the password? Look at the hint you wrote on the kit. Lost the paper? While your records are open, press <strong>Show the Emergency Kit</strong>, type the password, and print it again. More is in <a href="/help/backups#encrypting-your-records">Backups and restore</a>.</p>
+{% endblock %}

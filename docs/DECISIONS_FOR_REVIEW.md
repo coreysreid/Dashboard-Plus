@@ -97,6 +97,83 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Stop seeing, on Shared with me, does not tell the owner. | Tell the owner. | 0383 |
 | A restore drops waiting offers and keeps what a person put away today. | Restore everything as it was. | 0383 |
 
+## The new look on every page (0384)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| The standalone pages (unlock, other-device pages) keep their own small style sheet, with a test keeping its colours equal to the shared ones. | Load the whole shared sheet there. | 0384 |
+| "Open my records", "Pair this device", "Close now", "Download the certificate" and "Open Dashboard Plus" are the one purple expected action on their screen. | Quiet grey buttons there. | 0384 |
+| Long lists scroll inside a frame with fixed column names on wide screens only. | Scroll the whole page on every screen. | 0384 |
+| Secondary buttons stay quiet grey and no new button kinds were added. | A second accent for secondary actions. | 0384 |
+| Print sheets stay plain. | Style them like the screen. | 0384 |
+| The tick marks for "fine" were removed, so nothing is shown for a healthy state. | Keep a green tick. | 0384 |
+| Both yellows are kept (status yellow and the area-picture yellow); no gold and no logo mark. | One yellow only. | 0384 |
+| Settings stays one long page of sections; splitting it into tiles is left for 2.1. | Tiles for Settings in 2.0. | 0384 |
+
+## Pets, Go back by, correlation and region numbers (0385)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Earlier doses keep a blank amount. | Fill in today's plan amount, which may be wrong for that day. | 0385 |
+| Give again by is a reminder and is still set when a dose is recorded. | Work it out from the doses alone. | 0385 |
+| One plan line for each treatment, with earlier versions in its History. For a change that starts later, add it on that day, or use Pet treatment plans. | Keep every version of a plan as its own line. | 0385 |
+| The warning also appears when the dose changes but Plan from is still an old day. | Warn only when the date itself is changed. | 0385 |
+| Only a pet's plan may start its change in the past. A person's Medicine plan still starts today or later. | Allow it for people's medicine too. | 0385 |
+| A dose's own details can still be corrected by a person, with History. | Lock a dose once saved. | 0385 |
+| Pet feeding log and Pet treatment plan start off with Pets. | Leave them on, waiting for Pets. | 0385 |
+| Go back by lines name nothing, so you open one to see which visit it is. | Show the date or the clinic on the line. | 0385 |
+| The reminder itself stays off until chosen, with 3 days suggested. | Turn it on at 3 days for everyone. | 0385 |
+| The number shows at every detail level; the straight line and the full table stay at Advanced. | Keep the number at Advanced, as 0379 had it. | 0385 |
+| "No clear association" shows its number. | Leave the number out when it could be chance. | 0385 |
+| Food and weight still gives no number, because it makes no claim about a link. | Work out a number there too. | 0385 |
+| Only numbers print on the sheet; a place's guidance links stay on the pack page. | Print the links too. | 0385 |
+| With a region chosen but nothing checked for it, the sheet says nothing extra. | Print a line saying there is nothing yet. | 0385 |
+
+## The 2.0 release (0386)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| No Mac app for Intel Macs; they can open another computer's Dashboard Plus in a browser. | An Intel app with an older encryption library that gets no more fixes. | 0386 |
+| The version is 2.0.0 and either tag works. `v2.0.0-beta` is recommended until somebody has tried a real Windows PC and a real Mac. | Only a beta; or no beta at all. | 0386 |
+| The notes say plainly that nobody has tried it by hand on real Windows and Mac computers. Take the line out once somebody has. | Leave it out. | 0386 |
+| The downloads are not signed, so Windows and macOS warn. | Wait for paid certificates. | 0386 |
+| After an update, Home says a copy was made until the program is closed. | Keep saying so until somebody presses Done. | 0386 |
+| The copy made before an update is kept in the data folder only. | Put one in the second backup folder too. | 0386 |
+| If no browser opens, the black window shows the address with that run's key in it. | Say only that it failed. | 0386 |
+
+## The check before desktop 2.0 (0387)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Read lets you look at private details: Show, printing and the health export work in Read because they change nothing. Read is not a privacy lock. | Hide Show in Read. | 0387 |
+| Somebody who cannot see every list gets no sync numbers, only "synced with" and the computer's name. | Count only their lists (needs numbers kept per list). | 0387 |
+| An area stays in the menu when one of its lists is hidden, unless the hidden list has the area's own name. | Hide the whole area. | 0387 |
+| A paired device has the Read and Edit switch, the one thing under Settings it can change. | No switch on a paired device. | 0387 |
+| A blocked delete says "something else that is kept" when a hidden list links to the record. | Say nothing about why. | 0387 |
+| Sign-in asks for a real name while somebody is still called "Me"; it is a note and stops nothing. | Block until renamed. | 0387 |
+
+## Help text and first run (0388)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Short help pages are added beside the long ones, which point to them. | Replace the long sections. | 0388 |
+| The first run asks two optional questions with the suggested answer ticked: Standard, and "just one way". | Ask nothing new, or each on its own screen. | 0388 |
+| "Several of us" shows a pointer on Home and does not turn Sign-in on. | Turn Sign-in on from the first run. | 0388 |
+| Encryption and Other devices at home are named in one line, not asked. | Ask about them in the first run. | 0388 |
+| What's new is linked from Home once after an update, and from Help; dismissing it is remembered for 2.0 only. | Show it on every start, or remember it for every version. | 0388 |
+| The Help index has a sixth heading, "People, pets and vehicles". | Fit them under "Every day". | 0388 |
+
+## Settings as tiles (0389)
+
+| Taken | Not taken | Where |
+|---|---|---|
+| Settings opens on tiles; the household form moved to "About my home" at `/settings/home`. | Tiles and form on one page. | 0389 |
+| Seven headings: The household, Privacy and sharing, Devices and sync, Data, Look and feel, Modules and lists, Updates and about; a light only for a failed second backup copy, a data check problem, a computer that needs you, and lists waiting for the share-or-keep answer. | Other groupings, or "Needs attention" as its own group. | 0389 |
+| While Sign-in is on, a member does not see tiles for Sign-in, Encryption, Other devices, Sync, Backups and restore, Erase for good and Connections (they can still open the pages by address). | Show every tile to everyone. | 0389 |
+| Detail levels hide only Connections and the Usefulness report; Read mode shows every tile. | Hide more at Simple; hide change-only tiles in Read. | 0389 |
+| Search matches every typed word in the title, sentence, heading or hidden words, and stores nothing. | Match any word; remember searches. | 0389 |
+| "Updates and about" holds Help and the version only; there is no update checker. | An update checker. | 0389 |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.

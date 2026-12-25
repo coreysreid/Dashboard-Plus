@@ -16,9 +16,9 @@
 
 {% if code %}
 <div class="card" role="status">
-  <h2 style="margin-top:0">The code for {{ waiting.name }}</h2>
+  <h2 class="mt-0">The code for {{ waiting.name }}</h2>
   <p style="font-size:1.6rem; margin:.3rem 0; overflow-wrap:anywhere"><code>{{ code }}</code></p>
-  <p style="margin-bottom:0">On that computer, open Settings, Sync and type this code and the address {% for a in addresses %}<code>{{ a }}</code>{% if not loop.last %} or {% endif %}{% endfor %}. The code works once, for {{ minutes }} minutes, and is shown only now.</p>
+  <p class="mb-0">On that computer, open Settings, Sync and type this code and the address {% for a in addresses %}<code>{{ a }}</code>{% if not loop.last %} or {% endif %}{% endfor %}. The code works once, for {{ minutes }} minutes, and is shown only now.</p>
 </div>
 {% endif %}
 
@@ -48,7 +48,7 @@
 <h2>{{ "The main computer" if main else "Your computers" }}</h2>
 {% for c in computers %}
 <div class="card" data-computer>
-  <h3 style="margin-top:0"><bdi>{{ c.name }}</bdi></h3>
+  <h3 class="mt-0"><bdi>{{ c.name }}</bdi></h3>
   <p{% if c.light %} class="status status-{{ c.light }}"{% endif %} role="status">{{ c.words }}{% if c.waiting %} <a href="/review">{{ c.waiting }} {{ "needs" if c.waiting == 1 else "need" }} a choice on Review</a>.{% endif %}</p>
   <p class="muted">Last synced: {{ c.synced or "never" }}.{% if not c.main %} Belongs to <bdi>{{ c.person }}</bdi>.{% endif %}</p>
   {% if on and not paused and c.main %}

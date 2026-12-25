@@ -4,7 +4,8 @@ A table declares them as `[[tables.<t>.confirm]]` in tables.toml. Each compares 
 nearest other record of the same subject (`per`) before it in `order`, oldest first with the record number as the
 tie-breaker, and only among records with the same `among` value. "lower" also looks at the nearest record after
 it, so a reading typed in late is checked both ways. "linked" (decision 0165) compares the record's own choice with
-what the record it links to says, or the nearest record that one is inside. Nothing is worked out, changed or
+what the record it links to says, or the nearest record that one is inside. "past" (decision 0385) is asked when a
+saved plan is changed with a first day before today. Nothing is worked out, changed or
 refused here: the form says the sentence and offers Go back or Save as entered.
 """
 from __future__ import annotations
@@ -13,6 +14,7 @@ import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
+from datetime import date
 
 from dashboard.core.records import TableInfo
 from dashboard.core.schema import target_table
@@ -94,6 +96,21 @@ def _reverted(conn: sqlite3.Connection, info: TableInfo, rule: dict, record: dic
                    (rule["key"], rule["clear_words"]))
 
 
+def _past(conn: sqlite3.Connection, info: TableInfo, rule: dict, record: dict, record_id: int | None) -> Warning | None:
+    """A "past" check (decision 0385): a saved plan's first day, or something else in the plan, is changed and the
+    first day is before today. A new plan has nothing earlier to keep, so it is not asked."""
+    first = record.get(rule["column"])
+    if record_id is None or first in (None, "") or str(first)[:10] >= date.today().isoformat():
+        return None
+    names = [rule["column"], *rule["with"]]
+    saved = conn.execute(f"SELECT {', '.join(names)}, updated_at FROM {info.name} WHERE id = ?", (record_id,)).fetchone()
+    if saved is None or all(saved[n] == record.get(n) for n in names):
+        return None
+    checked = "@".join(str(v) for v in [record_id, saved["updated_at"], *(record.get(n) for n in names)])
+    return Warning(rule["key"], rule["column"], rule["message"],
+                   f"{rule['key']}-{hashlib.sha256(checked.encode()).hexdigest()[:16]}", rule["keep"])
+
+
 def apply_clears(conn: sqlite3.Connection, info: TableInfo, record: dict, values: dict, chosen) -> None:
     """When the person pressed the Clear button of a "reverted" check, blank its columns in `values`, even a
     private one they did not open. The saved values stay in the record's history (decision 0174)."""
@@ -114,6 +131,11 @@ def warnings(conn: sqlite3.Connection, info: TableInfo, record: dict, record_id:
     for rule in info.table.confirm:
         if rule["when"] == "reverted":
             warning = _reverted(conn, info, rule, record, record_id)
+            if warning is not None:
+                found.append(warning)
+            continue
+        if rule["when"] == "past":
+            warning = _past(conn, info, rule, record, record_id)
             if warning is not None:
                 found.append(warning)
             continue
@@ -188,7 +210,7 @@ def _on_review(store, info: TableInfo, cleaned: dict, record_id: int | None, fou
     # after Review was opened, the old choice no longer counts and the person is asked again.
     context = []
     for rule in info.table.confirm:
-        if rule["when"] == "linked":  # its token already names the choice, the linked record and what it says
+        if rule["when"] in ("linked", "past"):  # its token already names everything it looked at
             continue
         if any(cleaned.get(k) in (None, "") for k in (rule["column"], rule["per"], rule["order"])):
             continue

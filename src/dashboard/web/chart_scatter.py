@@ -31,16 +31,16 @@ def closeness(xs: list[float], ys: list[float]) -> tuple[str, float | None]:
     r = analysis.pearson(xs, ys)
     if r is None:
         return f"Across {count} days: one of them stayed the same every day, so there is no number to give.", None
-    shown = f"{round(r, 2):.2f}".replace("-0.00", "0.00")
-    return f"Across {count} days they move {analysis.closeness_words(r)} (correlation {shown}).", r
+    return (f"Across {count} days they move {analysis.closeness_words(r)} "
+            f"(correlation {analysis.number_words(r)})."), r
 
 
 def scatter_view(conn, registry: dict, x_value: str, y_value: str, range_key: str, today: date,
                  numbers=lambda: True) -> dict:
     """Everything the page shows for two measures and a date range: the choices, the days with both as dots and as
     table rows, the count, and what was left out. How closely they move together (decision 0356) is one plain sentence, and a straight line is drawn only with
-    enough days; nothing is explained. `numbers` says whether this person's detail level shows the number and that line
-    (decision 0379), and is asked only when there is one."""
+    enough days; nothing is explained. `numbers` says whether this person's detail level shows that line (decision 0379),
+    and is asked only when there is one; the number shows at every level (decision 0385)."""
     choices = _choices(conn, registry)
     by_value = {c["value"]: c for c in choices}
     result = {"choices": choices, "first": x_value, "second": y_value, "ranges": RANGES,
@@ -86,9 +86,9 @@ def scatter_view(conn, registry: dict, x_value: str, y_value: str, range_key: st
         points.append(charts.Point(x, y, text, f"#{chart_id}-row-{n}"))
     count = len(points)
     close_words, r = closeness([one.values[day] for day in both], [two.values[day] for day in both])
-    if r is not None and not numbers():
-        close_words, r = close_words.rpartition(" (correlation")[0] + ".", None
-    fit = analysis.straight_line([one.values[day] for day in both], [two.values[day] for day in both]) if r is not None else None
+    # The number always stands beside its words (decision 0385); the straight line keeps its detail level (0379).
+    fit = (analysis.straight_line([one.values[day] for day in both], [two.values[day] for day in both])
+           if r is not None and numbers() else None)
     result.update({"close": close_words, "line": bool(fit)})
     result.update({"chosen": True, "across": across_name, "up": up_name, "count": count, "rows": rows,
                    "days": days_words(count), "caveat": SCATTER_CAVEAT, "left_out": left_out, "period": period_words,

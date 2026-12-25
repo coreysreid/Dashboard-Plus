@@ -566,7 +566,11 @@ def go_back_open(conn: sqlite3.Connection, registry: dict[str, TableInfo], today
 
 def go_back_soon(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date, days: int) -> GoBack:
     """Counts of visits to go back to within `days` days, and of Go back by days that have passed (decision 0350)."""
-    found = go_back_open(conn, registry, today, days)
+    return go_back_counts(go_back_open(conn, registry, today, days))
+
+
+def go_back_counts(found: list[tuple[int, int]]) -> GoBack:
+    """The two counts for the visits go_back_open found."""
     return GoBack(sum(1 for _, gap in found if gap >= 0), sum(1 for _, gap in found if gap < 0))
 
 
@@ -581,16 +585,25 @@ def go_back_words(counts: GoBack) -> str:
     return ", and ".join(parts)
 
 
-def go_back_dismiss(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date, days: int) -> list[int]:
-    """Remember a dismissal for each visit now counted, by its present date; returns their ids (for Undo)."""
-    found = [i for i, _ in go_back_open(conn, registry, today, days)]
-    if found:
-        dismissed = dict(settings.get(conn, GO_BACK_DISMISSED, {}) or {})
-        for row in conn.execute(f"SELECT id, {GO_BACK_COLUMN} FROM {GO_BACK_TABLE} WHERE id IN "
-                                f"({','.join('?' * len(found))})", found):
-            dismissed[str(row["id"])] = row[GO_BACK_COLUMN]
-        settings.put(conn, GO_BACK_DISMISSED, dismissed)
-    return found
+def go_back_lines(found: list[tuple[int, int]]) -> list[dict]:
+    """One line for each visit, soonest first, so each has its own Dismiss (decision 0385). A line names no person,
+    clinic, reason or date; the visit's own page stays closed until Show."""
+    return [{"id": visit, "href": f"/t/{GO_BACK_TABLE}/{visit}",
+             "words": "A visit to go back to soon" if gap >= 0 else "A visit's Go back by day has passed"}
+            for visit, gap in sorted(found, key=lambda one: (one[1], one[0]))]
+
+
+def go_back_dismiss(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date, days: int,
+                    visit: int | None) -> int | None:
+    """Remember a dismissal for this one visit, by its present date (one at a time, decision 0385); returns its id for
+    Undo, or None when it is not one of the visits now counted. Every other visit stays on the page."""
+    if visit not in [i for i, _ in go_back_open(conn, registry, today, days)]:
+        return None
+    dismissed = dict(settings.get(conn, GO_BACK_DISMISSED, {}) or {})
+    dismissed[str(visit)] = conn.execute(f"SELECT {GO_BACK_COLUMN} FROM {GO_BACK_TABLE} WHERE id = ?",
+                                         (visit,)).fetchone()[0]
+    settings.put(conn, GO_BACK_DISMISSED, dismissed)
+    return visit
 
 
 def go_back_undo(conn: sqlite3.Connection, ids: list[int]) -> None:

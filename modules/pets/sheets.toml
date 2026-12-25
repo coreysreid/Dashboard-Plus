@@ -12,5 +12,5 @@ order_by = "name"
 [[sheet.section]]
 title = "Treatments and medicine"
 table = "treatments"
-columns = ["pet", "name", "dose", "every_days", "next_due"]
+columns = ["pet", "name", "dose", "every_days", "plan_from", "next_due"]
 order_by = "pet"

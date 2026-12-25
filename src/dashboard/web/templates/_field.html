@@ -11,15 +11,15 @@
       <p style="font-weight:600;margin:0" id="{{ fid }}-label">{{ f.label }}</p>
       <p class="help" id="{{ fid }}-note" tabindex="0" aria-labelledby="{{ fid }}-label {{ fid }}-note" data-optional-link="off">{{ f.note }}</p>
     {% elif f.kind == "boolean" and f.column.required_when %}
-      <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:.25rem">{{ f.label }}</legend>
+      <fieldset class="bare-box"><legend style="font-weight:600;margin-bottom:.25rem">{{ f.label }}</legend>
         {% set answers = f.help_answers or ["Yes", "No"] %}
-        <label style="font-weight:400"><input type="radio" id="{{ fid }}-yes" name="{{ f.name }}" value="yes"{{ aria }} {% if f.value in (1, "1", "yes", True) %}checked{% endif %}> {{ answers[0] }}</label>
-        <label style="font-weight:400"><input type="radio" id="{{ fid }}-no" name="{{ f.name }}" value="no"{{ aria }} {% if f.value in (0, "0", "no", False) and f.value is not none and f.value != "" %}checked{% endif %}> {{ answers[1] }}</label>
+        <label class="plain"><input type="radio" id="{{ fid }}-yes" name="{{ f.name }}" value="yes"{{ aria }} {% if f.value in (1, "1", "yes", True) %}checked{% endif %}> {{ answers[0] }}</label>
+        <label class="plain"><input type="radio" id="{{ fid }}-no" name="{{ f.name }}" value="no"{{ aria }} {% if f.value in (0, "0", "no", False) and f.value is not none and f.value != "" %}checked{% endif %}> {{ answers[1] }}</label>
       </fieldset>
     {% elif f.kind == "boolean" and f.kept_private %}{# a saved private tick, like "more than was paid": closed and kept until Show (decision 0134) #}
       <p style="font-weight:600;margin:0">{{ f.label }}</p>
       <div class="private-closed" id="{{ fid }}-closed">
-        <p class="help" style="margin-top:0">Private detail saved. Show to read or change it.</p>
+        <p class="help mt-0">Private detail saved. Show to read or change it.</p>
         <input type="hidden" name="_keep_private" value="{{ f.name }}" id="{{ fid }}-keep">
         {{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.name, "Show private detail", "field", fid, "Show private detail") }}
       </div>
@@ -30,7 +30,7 @@
       <label for="{{ fid }}">{{ f.label }}{% if f.column.required %} <span class="required" title="required">*</span>{% endif %}{% if f.column.unit %} <span class="muted">({{ f.column.unit }})</span>{% endif %}</label>
       {% if f.kept_private %}
         <div class="private-closed" id="{{ fid }}-closed">
-          <p class="help" style="margin-top:0">Private detail saved. Show to read or change it.</p>
+          <p class="help mt-0">Private detail saved. Show to read or change it.</p>
           <input type="hidden" name="_keep_private" value="{{ f.name }}" id="{{ fid }}-keep">
           {{ reveal_button("/t/"~info.name~"/"~record.id~"/reveal", f.name, "Show private detail", "field", fid, "Show private detail") }}
         </div>
@@ -61,7 +61,7 @@
         {% elif f.kind == "link" and not f.options %}{% if f.add_first %}<p class="help">Nothing in {{ f.add_first[1] }} yet. <a href="{{ f.add_first[0] }}" target="_blank" rel="noopener">Add one in a new tab</a>, then reload this page; what you typed here stays.</p>{% else %}<p class="help">There is nothing to choose yet.</p>{% endif %}{% endif %}
       {% elif f.kind == "links" %}
         <div class="choices" id="{{ fid }}">
-          {% for value, label in f.options %}<label style="font-weight:400"><input type="checkbox" name="{{ f.name }}" value="{{ value }}" {% if value in (f.value or []) %}checked{% endif %}> {{ label }}</label>{% endfor %}
+          {% for value, label in f.options %}<label class="plain"><input type="checkbox" name="{{ f.name }}" value="{{ value }}" {% if value in (f.value or []) %}checked{% endif %}> {{ label }}</label>{% endfor %}
           {% if not f.options %}{% if f.add_first %}<p class="help">Nothing in {{ f.add_first[1] }} yet. <a href="{{ f.add_first[0] }}" target="_blank" rel="noopener">Add one in a new tab</a>, then reload this page; what you typed here stays.</p>{% else %}<p class="help">There is nothing to choose yet.</p>{% endif %}{% endif %}
         </div>
       {% elif f.kind == "date" %}

@@ -4,8 +4,8 @@
 <h1 id="top">Month by month</h1>
 <p class="lead">How many entries your lists hold for each month. A month is counted only after you say every entry for it is in, so an empty month is never read as none. <a href="/outcomes/month">What your records did</a> puts one month on one page.</p>
 {% if notice %}
-<div class="notice" role="status"><p style="margin:0">{{ notice.words }}</p>
-  {% if notice.undo %}<form method="post" action="{{ notice.undo }}" style="margin:.4rem 0 0">
+<div class="notice" role="status"><p class="m-0">{{ notice.words }}</p>
+  {% if notice.undo %}<form class="mt-2 mb-0 mx-0" method="post" action="{{ notice.undo }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="to" value="{{ to }}">
     <input type="hidden" name="measure" value="{{ notice.key }}"><input type="hidden" name="row" value="{{ notice.row }}">
     <button type="submit" class="quiet" data-outcome-undo>{{ notice.label }}</button></form>{% endif %}
@@ -16,8 +16,8 @@
 {% endif %}
 {% for s in sections %}
 <section class="card outcome" id="{{ s.anchor }}" aria-labelledby="{{ s.anchor }}-h">
-  <h2 id="{{ s.anchor }}-h" style="margin-top:.2rem">{{ s.title }}</h2>
-  <p class="muted" style="margin-top:0">From <a href="{{ s.href }}">{{ s.source }}</a>{% if s.choices %}: entries marked {{ s.choices | join(" or ") }}{% endif %}, counted by their date. Each entry counts once; amounts are not added.</p>
+  <h2 class="mt-1" id="{{ s.anchor }}-h">{{ s.title }}</h2>
+  <p class="muted mt-0">From <a href="{{ s.href }}">{{ s.source }}</a>{% if s.choices %}: entries marked {{ s.choices | join(" or ") }}{% endif %}, counted by their date. Each entry counts once; amounts are not added.</p>
   {% if s.said %}
   <p>You said {{ s.every }} is in from <strong>{{ s.said.since }}</strong> through <strong>{{ s.said.through }}</strong> <span class="muted">(said on {{ s.said.on }})</span>.</p>
   <form method="post" action="/outcomes/take-back" class="actions">
@@ -39,13 +39,13 @@
     <form method="post" action="/outcomes/say">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="to" value="{{ to }}">
       <input type="hidden" name="measure" value="{{ s.key }}">
-      <p style="margin:.4rem 0">Only say this if {{ s.every }} between these dates is recorded, including days with nothing to record.</p>
+      <p class="my-2">Only say this if {{ s.every }} between these dates is recorded, including days with nothing to record.</p>
       {% if s.error %}<p class="problem" role="alert" id="{{ s.anchor }}-error">{{ s.error }}</p>{% endif %}
       <label for="{{ s.anchor }}-since">First day</label>
       <input id="{{ s.anchor }}-since" name="since" value="{{ s.since }}" inputmode="numeric" autocomplete="off" aria-describedby="{{ s.anchor }}-hint{% if s.error %} {{ s.anchor }}-error{% endif %}">
       <label for="{{ s.anchor }}-through">Last day (today or before)</label>
       <input id="{{ s.anchor }}-through" name="through" value="{{ s.through }}" inputmode="numeric" autocomplete="off" aria-describedby="{{ s.anchor }}-hint">
-      <p class="muted" id="{{ s.anchor }}-hint" style="margin:.2rem 0">Type dates as {{ short }}.</p>
+      <p class="muted my-1" id="{{ s.anchor }}-hint">Type dates as {{ short }}.</p>
       <div class="actions"><button type="submit" data-outcome-save>Save: every entry is in</button></div>
     </form>
   </details>

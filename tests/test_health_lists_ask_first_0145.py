@@ -230,11 +230,11 @@ class PageTests(HealthTestCase):
 
     def test_settings_points_to_the_question_until_every_list_is_answered(self):
         client = self.client()
-        page = self.page(client, "/settings")
+        page = self.page(client, "/settings/home")
         self.assertIn(QUESTION, page)
         self.assertIn("Medicine doses", page)
         sharing.apply(self.conn, self.registry, {name: "local" for name in HEALTH})
-        page = self.page(client, "/settings")
+        page = self.page(client, "/settings/home")
         self.assertNotIn(QUESTION, page)
         self.assertNotIn("data-sharing-questions", self.page(client))
 

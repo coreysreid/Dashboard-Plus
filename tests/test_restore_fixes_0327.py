@@ -267,7 +267,7 @@ class MacMoveTests(NewComputerCase):
         text = self.page("/settings/backups")
         self.assertIn("has a new folder, but nothing could be put in it: the folder could not be written to", text)
         self.assertIn("<td>This computer</td>", text)
-        self.assertIn("the last one failed", self.page("/settings"))
+        self.assertIn("the last one failed", self.page("/settings/home"))
         self.assertIn("Restore this backup", self.page(f"/settings/backups/computer/{DAILY}"))
         with self.assertLogs("dashboard.backups", "WARNING"):
             made = backups.daily(self.data, self.extra, today=date(2026, 6, 2))

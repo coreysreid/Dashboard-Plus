@@ -15,7 +15,7 @@
       <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="look" value="{{ look }}">
       <input type="hidden" name="first" value="{{ page.first }}"><input type="hidden" name="range" value="{{ page.range }}">
       <input type="hidden" name="which" value="{{ side.which }}">
-      <p style="margin:.4rem 0">Only say this if {{ side.every }} for {{ side.name }} between these dates is recorded. Then a day with none counts as 0.</p>
+      <p class="my-2">Only say this if {{ side.every }} for {{ side.name }} between these dates is recorded. Then a day with none counts as 0.</p>
       {% if side.error %}<p class="error" role="alert" id="analysis-{{ side.which }}-error">{{ side.error }}</p>{% endif %}
       <p><label for="analysis-{{ side.which }}-since">From</label> <input id="analysis-{{ side.which }}-since" name="since" value="{{ side.since }}" inputmode="numeric" autocomplete="off"{% if side.error %} aria-describedby="analysis-{{ side.which }}-error"{% endif %}>
       <label for="analysis-{{ side.which }}-through">through</label> <input id="analysis-{{ side.which }}-through" name="through" value="{{ side.through }}" inputmode="numeric" autocomplete="off"{% if side.error %} aria-describedby="analysis-{{ side.which }}-error"{% endif %}></p>

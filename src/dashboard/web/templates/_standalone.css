@@ -1,0 +1,35 @@
+{# The look of the pages that stand alone, without base.html (decision 0384): unlock, the device pages. The same tokens as _style.css (a test keeps them equal), because these pages cannot reach the menu or the shared sheet. #}
+    :root { --bg: #ffffff; --fg: #1d1e21; --muted: #5a5d65; --card: #ffffff; --soft: #f5f6f7; --hover: #ecedf0; --line: #e0e2e6;
+            --edge: #b9bcc4; --field: #858890; --accent: #2b2d32; --tile-edge: #d9dbe0;
+            --brand: #6b1fff; --on-brand: #ffffff; --brand-hover: #5510db; --red: #d50a2a; --on-red: #ffffff;
+            --lift: 0 1px 1px rgba(28,30,36,.16), 0 2px 4px rgba(28,30,36,.10), 0 10px 24px rgba(28,30,36,.09); }
+    @media (prefers-color-scheme: dark) {
+      :root { color-scheme: dark; --bg: #1b1c1f; --fg: #ecedef; --muted: #a9acb4; --card: #1b1c1f; --soft: #232529; --hover: #2e3036; --line: #35373d;
+              --edge: #5a5d66; --field: #8c9099; --accent: #e4e5e9; --tile-edge: #3c3f46;
+              --brand: #b79bff; --on-brand: #17181b; --brand-hover: #cbb7ff; --red: #ff5263; --on-red: #17181b;
+              --lift: 0 1px 1px rgba(0,0,0,.7), 0 2px 5px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.4); }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--soft); color: var(--fg); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .stand-name { max-width: 42rem; margin: 0 auto; padding: 1.2rem 1rem 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; color: var(--brand); }
+    main { max-width: 42rem; margin: 1rem auto 3rem; padding: 1.6rem 1.8rem 2rem; background: var(--card); border: 1px solid var(--tile-edge); border-radius: 6px; box-shadow: var(--lift); }
+    @media (max-width: 40rem) { main { margin: .8rem .6rem 2rem; padding: 1.2rem 1rem 1.5rem; } }
+    h1 { font-size: 1.9rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; margin: 0 0 .6rem; }
+    h2 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; margin: 1.8rem 0 .6rem; }
+    a { color: var(--fg); text-underline-offset: 3px; }
+    code { overflow-wrap: anywhere; }
+    .notice, .problem { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: .6rem .9rem; margin: 1rem 0; }
+    .problem { position: relative; padding-left: 2.2rem; }
+    .problem::before { content: ""; position: absolute; left: .9rem; top: 1.35em; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--red); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .button, button { display: inline-block; background: var(--bg); color: var(--fg); border: 1px solid var(--edge); border-radius: 22px; min-height: 44px; padding: .5rem 1.4rem; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .button:hover, button:hover { background: var(--hover); }
+    .primary-expected { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+    .primary-expected:hover { background: var(--brand-hover); }
+    summary { cursor: pointer; color: var(--accent); padding: .45rem .2rem; font-weight: 600; }
+    li { margin: .3rem 0; }
+    label { font-weight: 600; display: block; margin-bottom: .25rem; }
+    input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+    input:not([type=checkbox]):not([type=radio]):not([type=hidden]) { width: 100%; max-width: 26rem; min-height: 44px; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--field); border-radius: 6px; padding: .5rem .8rem; }
+    .help { color: var(--muted); font-size: .9rem; margin: .2rem 0 1rem; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    @media (forced-colors: active) { button, .button { border-color: ButtonText; } main { border-color: CanvasText; } .problem::before { background: CanvasText; } }

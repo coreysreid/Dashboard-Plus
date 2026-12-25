@@ -53,6 +53,8 @@
   {% if pack.numbers %}<p><strong>Emergency number{{ "s" if pack.numbers | length > 1 }}:</strong> {% for n in pack.numbers %}<strong>{{ n.number }}</strong> ({{ n.service }}){{ ", " if not loop.last }}{% endfor %}.
     <span class="muted">From {% for n in pack.numbers | map(attribute="source") | unique(attribute="url") %}<a href="{{ n.url }}" rel="noopener noreferrer">{{ n.site }}</a>, checked {{ n.checked }}{{ "; " if not loop.last }}{% endfor %}.{% if pack.pack and pack.pack.due %} Due for a re-check.{% endif %}</span></p>
   {% elif pack.country and not pack.pack %}<p class="muted">No country pack yet for {{ pack.country }}. Call your local emergency number.</p>{% endif %}
+  {% for layer in pack.layers if layer.numbers %}<p data-sheet-layer="{{ layer.kind }}"><strong>{{ layer.area }}:</strong> {% for n in layer.numbers %}<strong>{{ n.number }}</strong> ({{ n.service }}){{ ", " if not loop.last }}{% endfor %}.
+    <span class="muted">{% if layer.status %}{{ layer.status }}. {% endif %}From {% for n in layer.numbers | map(attribute="source") | unique(attribute="url") %}<a href="{{ n.url }}" rel="noopener noreferrer">{{ n.site }}</a>, checked {{ n.checked }}{{ "; " if not loop.last }}{% endfor %}. {% if layer.due %}Due for a re-check.{% else %}Check this again by {{ layer.review_by }}.{% endif %}</span></p>{% endfor %}
   {% if pack.pack %}<p class="muted no-print"><a href="/country-pack">Your country pack</a>: national bodies, and a question to check with your local authority.</p>{% endif %}
   </div>{% endif %}
   <p class="muted">Printed {{ printed }}. Check it again when things change.</p>

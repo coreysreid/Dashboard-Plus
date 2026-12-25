@@ -1,0 +1,21 @@
+{% extends "help/_help.html" %}
+{% block help %}
+<p class="lead">Is my data healthy? checks that your records can be opened and are all in order. It only looks. It never changes a record.</p>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+  <li>In Settings, press <strong>Is my data healthy?</strong></li>
+  <li>The top line says all is well, or how many things to look at, and the day it was last checked.</li>
+  <li>Under <strong>What was checked</strong> each check is written out in plain words.</li>
+</ol>
+
+<h2 id="what-it-does-and-does-not-do">What it does and does not do</h2>
+<ul>
+  <li>If something is wrong, Home shows a red <strong>Problem</strong> or a yellow <strong>Check</strong> with a link here. When all is well, Home says nothing.</li>
+  <li>There are two safe repairs: <strong>Rebuild the quick-find lists</strong> and <strong>Make a backup now</strong>. Each shows what it will do before it does anything.</li>
+  <li>It does not repair your records themselves. If it finds that, it suggests putting back a recent backup.</li>
+</ul>
+
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p>Use <strong>Restore from a backup</strong> in Settings. You can look at a copy first, and nothing changes until you choose. See <a href="/help/backups">Backups and restore</a>.</p>
+{% endblock %}

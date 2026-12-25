@@ -715,8 +715,8 @@ class Records:
             if bad and other.name not in self.registry:
                 raise ValidationError({watched[0]: "can't change while something else points at it."})
             if bad:
-                raise ValidationError({watched[0]: f"can't change while {len(bad)} {other.table.title.lower()} "
-                                                   f"record(s) point at it. Those entries keep it as it was; "
+                raise ValidationError({watched[0]: f"can't change while something still points at it: {len(bad)} in "
+                                                   f"{other.table.title}. Those entries keep it as it was; "
                                                    f"add a new detail instead."})
 
     def _check_date_order(self, info: TableInfo, record: dict) -> None:
@@ -855,6 +855,26 @@ class Records:
             self.conn.execute("ROLLBACK TO check_entry")
         self.conn.execute("RELEASE check_entry")
 
+    def _keep_from_link(self, info: TableInfo, cleaned: dict, current: dict | None) -> None:
+        """Fill what an entry keeps from the record it links to (tables.toml `keeps`, decision 0385), such as the
+        treatment and amount of a dose given. It is copied once, when the entry is made or moved to another record, so
+        changing the plan later never changes a dose. What a person typed always wins."""
+        rule = info.table.keeps
+        if not rule or not cleaned.get(rule["link"]) or (current and current.get(rule["link"]) == cleaned[rule["link"]]):
+            return
+        row = self.conn.execute(f"SELECT * FROM {table_name(info.module.name, rule['table'])} WHERE id = ?",
+                                (cleaned[rule["link"]],)).fetchone()
+        if row is None:
+            return
+        given = {**(current or {}), **cleaned}
+        # A plan with no first day is only known from the day it was saved, so an old dose brought in copies no amount.
+        since = (row[rule["since"]] or row["created_at"]) if rule["dated"] else None
+        early = bool(since and given.get(rule["when"]) and str(given[rule["when"]])[:10] < str(since)[:10])
+        for own, theirs in rule["columns"].items():
+            typed = cleaned.get(own)
+            if typed in (None, "") or current and typed == current.get(own):
+                cleaned[own] = None if early and own in rule["dated"] else row[theirs]
+
     def _create(self, info: TableInfo, values: dict, actor: str, review_status: str = "confirmed",
                 batch_id: int | None = None) -> int:
         values = self._keep_off_links(info, dict(values), None)
@@ -868,6 +888,7 @@ class Records:
             values.pop(column, None)  # worked out from the batches
         values = self._ledger_tags(info, values, actor)
         cleaned = self.clean(info, values, creating=True)
+        self._keep_from_link(info, cleaned, None)
         self._check_ledger(info, cleaned, None, None)
         self._check_price(info, cleaned, None)
         self._check_refund(info, cleaned, None, None)
@@ -1333,6 +1354,7 @@ class Records:
         values = self._keep_off_links(info, values, current)
         values = self._ledger_tags(info, values, actor)
         cleaned = self.clean(info, values, creating=False)
+        self._keep_from_link(info, cleaned, current)
         self._check_ledger(info, cleaned, current, record_id)
         self._check_price(info, cleaned, current)
         self._check_refund(info, cleaned, current, record_id)
@@ -1469,7 +1491,7 @@ class Records:
             if not ids:
                 continue
             if column.on_delete == "restrict":
-                blocking.append(f"{len(ids)} {other.table.title.lower()} record(s)" if other.name in self.registry
+                blocking.append(f"{len(ids)} in {other.table.title}" if other.name in self.registry
                                 else "something else that is kept")
             elif column.on_delete == "cascade":
                 for child in ids:
@@ -1481,8 +1503,8 @@ class Records:
                     self._audit(actor, "update", other, child, {column.name: record_id},
                                 {column.name: None, "_cleared_with": root})
         if blocking:
-            raise ValidationError({"delete": "cannot be done yet because " + " and ".join(blocking) +
-                                   " still point at it. Change or delete those first."})
+            raise ValidationError({"delete": "cannot be deleted yet. These still point at it: " + ", ".join(blocking) +
+                                   ". Change or delete those first."})
         rule = info.table.adjusts
         # Nothing to undo (its batch was deleted first and its link cleared): restoring must not add it again.
         kept = bool(rule and (self._effect(info, row) is None or

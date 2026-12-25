@@ -36,10 +36,10 @@
 <p class="lead">Your list for the next shop. Ticking a line, changing it or taking it off changes only the list, never your Stock. When you get home, bring in what you ticked: it goes to Review, and Stock changes only when you accept it there.</p>
 {% if error %}<p class="problem" role="alert">{{ error }}</p>{% endif %}
 {% if notice %}<p class="notice" role="status" data-shopping-notice>{{ notice }}{% if undo %}
-  <form method="post" action="/shopping/{{ undo }}/put-back" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"> <button type="submit" class="quiet" data-put-back>Put it back</button></form>{% endif %}</p>{% endif %}
+  <form class="d-inline" method="post" action="/shopping/{{ undo }}/put-back"><input type="hidden" name="_csrf" value="{{ csrf_token }}"> <button type="submit" class="quiet" data-put-back>Put it back</button></form>{% endif %}</p>{% endif %}
 
 <div class="actions">
-  <form method="post" action="/shopping/fill" style="margin:0"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" data-fill>Add what is running low</button></form>
+  <form class="m-0" method="post" action="/shopping/fill"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" data-fill>Add what is running low</button></form>
   {% if total %}<a class="button quiet" href="/shopping/print" data-print-link>Print the list</a>{% endif %}
 </div>
 <p class="muted">“Add what is running low” adds each Stock item below its Keep at least, with how much would bring it back up, in the item's own unit. It is your own figures, not advice on how much to keep. An item already on the list is not added again.</p>
@@ -51,7 +51,7 @@
 <ul class="shop-lines">
   {% for l in g.lines %}
   <li class="shop-line{% if l.picked %} picked{% endif %}" id="line-{{ l.id }}" data-shopping-line="{{ 'picked' if l.picked else 'open' }}">
-    <form method="post" action="/shopping/{{ l.id }}/tick" style="margin:0">
+    <form class="m-0" method="post" action="/shopping/{{ l.id }}/tick">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input type="hidden" name="picked" value="{{ '0' if l.picked else '1' }}">
       <button type="submit" class="tick-button{% if not l.picked %} quiet{% endif %}" aria-pressed="{{ 'true' if l.picked else 'false' }}" data-tick>{{ "Got it" if l.picked else "Tick" }}<span class="vh">: picked up {{ l.words }}</span></button>
@@ -83,7 +83,7 @@
 {% if picked %}
 <div class="actions" style="margin-top:1rem">
   <a class="button" href="/shopping/home" data-bring-home>We're home: bring these in</a>
-  <form method="post" action="/shopping/clear-ticked" style="margin:0" data-confirm="Take the ticked lines off the list without adding them to Stock?"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Take ticked lines off without bringing in</button></form>
+  <form class="m-0" method="post" action="/shopping/clear-ticked" data-confirm="Take the ticked lines off the list without adding them to Stock?"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button type="submit" class="quiet">Take ticked lines off without bringing in</button></form>
 </div>
 <p class="muted">Bringing in sends only the ticked lines to Review. Unticked lines stay on the list.</p>
 {% endif %}

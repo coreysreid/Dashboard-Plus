@@ -18,13 +18,13 @@
   <div><label for="import-file">CSV file</label>
     <input type="file" id="import-file" name="file" accept=".csv,text/csv">
     <p class="help">Up to {{ limit }} and {{ "{:,}".format(max_rows) }} rows. The first row should hold the column headings. Save from your spreadsheet as "CSV UTF-8"; commas or semicolons between cells are both fine. Dates can be typed your usual way or as 2027-05-20.</p></div>
-  <p class="help" style="margin:0">The file is read on this computer and not kept. Private details, such as door codes, can't be imported in this version{% if refused %}, so some lists are not offered here{% endif %}.</p>
+  <p class="help m-0">The file is read on this computer and not kept. Private details, such as door codes, can't be imported in this version{% if refused %}, so some lists are not offered here{% endif %}.</p>
   <div class="actions"><button type="submit" class="primary-expected">Read the file</button><a href="/settings">Cancel</a></div>
 </form>
 {% if refused %}<ul class="muted">{% for r in refused %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
 {% if earlier %}
 <h2>Bring in earlier entries: added at once, with one Undo</h2>
-<p class="muted" style="margin-top:0">To bring in a history you kept before, such as weigh-ins, feedings or medicine doses, use Bring in earlier entries: you see every row, they are added at once without Review, and one Undo takes them all off again.</p>
+<p class="muted mt-0">To bring in a history you kept before, such as weigh-ins, feedings or medicine doses, use Bring in earlier entries: you see every row, they are added at once without Review, and one Undo takes them all off again.</p>
 <ul data-bring-in-lists>{% for t in earlier %}<li><a href="/bring-in/{{ t.name }}">Bring in earlier entries: {{ t.title }}</a></li>{% endfor %}</ul>
 {% endif %}
 {% else %}
@@ -46,15 +46,15 @@
   <input type="hidden" name="checked" value="{{ checked }}">
   <input type="hidden" name="ready" value="{{ run.ready | length if run else -1 }}">
   <h2>Match each column to a field</h2>
-  <p class="muted" style="margin-top:0">Guesses are made from the column headings. Change any of them, or skip a column.</p>
+  <p class="muted mt-0">Guesses are made from the column headings. Change any of them, or skip a column.</p>
   <div class="record" style="display:grid;gap:.8rem;max-width:36rem">
   {% for c in columns %}
-    <div><label for="match_{{ c.index }}" style="font-weight:600">Column “<bdi>{{ c.header }}</bdi>”</label>
+    <div><label class="strong" for="match_{{ c.index }}">Column “<bdi>{{ c.header }}</bdi>”</label>
       <select id="match_{{ c.index }}" name="match_{{ c.index }}">
         <option value="">Skip this column</option>
         {% for o in options %}<option value="{{ o.name }}" {% if o.name == c.chosen %}selected{% endif %}>{{ o.label }}{% if o.required %} (needed){% endif %}</option>{% endfor %}
       </select>
-      {% if c.private %}<p class="help" style="margin:.2rem 0 0">{{ c.private }} This column will be skipped.</p>{% endif %}
+      {% if c.private %}<p class="help mt-1 mb-0 mx-0">{{ c.private }} This column will be skipped.</p>{% endif %}
     </div>
   {% endfor %}
   </div>
@@ -63,19 +63,19 @@
 
   {% if run %}
   <section class="card" aria-labelledby="dry-run">
-    <h2 id="dry-run" style="margin-top:0">{{ run.ready | length }} row{{ "" if run.ready | length == 1 else "s" }} ready{% if run.problems %}, {{ run.problems | length }} need{{ "s" if run.problems | length == 1 else "" }} fixing{% endif %}</h2>
-    <p class="muted" style="margin:.2rem 0">Nothing has been saved yet.{% if run.problems %} Rows that need fixing are left out: fix them in your spreadsheet and import them on their own.{% endif %}</p>
-    <p class="muted" style="margin:.2rem 0" data-add-only>This import only adds new records. It never changes or removes what you already have.</p>
-    {% if not_brought %}<p class="notice" role="status" style="margin:.4rem 0" data-not-brought>{{ not_brought }}</p>{% endif %}
-    {% for line in unmatched %}<p class="problem" role="alert" style="margin:.4rem 0">{{ line }}</p>{% endfor %}
+    <h2 class="mt-0" id="dry-run">{{ run.ready | length }} row{{ "" if run.ready | length == 1 else "s" }} ready{% if run.problems %}, {{ run.problems | length }} need{{ "s" if run.problems | length == 1 else "" }} fixing{% endif %}</h2>
+    <p class="muted my-1">Nothing has been saved yet.{% if run.problems %} Rows that need fixing are left out: fix them in your spreadsheet and import them on their own.{% endif %}</p>
+    <p class="muted my-1" data-add-only>This import only adds new records. It never changes or removes what you already have.</p>
+    {% if not_brought %}<p class="notice my-2" role="status" data-not-brought>{{ not_brought }}</p>{% endif %}
+    {% for line in unmatched %}<p class="problem my-2" role="alert">{{ line }}</p>{% endfor %}
     {% if fixes %}
     <h3>Rows that need fixing</h3>
     <ul>{% for number, messages in fixes %}<li>Row {{ number }}: {% for m in messages %}<bdi>{{ m }}</bdi>{% if not loop.last %} {% endif %}{% endfor %}</li>{% endfor %}</ul>
     {% endif %}
     {% if same_name %}
     <h3>Names already used</h3>
-    <p class="muted" style="margin:.2rem 0">These rows are skipped unless you tick Add anyway. Two things can share a name, but a second one splits the count. Tick or untick, then press Check again to update the count below.</p>
-    <ul style="list-style:none;padding:0">{% for number, text in same_name %}
+    <p class="muted my-1">These rows are skipped unless you tick Add anyway. Two things can share a name, but a second one splits the count. Tick or untick, then press Check again to update the count below.</p>
+    <ul class="bare-list">{% for number, text in same_name %}
       <li style="padding:.3rem 0;border-top:1px solid var(--line)"><label><input type="checkbox" name="add_{{ number }}" value="1"{% if number in add %} checked{% endif %}> Add anyway</label> Row {{ number }}: <bdi>{{ text }}</bdi></li>
     {% endfor %}</ul>
     {% endif %}
@@ -85,34 +85,34 @@
       {% if d.radios %}
       <fieldset style="margin:.4rem 0;border:1px solid var(--line);padding:.5rem .8rem">
         <legend>Are these day first or month first? ({{ d.label }})</legend>
-        <p class="muted" style="margin:.2rem 0">{% if d.text %}{{ d.text }} {% endif %}{% if d.mixed %}This column is written both ways, so rows in the other order will be listed as needing fixing. {% endif %}{% if d.ask and d.example %}A date like <bdi>{{ d.example }}</bdi> could be read either way, so Dashboard Plus will not guess. {% endif %}{% if d.ask %}Say which, once for the whole column, then press Check again.{% else %}Change it here if that is wrong, then press Check again.{% endif %}</p>
+        <p class="muted my-1">{% if d.text %}{{ d.text }} {% endif %}{% if d.mixed %}This column is written both ways, so rows in the other order will be listed as needing fixing. {% endif %}{% if d.ask and d.example %}A date like <bdi>{{ d.example }}</bdi> could be read either way, so Dashboard Plus will not guess. {% endif %}{% if d.ask %}Say which, once for the whole column, then press Check again.{% else %}Change it here if that is wrong, then press Check again.{% endif %}</p>
         <label><input type="radio" name="order_{{ d.field }}" value="dmy"{% if d.chosen == "dmy" %} checked{% endif %}> Day first (1/2/27 is 1 February)</label><br>
         <label><input type="radio" name="order_{{ d.field }}" value="mdy"{% if d.chosen == "mdy" %} checked{% endif %}> Month first (1/2/27 is 2 January)</label>
       </fieldset>
       {% else %}
-      <p class="muted" role="status" style="margin:.4rem 0" data-date-order>{{ d.text }}</p>
+      <p class="muted my-2" role="status" data-date-order>{{ d.text }}</p>
       {% endif %}
     {% endfor %}
     {% endif %}
     {% if ready %}
     <h3>Rows ready{% if run.ready | length > ready | length %} (the first {{ ready | length }}){% endif %}</h3>
-    <ul style="list-style:none;padding:0">{% for r in ready %}
+    <ul class="bare-list">{% for r in ready %}
       <li style="padding:.3rem 0;border-top:1px solid var(--line)">Row {{ r.row }}: {% for label, text in r.text.parts %}{{ label }}: <bdi>{{ text }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</li>
     {% endfor %}</ul>
-    {% for line in skipped %}<p class="problem" role="status" style="margin:.4rem 0">{{ line }} These values will not be added. Check each row on Review, or go back and fix the file first.</p>{% endfor %}
+    {% for line in skipped %}<p class="problem my-2" role="status">{{ line }} These values will not be added. Check each row on Review, or go back and fix the file first.</p>{% endfor %}
     {% if receipt %}
     <h3>One receipt?</h3>
-    <p style="margin:.4rem 0"><label><input type="checkbox" name="receipt" value="1"{% if receipt.on %} checked{% endif %}> These rows are from one receipt</label></p>
+    <p class="my-2"><label><input type="checkbox" name="receipt" value="1"{% if receipt.on %} checked{% endif %}> These rows are from one receipt</label></p>
     <div><label for="purchase-date">Date on the receipt</label>
       <input type="text" id="purchase-date" name="purchase_date" value="{{ receipt.typed }}" inputmode="numeric" autocomplete="off" size="12">
-      <p class="help" style="margin:.2rem 0 0">{{ receipt.hint }} Tick this only when every row is from the same receipt. Review then tells you if the same goods, amounts and date were sent before, and asks you to choose. Press Check again after ticking.</p></div>
-    {% if receipt.error %}<p class="problem" role="alert" style="margin:.4rem 0">{{ receipt.error }}</p>{% endif %}
-    {% if receipt.lookalike %}<p class="notice" role="status" style="margin:.4rem 0" data-lookalike>These receipt rows look like one put on Review on {{ receipt.lookalike }}. You can still send them to Review, where you must choose whether this is another purchase.</p>{% endif %}
+      <p class="help mt-1 mb-0 mx-0">{{ receipt.hint }} Tick this only when every row is from the same receipt. Review then tells you if the same goods, amounts and date were sent before, and asks you to choose. Press Check again after ticking.</p></div>
+    {% if receipt.error %}<p class="problem my-2" role="alert">{{ receipt.error }}</p>{% endif %}
+    {% if receipt.lookalike %}<p class="notice my-2" role="status" data-lookalike>These receipt rows look like one put on Review on {{ receipt.lookalike }}. You can still send them to Review, where you must choose whether this is another purchase.</p>{% endif %}
     {% endif %}
     {% set waiting_dates = date_open %}
-    {% if waiting_dates %}<p class="notice" role="status" style="margin:.4rem 0">Nothing can be sent until you say whether the dates are day first or month first. Choose above, then press Check again. Nothing has been sent.</p>{% endif %}
+    {% if waiting_dates %}<p class="notice my-2" role="status">Nothing can be sent until you say whether the dates are day first or month first. Choose above, then press Check again. Nothing has been sent.</p>{% endif %}
     <div class="actions"><button type="submit" class="primary-expected" formaction="/settings/import/send"{% if waiting_dates %} disabled aria-disabled="true"{% endif %}>Send {{ sending }} row{{ "" if sending == 1 else "s" }} to Review</button></div>
-    <p class="muted" style="margin:0">{% if sending < run.ready | length %}{{ run.ready | length - sending }} ready row{{ "" if run.ready | length - sending == 1 else "s" }} skipped because {{ "it is" if run.ready | length - sending == 1 else "they are" }} already in your list. {% endif %}On Review you can accept them one by one or all at once.</p>
+    <p class="muted m-0">{% if sending < run.ready | length %}{{ run.ready | length - sending }} ready row{{ "" if run.ready | length - sending == 1 else "s" }} skipped because {{ "it is" if run.ready | length - sending == 1 else "they are" }} already in your list. {% endif %}On Review you can accept them one by one or all at once.</p>
     {% endif %}
   </section>
   {% endif %}

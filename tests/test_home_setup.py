@@ -74,7 +74,7 @@ class ReachableTests(HomeSetupTestCase):
         response = self.post("/setup", {"name_1": "Person A", "modules": ["people"]})
         self.assertEqual(response.headers["Location"], "/?welcome=1")
         page = self.get("/set-up-home").get_data(as_text=True)
-        self.assertIn("Switch it on in", page)
+        self.assertIn("switch it on in", page)
         self.assertNotIn('id="my-home"', self.get("/").get_data(as_text=True))
         self.assertEqual(self.post("/set-up-home/places", {"name": "Kitchen"}).status_code, 404)
 

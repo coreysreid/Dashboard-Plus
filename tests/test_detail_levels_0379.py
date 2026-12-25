@@ -234,7 +234,7 @@ class PageTests(TempDirTestCase):
             views = [chart_scatter.scatter_view(self.conn, self.registry, food, weight, "all", TODAY, numbers=lambda on=on: on)
                      for on in (True, False)]
         self.assertIn("(correlation 0.72)", views[0]["close"])
-        self.assertEqual(views[1]["close"], "Across 40 days they move closely together.")
+        self.assertEqual(views[1]["close"], views[0]["close"])  # the number shows at every level (decision 0385)
         self.assertFalse(views[1]["line"])
 
     def test_links_between_analysis_pages_follow_the_level(self):
@@ -304,10 +304,10 @@ class PageTests(TempDirTestCase):
             links = self.get("/settings")
             for path in ("/settings/backups", "/settings/export", "/settings/sharing", "/settings/sensitive", "/settings/import",
                          "/settings/who-uses", "/settings/password", "/settings/sign-in", "/settings/devices", "/settings/lists",
-                         "/settings/sync", "/settings/groups", "/settings/encryption", "/settings/connections", "/settings/detail",
+                         "/settings/sync", "/settings/groups", "/settings/encryption", "/settings/detail",
                          "/settings/conversions"):
-                self.assertIn(f'href="{path}"', links, f"{path} at {level}")
-            self.assertIn('id="erase_for_good"', links)
+                self.assertIn(f'href="{path}"', links, f"{path} at {level}")  # the Settings tiles (decision 0389); Connections has its own test
+            self.assertIn('id="erase_for_good"', self.get("/settings/home"))
             export = self.get("/settings/export")
             for words in ("Download redacted records", "Download detailed records", 'name="include_health"'):
                 self.assertIn(words, export)
@@ -315,9 +315,9 @@ class PageTests(TempDirTestCase):
 
     def test_a_connection_or_something_waiting_brings_its_link_back(self):
         self.level("simple")
-        self.assertNotIn("<h2>5. Connections</h2>", self.get("/settings"))
+        self.assertNotIn('href="/settings/connections"', main_part(self.get("/settings")))
         helper = helpers.issue(self.conn, self.data, "Pantry helper", "suggest", ["stock"])[0]
-        self.assertIn("<h2>5. Connections</h2>", self.get("/settings"))
+        self.assertIn('href="/settings/connections"', main_part(self.get("/settings")))
         from dashboard.core import proposals
         proposals.submit(self.conn, self.registry, helper, {"request_key": "a", "why": "Invented", "entries": [
             {"table": "stock__items", "values": {"name": "Red lentils", "category": "pantry", "unit": "bags"}}]})

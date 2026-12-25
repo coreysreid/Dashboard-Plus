@@ -17,7 +17,7 @@
 <p class="muted"><a href="/">Home</a> · <a href="/set-up-home">Set up my home</a></p>
 <h1>{{ f.TITLE if ready else "Our way-out sketch" }}</h1>
 {% if not ready %}
-<div class="card"><p style="margin-top:0">The sketch is drawn from the rooms and connections in <strong>Household stock</strong>, which is switched off,
+<div class="card"><p class="mt-0">The sketch is drawn from the rooms and connections in <strong>Household stock</strong>, which is switched off,
 so it cannot show your current rooms or ways out. Switch it on in <a href="/settings">Settings</a>.</p></div>
 {% else %}
 <p class="lead">{{ f.INTRO }}</p>
@@ -126,11 +126,11 @@ so it cannot show your current rooms or ways out. Switch it on in <a href="/sett
       <input type="text" id="meeting_place" name="meeting_place" maxlength="{{ f.MEETING_LIMIT }}" value="{{ sketch.meeting }}">
       <p class="help">Broad words everyone recognises, like "Letterbox at the front path". No address needed. It prints on the sketch.</p></div>
     <fieldset><legend>Does anyone need help to leave?</legend>
-      <p class="help" style="margin-top:0">Talk about it privately. No names or health details go on the sketch.</p>
+      <p class="help mt-0">Talk about it privately. No names or health details go on the sketch.</p>
       {% for key, words in f.HELP.items() %}<label class="tick" style="font-weight:400;display:block"><input type="radio" name="help" value="{{ key }}" {% if sketch.help == key %}checked{% endif %}> {{ words }}</label>{% endfor %}
     </fieldset>
     <fieldset><legend>What does your building tell residents to do in a fire?</legend>
-      <p class="help" style="margin-top:0">For a flat or shared building. The sketch cannot choose leave or stay put for you.</p>
+      <p class="help mt-0">For a flat or shared building. The sketch cannot choose leave or stay put for you.</p>
       {% for key, words in f.BUILDING.items() %}<label class="tick" style="font-weight:400;display:block"><input type="radio" name="building" value="{{ key }}" {% if sketch.building == key %}checked{% endif %}> {{ words }}</label>{% endfor %}
     </fieldset>
     <div><button type="submit" id="save-household">Save answers</button></div>

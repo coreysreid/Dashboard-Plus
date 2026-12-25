@@ -13,7 +13,7 @@ from typing import Callable
 from flask import Flask, abort, g, jsonify, redirect, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from dashboard import __version__
+from dashboard import __version__, launching
 from dashboard.core import backups, db, proposals, questions, records, users_owners, watch, weight_watch
 from dashboard.core.startup import database_path
 from dashboard.web import display, tls_pages, users_sign_in_page
@@ -54,6 +54,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.jinja_env.globals["empty_words"] = display.empty_words  # one pattern for every empty list (decision 0198)
     app.jinja_env.globals["filtered_words"] = display.filtered_words
     app.jinja_env.globals["nothing_due"] = display.nothing_due
+    app.jinja_env.globals["how_to_open"] = launching.how_to_open  # in this system's words (decision 0386)
     app.jinja_env.globals["module_icon"] = module_icon  # each area's picture beside its name (decisions 0169, 0374)
     from dashboard.web import side_menu
     app.jinja_env.filters["urgency"] = side_menu.urgency  # a watched date's status light (decision 0374)
@@ -203,16 +204,16 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         opened by the shortcut, to nobody signed in, or before the data is ready."""
         here = request.path
         found = {"areas": [], "area": side_menu.area_of(here), "here": here}
-        if app.config["DATA_DIR"] is None or not users_sign_in_page.shown() or not hmac.compare_digest(
-                request.cookies.get(SESSION_COOKIE, ""), app.config["SESSION_KEY"]):
+        if app.config["DATA_DIR"] is None or not users_sign_in_page.shown() or not let_in():  # a paired device has them too (0387)
             return found
         try:
             if "lists_hidden" not in g:  # a page refused or built early still leaves out what this person may not see (decision 0375)
                 leave_out()
             shown = users_owners.without(registry(), g.get("lists_hidden", set()))
-            if g.get("lists_hidden"):  # an area with a list this person may not see is not named: its title is that list's name
+            if g.get("lists_hidden"):  # an area called the same as a list this person may not see is not named; any other keeps its place (0387)
                 every = records.build_registry(app.config["LOADED"])
-                hidden_areas = {every[t].module.name for t in g.lists_hidden if t in every}
+                hidden_areas = {every[t].module.name for t in g.lists_hidden
+                                if t in every and display.table_title(every[t]) == every[t].module.title}
                 shown = {t: i for t, i in shown.items() if i.module.name not in hidden_areas}
             found["areas"] = side_menu.areas(shown)
         except sqlite3.Error:
@@ -421,8 +422,9 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         from dashboard.web.country_pack_pages import view as pack_view  # the pack's water amount (decision 0193)
         from dashboard.core import settings as household_settings
         days = household_settings.household_choice(conn, "go_back_days")  # the optional nudge, off until chosen (0350)
-        counts = watch.go_back_soon(conn, tables, app.config["TODAY"](), int(days)) if days != "off" else watch.GoBack(0, 0)
-        return render_template("attention.html", go_back_words=watch.go_back_words(counts),
+        visits = watch.go_back_open(conn, tables, app.config["TODAY"](), int(days)) if days != "off" else []
+        return render_template("attention.html", go_back_words=watch.go_back_words(watch.go_back_counts(visits)),
+                               go_back_lines=watch.go_back_lines(visits),  # each with its own Dismiss (0385)
                                go_back_href=f"/t/{watch.GO_BACK_TABLE}", go_back_said=request.args.get("go_back"),
                                go_back_ids=",".join(i for i in request.args.get("ids", "").split(",") if i.isdigit()),
                                low=watch.running_low(conn, tables),
@@ -443,7 +445,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
 
     @app.get("/api/ping")
     def ping():
-        return jsonify(ok=True, version=__version__)
+        return jsonify(ok=True, version=__version__, run=launching.run_mark(app.config["SESSION_KEY"]))
 
     @app.post("/api/shutdown")
     def shutdown():
@@ -478,6 +480,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(pages)
     app.register_blueprint(sheet_pages)
     app.register_blueprint(setup_pages)
+    from dashboard.web.settings_tiles_page import tile_pages  # Settings as tiles (decision 0389)
+    app.register_blueprint(tile_pages)
     app.register_blueprint(home_setup)
     app.register_blueprint(helper_settings)
     app.register_blueprint(export_pages)
@@ -553,6 +557,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(clinic_pages)
     from dashboard.web.plan_change import plan_change  # change a plan from a day on (decision 0349)
     app.register_blueprint(plan_change)
+    from dashboard.web.whats_new_page import whats_new_pages  # What's new in 2.0 (decision 0388)
+    app.register_blueprint(whats_new_pages)
     from dashboard.web.help_page import help_pages  # Help, short pages one task each (decision 0189)
     app.register_blueprint(help_pages)
     from dashboard.web.bring_in import bring_in_pages  # earlier entries from a spreadsheet (decision 0137)
