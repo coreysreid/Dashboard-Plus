@@ -100,15 +100,16 @@ def plan(conn: sqlite3.Connection, tracks: dict[str, list[Migration]]) -> list[M
                 )
             if known[number].checksum != checksum:
                 raise MigrationError(
-                    f"The database change {known[number].label} has been edited since it was applied. "
+                    f"The update to your records {known[number].label} has been edited since it was applied. "
                     "Released changes must never be edited; add a new numbered change instead."
                 )
         todo.extend(m for m in migrations if m.number not in done.get(track, {}))
     if sqlite3.sqlite_version_info < DROP_COLUMN_SQLITE and any(
             m.track == CORE_TRACK and DROP_COLUMN.search(m.sql) for m in todo):
         raise MigrationError(  # before the backup and the first change, so an older version still opens the file
-            f"This computer's SQLite is too old ({sqlite3.sqlite_version}; it needs 3.35 or newer), so Dashboard Plus "
-            "did not update your records and nothing was changed. Update Python or SQLite, then open it again.")
+            "The Python on this computer is too old for this version of Dashboard Plus, so your records were not updated "
+            "and nothing was changed. Install the newest Python, then open it again. "
+            f"(Its SQLite is {sqlite3.sqlite_version}; it needs 3.35 or newer.)")
     return todo
 
 
@@ -185,16 +186,16 @@ def migrate(conn: sqlite3.Connection, tracks: dict[str, list[Migration]],
         except sqlite3.DatabaseError as error:
             if "not authorized" in str(error) or "prohibited" in str(error):
                 raise MigrationError(
-                    f"The database change {migration.label} tried to read or change something outside the "
+                    f"An update to your records, {migration.label}, tried to read or change something outside the "
                     f"'{migration.track}' module's own tables, which modules are not allowed to do, so it was "
                     f"not made. Details: {error}") from error
             raise MigrationError(
-                f"The database change {migration.label} could not be applied, so that change was not made. "
+                f"An update to your records, {migration.label}, could not be made, so nothing in it was changed. "
                 f"Details: {error}"
             ) from error
         except sqlite3.Error as error:
             raise MigrationError(
-                f"The database change {migration.label} could not be applied, so that change was not made. "
+                f"An update to your records, {migration.label}, could not be made, so nothing in it was changed. "
                 f"Details: {error}"
             ) from error
     return todo

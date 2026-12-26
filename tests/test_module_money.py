@@ -310,7 +310,7 @@ class TagTests(MoneyCase):
             "_csrf": client.csrf, "account": str(everyday), "happened_on": "06/11/26", "direction": "out",
             "amount": "4.00", "category": "pets_food", "tags": "rex, Whiskers", "then": "back",
             "back": f"/ledger/money/account/{everyday}"})
-        self.assertEqual((response.status_code, response.headers["Location"]), (302, f"/ledger/money/account/{everyday}"))
+        self.assertEqual((response.status_code, response.headers["Location"]), (302, f"/ledger/money/account/{everyday}?added=money__transactions:2"))
         saved = self.conn.execute(f"SELECT id FROM {MONEY} ORDER BY id DESC").fetchone()[0]
         names = sorted(r[0] for r in self.conn.execute(
             f"SELECT t.name FROM {MONEY}__tags j JOIN {TAGS} t ON t.id = j.to_id WHERE j.from_id = ?", (saved,)))

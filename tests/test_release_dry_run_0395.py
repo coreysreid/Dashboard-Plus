@@ -124,7 +124,7 @@ class WindowsFactsTests(BuiltFolders):
             self.assertEqual(data.count(b"\r\n"), data.count(b"\n"), f"{name} has a bare line feed")
             self.assertTrue(all(b < 128 for b in data), f"{name} has a letter a batch file may misread")
         text = (folder / "Open Dashboard.bat").read_text(encoding="utf-8")
-        self.assertIn('cd /d "%~dp0"', text)  # /d: also when the folder is on another drive
+        self.assertIn('pushd "%~dp0"', text)  # also another drive, and a network folder, which cd cannot enter (decision 0400)
         self.assertIn('"%~dp0app\\python\\python.exe" -m dashboard --data "%~dp0data"', text)  # spaces and non-ASCII
         self.assertNotRegex(text, r"(?m)^\s*(python|start)\s")  # nothing found by searching the computer's PATH
         self.assertIn("if errorlevel 1 pause", text)  # a normal Save and exit closes the window; a failure keeps it

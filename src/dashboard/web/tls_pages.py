@@ -174,9 +174,9 @@ def _page(problem: str | None = None, status: int = 200, code: str | None = None
     conn, door = _conn(), _door()
     style, found, where = dates.household_style(conn), tls.home(_data()), door.where()
     waiting = current_app.config["PAIRING"].waiting()
-    rows = [dict(d, paired=dates.show(d["paired"][:10], style), seen=dates.show(d["seen"][:10], style))
+    rows = [dict(d, paired=dates.show(dates.saved_day(d["paired"]), style), seen=dates.show(dates.saved_day(d["seen"]), style))
             for d in devices.listing(_data())]
-    history = [{"at": dates.show(h["at"][:10], style), "who": display.actor_text(h["actor"], conn),
+    history = [{"at": dates.show(dates.saved_day(h["at"]), style), "who": display.actor_text(h["actor"], conn),
                 "what": WORDS.get(h["action"], "made a change").format(name=h["name"])} for h in devices.history(conn)]
     if found is not None:
         found = dict(found, ends=dates.show(found["ends"].date().isoformat(), style))

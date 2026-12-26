@@ -58,6 +58,19 @@ def replace_file(source: Path, target: Path) -> None:
             time.sleep(wait)
 
 
+def fsync(descriptor: int) -> None:
+    """Make a written file reach the drive. On a Mac `os.fsync` only hands it to the drive's own cache, which a pulled
+    USB stick loses, so a Mac asks the drive to write it out (F_FULLFSYNC); a drive that refuses gets the ordinary flush."""
+    if sys.platform == "darwin":
+        try:
+            import fcntl
+            fcntl.fcntl(descriptor, fcntl.F_FULLFSYNC)
+            return
+        except (OSError, AttributeError, ImportError):
+            pass
+    os.fsync(descriptor)
+
+
 def store_for(path: Path):
     """The open encrypted store for this data file, or None (not encrypted, or locked)."""
     return _open_stores.get(_file_key(path)) if _open_stores else None
@@ -194,6 +207,7 @@ def connect(path: Path) -> sqlite3.Connection:
         if str(mode).lower() != "delete":
             raise DatabaseError("The data file could not be set up safely for this drive.")
         conn.execute("PRAGMA synchronous=FULL")
+        conn.execute("PRAGMA fullfsync=ON")  # a Mac's drive cache is emptied too (no effect elsewhere)
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
     except Exception:
@@ -346,6 +360,7 @@ def backup_to(conn: sqlite3.Connection, destination: Path) -> Path:
     target = sqlite3.connect(partial)
     keep_private(partial)
     try:
+        target.execute("PRAGMA fullfsync=ON")  # as in connect(): reaches the drive on a Mac
         conn.backup(target)
         keep_made_time(target)
         ok = integrity_ok(target)

@@ -5,7 +5,7 @@
    who, when or which medicine, until the person presses Show, a POST with the session check (decision 0071). #}
 <p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a></p>
 <h1>{{ title }} #{{ record.id }}{% if record.deleted_at %} <span class="muted">(deleted)</span>{% endif %}</h1>
-{% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+{% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}{% if restored %}<p class="notice" role="status">{{ restored }}</p>{% endif %}
 <p data-private-words><strong>{{ words }}</strong></p>
 <form method="post" action="/t/{{ info.name }}/{{ record.id }}/show" class="actions">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">

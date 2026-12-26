@@ -320,7 +320,7 @@ class FastEntryTests(FeedingTestCase):
             "_csrf": client.csrf, "pet": str(self.rex), "given_at": "2026-11-20T18:10", "kind": "bowl",
             "bowl": "Kitchen bowl", "food": "Example dry dog food", "amount": "120", "unit": "g", "then": "back",
             "back": f"/t/pets__pets/{self.rex}"})
-        self.assertEqual(saved.headers["Location"], f"/t/pets__pets/{self.rex}")
+        self.assertEqual(saved.headers["Location"].partition("?added=")[0], f"/t/pets__pets/{self.rex}")
         page = self.page(f"/t/pets__pets/{self.rex}", client)
         self.assertIn("Recorded today: 240 g put out", page)
         self.assertIn("7:15 am · Kitchen bowl · Example dry dog food · 120 g", page)

@@ -13,12 +13,13 @@ the pantry." Sam adds rice, tinned tomatoes, bottled water and batteries with a
 minimum for each.
 **Feels like:** quick, calm, no jargon, no file editing. Ten minutes, done.
 
-## J2. The shopping comes home (M1 typed; M2 from a receipt)
+## J2. The shopping comes home (M1 typed; 2.0 from a receipt)
 On Saturday the bags come in. Sam opens *Stock in*, types the first letters of
-each item, the quantity, and presses Enter to add the next. Expiry dates are
-optional and remembered from last time. The *Running low* list shrinks.
+each item, the quantity, and presses Enter to add the next. Use-by dates are
+optional, and the Use by box says "Last time: …" with the date of that item's
+newest batch, to type again or change. It is shown, not filled in. The *Running low* list shrinks.
 **Feels like:** faster than writing a list on the fridge.
-In M2, Sam can type the receipt as one purchase, or a connected program can propose the
+In 2.0, Sam can type the receipt as one purchase, or a connected program can propose the
 lines for Sam to approve.
 
 ## J3. The power has been out since last night (M1)
@@ -28,7 +29,7 @@ printed last month, is on the fridge with the neighbour's number and the
 doctor's. Nothing needed the internet.
 **Feels like:** reassurance. The answers were already written down.
 
-## J4. Handing it on (M1, restore in M2)
+## J4. Handing it on (M1, restore in 2.0)
 Sam's parent wants the same thing. Sam copies the folder to a new USB stick
 without the `data` folder, and the parent starts their own wizard. Later, Sam's
 own stick fails; the backup on the computer still has last night's copy.

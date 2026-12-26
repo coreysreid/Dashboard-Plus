@@ -37,8 +37,8 @@ class MigrationTests(TempDirTestCase):
                 mock.patch.object(sqlite3, "sqlite_version", "3.34.1"):
             with self.assertRaises(m.MigrationError) as caught:
                 startup.prepare(self.tmp / "data", ROOT / "modules")
-            self.assertIn("SQLite is too old (3.34.1; it needs 3.35 or newer)", str(caught.exception))
-            self.assertIn("Update Python or SQLite", str(caught.exception))
+            self.assertIn("Its SQLite is 3.34.1; it needs 3.35 or newer.", str(caught.exception))
+            self.assertIn("Install the newest Python, then open it again.", str(caught.exception))
             self.assertEqual(list(conn.iterdump()), before)
             self.assertFalse((self.tmp / "data" / "backups").exists())
         with mock.patch.object(sqlite3, "sqlite_version_info", (3, 35, 0)):

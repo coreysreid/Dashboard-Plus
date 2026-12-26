@@ -17,6 +17,7 @@ from decimal import Decimal, InvalidOperation
 
 from dashboard.core import fraud_guard, proposals, receipts, suggest
 from dashboard.core.records import Records
+from dashboard.errors import with_label
 
 MAX_TEXT = 20000  # characters in the box: a long weekly shop is well under this
 MAX_LINES = 100  # goods read from one receipt
@@ -349,7 +350,7 @@ def build(store: Records, reading: Reading, choices: dict[int, str], amounts: di
         for number, fields in wrong.items():
             entry = entries[positions[number]]
             problems[entry["number"]] = " ".join(f"{message[:1].upper()}{message[1:]}" if field.startswith("_")
-                                                 else f"{field.replace('_', ' ').capitalize()} {message}"
+                                                 else with_label(field.replace("_", " ").capitalize(), message)
                                                  for field, message in fields.items())
     return entries, problems
 

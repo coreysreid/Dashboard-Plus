@@ -52,7 +52,7 @@ def summary(store: records.Records) -> list[dict]:
         found.append({"list": display.table_title(info),
                       "detail": display.column_label(info, info.table.columns[item["column"]]),
                       "kind": _kind_words(info, item), "title": display.display_name(info, record, store),
-                      "owner": _owner_name(store, info, record), "since": dates.show(item["since"][:10], style),
+                      "owner": _owner_name(store, info, record), "since": dates.show(dates.saved_day(item["since"]), style),
                       "record_href": f"/t/{item['table']}/{item['id']}", "href": _href(item)})
     return found
 

@@ -81,7 +81,7 @@ def load(folder: Path, problems: list[str]) -> list[Checklist]:
     if not path.is_file():
         return []
     try:
-        raw = tomllib.loads(path.read_text(encoding="utf-8"))
+        raw = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         problems.append(f"{FILE} could not be read: {error}")
         return []

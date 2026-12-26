@@ -1,5 +1,7 @@
 # The v1 promise
 
+Version 2.0 is the first release to carry this promise on Windows, Mac and Linux. Where the list below says "a clean Windows machine", the 2.0 checklist ([`RELEASE_2_0_CHECKLIST.md`](RELEASE_2_0_CHECKLIST.md)) repeats it for each computer.
+
 This page is the test for every feature. If a proposed change does not help
 keep one of these promises, it does not go into the core. It either becomes a
 module or waits.

@@ -70,7 +70,7 @@ def _write(data_dir: Path, state: dict) -> None:
         with os.fdopen(os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as handle:
             json.dump(state, handle)
             handle.flush()
-            os.fsync(handle.fileno())
+            db.fsync(handle.fileno())
         db.replace_file(fresh, path)
     finally:
         fresh.unlink(missing_ok=True)

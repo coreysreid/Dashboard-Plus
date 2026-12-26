@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation
 from dashboard.core import db, fraud_guard, proposals, receipt_intake as intake, receipts
 from dashboard.core.naming import plain_number
 from dashboard.core.records import Records
-from dashboard.errors import PlainError
+from dashboard.errors import PlainError, with_label
 
 MAX_WORDS = 80  # one line's words
 MAX_LINES = 200  # lines on the list at once: a long weekly shop is well under this
@@ -340,7 +340,7 @@ def entries(store: Records, coming: list[Coming], day: str) -> tuple[list[dict],
             entry = found[positions[position]]
             problems[entry["line_id"]] = " ".join(
                 f"{message[:1].upper()}{message[1:]}" if field.startswith("_")
-                else f"{field.replace('_', ' ').capitalize()} {message}" for field, message in fields.items())
+                else with_label(field.replace("_", " ").capitalize(), message) for field, message in fields.items())
     return found, problems
 
 

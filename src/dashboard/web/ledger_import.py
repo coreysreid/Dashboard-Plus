@@ -51,7 +51,7 @@ def _base(led, account) -> str:
 
 def _recent(store, led, account) -> list[dict]:
     style = dates.household_style(store.conn)
-    return [{"id": item["id"], "day": dates.show(item["at"][:10], style), "count": item["count"],
+    return [{"id": item["id"], "day": dates.show(dates.saved_day(item["at"]), style), "count": item["count"],
              "undone": item["undone"], "can_undo": bank.undo_problem(store, led, item) is None}
             for item in bank.recent(store, led, account["id"])]
 
@@ -262,7 +262,7 @@ def _done(store, led, account, audit_id: int, notice=None, error=None, status=20
     problem = bank.undo_problem(store, led, found)
     return render_template("ledger_import.html", step="done", led=led, account=account, base=_base(led, account),
                            found=found, notice=notice, error=error, can_undo=problem is None, why_not=problem,
-                           day=dates.show(found["at"][:10], dates.household_style(store.conn))), status
+                           day=dates.show(dates.saved_day(found["at"]), dates.household_style(store.conn))), status
 
 
 @ledger_import_pages.get(PREFIX + "/done/<int:audit_id>")

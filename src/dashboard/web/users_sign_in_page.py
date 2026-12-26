@@ -162,7 +162,7 @@ def _settings(problem: str | None = None, status: int = 200):
     conn, on = _conn(), sign_in.is_on(_data())
     began = sign_in.since(_data()) if on else ""
     return render_template(
-        "setup_sign_in.html", on=on, since=dates.show(began[:10], dates.household_style(conn)) if began else None,
+        "setup_sign_in.html", on=on, since=dates.show(dates.saved_day(began), dates.household_style(conn)) if began else None,
         offered=sign_in.offered(conn), missing=sign_in.without_password(conn), approvers=passwords.approvers(conn),
         me=me(), pin=bool(me()) and sign_in.has_pin(conn, _data(), me()["uid"]), idle=sign_in.IDLE_MINUTES,
         least=sign_in.PIN_LEAST, most=sign_in.PIN_MOST, tries=sign_in.PIN_TRIES, reset_file=passwords.RESET_FILE,

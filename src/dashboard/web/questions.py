@@ -105,7 +105,7 @@ def _history(store: records.Records, prompt_set, answer: dict | None, style: str
         merged = {**before, **after}
         if several is None and entry["actor"] == "person":  # asked once per page (decision 0309)
             several = users.more_than_one(store.conn)
-        out.append({"at": dates.show(str(merged.get("answered_on") or entry["at"])[:10], style), "who": display.actor_text(entry["actor"], store.conn, several),
+        out.append({"at": dates.show(merged.get("answered_on") or dates.saved_day(entry["at"]), style), "who": display.actor_text(entry["actor"], store.conn, several),
                     "answer": ANSWER_WORDS.get(merged.get("answer"), ""),
                     "record": bool(merged.get("record"))})
     return out
@@ -230,6 +230,9 @@ def answer_question(module, prompt_id):
             return _render_question(module, prompt_id, {"review_on": str(error)}, values, 422)
         if review_on < _today().isoformat():
             return _render_question(module, prompt_id, {"review_on": "Choose today or a later date."}, values, 422)
+        if form.get("answer") == "not_yet" and review_on == dates.add_period(
+                _today(), prompt_set.get(prompt_id).review_every, "months"):
+            review_on = None  # the suggested date, left as it was: Not yet comes back sooner (decision 0399)
     try:
         questions.save(store, prompt_set, prompt_id, form.get("answer", ""), review_on, form.get("note"),
                        form.get("record") or None, _today())

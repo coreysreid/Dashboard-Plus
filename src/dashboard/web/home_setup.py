@@ -6,6 +6,7 @@ import csv
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
 from dashboard.core import records
+from dashboard.errors import with_label
 from dashboard.web import display
 
 home_setup = Blueprint("home_setup", __name__)
@@ -45,7 +46,7 @@ def _common_names(info) -> dict[str, list[str]]:
     path = info.module.folder / "places.csv"
     if not path.exists():
         return found
-    with open(path, encoding="utf-8", newline="") as handle:
+    with open(path, encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
             found["rooms" if row.get("kind") == "room" else "spots"].append(row.get("name", ""))
     return found
@@ -109,7 +110,7 @@ def _problem_text(info, problems: dict[str, str]) -> str:
     for field, message in problems.items():
         column = info.table.columns.get(field)
         label = display.column_label(info, column) if column is not None else ""
-        parts.append(f"{label} {message}".strip() if label else message[:1].upper() + message[1:])
+        parts.append(with_label(label, message) if label else message[:1].upper() + message[1:])
     return " ".join(parts)
 
 

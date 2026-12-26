@@ -65,6 +65,8 @@ def _why_not(store: Records, info: TableInfo, column: Column) -> str | None:
         return "off"
     if column.name in store._derived(info):
         return "worked out"
+    if info.table.takes_from and info.table.takes_from["link"] == column.name:
+        return "filled in by the program"  # "Taken from Stock": the Stock out it made itself, never typed (0399)
     return None  # a private column is fine: a list with one is reached only after Show (needs_show)
 
 

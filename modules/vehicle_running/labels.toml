@@ -54,5 +54,5 @@ list = ["from_day", "to_day", "vehicle", "note"]
 empty = "Write a short note about a day that may matter, such as new tyres, and it appears on the vehicle's charts."
 columns.from_day = { label = "Date", help = "The day the note is about, or the first day of several." }
 columns.to_day = { label = "Until", help = "Optional. The last day, when the note is about several days in a row, like a long trip." }
-columns.note = { label = "Note", help = "A few words, such as \"New tyres fitted\". It is drawn on the charts; keep it short." }
+columns.note = { label = "Note", help = "A few words, such as \"New tyres fitted\". It is shown with the charts; keep it short." }
 columns.leave_out = { label = "Leave these days out of Analysis", help = "Tick this when these days were unusual, like a long trip, and Analysis should not count them." }

@@ -8,7 +8,7 @@
 <div class="card">
   <h2 class="mt-0">What you get</h2>
   <p>One download (a zip file) with a spreadsheet file for each list below, a short <code>README.txt</code> that explains the
-  columns, and a <code>manifest.json</code> for anyone who wants exact names.</p>
+  columns, and <code>manifest.json</code>, the same list for other programs to read.</p>
   {% if tables %}
   <ul>{% for t in tables %}<li>{{ t.title }} <span class="muted">({{ t.module }})</span></li>{% endfor %}</ul>
   {% else %}<p class="muted">Nothing is switched on yet, so there is nothing to export.</p>{% endif %}

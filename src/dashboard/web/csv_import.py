@@ -168,7 +168,7 @@ def _receipt(store, info, run) -> dict | None:
         earlier = receipts.lookalike(store.conn, store.registry, [(info.name, v) for _n, v in run.ready],
                                      found["date"])
         if earlier is not None and earlier["level"] in ("repeat", "similar"):
-            found["lookalike"] = dates.show(earlier["batch"]["created_at"][:10], style)
+            found["lookalike"] = dates.show(dates.saved_day(earlier["batch"]["created_at"]), style)
     return found
 
 

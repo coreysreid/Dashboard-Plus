@@ -267,6 +267,36 @@ So where a choice would have waited for User 1, the recommended option that fits
 | A filter reads the list by id and names links only when asked to; the speed ceilings are not raised. | Filter in SQL (0394 left that open). |
 | The computer's day, the household's saved zone and the backup count are left as they are (above). | Pick one clock or a smaller backup count now. |
 
+## Fourth check: the journeys and the words (0399)
+
+| Taken | Not taken |
+|---|---|
+| **Not yet** comes back in 1 month. | Keep the question's own date, often a year away; or ask for a date each time. |
+| Notes are listed under the food bars, not drawn on them, because a one-day note is not a whole week's bar. | Draw a mark on the week's bar. |
+| **Save** names what was saved, with a link to it, at the top of the next page. | Stay on the saved record. |
+| A private list's entry is not named after Save: "Saved in Visits." | Name it, as the person just typed it. |
+
+## Windows and Mac faults found by reading (0400)
+
+| Taken | Not taken |
+|---|---|
+| Never use a proxy to ask the running copy on this computer. | Follow the system's proxy settings, with an exception list. |
+| Ask the drive to write out fully on a Mac, at a small cost in speed on each save. | The ordinary flush everywhere. |
+| Print a `?` for a letter the console cannot show. | Force the console to UTF-8, or stop with an error. |
+| Read a settings or module file that starts with a mark, or is UTF-16. | Ask the person to re-save it as plain UTF-8. |
+| Refuse module names Windows keeps for itself. | Allow them and fail on unzip. |
+| Use `pushd` so a network folder works. | Say the program must be copied to a local drive first. |
+| Windows line endings in the export's read-me only. | Change every text download, or leave it. |
+
+## Written material matches the program (0401)
+
+| Taken | Not taken |
+|---|---|
+| J2 says the last use-by date is shown beside the box. | Fill the box in from last time. |
+| The README keeps "Status: beta" until real computers have been tried. | Calling 2.0 stable now. |
+| Region layers and the four later modules are listed as waiting, with no dates. | Giving 2.1 or 3.0 dates. |
+| EXAMPLES.md is left to the screenshot tool; its pictures show the old look until it is run. | Editing generated text by hand. |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.

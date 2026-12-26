@@ -58,7 +58,7 @@ def _page(problem: str | None = None, status: int = 200, typed: dict | None = No
         "setup_conversions.html", own=[{"id": c.id, "words": c.words, "for": _for(conn, registry, c.item)} for c in now.own],
         items=_items(conn, registry), standard=standard, country=settings.get(conn, "household.country"),
         typed=typed or {}, problem=problem, step="form", done=DONE.get(request.args.get("done", "")),
-        history=[{"at": dates.show(h["at"][:10], style), "who": display.actor_text(h["actor"], conn, several),
+        history=[{"at": dates.show(dates.saved_day(h["at"]), style), "who": display.actor_text(h["actor"], conn, several),
                   "what": f"{'added' if h['added'] else 'removed'} {h['words']}, for "
                           + (_for(conn, registry, h["item"]) if h["item"] else "everything")}
                  for h in units.history(conn, seen)]), status
