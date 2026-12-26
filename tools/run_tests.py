@@ -318,8 +318,8 @@ def run_parallel(modules: list[str], workers: int, weights: dict[str, float], ve
             head = block.strip().splitlines()[:1]
             if head and re.match(r"(FAIL|ERROR): ", head[0]):
                 lines = block.strip().splitlines()
-                why = [line for line in lines[1:] if re.search(r"Error|Exception|Timeout", line)]
-                print(f"  {head[0][:200]}\n    {(why[-1] if why else lines[-1])[:300]}")
+                why = [line for line in lines[1:] if re.match(r"\w*(Error|Exception|Timeout)", line)]  # the traceback ends before any later noise
+                print(f"  {head[0][:200]}\n    {(why[0] if why else lines[-1])[:300]}")
         return 1
     print("All workers passed.")
     return 0

@@ -1,4 +1,5 @@
 """Tests for decision 0400: faults only Windows or a Mac would show, found by reading the code and checked here by pretending to be that system (no real Windows or Mac is needed)."""
+import errno
 import contextlib
 import http.server
 import io
@@ -184,11 +185,11 @@ class LockTests(unittest.TestCase):
 
     def test_a_drive_that_cannot_lock_never_stops_the_start(self):
         def cannot(fd, mode, size):
-            raise OSError(36, "Resource deadlock avoided")
+            raise OSError(errno.ENOLCK, "No locks available")  # not 36: that is EINPROGRESS on a Mac and becomes BlockingIOError
         self.assertTrue(self._run("nt", {"msvcrt": types.SimpleNamespace(LK_NBLCK=2, locking=cannot)}, self._handle()))
 
         def no_locks(handle, flags):
-            raise OSError(45, "Operation not supported")
+            raise OSError(errno.ENOLCK, "No locks available")
         fcntl = types.SimpleNamespace(LOCK_EX=2, LOCK_NB=4, flock=no_locks)
         self.assertTrue(self._run("posix", {"fcntl": fcntl}, self._handle()))
 
