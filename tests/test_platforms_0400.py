@@ -270,7 +270,8 @@ class DriveTests(unittest.TestCase):
         one, other = Path("/tmp/Family/Café.db"), Path("/tmp/family/Cafe\u0301.DB")
         with mock.patch.object(db.sys, "platform", "darwin"):
             self.assertEqual(db._file_key(one), db._file_key(other))
-        with mock.patch.object(db.sys, "platform", "linux"):
+        # normcase is set back to "leave it as it is" too: on a real Windows runner it lowercases whatever platform is pretended
+        with mock.patch.object(db.sys, "platform", "linux"), mock.patch.object(db.os.path, "normcase", lambda text: text):
             self.assertNotEqual(db._file_key(one), db._file_key(other))
 
 
