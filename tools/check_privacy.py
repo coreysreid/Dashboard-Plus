@@ -171,12 +171,52 @@ def scan(root: Path) -> list[Finding]:
     return problems
 
 
+THIRD_PARTY_FOLDERS = ("lib", "python")  # inside app/ (Windows, Linux) or Contents/Resources/ (Mac): code we did not write
+
+
+def is_third_party(path: str) -> bool:
+    """True for a file inside a built package's lib or python folder (libraries and the bundled Python)."""
+    parts = path.split("/")
+    for index, part in enumerate(parts[:-1]):
+        if part in ("app", "Resources"):
+            return index + 1 < len(parts) - 1 and parts[index + 1] in THIRD_PARTY_FOLDERS
+    return False
+
+
+def scan_package(folder: Path, host_paths: list[str] | None = None) -> list[Finding]:
+    """Scan a built package folder (decision 0402): the same checks as the repository for our own files, and for the
+    libraries and Python only the ones that cannot be false alarms (database or key files, a SQLite file by its
+    contents, and any of `host_paths`, the building computer's own folders, anywhere in a file)."""
+    folder = Path(folder)
+    wanted = [h.encode() for h in (host_paths or []) if h]
+    problems: list[Finding] = []
+    for full in sorted(p for p in folder.rglob("*") if p.is_file() and not p.is_symlink()):
+        path = full.relative_to(folder).as_posix()
+        ours = not is_third_party(path)
+        if ours or full.suffix.lower() in FORBIDDEN_SUFFIXES:
+            problems.extend(f for f in check_name(path) if ours or "database, key" in f.reason)
+        with full.open("rb") as handle:
+            data = handle.read(MAX_SCAN_BYTES)
+        if data.startswith(SQLITE_MAGIC):
+            problems.append(Finding(path, 0, "a database file (its contents say so, whatever its name)"))
+            continue
+        problems.extend(Finding(path, 0, "a folder of the computer that built it", mask(h.decode()))
+                        for h in wanted if h in data)
+        if ours and b"\0" not in data[:8000]:
+            problems.extend(check_text(path, data.decode("utf-8", errors="replace")))
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     """Command-line entry point; returns 1 when anything suspicious is found."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
+    parser.add_argument("--package", help="check a built package folder instead of the repository (decision 0402)")
     args = parser.parse_args(argv)
-    problems = scan(Path(args.root))
+    if args.package:
+        problems = scan_package(Path(args.package), [str(Path(args.root))])
+    else:
+        problems = scan(Path(args.root))
     if problems:
         print("Privacy check FAILED. This repository is public, so none of this may be committed:")
         for problem in problems:

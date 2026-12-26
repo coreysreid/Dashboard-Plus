@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_macos import extract_python, write_pth  # noqa: E402
+import notices  # noqa: E402
 from build_portable import BuildError, copy_program, download, program_version, verify  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -229,6 +230,7 @@ def build(out: Path, python_archive: Path | None = None, skip_libraries: bool = 
         install_libraries(lib_dir, ROOT / "requirements.lock", config["version"])
     copy_program(app_dir)
     shutil.copy2(ROOT / "LICENSE", folder / "LICENSE.txt")
+    notices.write_notices(folder, lib_dir, python_dir, config["version"])
     (folder / "READ ME FIRST.txt").write_text(README_TXT, encoding="utf-8")
     for name, text in LAUNCHERS:
         (folder / name).write_text(text, encoding="utf-8")
