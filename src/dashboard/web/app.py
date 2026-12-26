@@ -4,6 +4,7 @@ from __future__ import annotations
 import hmac
 import logging
 import platform
+import re
 import secrets
 import sqlite3
 from datetime import date, datetime
@@ -39,6 +40,19 @@ REFUSED_WORDS = {
 CONTENT_SECURITY_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                            "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; "
                            "frame-ancestors 'none'")
+
+
+WINDOWS_DEVICES = {"CON", "PRN", "AUX", "NUL", *(f"COM{n}" for n in "0123456789\u00b9\u00b2\u00b3"),
+                   *(f"LPT{n}" for n in "0123456789\u00b9\u00b2\u00b3"), "CONIN$", "CONOUT$"}
+
+
+def names_a_windows_device(path: str) -> bool:
+    """True if any part of a web path is a Windows device name such as CON or NUL, however it is dressed (CON.txt, "nul ", NUL:)."""
+    for part in path.replace("\\", "/").split("/"):
+        stem = re.split(r"[.:]", part.strip(" .").upper(), maxsplit=1)[0].strip()
+        if stem in WINDOWS_DEVICES:
+            return True
+    return False
 
 
 def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None,
@@ -113,6 +127,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             origin = request.headers.get("Origin")
             if origin and origin.split("://", 1)[-1] not in allowed_hosts():
                 abort(403)
+        if request.path.startswith("/static/") and names_a_windows_device(request.path):
+            abort(404)  # on Windows such a name opens a device and the read never ends (Werkzeug 3.1.3, decision 0402)
         if request.path in OPEN_PATHS or request.path.startswith("/static/"):
             return None
         # The launch link carries the key once; swap it for a cookie and tidy the address.

@@ -278,6 +278,7 @@ test_stock_split_0370 = ["stock"]
 test_stock_unit_history_0163 = "*"
 test_stocktake_corrections = ["stock"]
 test_suggest = ["people", "stock"]
+test_supply_0402 = ["people"]
 test_sync_0381 = ["people", "pets", "stock"]
 test_sync_consent_0302 = ["medicine_doses", "people", "stock"]
 test_sync_extra_checks = "*"

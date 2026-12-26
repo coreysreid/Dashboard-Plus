@@ -13,6 +13,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notices  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER_NAME = "Dashboard Plus"
 
@@ -220,6 +223,7 @@ def build(out: Path, python_zip: Path | None = None, skip_libraries: bool = Fals
         install_libraries(lib_dir, ROOT / "requirements.lock", config["version"])
     copy_program(app_dir)
     shutil.copy2(ROOT / "LICENSE", folder / "LICENSE.txt")
+    notices.write_notices(folder, lib_dir, python_dir, config["version"], windows=True)
     write_text_crlf(folder / "READ ME FIRST.txt", README_TXT)
     write_text_crlf(folder / "Open Dashboard.bat", OPEN_BAT)
     write_text_crlf(folder / "Save and exit Dashboard.bat", CLOSE_BAT)
