@@ -16,6 +16,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notices  # noqa: E402
 from build_portable import BuildError, copy_program, download, program_version, verify  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -279,6 +280,8 @@ def build(out: Path, python_archive: Path | None = None, arch: str | None = None
     launcher.chmod(0o755)
     (folder / "READ ME FIRST.txt").write_text(README_TXT, encoding="utf-8")
     shutil.copy2(ROOT / "LICENSE", folder / "LICENSE.txt")
+    for place in (folder, resources):
+        notices.write_notices(place, lib_dir, python_dir, config["version"])
 
     zip_path = out / f"Dashboard-Plus-{program_version()}-macos-{arch}-unsigned.zip"
     if zip_path.exists():
