@@ -2,6 +2,7 @@
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -80,7 +81,10 @@ class TwentyItemsThroughTheServerTests(unittest.TestCase):
             thread = threading.Thread(target=server.serve, args=(data, False, ready), daemon=True)
             thread.start()
             try:
-                self.assertTrue(ready.wait(30), "server did not start")
+                # 120 s, as the other tests that start a server allow: a first start on a slow, busy Windows drive (every commit
+                # waits for the disk) can pass 30 s. The seconds it took are in the message if it still fails.
+                started = time.monotonic()
+                self.assertTrue(ready.wait(120), f"server did not start in {time.monotonic() - started:.0f} seconds")
                 state = server.read_state(data)
                 browser = smoke_test_usb.Browser(f"http://127.0.0.1:{state.port}")
                 _, page, _ = browser.open(f"/?key={state.session}")
