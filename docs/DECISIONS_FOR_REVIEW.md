@@ -297,6 +297,20 @@ So where a choice would have waited for User 1, the recommended option that fits
 | Region layers and the four later modules are listed as waiting, with no dates. | Giving 2.1 or 3.0 dates. |
 | EXAMPLES.md is left to the screenshot tool; its pictures show the old look until it is run. | Editing generated text by hand. |
 
+## Clean install, dependencies and licences (0402)
+
+| Taken | Not taken |
+|---|---|
+| The project's own licence was left exactly as it is (AGPL v3 or later, decision 0065); nothing was added, changed or chosen. | Choosing or changing the licence. |
+| Every build writes `THIRD_PARTY_NOTICES.txt` (generated from the installed libraries) at the top of each download, and inside the Mac app. | Relying on the licence files already inside each library's folder; a hand-written notices file. |
+| `pyproject.toml` lists the same 13 exact pins as `requirements.txt`, checked by a test. | Leaving it empty; making it the single source of the pins. |
+| No library was upgraded in this piece. Flask 3.1.3 and Werkzeug 3.1.9 (fixes), and Click, MarkupSafe and tzdata, are listed for 2.1. | Upgrading Flask and Werkzeug now; upgrading everything. |
+| A small guard turns away `/static/` addresses that name a Windows device, as a second wall that stays after the upgrade. | Waiting for the upgrade alone. |
+| PyPI's published advisories for each exact version were used as the fault list because pip-audit and OSV could not be reached; said plainly above. | Skipping the check; trusting "latest" alone. |
+| `check_privacy.py --package` checks a built package with the repository's rules for our own files and a narrow set for the libraries and Python. | Running the full repository rules on the libraries (false alarms on their own documentation); no package check. |
+| The notices name the C libraries inside Python and their licences but do not copy their full texts. | Downloading the full Python archive in every build to copy them. |
+| The bundled Python stays at 3.12.10 for 2.0; a newer one is a 2.1 item. | Changing the Python for 2.0. |
+
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.
