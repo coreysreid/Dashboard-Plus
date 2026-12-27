@@ -1,0 +1,9 @@
+name = "comms"
+title = "Comms"
+version = "1.0.0"
+description = "How your household reaches people if phones are down, and the radios, channels, call signs, tests and radio log you keep."
+core_api = "1"
+kind = "declarative"
+requires = ["people"]
+optional_requires = ["stock"]
+outbound_hosts = []

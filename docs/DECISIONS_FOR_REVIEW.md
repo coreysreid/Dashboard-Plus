@@ -314,3 +314,14 @@ So where a choice would have waited for User 1, the recommended option that fits
 ## Held pull requests 416 to 418 (0383)
 
 Reworked on top of accounts, as User 1 chose ("Rework on top of accounts"). Kept: the yes before a hand-over, taking an offer back, and Stop seeing. Dropped, because User 1 chose an owner for each list rather than for each record: a PIN as the only secret, an owner per record, carers of a child, sharing single records or everything about a person, and a yes from several owners. The old pull requests are closed with a note once the rework is merged.
+
+## Comms (0403)
+
+**Still User 1's to choose:** whether Comms ships in 2.0 or 2.1. It is built; the release notes and What's new do not claim it.
+
+| Taken | Not taken |
+|---|---|
+| Call signs are left off the Comms plan sheet. | A call signs section of their own on the sheet. |
+| The radio log starts only on this computer, and no connection may add to it. It is in the ordinary export without its private notes. | A private history list, left out of the export and hidden from connections. |
+| Log times are your own local time. | UTC, as radio hobbyists often log. |
+| "Not in use any more" is its own tick. | A third choice under How it is, which would have stopped reminders for blank ones. |

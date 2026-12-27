@@ -17,6 +17,10 @@ after the [checklist](RELEASE_2_0_CHECKLIST.md)):
 - Printing and sheets (private details left out unless asked), Help pages and What's new.
 - Graphing, Analysis and the question loop (the M4 row below).
 
+**Built, awaiting User 1's choice of release (2.0 or 2.1):** Comms, a 28th module: who to reach
+if phones are down, radios and tests, channels, call signs and a radio log (decision 0403). The
+release notes and What's new do not claim it.
+
 **2.1** (changes from User 1's review on 27 December, see
 [`DECISIONS_FOR_REVIEW.md`](DECISIONS_FOR_REVIEW.md), and what the hands-on checks on real
 computers find): automatic sync, sync for Money, files kept with a record and group lists,

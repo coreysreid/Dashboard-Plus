@@ -432,6 +432,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0400](0400-windows-and-mac-faults-found-by-reading.md) | Windows and Mac faults found by reading the code (User 1, 24 December 2026: "Aim for a polished 2.0 release across all three platforms"): a proxy no longer makes a running copy look closed, a Mac writes fully to a USB stick, a console that cannot show a letter no longer stops the program, settings and starter lists saved by Notepad, PowerShell or Excel read, the Windows launchers work from a network folder, module names Windows keeps are refused; what only a real machine can show is listed | working on starting or closing on Windows or Mac, file names, text files, or before trusting a platform |
 | [0401](0401-written-material-matches-the-program-for-2-0.md) | The written material matches the program for 2.0 (User 1, 24 December 2026: "polished 2.0"): release notes, README top, roadmap, journeys (J2 reworded), modules guide, checklist, What's new and Help brought in line with what is built; a test for links, the docs index and the version | Accepted |
 | [0402](0402-clean-install-supply-chain-and-licences-for-2-0.md) | Clean install, supply chain and licences checked for 2.0 (User 1, 24 December 2026: "Aim for a polished 2.0 release"): a fresh clone installed only from the checksummed lock, the same 13 libraries in every file, wheels for all three systems, every import pinned, each licence read and a THIRD_PARTY_NOTICES.txt written into every download, the known-fault list (Flask and Werkzeug behind, a guard added, upgrades left for 2.1), a privacy scan for built packages; nothing published | updating a library, changing a build, a licence question or a security report |
+| [0403](0403-comms-module.md) | Comms module (User 1 asked for Ham radio, widened to Comms): who to reach and how if phones are down, radios with Mark tested, household-typed channels (no prefilled frequencies), call signs kept off the printed sheet, a radio log kept on this computer; ADIF, repeater directories and band plans left for later; 2.0 or 2.1 not yet chosen | changing Comms, its sheet, or what a radio record holds |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
 | Entry | What it is | Open it when |
@@ -539,7 +540,7 @@ Each module has module.toml, tables.toml, labels.toml, optional sheets.toml, and
 | stock/ | Pantry, water, first aid, tools and hardware, with places (and which rooms connect), minimums and use-by dates | changing stock, running low or days of water |
 | utilities/ | Utilities and accounts: each service, its provider, fault contact (from People) and meter (from Home layout, if it is on), a private account reference; meter readings drawn on the service's page (0244); a Utility contacts sheet | changing utility records |
 | vehicle*/ | Vehicles: each vehicle, who to call if it breaks down, registration, insurance and service dates, a Vehicles sheet; and its running log of dated odometer readings, fuel put in with Fuel and distance month by month, and dealer or independent service estimates, amounts private | changing vehicle records, readings or estimates |
-| [cw]*/ | collections/: what you collect and each item with condition, place and whether you still have it, money and notes private, a Collection list sheet; wine/: wines, bottle counts you type, a free-text place, tasting notes, a Wine collection sheet; wins/: What our records did (decision 0222): times keeping records helped, by kind, with an optional amount in a unit you type, counted month by month | changing collection, wine or win records |
+| [cw]*/ | comms/: who to reach if phones are down and how, radios with Mark tested, household-typed channels, call signs, a radio log kept on this computer, a Comms plan sheet (decision 0403); collections/: what you collect and each item with condition, place and whether you still have it, money and notes private, a Collection list sheet; wine/: wines, bottle counts you type, a free-text place, tasting notes, a Wine collection sheet; wins/: What our records did (decision 0222): times keeping records helped, by kind, with an optional amount in a unit you type, counted month by month | changing comms, collection, wine or win records |
 
 ## modules/bills_insurance/  (summary: the Bills and insurance module, files only; built on Lane B's draft, beside Utilities)
 | Entry | What it is | Open it when |
@@ -574,6 +575,22 @@ Generate the next one with: python tools/make_migration.py collections --name <w
 | Entry | What it is | Open it when |
 |---|---|---|
 | 0001_first_tables.sql | The module's first tables, generated from tables.toml | checking how the tables are stored |
+
+## modules/comms/  (summary: Comms: who to reach if phones are down, radios, tests, channels, call signs and a radio log; decision 0403)
+| Entry | What it is | Open it when |
+|---|---|---|
+| module.toml | Name, version, description; requires People, Household stock is optional (places) | changing the module's details |
+| tables.toml | Who to reach and how, radios and devices with Mark tested and a test-due reminder, tests done, channels and frequencies, call signs with a renew-by reminder, and a radio log kept on this computer | adding a field or a list |
+| labels.toml | Household words and help, form and list order, what sits under More details | changing wording or what a first form shows |
+| sheets.toml | Comms plan sheet: who to reach, channels and radios in use; no call signs, log or notes | changing what prints |
+| migrations/ | Numbered database changes | after changing tables.toml |
+
+## modules/comms/migrations/  (summary: this module's numbered database changes; never edit a released one)
+Generate the next one with: python tools/make_migration.py comms --name <what_changed>
+
+| Entry | What it is | Open it when |
+|---|---|---|
+| 0001_first_tables.sql | The module's first six tables, generated from tables.toml | checking how the tables are stored |
 
 ## modules/documents/  (summary: the Important documents module, files only; built on Lane B's draft, linking to People and Household stock)
 | Entry | What it is | Open it when |
@@ -1168,7 +1185,7 @@ Read by `core/country_packs.py` (decision 0193) and `core/pack_layers.py` (0363)
 | Entry | What it is | Open it when |
 |---|---|---|
 | bills_insurance.svg | Bills and insurance: page with short marks | changing that area's picture |
-| collections.svg | Collections: a grid of boxes, one with a line | changing that area's picture |
+| co*.svg | collections.svg: a grid of boxes, one with a line; comms.svg: handheld radio with signal arcs | changing that area's picture |
 | documents.svg | Important documents: two offset pages | changing that area's picture |
 | g*.svg | garden.svg: sprout on a soil line; grab_list.svg: bag with a handle and a list line | changing that area's picture |
 | home_care.svg | Home care: roof above a tool mark | changing that area's picture |

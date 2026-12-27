@@ -421,6 +421,7 @@ LIST_HELP: dict[str, str] = {
     "site_capabilities": "emergencies",
     "bills_insurance": "records#a-records-page",
     "collections": "records#a-records-page",
+    "comms": "emergencies#comms",
     "documents": "records#a-records-page",
     "home_inventory": "records#a-records-page",
     "lent_out": "records#a-records-page",
@@ -434,6 +435,7 @@ SHEET_HELP: dict[str, str] = {
     "stock": "emergencies#the-emergency-sheet",
     "grab_list": "emergencies#a-grab-list",
     "home_layout": "emergencies#the-way-out-sketch-and-home-layout",
+    "comms": "emergencies#comms",
 }
 SHEET_DEFAULT = "getting-started#print-a-sheet-to-keep-handy"
 

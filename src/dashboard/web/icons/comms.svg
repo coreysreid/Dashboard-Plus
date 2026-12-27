@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path class="ic-bl" d="M8.5 9V2.5"/>
+  <rect class="ic-b" x="6" y="8" width="12" height="13.5" rx="2.2"/>
+  <rect class="ic-w" x="8.5" y="10.5" width="7" height="4" rx="1"/>
+  <path class="ic-wl" d="M9 17.3h6M9 19.3h6"/>
+  <path class="ic-yl" d="M14.5 3.5a3.5 3.5 0 0 1 0 4M17.5 2a6.5 6.5 0 0 1 0 7"/>
+</svg>

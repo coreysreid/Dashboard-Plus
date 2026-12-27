@@ -1,0 +1,97 @@
+[tables.plan]
+home = "main"
+add_button = "Add a way to reach someone"
+empty = "Add one person or group and how you would reach them if phones were down. Who and how are enough to start."
+form = ["who", "way", "person", "try_order", "channel", "listen_times", "device", "notes"]
+list = ["try_order", "who", "way", "channel", "listen_times", "person"]
+columns.who = { label = "Who to reach", help = "A person or a group in your own words, such as Grandparents." }
+columns.way = { label = "How" }
+columns.person = { label = "Their entry in People", help = "Optional. Their phone number then prints on the Comms plan sheet, so it only needs changing in People." }
+columns.try_order = { label = "Try which first", help = "1 for the way you would try first, 2 for the next, and so on." }
+columns.channel = { label = "Channel", help = "Choose one from Channels and frequencies, or add it there first. Leave blank for a phone or a meeting place." }
+columns.listen_times = { label = "When to listen", help = "In your own words, such as “on the hour, for five minutes” (an example only)." }
+columns.device = { label = "Which radio or device", more = true }
+columns.notes = { label = "Notes", help = "Such as where to meet. Do not write radio encryption keys, satellite account logins or PINs.", more = true }
+
+[tables.devices]
+home = "main"
+add_button = "Add a radio or device"
+empty = "Add a radio or satellite messenger you own, if you have one. A name and what kind it is are enough."
+form = ["name", "kind", "place", "kept_by", "mounting", "make_model", "power", "state", "not_in_use", "last_tested", "test_again", "repeat_count", "repeat_unit", "notes"]
+list = ["name", "kind", "place", "kept_by", "state", "test_again"]
+columns.name = { label = "Name", help = "Your own name for it, such as Blue handheld." }
+columns.kind = { label = "What kind", help = "A UHF CB handheld is a CB radio. Check your country's rules for any radio before using it." }
+columns.place = { label = "Where it is kept", help = "Choose one of your Places, or add it first. Places are shared with Household stock.", optional = { off_help = "Places are available if you switch on Household stock. You can save this without one.", kept_help = "A link is saved. Switch on Household stock to see or change it.", kept = "Link saved; switch on Household stock to see it.", none = "No link chosen.", gone = "The linked record is no longer there.", missing = "The linked record is no longer there. Choose another, or leave it blank." } }
+columns.kept_by = { label = "Who keeps it" }
+columns.mounting = { label = "Handheld, vehicle or home", more = true }
+columns.make_model = { label = "Make and model", more = true }
+columns.power = { label = "What powers it, and the spare", help = "Such as four AA cells, with four spare in the same bag (an example only).", more = true }
+columns.state = { label = "How it is", help = "Your own note. Mark tested does not change it, so change it here if something was wrong.", more = true }
+columns.not_in_use = { label = "Not in use any more", help = "Tick if it is put away or broken for good. No test reminder is shown, and it is left off the Comms plan sheet.", more = true }
+columns.last_tested = { label = "Last tested", help = "Use Mark tested for a new test: it adds Tests done and sets this date.", more = true }
+columns.test_again = { label = "Test again by", help = "A date you choose. The dashboard will remind you two weeks before.", more = true }
+columns.repeat_count = { label = "Test every", help = "Optional: a number from 1 to 99, then weeks, months or years below. After Mark tested we offer one next date; you can change or skip it.", more = true }
+columns.repeat_unit = { label = "Weeks, months or years", help = "Fill in both, or leave both blank for no repeat.", more = true }
+columns.notes = { help = "Anything that helps, such as how to switch channels. Do not write radio encryption keys, satellite account logins or PINs. Satellite subscriptions and their costs belong in Bills and insurance.", more = true }
+
+[tables.tests]
+home = "more"
+add_button = "Add a test"
+empty = "Use Mark tested on a device when you try it, or add a test here."
+form = ["device", "tested_on", "result", "tested_by", "notes"]
+list = ["tested_on", "device", "result", "tested_by"]
+columns.device = { label = "Radio or device" }
+columns.tested_on = { label = "Tested on" }
+columns.result = { label = "How it went" }
+columns.tested_by = { label = "Who tested it" }
+columns.notes = { label = "What you tried", help = "Adding a test here does not change the device's dates. Do not write radio keys, logins or PINs." }
+
+[tables.channels]
+home = "more"
+add_button = "Add a channel"
+empty = "Add a channel or frequency your household uses or listens to. A name is enough to start."
+form = ["name", "kind", "frequency", "listen_only", "repeater_offset", "tone", "mode", "memory", "area", "checked_on", "details_from", "notes"]
+list = ["name", "kind", "frequency", "tone", "listen_only", "checked_on"]
+columns.name = { label = "Name", help = "What your household calls it, such as Family channel." }
+columns.kind = { label = "What kind", help = "A repeater is a station that passes your signal on further. A net is a group that meets on air at set times. Check your country's rules before using any of these." }
+columns.frequency = { label = "Frequency or channel number", help = "Written as your radio shows it: a number with MHz, or a channel number. Nothing is checked or worked out from it." }
+columns.listen_only = { label = "Listen only", help = "Tick for something you only listen to. Ticking or not ticking this does not give anyone permission to transmit." }
+columns.repeater_offset = { label = "Offset", help = "For a repeater: the gap between the frequency you listen on and the one you send on, as the repeater's details give it.", more = true }
+columns.tone = { label = "Tone", help = "A quiet tone or digital pattern some repeaters and radios need before your voice is heard. Radios often call it CTCSS or DCS.", more = true }
+columns.mode = { label = "Mode", help = "How the voice or data is sent. Your radio's manual or menu names it.", more = true }
+columns.memory = { label = "Slot in the radio", help = "Which memory number or name it is saved under.", more = true }
+columns.area = { label = "Area it reaches", more = true }
+columns.checked_on = { label = "Details checked on", help = "When your household last checked these details were still current.", more = true }
+columns.details_from = { label = "Where the details came from", help = "Such as a club list or a neighbour.", more = true }
+columns.notes = { help = "Do not write radio encryption keys, satellite account logins or PINs.", more = true }
+
+[tables.call_signs]
+home = "more"
+add_button = "Add a call sign or licence"
+empty = "If someone here holds a radio call sign or licence, add it to be reminded before it is due. Licence numbers are never asked for."
+form = ["person", "call_sign", "service", "renew_by", "level", "notes"]
+list = ["person", "call_sign", "service", "renew_by"]
+columns.person = { label = "Who holds it" }
+columns.call_sign = { label = "Call sign", help = "The name used on air. In some countries a public register shows the holder's name and address for a call sign, so think before sharing it. It is not printed on the Comms plan sheet. Do not put a licence number here." }
+columns.service = { label = "Kind of radio" }
+columns.renew_by = { label = "Renew by", help = "The date on your own notice. The dashboard will remind you three months before." }
+columns.level = { label = "Licence class or level", help = "In your own words. The licence number is not asked for.", more = true }
+columns.notes = { help = "Such as where the paper licence is kept. Do not write licence or ID numbers, logins or PINs.", more = true }
+
+[tables.log]
+home = "more"
+add_button = "Add a log entry"
+empty = "Note a contact, a net check-in, a practice run or something heard. This list holds other people's details, so it starts only on this computer."
+form = ["contacted_at", "station", "kind", "channel", "who_operated", "frequency", "mode", "signal_sent", "signal_received", "place_text", "notes"]
+list = ["contacted_at", "station", "kind", "channel", "who_operated"]
+columns.contacted_at = { label = "When (your local time)", help = "Your own clock's date and time, not UTC (world time). Radio hobbyists often log in UTC, so convert if you copy from another log." }
+columns.station = { label = "Who (call sign or name)" }
+columns.kind = { label = "What it was" }
+columns.channel = { label = "Channel" }
+columns.who_operated = { label = "Who here used the radio", more = true }
+columns.frequency = { label = "Frequency or channel, if not listed", more = true }
+columns.mode = { label = "Mode", more = true }
+columns.signal_sent = { label = "Signal report you gave", help = "How well you heard them, in the words or numbers you told them.", more = true }
+columns.signal_received = { label = "Signal report you got", more = true }
+columns.place_text = { label = "Where they said they were", more = true }
+columns.notes = { label = "Private notes", help = "Hidden until Show and kept on this computer. Do not write radio encryption keys, satellite account logins or PINs.", more = true }

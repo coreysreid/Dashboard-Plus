@@ -1,0 +1,204 @@
+# The household's own record of how to reach people if phones are down, and of the radio gear and notes a hobbyist
+# keeps (decision 0403). Nothing is prefilled: no frequencies, channels, emergency numbers or licence rules, and
+# nothing says anyone may transmit. There is no field for a licence, registration or ID number, an encryption key,
+# a login or a PIN.
+
+# One row is one way to reach someone; try_order says which to try first.
+[tables.plan]
+title = "Who to reach and how"
+description = "Who you would try to reach if phones were down, how, and on what channel. One row is one way to reach someone."
+record_name = "{who}[, {way}]"
+columns.who = { type = "text", required = true }
+columns.way = { type = "choice", required = true, choices = [
+  { key = "phone_call", label = "Phone call" },
+  { key = "text_message", label = "Text message" },
+  { key = "radio", label = "Radio" },
+  { key = "satellite", label = "Satellite phone or messenger" },
+  { key = "in_person", label = "Meet in person" },
+  "other",
+] }
+columns.person = { type = "link", to = "people.people", on_delete = "clear" }
+columns.try_order = { type = "integer", min = 1 }
+columns.channel = { type = "link", to = "channels", on_delete = "clear" }
+columns.listen_times = { type = "text" }
+columns.device = { type = "link", to = "devices", on_delete = "clear" }
+columns.notes = { type = "longtext" }
+
+# Asked only for rows written down, never "do you have a radio?": most households have none.
+[[tables.plan.watch.gaps]]
+missing = "channel"
+where = { way = "radio" }
+message = "Which channel would you use to reach {who} by radio?"
+
+[[tables.plan.watch.gaps]]
+missing_all = ["person.phone", "person.other_phone"]
+where = { way = "phone_call" }
+message = "What number would you ring for {person}? Neither Phone nor Other phone is saved."
+
+[tables.devices]
+title = "Radios and devices"
+description = "Radios, satellite messengers and the like: where each is, who keeps it and when it was last tried."
+columns.name = { type = "text", required = true }
+columns.kind = { type = "choice", required = true, choices = [
+  { key = "ham", label = "Ham (amateur) radio" },
+  { key = "cb", label = "CB radio, including UHF CB" },
+  { key = "licence_free", label = "Licence-free handheld" },
+  { key = "marine", label = "Marine radio" },
+  { key = "satellite", label = "Satellite phone or messenger" },
+  { key = "receive_only", label = "Receive-only radio or scanner" },
+  "other",
+] }
+# A link into an optional module has no database rule and is cleared by nothing: it is kept as saved (0115).
+columns.place = { type = "link", to = "stock.places", on_delete = "clear" }
+columns.kept_by = { type = "link", to = "people.people", on_delete = "clear" }
+columns.mounting = { type = "choice", choices = [
+  { key = "handheld", label = "Handheld" },
+  { key = "vehicle", label = "In a vehicle" },
+  { key = "home", label = "Fixed at home" },
+] }
+columns.make_model = { type = "text" }
+columns.power = { type = "text" }
+columns.state = { type = "choice", choices = [
+  { key = "working", label = "Working when last tested" },
+  { key = "needs_attention", label = "Needs attention" },
+] }
+# Kept apart from `state` because reminders can only filter on equality, and a blank choice matches nothing: a blank
+# tick counts as "no", so a new radio is reminded about and one put away is not (decision 0403).
+columns.not_in_use = { type = "boolean", default = false }
+columns.last_tested = { type = "date" }
+columns.test_again = { type = "date" }
+columns.repeat_count = { type = "integer", min = 1, max = 99, goes_with = "repeat_unit" }
+columns.repeat_unit = { type = "choice", choices = ["weeks", "months", "years"] }
+columns.notes = { type = "longtext" }
+
+# Mark tested (as Home care's Mark done, decision 0091): one save adds Tests done, sets Last tested and the chosen
+# Test again by, with Undo. It never sets `state`: an action can only set fixed values, so the person changes it.
+[[tables.devices.actions]]
+key = "tested"
+label = "Mark tested"
+title = "Mark “{record}” tested"
+intro = "Record the test and choose when you want a reminder to test it again. Nothing changes until you save. If something was wrong, change “How it is” on the device afterwards."
+done = "Marked tested on {tested_on}. Tests done was saved."
+undo = "Undo this test"
+adds = { table = "tests", link = "device", ask = ["tested_on", "tested_by", "result", "notes"], add_note = "Does not change the device's dates." }
+latest = { date = "tested_on", into = "last_tested" }
+next_date = { into = "test_again", question = "When do you want to test it again?", repeat = { count = "repeat_count", unit = "repeat_unit" } }
+help = { tested_on = "The day you tried it.", tested_by = "Choose one of your People if you want to.", result = "This is saved in Tests done. It does not change “How it is” on the device.", notes = "What you tried, such as who heard you. Do not write radio keys, logins or PINs." }
+messages = { stale = "This device changed while you were marking it tested. Check its dates and try again. Nothing was saved.", same_day = "A test is already recorded for this device on {date}. Add another entry if you need another note.", undo_refused = "This device has changed since that test. Nothing was undone. Check its dates and Tests done before changing them." }
+
+[tables.devices.watch]
+expiring = { date = "test_again", warn_days = 14, wording = "due", what = "radio or device test", where = { not_in_use = false } }
+
+[tables.tests]
+title = "Tests done"
+description = "A dated note each time a radio or device was tried."
+record_name = "{device}, tested {tested_on}"
+columns.device = { type = "link", to = "devices", required = true, on_delete = "cascade" }
+columns.tested_on = { type = "date", required = true, default = "today" }
+columns.tested_by = { type = "link", to = "people.people", on_delete = "clear" }
+columns.result = { type = "choice", required = true, choices = [
+  { key = "worked", label = "Worked" },
+  { key = "problem", label = "Had a problem" },
+] }
+columns.notes = { type = "longtext" }
+
+[tables.tests.timeline]
+when = "tested_on"
+per = "device"
+entry = ["test", "tests"]
+words = "{result}"
+look = "done"
+
+[tables.channels]
+title = "Channels and frequencies"
+description = "The channels and frequencies your household has written down. Nothing here is filled in for you."
+columns.name = { type = "text", required = true }
+columns.kind = { type = "choice", choices = [
+  { key = "direct", label = "Direct between radios" },
+  { key = "repeater", label = "Repeater" },
+  { key = "net", label = "Regular net" },
+  { key = "cb", label = "CB channel" },
+  { key = "marine", label = "Marine channel" },
+  { key = "listen_to", label = "Weather or broadcast to listen to" },
+  { key = "satellite", label = "Satellite" },
+  "other",
+] }
+columns.frequency = { type = "text" }
+columns.listen_only = { type = "boolean", default = false }
+columns.repeater_offset = { type = "text" }
+columns.tone = { type = "text" }
+columns.mode = { type = "choice", choices = [
+  { key = "fm", label = "FM" },
+  { key = "am", label = "AM" },
+  { key = "ssb", label = "SSB" },
+  { key = "cw", label = "CW (Morse)" },
+  { key = "digital_voice", label = "Digital voice" },
+  { key = "data", label = "Data" },
+  "other",
+] }
+columns.memory = { type = "text" }
+columns.area = { type = "text" }
+columns.checked_on = { type = "date" }
+columns.details_from = { type = "text" }
+columns.notes = { type = "longtext" }
+
+[tables.call_signs]
+title = "Call signs and licences"
+description = "Who holds which call sign or radio licence, and when to renew it. No licence or ID numbers."
+record_name = "{person}[, {call_sign}]"
+columns.person = { type = "link", to = "people.people", required = true, on_delete = "restrict" }
+columns.call_sign = { type = "text" }
+columns.service = { type = "choice", choices = [
+  { key = "amateur", label = "Amateur (ham) radio" },
+  { key = "marine", label = "Marine radio" },
+  { key = "cb", label = "CB radio" },
+  "other",
+] }
+columns.renew_by = { type = "date" }
+columns.level = { type = "text" }
+columns.notes = { type = "longtext" }
+
+[tables.call_signs.watch]
+expiring = { date = "renew_by", warn_days = 90, wording = "due", what = "radio licence renewal" }
+
+# Holds other people's call signs, names and whereabouts, so it starts only on this computer and no connection may
+# add to it (decision 0403). The notes are private.
+[tables.log]
+title = "Radio log"
+description = "Contacts, net check-ins, practice and things heard."
+travels = "never"
+suggestions = false
+record_name = "{station}[, {kind}]"
+columns.contacted_at = { type = "datetime", required = true, default = "now" }
+columns.station = { type = "text", required = true }
+columns.kind = { type = "choice", choices = [
+  { key = "contact", label = "Contact" },
+  { key = "net", label = "Net check-in" },
+  { key = "practice", label = "Practice at home" },
+  { key = "heard", label = "Heard only" },
+] }
+columns.channel = { type = "link", to = "channels", on_delete = "clear" }
+columns.who_operated = { type = "link", to = "people.people", on_delete = "clear" }
+columns.frequency = { type = "text" }
+columns.mode = { type = "choice", choices = [
+  { key = "fm", label = "FM" },
+  { key = "am", label = "AM" },
+  { key = "ssb", label = "SSB" },
+  { key = "cw", label = "CW (Morse)" },
+  { key = "digital_voice", label = "Digital voice" },
+  { key = "data", label = "Data" },
+  "other",
+] }
+columns.signal_sent = { type = "text" }
+columns.signal_received = { type = "text" }
+columns.place_text = { type = "text" }
+columns.notes = { type = "longtext", sensitive = true, tag = "personal", travels = "never" }
+
+# Entries per month, the whole log together; a month with no bar only has nothing written down.
+[[tables.log.bars]]
+key = "entries"
+title = "Radio log entries"
+when = "contacted_at"
+measure = "count"
+by = ["month"]
+entry = ["log entry", "log entries"]

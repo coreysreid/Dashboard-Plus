@@ -1,0 +1,27 @@
+# Call signs are left off on purpose (decision 0403), as are the radio log and every notes box.
+[[sheet]]
+name = "plan"
+title = "Comms plan"
+intro = "A copy of your own notes, not permission to transmit. In an emergency, call your local emergency service first if you can."
+
+[[sheet.section]]
+title = "Who to reach and how"
+table = "plan"
+columns = ["try_order", "who", "way", "channel", "channel.frequency", "channel.tone", "listen_times", "person", "person.phone"]
+order_by = "try_order"
+complete = true
+
+[[sheet.section]]
+title = "Channels and frequencies"
+table = "channels"
+columns = ["name", "kind", "frequency", "repeater_offset", "tone", "mode", "memory", "area", "listen_only", "checked_on"]
+order_by = "name"
+complete = true
+
+[[sheet.section]]
+title = "Radios and devices"
+table = "devices"
+where = { not_in_use = false }
+columns = ["name", "kind", "place", "power"]
+order_by = "name"
+complete = true

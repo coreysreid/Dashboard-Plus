@@ -16,7 +16,7 @@ home_type = "apartment"
 storeys = 1
 mobility_needs = true
 hazards = ["earthquake", "heat", "power"]
-modules = ["bills_insurance", "documents", "garden", "grab_list", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "medicine_doses", "medicine_plan", "people", "person_visits", "pet_feeding", "pet_treatment_plan", "pets", "readiness", "routines", "site_capabilities", "stock", "utilities", "vehicle_running", "vehicles"]
+modules = ["bills_insurance", "comms", "documents", "garden", "grab_list", "home_care", "home_inventory", "home_layout", "lent_out", "medical", "medicine_doses", "medicine_plan", "people", "person_visits", "pet_feeding", "pet_treatment_plan", "pets", "readiness", "routines", "site_capabilities", "stock", "utilities", "vehicle_running", "vehicles"]
 
 # ---- People -----------------------------------------------------------------
 
@@ -923,6 +923,65 @@ frequency = "yearly"
 next_due = "today+42"
 covers = "Broad example contents description; check the policy for limits"
 reference_last4 = "5528"
+
+# ---- Comms (decision 0403) ---------------------------------------------------------
+# Two ordinary handhelds and three ways to reach people. The channel numbers are made up and so is the
+# call sign EXAMPLE1, which is not a real allocation.
+
+[[comms.devices]]
+name = "Orange handheld"
+kind = "licence_free"
+place = "Storage locker"
+kept_by = "Maria Garcia"
+mounting = "handheld"
+power = "Three AA cells, spares in the same box"
+state = "working"
+last_tested = "today-30"
+test_again = "today+150"
+
+[[comms.devices]]
+name = "Grey handheld"
+kind = "licence_free"
+kept_by = "Carlos Garcia"
+mounting = "handheld"
+power = "Three AA cells"
+
+[[comms.channels]]
+name = "Family channel"
+kind = "direct"
+frequency = "Channel 99 (made up)"
+
+[[comms.channels]]
+name = "Neighbours channel"
+kind = "direct"
+frequency = "Channel 98 (made up)"
+
+[[comms.plan]]
+who = "Luis, outside the area"
+person = "Luis Garcia"
+try_order = 1
+way = "text_message"
+notes = "A short message gets through when calls don't."
+
+[[comms.plan]]
+who = "Carlos at work"
+person = "Carlos Garcia"
+try_order = 2
+way = "phone_call"
+
+[[comms.plan]]
+who = "Each other, near home"
+try_order = 3
+way = "radio"
+channel = "Family channel"
+device = "Orange handheld"
+listen_times = "On the hour, for five minutes"
+
+[[comms.log]]
+contacted_at = "today-30T10:00"
+station = "EXAMPLE1"
+kind = "practice"
+channel = "Family channel"
 
 # ---- Site plans (decision 0176) ---------------------------------------------------
 # Static records only: what the household wants to keep working, written in its own words. Nothing here

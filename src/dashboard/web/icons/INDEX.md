@@ -2,7 +2,7 @@
 | Entry | What it is | Open it when |
 |---|---|---|
 | bills_insurance.svg | Bills and insurance: page with short marks | changing that area's picture |
-| collections.svg | Collections: a grid of boxes, one with a line | changing that area's picture |
+| co*.svg | collections.svg: a grid of boxes, one with a line; comms.svg: handheld radio with signal arcs | changing that area's picture |
 | documents.svg | Important documents: two offset pages | changing that area's picture |
 | g*.svg | garden.svg: sprout on a soil line; grab_list.svg: bag with a handle and a list line | changing that area's picture |
 | home_care.svg | Home care: roof above a tool mark | changing that area's picture |

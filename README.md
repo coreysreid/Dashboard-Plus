@@ -13,13 +13,14 @@ and what needs doing. You do not need to be good with computers.
 
 ## What 2.0 includes
 
-- **Modules, one for each part of a home** (27 come with it, each can be switched
+- **Modules, one for each part of a home** (28 come with it, each can be switched
   on or off): People, Household stock, Pets and their feeding and treatment plans,
   Medical readiness, Medicine doses and plan, Doctor and other visits, Vehicles and
   their running log, Home layout, Home inventory, Home care, Vegetable garden,
   Routines, Bills and insurance, Utilities, Money, Important documents, Things
-  lent out, Collections, Wine, Readiness, Site plans, Grab list and What our
-  records did. A module is made of plain files, so you can [write your own](docs/MODULES.md).
+  lent out, Collections, Wine, Readiness, Site plans, Grab list, What our
+  records did and Comms (who to reach if phones are down; newly built, with its
+  release, 2.0 or 2.1, not yet chosen). A module is made of plain files, so you can [write your own](docs/MODULES.md).
 - **A cleaner look**, and **How much you see**: Simple, Standard or Advanced.
 - **Read and Edit**, so you can look around without changing anything.
 - **Text size** (Normal, Larger or Largest), kept for each person, so everything is easy to read.
@@ -490,6 +491,12 @@ what goes wrong on the
   says to phone the emergency service if anyone is in danger (000, 111, 911 or 999
   by country, otherwise your local number) and lists its sources with the date
   each was checked; it never says your home is safe.
+- **Comms** if phones are down: who to reach, how and on what channel, in the
+  order to try, on one printable page. Also your radios (from two UHF CB
+  handhelds to ham gear) with **Mark tested**, channels and frequencies you
+  type yourself (none are filled in), call signs with a renewal reminder, and a
+  radio log that starts only on this computer. It never says anyone may
+  transmit.
 - **Connections (early, called Helpers before):** the programs and AI
   assistants allowed to read or suggest changes, each with its own permissions.
   Nothing is shared until you tick it. Give one a key in Settings so it can
