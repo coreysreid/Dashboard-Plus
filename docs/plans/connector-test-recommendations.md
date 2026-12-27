@@ -1,18 +1,18 @@
 # What the live connector test found, checked against the code
 
-Status: **waiting for three answers from User 1**, 27 December 2026. From User 1's own test of 2.0.0 on Windows with an AI
+Status: **waiting for two answers from User 1**, 28 December 2026. From User 1's own test of 2.0.0 on Windows with an AI
 assistant. Numbers are the findings' own. Names of people, pets and clinics in the test are left out on purpose.
 
 ## Decided
 
 - **Decision (User 1):** Household stock opens on **Needs action** every time, and does not remember the last view.
 - **Decision (User 1):** no daily limit, and amounts can be changed while a suggestion waits. **Done** (0405).
+- **Decision (User 1):** the household chooses how food is categorised, from three ways (0406). Not built yet.
 
 ## Questions, one at a time
 
 | | Question | Recommended |
 |---|---|---|
-| A (21) | How is food categorised? | One Food category; place says fridge, freezer or pantry |
 | B (1) | What does "medicines are never given" cover? | People's medicines only, and the guide says so |
 | C (3) | Are microchip numbers private? | Yes, never given to a connection |
 
@@ -47,10 +47,10 @@ from away, and a saved copy on a phone. These join [the security plan](secure-by
 
 ## Order of work
 
-1. Answers A, B and C.
+1. Answers B and C.
 2. **Safety:** late orders on Needs attention (15), the medicines wording or access (1), microchip (3), sample records that
    never satisfy a safety prompt and go in one step (11).
-3. **Stock:** units (16), getting low (22), food categories (21), then the four views (20) and grouping (18).
+3. **Stock:** units (16), getting low (22), the choice of food categories (21, 0406), then the four views (20) and grouping (18).
 4. **Connector:** smaller answers (2), tool names and clearer messages (6, 7, 8), batch places (17), opening balance (9).
 5. **Installing:** a path without the version (4), and the key in the system's own store (5).
 

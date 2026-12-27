@@ -435,6 +435,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0403](0403-comms-module.md) | Comms module (User 1 asked for Ham radio, widened to Comms): who to reach and how if phones are down, radios with Mark tested, household-typed channels (no prefilled frequencies), call signs kept off the printed sheet, a radio log kept on this computer; ADIF, repeater directories and band plans left for later; 2.0 or 2.1 not yet chosen | changing Comms, its sheet, or what a radio record holds |
 | [0404](0404-two-people-editing-one-record.md) | Two people editing one record (User 1: "Fix the overwrite"): a save from an older page shows what is saved now beside what was typed and asks, answer by answer; checked again inside the save; private details never shown | changing how an edit form saves, or adding a form that saves a whole record |
 | [0405](0405-no-daily-limit-and-change-a-waiting-amount.md) | No daily limit on suggestions, and change an amount while it waits (User 1: "200 item limit on the connection needs to go"): 50 a send, 500 waiting and 120 requests a minute stay; Save and keep waiting or Change then accept; only a person can | changing what limits a connection, or what can be changed on Review |
+| [0406](0406-the-household-chooses-how-food-is-categorised.md) | The household chooses how food is categorised (User 1: "Let them choose"): one Food category, Fresh, Frozen and Dry, or types of food; one choice for the household, and changing it loses nothing. Not built yet | changing Stock's categories or their settings |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
 | Entry | What it is | Open it when |
@@ -446,7 +447,7 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | helper-to-connection-wording.md | Every place "helper" appears, with its new wording, address or code name, and the ones that need rethinking | renaming helpers to connections, or writing wording about programs, devices or people |
 | storage-labels-and-find.md | Pinned for User 1: codes such as AA22 on boxes and shelves, scanning one to see what is in it, and Find; QR, barcode and letter reading compared, our own QR maker tried, four stages, six questions | choosing or building storage labels or search |
 | secure-by-default-and-joining.md | For User 1: account first, always encrypted, start or join a home or group, the API kept away from consent; what a browser extension can read, how many people at once, the silent overwrite to fix, six stages and six questions | changing sign-in, encryption, first run, roles or joining |
-| connector-test-recommendations.md | User 1's live connector test of 2.0.0: each finding checked against the code, three questions, and the order of work | working on Stock's views, Needs attention, the connector's answers or its installation |
+| connector-test-recommendations.md | User 1's live connector test of 2.0.0: each finding checked against the code, the questions, and the order of work | working on Stock's views, Needs attention, the connector's answers or its installation |
 
 ## docs/releases/  (summary: release checks and release notes, one file per milestone or release)
 | Entry | What it is | Open it when |
