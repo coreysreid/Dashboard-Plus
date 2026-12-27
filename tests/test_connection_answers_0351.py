@@ -36,7 +36,11 @@ def since(listed: str) -> set:
 def keys_for(registry: dict) -> dict:
     """The kinds of key tried: (access, parts, lists, yeses)."""
     parts = sorted({i.module.name for i in registry.values()})
-    half = parts[::2]
+    # Which half is chosen by position, so a module added after the recording is left out of the halving, or every
+    # module after it in the alphabet would swap halves (0403).
+    recorded = {n.partition("__")[0] for n in json.loads(RECORDED.read_text(encoding="utf-8"))["details"]} \
+        if RECORDED.exists() else set(parts)
+    half = [p for p in parts if p in recorded][::2]
     return {"every part": ("suggest", parts, None, ()),
             "every part, both yeses": ("suggest", parts, None, ("health", "access_hints")),
             "look only, health": ("read", parts, None, ("health",)),

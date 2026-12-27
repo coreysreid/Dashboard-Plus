@@ -946,6 +946,13 @@ kept_by = "Carlos Garcia"
 mounting = "handheld"
 power = "Three AA cells"
 
+[[comms.tests]]
+device = "Orange handheld"
+tested_on = "today-30"
+tested_by = "Carlos Garcia"
+result = "worked"
+notes = "Heard clearly from the car park."
+
 [[comms.channels]]
 name = "Family channel"
 kind = "direct"

@@ -63,7 +63,9 @@ finds it as easy as a ham does. Whether it ships in 2.0 or 2.1 is User 1's choic
 - "How it is" can disagree with the latest test until the person changes it.
 - A log copied from a UTC log book has to be converted by hand.
 - Who to reach is not shared between computers until the household says so, like every list.
-- No month calendar is declared for test or renewal dates.
+- No month calendar is declared for test or renewal dates, and no chart counts log entries by month: a whole-list
+  count was tried and left out, because Analysis then offered "Radio log entries" as the first measure for every
+  household, and one existing Analysis check failed with it (a mostly empty measure compared "since a change").
 
 ## Left for later
 ADIF import and export, repeater directories, band plans, radio programming files.

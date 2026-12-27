@@ -74,14 +74,13 @@ class CommsCase(TempDirTestCase):
 
 
 class ScreenTests(CommsCase):
-    def test_the_module_loads_and_every_list_form_bars_page_and_sheet_opens(self):
+    def test_the_module_loads_and_every_list_form_and_sheet_opens(self):
         module = modules.load_module(MODULE)
         self.assertEqual((module.requires, module.optional_requires, module.outbound_hosts), (["people"], ["stock"], []))
         self.assertIsNone(next_migration_sql(module))
         for table in TABLES:
             for path in (f"/t/comms__{table}", f"/t/comms__{table}/new"):
                 self.assertEqual(self.get(path).status_code, 200, path)
-        self.assertEqual(self.get("/bars/comms__log/entries").status_code, 200)
         self.assertEqual(self.get("/sheet/comms/plan").status_code, 200)
 
     def test_each_list_saves_with_only_its_required_fields(self):

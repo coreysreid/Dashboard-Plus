@@ -193,12 +193,3 @@ columns.signal_sent = { type = "text" }
 columns.signal_received = { type = "text" }
 columns.place_text = { type = "text" }
 columns.notes = { type = "longtext", sensitive = true, tag = "personal", travels = "never" }
-
-# Entries per month, the whole log together; a month with no bar only has nothing written down.
-[[tables.log.bars]]
-key = "entries"
-title = "Radio log entries"
-when = "contacted_at"
-measure = "count"
-by = ["month"]
-entry = ["log entry", "log entries"]
