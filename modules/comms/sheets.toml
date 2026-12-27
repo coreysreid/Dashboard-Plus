@@ -7,7 +7,7 @@ intro = "A copy of your own notes, not permission to transmit. In an emergency, 
 [[sheet.section]]
 title = "Who to reach and how"
 table = "plan"
-columns = ["try_order", "who", "way", "channel", "channel.frequency", "channel.tone", "listen_times", "person", "person.phone"]
+columns = ["try_order", "who", "way", "channel", "channel.frequency", "channel.tone", "listen_times", "person", "person.phone", "person.other_phone"]
 order_by = "try_order"
 complete = true
 

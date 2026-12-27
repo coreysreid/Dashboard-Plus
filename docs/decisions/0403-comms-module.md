@@ -26,7 +26,7 @@ finds it as easy as a ham does. Whether it ships in 2.0 or 2.1 is User 1's choic
 - **Frequencies are free text** ("a number with MHz, or a channel number"), never parsed, and **none are prefilled**,
   nor any emergency number, licence rule or claim that anyone may transmit. The household checks its country's rules.
 - **The Comms plan sheet** prints who to reach in try order (with the channel, its frequency and tone, when to listen,
-  and the person's phone), then channels, then devices in use with place and power. **Call signs are left off
+  and both of the person's phones), then channels, then devices in use with place and power. **Call signs are left off
   altogether** (a printed page gets left around, and in some countries a public register turns a call sign into a
   name and address), as are the log and every notes box.
 - **The radio log holds other people's details**, so it starts only on this computer (`travels = "never"`) and no

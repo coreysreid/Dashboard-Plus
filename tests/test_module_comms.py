@@ -230,6 +230,11 @@ class SheetTests(CommsCase):
         self.assertIn("not permission to transmit", sheet)
         self.assertIn("Spare cells", sheet)
 
+    def test_a_person_with_only_another_phone_still_prints_a_number(self):
+        person = self.person("Person C", other_phone="0491 570 157")
+        self.make("plan", who="Grandparents", way="phone_call", person=person)
+        self.assertIn("0491 570 157", self.text("/sheet/comms/plan"))
+
     def test_the_sheet_never_prints_the_log_notes_call_signs_or_a_device_put_away(self):
         self.fill()
         sheet = self.text("/sheet/comms/plan")
