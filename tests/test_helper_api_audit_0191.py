@@ -35,7 +35,7 @@ class LimitsAreHeldToTheCodeTests(ApiTestCase):
         words = json.dumps(SPEC)
         self.assertIn(f"{api.MAX_BODY:,} bytes", words)
         self.assertIn(f"Up to {proposals.MAX_ENTRIES} entries", words)
-        self.assertIn(f"{proposals.MAX_PER_DAY} suggested rows per helper per day", words)
+        self.assertIn("no limit on how many in a day", words)
 
     def test_the_paging_limits_in_the_description_are_the_codes(self):
         records = query_parameters("/api/v1/tables/{table}/records")["limit"]
@@ -68,7 +68,6 @@ class LimitsAreHeldToTheCodeTests(ApiTestCase):
         self.assertEqual(reported["max_body_bytes"], api.MAX_BODY)
         self.assertEqual(reported["requests_per_minute"], api.REQUESTS_PER_MINUTE)
         self.assertEqual(reported["review_queue_limit"], proposals.MAX_WAITING)
-        self.assertEqual(reported["suggestions_per_day"], proposals.MAX_PER_DAY)
 
     def test_every_query_value_a_route_reads_is_described_and_no_other(self):
         """The routes test (decision 0084) holds paths and methods; this holds what each GET reads after the `?`."""

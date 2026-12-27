@@ -20,9 +20,7 @@ from dashboard.core.schema import target_table
 from dashboard.errors import PlainError, with_label
 
 MAX_ENTRIES = 50
-MAX_PER_DAY = 200
-ALLOW_MORE = 200  # added to one helper's limit for today by each "Allow 200 more today" (decision 0101)
-MAX_WAITING = 500  # suggestions one helper may have waiting on Review at once (decision 0085)
+MAX_WAITING = 500  # suggestions one helper may have waiting on Review at once (0085); there is no limit a day (0405)
 MAX_WHY = 300
 MAX_KEY = 100
 MAX_SOURCE_LINE = 200  # a receipt line, as the helper read it (decision 0097)
@@ -68,7 +66,7 @@ def today(now: datetime | None = None) -> tuple[str, str]:
     """The household's day: (its date, the moment it began in UTC as stored text). Decision 0101.
 
     The household's day is this computer's own calendar day, since Dashboard Plus runs on the household's
-    computer. The daily limit and any "Allow 200 more today" both use this one boundary."""
+    computer."""
     local = (now or datetime.now(timezone.utc)).astimezone()
     began = datetime.combine(local.date(), time()).astimezone()
     return local.date().isoformat(), began.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
@@ -80,56 +78,6 @@ def used_today(conn: sqlite3.Connection, helper: helpers.Helper, now: datetime |
     return conn.execute(
         "SELECT COUNT(*) FROM core__proposals p JOIN core__helper_batches b ON b.id = p.batch_id "
         "WHERE b.helper_id = ? AND p.created_at >= ?", (helper.id, began)).fetchone()[0]
-
-
-def limit_today(conn: sqlite3.Connection, helper: helpers.Helper, now: datetime | None = None) -> int:
-    """This helper's daily limit for today: 200, plus every "Allow 200 more today" pressed for today."""
-    extra = conn.execute("SELECT COALESCE(SUM(extra), 0) FROM core__helper_allowances WHERE helper_id = ? "
-                         "AND day = ?", (helper.id, today(now)[0])).fetchone()[0]
-    return MAX_PER_DAY + int(extra)
-
-
-def near_limit(conn: sqlite3.Connection, helper: helpers.Helper) -> dict | None:
-    """For a helper that may suggest and has fewer than one full request (50) left today: what it has used.
-
-    {"used": n, "limit": n, "left": n}, or None when it is not near its limit."""
-    if not helper.active or not helper.may_suggest:
-        return None
-    now = datetime.now(timezone.utc)  # one reading, so the limit and the count are for the same day
-    used, limit = used_today(conn, helper, now), limit_today(conn, helper, now)
-    if limit - used >= MAX_ENTRIES:
-        return None
-    return {"used": used, "limit": limit, "left": max(0, limit - used)}
-
-
-class AllowanceRefused(PlainError):
-    """More suggestions today could not be allowed for this helper (it is off, or may only look)."""
-
-
-def allow_more(conn: sqlite3.Connection, helper_id: int, now: datetime | None = None) -> int:
-    """A person pressed "Allow 200 more today" for a helper. Returns its new limit for today.
-
-    Only for today (the household's day): tomorrow the limit is 200 again. Each press is a row of its own and a
-    line in the history. Called only from a page's form with a one-use token, never from the helper API."""
-    helper = helpers.get(conn, helper_id)
-    if helper is None:
-        raise AllowanceRefused("That connection could not be found.")
-    if not helper.active:
-        raise AllowanceRefused(f"{helper.name}'s access is off, so it cannot send suggestions.")
-    if not helper.may_suggest:
-        raise AllowanceRefused(f"{helper.name} may only look, so it has no suggestions to allow.")
-    now = now or datetime.now(timezone.utc)  # one reading for the day, the stored time and the new limit
-    day = today(now)[0]
-    at = now.astimezone(timezone.utc).isoformat(timespec="seconds")
-    with db.transaction(conn):
-        allowance_id = conn.execute(
-            "INSERT INTO core__helper_allowances (helper_id, day, extra, granted_at, granted_by) "
-            "VALUES (?, ?, ?, ?, 'person')", (helper_id, day, ALLOW_MORE, at)).lastrowid
-        conn.execute("INSERT INTO core__audit (at, actor, action, table_name, record_id, before, after) "
-                     "VALUES (?, 'person', 'helper_allow_more', 'core__helpers', ?, NULL, ?)",
-                     (at, helper_id, json.dumps({"day": day, "extra": ALLOW_MORE, "allowance": allowance_id},
-                                                sort_keys=True)))
-    return limit_today(conn, helper, now)
 
 
 def waiting_for(conn: sqlite3.Connection, helper: helpers.Helper) -> int:
@@ -566,27 +514,12 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
 
 
 def _check_limits(conn: sqlite3.Connection, helper: helpers.Helper, adding: int, queue_limit: int) -> None:
-    """The daily limit and the Review queue cap (decision 0085), refused whole if either would be passed."""
-    now = datetime.now(timezone.utc)  # one reading, so the limit and the count are for the same day
-    limit, used = limit_today(conn, helper, now), used_today(conn, helper, now)
-    if used + adding > limit:
-        raise ProposalError(429, "daily_limit", daily_limit_message(limit, limit - used))
+    """The Review queue cap (decision 0085), refused whole if it would be passed. Nothing limits a day (0405)."""
     waiting = waiting_for(conn, helper)
     if waiting + adding > queue_limit:
         raise ProposalError(429, "review_queue_full",
                             f"{waiting} suggestion{' from this helper is' if waiting == 1 else 's from this helper are'} "
                             f"already waiting on Review. Ask the household to look at them first.")
-
-
-def daily_limit_message(limit: int, left: int = 0) -> str:
-    """The plain refusal a helper gets when a request would pass its limit for today (decision 0101)."""
-    if left > 0:
-        lead = (f"This helper has {left} of its {limit} suggestions left for today, fewer than this request holds, "
-                f"so nothing was saved.")
-    else:
-        lead = f"This helper has used all {limit} of its suggestions for today, so nothing was saved."
-    return (f"{lead} Stop sending now and ask the household: they can allow more on the Review page in Dashboard "
-            f"Plus (\"Allow {ALLOW_MORE} more today\"). Otherwise, try again tomorrow.")
 
 
 def _same_or_refuse(conn, stored, digest: str, registry: dict | None = None) -> dict:

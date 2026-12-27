@@ -168,18 +168,6 @@ class ProposalTests(TempDirTestCase):
         self.assertEqual(str(error), "Send 50 suggestions or fewer at a time.")
         self.assertEqual(self.count("core__proposals"), 0)
 
-    def test_the_two_hundred_and_first_suggestion_of_a_day_is_refused_without_a_partial_batch(self):
-        for n in range(4):
-            self.send([self.bought(1)] * 50, key=f"day-{n}")
-        self.assertEqual(proposals.used_today(self.conn, self.helper), 200)
-        error = self.refused([self.bought(1)], 429, "daily_limit", key="one-too-many")
-        self.assertEqual(str(error), "This helper has used all 200 of its suggestions for today, so nothing was saved. "
-                                     "Stop sending now and ask the household: they can allow more on the Review page "
-                                     "in Dashboard Plus (\"Allow 200 more today\"). Otherwise, try again tomorrow.")
-        self.assertEqual(self.count("core__proposals"), 200)
-        self.assertEqual(self.count("core__helper_batches"), 4)
-        self.send([self.bought(1)], key="other-helper-fine", helper=self.other)
-
     def test_a_request_must_be_shaped_properly(self):
         good = {"request_key": "k1", "why": REASON, "entries": [self.bought(1)]}
         cases = {"no key": {k: v for k, v in good.items() if k != "request_key"},
@@ -357,20 +345,6 @@ class ProposalTests(TempDirTestCase):
         self.assertEqual(error.code, "review_queue_full")
         self.assertEqual(len(looks), 2)
         self.assertEqual(self.count("core__helper_batches"), 1)
-
-    def test_the_daily_limit_is_checked_again_inside_the_write_lock(self):
-        real = proposals.used_today
-        looks = []
-
-        def racing(conn, helper, now=None):
-            looks.append(1)
-            return 0 if len(looks) == 1 else proposals.MAX_PER_DAY
-        proposals.used_today = racing
-        self.addCleanup(setattr, proposals, "used_today", real)
-        with self.assertRaises(ProposalError) as caught:
-            self.send_capped(1, "late", limit=500)
-        self.assertEqual(caught.exception.code, "daily_limit")
-        self.assertEqual(self.count("core__helper_batches"), 0)
 
     def test_queue_cap_message_is_singular_for_one_waiting(self):
         self.send_capped(1, "a")

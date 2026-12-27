@@ -59,17 +59,6 @@
     <button type="submit" class="quiet">Undo</button>
   </form>{% endif %}
 </div>{% endif %}
-{% for h in limits %}
-<section class="card" aria-label="Today's limit for {{ h.name }}">
-  <p class="m-0">{{ h.name }} has used {{ h.used }} of its {{ h.limit }} suggestions for today{% if h.left %}, so it has {{ h.left }} left{% else %} and cannot send more today{% endif %}. If you expect more from it today, for example while moving your records in, you can allow more. Tomorrow its limit is back to {{ day_limit }}.</p>
-  <form method="post" action="/settings/connections/{{ h.id }}/allow-more" class="actions" style="margin:.6rem 0 0">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <input type="hidden" name="allow_token" value="{{ h.allow_token }}">
-    <input type="hidden" name="back" value="review">
-    <button type="submit" aria-label="Allow {{ allow_more }} more suggestions today for {{ h.name }}">Allow {{ allow_more }} more today</button>
-  </form>
-</section>
-{% endfor %}
 {% include "_review_computers.html" %}
 {% if not batches and not computers %}
 <p class="card">Nothing is waiting on Review.</p>
@@ -209,7 +198,9 @@
       {% if p.twice %}<p class="problem my-2" role="status" data-count-twice><bdi>{{ p.twice }}</bdi></p>{% endif %}
       {% if p.private %}<p class="problem" role="status" data-private-copy style="margin:.4rem 0">{{ p.private }}</p>{% endif %}
       {% if p.exists %}<p class="problem my-2" role="status"><bdi>{{ p.exists }}</bdi></p>{% endif %}
-      {% if p.will_say %}<p class="muted more my-2" data-will-say>{{ p.will_say }}{% if not p.text.off and not b.held %} · <a href="/review/{{ p.id }}/change">Change then accept</a>{% endif %}</p>{% endif %}
+      {% if p.will_say %}<p class="muted more my-2" data-will-say>{{ p.will_say }}</p>{% endif %}
+      {% if p.edited %}<p class="muted more my-2" data-edited>{{ p.edited }}</p>{% endif %}
+      {% if p.amounts and not b.held %}<p class="more my-2"><a href="/review/{{ p.id }}/change">Change the amount<span class="hidden-words"> in row {{ p.number }}</span></a></p>{% endif %}
       {% if p.future %}<p class="problem my-2" role="status" data-future-date>{{ p.future }}</p>{% endif %}
       {% if p.order %}<div class="problem my-2" role="status" data-order-match><p class="m-0">{{ p.order.words }}</p>
         <p class="mt-1 mb-0 mx-0">Choose one. Marking it Received counts the goods once; keeping it as a separate purchase counts them as well as the order, so use that only if this is a second delivery.</p></div>{% endif %}
@@ -255,6 +246,8 @@
       {% endif %}
       {% if c.stale %}<p class="problem my-2" role="status" data-change-stale>{{ c.stale }}</p>
       {% elif not c.off %}<p class="muted more">Only these fields change, and only when you accept. Nothing is deleted.</p>{% endif %}
+      {% if c.edited %}<p class="muted more my-2" data-edited>{{ c.edited }}</p>{% endif %}
+      {% if c.amounts %}<p class="more my-2"><a href="/review/{{ c.id }}/change">Change the amount<span class="hidden-words"> in row {{ c.number }}</span></a></p>{% endif %}
       {% if c.checks %}<div class="problem my-2" role="status" data-gentle-check>{% for w in c.checks %}<p class="m-0">{{ w.message }}</p>{% endfor %}
         {% if c.checks | selectattr('clear') | list %}<p class="mt-1 mb-0 mx-0">Choose one to accept the change, or reject it. Either way the earlier details stay in the record's history.</p>
         {% else %}<p class="mt-1 mb-0 mx-0">If it is right, such as a new odometer or a corrected record, press Save as entered. Otherwise reject it.</p>{% endif %}</div>{% endif %}

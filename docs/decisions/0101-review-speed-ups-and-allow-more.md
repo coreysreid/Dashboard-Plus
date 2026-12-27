@@ -1,6 +1,6 @@
 # 0101. Faster Review: Accept all by group, ticked rows, keys, buttons that never move, and "Allow 200 more today"
 
-- **Status:** Accepted
+- **Status:** Accepted; the daily limit and "Allow 200 more today" were removed by [0405](0405-no-daily-limit-and-change-a-waiting-amount.md)
 - **Date:** 2026-11-21
 - **Decided by:** User 1 chose all five changes after moving a household in with a helper; the technical choices are Claude's (delegated by User 1)
 - **Refines:** 0068 (suggestions wait until a person accepts), 0085 (Review queue cap), 0088 (limits under the write lock), 0097 (grouped suggestions)

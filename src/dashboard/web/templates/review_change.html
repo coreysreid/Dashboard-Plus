@@ -1,24 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Change then accept · Dashboard Plus{% endblock %}
+{% block title %}Change the amount · Dashboard Plus{% endblock %}
 {% block body %}
 <p class="muted"><a href="/">Home</a> · <a href="/review">Review</a></p>
-<h1>Change, then accept</h1>
-<p>{{ text }}</p>
+<h1>Change the amount</h1>
+{% if notice %}<p class="problem" role="alert">{{ notice }}</p>{% endif %}
+<p>Suggested for <strong><bdi>{{ name }}</bdi></strong>{% if text %}: <bdi>{{ text }}</bdi>{% endif %}</p>
 <form class="record" method="post" action="/review/{{ p.id }}/change" data-once>
-  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  <div class="{% if problems and problems.amount %}has-error{% endif %}">
-    <label for="f-amount">How many{% if unit %} <span class="muted">({{ unit }})</span>{% endif %}</label>
-    <input type="text" inputmode="decimal" id="f-amount" name="amount" value="{{ amount }}" autocomplete="off" autofocus>
-    {% if problems and problems.amount %}<p class="error">{{ problems.amount }}</p>{% endif %}
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="seen" value="{{ seen }}">
+  {% for f in fields %}
+  <div class="{% if f.problem %}has-error{% endif %}">
+    <label for="f-{{ f.name }}">{{ f.label }}{% if f.unit %} <span class="muted">({{ f.unit }})</span>{% endif %}</label>
+    <input type="text" inputmode="decimal" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ f.value }}" autocomplete="off"{% if f.problem %} aria-invalid="true" aria-describedby="f-{{ f.name }}-error"{% endif %}{% if loop.first %} autofocus{% endif %}>
+    {% if f.problem %}<p class="error" id="f-{{ f.name }}-error">{{ f.problem }}</p>{% endif %}
   </div>
-  <div class="{% if problems and problems.day %}has-error{% endif %}">
+  {% endfor %}
+  {% if day_text is not none %}
+  <div class="{% if problems.day %}has-error{% endif %}">
     <label for="f-day">Day</label>
-    <input type="text" id="f-day" name="day" value="{{ day_text }}" inputmode="numeric" autocomplete="off" size="12">
-    {% if problems and problems.day %}<p class="error">{{ problems.day }}</p>{% endif %}
+    <input type="text" id="f-day" name="day" value="{{ day_text }}" inputmode="numeric" autocomplete="off" size="12"{% if problems.day %} aria-invalid="true" aria-describedby="f-day-error"{% endif %}>
+    {% if problems.day %}<p class="error" id="f-day-error">{{ problems.day }}</p>{% endif %}
   </div>
-  <p class="help">Accepting adds this to {{ name }} as your own Stock in. You can undo it straight after.</p>
+  {% endif %}
+  <p class="help">Keep waiting saves the new amount on the suggestion; your records do not change until you accept it.{% if help_words %} {{ help_words }}{% endif %}</p>
   <div class="actions">
     <button type="submit" class="primary-expected">Change then accept</button>
+    <button type="submit" class="quiet" name="then" value="wait">Save and keep waiting</button>
     <a href="/review">Cancel</a>
   </div>
 </form>

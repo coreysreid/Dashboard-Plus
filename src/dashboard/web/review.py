@@ -218,6 +218,8 @@ MESSAGES = {"stale": "This row was already accepted or rejected.",
             "order_received": "Marked the order Received, with a Stock in of what the receipt says. It was counted once.",
             "change_stale": "Nothing was changed: the record changed since this was suggested. Look at the record "
                             "again, then reject the suggestion or make the change yourself.",
+            "amount_changed": "Saved the new amount. The suggestion is still waiting; your records have not changed.",
+            "amount_same": "The amount is the same, so nothing was changed. The suggestion is still waiting.",
             "line_skipped": "Skipped this line. No Stock amount changed.",
             "line_unskipped": "This line is waiting again. Nothing was added.",
             "line_stale": "This receipt line was already decided. Nothing more was added.",
@@ -325,15 +327,6 @@ def _message(args) -> tuple[str, str] | None:
         conn = current_app.config["CONNECT"]()
         return "notice", "Finished this receipt: " + receipts.outcome_text(
             receipts.outcome(conn, args.get("batch", 0, type=int)))
-    if args.get("allowed"):
-        conn = current_app.config["CONNECT"]()
-        helper = helpers.get(conn, args.get("allowed", 0, type=int))
-        if helper is not None:
-            return "notice", (f"{helper.name} may now send {proposals.ALLOW_MORE} more suggestions today: "
-                              f"{proposals.limit_today(conn, helper)} in all for today. Tomorrow its limit is back "
-                              f"to {proposals.MAX_PER_DAY}.")
-    if args.get("allow") in helper_settings.ALLOW_MESSAGES:
-        return "problem", helper_settings.ALLOW_MESSAGES[args["allow"]]
     if done == "cannot":
         return "problem", "That suggestion could not be added. The reason is shown on it below."
     if done in ("held", "not_kept", "line_stale", "check", "order_check", "undo_gone", "undo_decided", "change_stale"):
@@ -552,6 +545,15 @@ def _so_far(conn, batch_id: int) -> str:
     return f"{_plural(added, 'row')} added already." if added else "Nothing has been added."
 
 
+def _amounts(store: records.Records, item: dict) -> tuple[bool, str | None]:
+    """Whether a waiting suggestion has an amount to change, and what it was sent with if one was (decision 0405)."""
+    info = store.registry.get(item["table_name"])
+    if info is None:
+        return False, None
+    return bool(review_change.amounts(store, item)), review_change.edited_words(store.conn, info, item["id"],
+                                                                               display.Formatter(store))
+
+
 @review_pages.get("/review")
 def review():
     conn, store = current_app.config["CONNECT"](), _store()
@@ -582,6 +584,7 @@ def review():
             item["repeat"] = review_note(store, item)  # a feeding that may be sent twice (decision 0110)
             item["future"] = future_words(store, item, today)
             item["will_say"] = review_change.will_say(store, item)  # "If you accept, it will say 6 tins" (0333)
+            item["amounts"], item["edited"] = _amounts(store, item)
             item["order"] = None if item["refs"] or item["table_name"] not in store.registry else \
                 on_order.receipt_match(store, store.registry[item["table_name"]], item["values"], ordered)
             item["checks"] = gentle_checks(store, item)
@@ -590,7 +593,10 @@ def review():
             item["needed_by"] = _needing(batch["proposals"], item["position"])
         for item in batch["proposals"]:
             item["needs_nouns"] = [waiting[ref]["text"]["noun"] for ref in item["needs"]]
-        batch["changes"] = [change_view(store, item, batch["helper"] or "a connected program") for item in batch["changes"]]
+        batch["changes"] = [dict(change_view(store, item, batch["helper"] or "a connected program"),
+                                 **dict(zip(("amounts", "edited"), _amounts(store, item)))) for item in batch["changes"]]
+        for item in batch["changes"]:
+            item["amounts"] = item["amounts"] and item["kind"] == "ready"
         batch["adds"] = _adds(batch["proposals"])
         batch["twice"] = sum(1 for item in batch["proposals"] if item["twice"])
         batch["lines"] = [_line_view(store, line, style) for line in batch["lines"]]
@@ -616,8 +622,6 @@ def review():
                            undo=_undo_offer(store, request.args),
                            computers=sync_page.choices(g.get("sync_shown")), sync_problem=g.get("sync_problem"),
                            waiting=sum(len(b["proposals"]) + len(b["changes"]) for b in batches),
-                           limits=helper_settings.near_limits(conn), allow_more=proposals.ALLOW_MORE,
-                           day_limit=proposals.MAX_PER_DAY,
                            keys_on=settings.household_choice(conn, "review_keys") == "on")
 
 

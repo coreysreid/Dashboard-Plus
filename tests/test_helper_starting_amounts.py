@@ -169,15 +169,15 @@ class GuideTests(StartingTestCase):
                       "Vehicles (vehicles__vehicles)", "name: Name (text, required)",
                       "quantity: Amount on hand", "Links to stock__places", "send ONE entry to stock__items",
                       "the record and its first batch are added together", "Do not also send a Stock in and out",
-                      "At most 50 entries in one send", "200 suggestions today", "200 are left today",
-                      "they can allow more on the Review page", "At most 500 of this connection's suggestions",
+                      "At most 50 entries in one send", "no limit on how many suggestions you send in a day",
+                      "At most 500 of this connection's suggestions",
                       "waits on the Review page", '"source"', '{"ref": N}', "Send small batches",
                       "Never ask for the access key", "what you could not fit",
                       "Private, never given to a connection: Registration or plate number"):
             self.assertIn(words, text)
         self.assertNotIn("people__", text)  # People was not given, so even the link to it is left out
         self.send([self.rice()])
-        self.assertIn("199 are left today", self.guide()["text"])
+        self.assertIn("1 are waiting now", self.guide()["text"])
         self.assertEqual(self.guide()["limits"]["suggestions_waiting"], 1)
 
     def test_it_holds_no_records_no_private_values_and_no_key(self):
@@ -194,7 +194,7 @@ class GuideTests(StartingTestCase):
         look = self.guide(self.reader_key)["text"]
         self.assertIn("Look at the lists below only", look)
         self.assertIn("Stock items (stock__items): look only.", look)
-        for words in ("HOW TO SEND", "send ONE entry", "suggestions a day"):
+        for words in ("HOW TO SEND", "send ONE entry", "suggestions you send in a day"):
             self.assertNotIn(words, look)
         helpers.turn_off(self.conn, self.data, self.helper.id)
         self.assertEqual(self.api_get("/api/v1/guide", self.key).status_code, 401)

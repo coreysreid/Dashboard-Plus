@@ -36,7 +36,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
         "CHANGES below). You can never delete or merge records: to remove or combine one, tell the person what to do "
         "on their own screen.",
         f"- Before each new batch, and after a limit or validation refusal, read this guide again with "
-        f"{GUIDE_ROUTE}. The allowance and waiting count in a copied message can be out of date. Use the current "
+        f"{GUIDE_ROUTE}. The waiting count in a copied message can be out of date. Use the current "
         "answer; do not keep retrying a refused send.",
         "",
     ]
@@ -140,9 +140,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
                   *_change_lines(store, allowed, helper),
                   "",
                   "LIMITS",
-                  f"- This connection may send {limits['suggestions_per_day']} suggestions today (the household's own "
-                  f"calendar day); {limits['suggestions_left_today']} are left today. If you reach it, stop and tell the "
-                  "person: they can allow more on the Review page.",
+                  "- There is no limit on how many suggestions you send in a day.",
                   f"- At most {limits['review_queue_limit']} of this connection's suggestions can wait on Review at once; "
                   f"{limits['suggestions_waiting']} are waiting now. If it is full, ask the person to review them "
                   "first.",

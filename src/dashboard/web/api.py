@@ -262,9 +262,7 @@ def starting_fields(store: records.Records, info) -> dict:
 
 def limits_for(conn, helper) -> dict:
     """A helper's limits and how much of them is used now, as /me and the guide report them."""
-    limit = proposals.limit_today(conn, helper)  # 200, plus any "Allow 200 more today" (decision 0101)
-    return {"entries_per_call": MAX_ENTRIES, "suggestions_per_day": limit,
-            "suggestions_left_today": max(0, limit - proposals.used_today(conn, helper)),
+    return {"entries_per_call": MAX_ENTRIES,
             "review_queue_limit": _queue_limit(),
             "suggestions_waiting": proposals.waiting_for(conn, helper),
             "max_body_bytes": MAX_BODY,

@@ -1,4 +1,4 @@
-"""Tests for faster Review (decision 0101): Accept all by group, ticked rows, keys, fixed buttons and Allow 200 more today."""
+"""Tests for faster Review (decision 0101): Accept all by group, ticked rows, keys and fixed buttons, and no daily limit (0405)."""
 import json
 import re
 import shutil
@@ -310,56 +310,23 @@ class LayoutTests(SpeedTestCase):
         self.assertNotIn("Accept ticked", page)
 
 
-class AllowanceTests(SpeedTestCase):
-    def test_each_press_adds_two_hundred_for_today_only(self):
-        now = datetime.now(timezone.utc)  # read once, so midnight passing mid-test cannot change "today"
-        self.assertEqual(proposals.limit_today(self.conn, self.helper, now=now), 200)
-        self.assertEqual(proposals.allow_more(self.conn, self.helper.id, now=now), 400)
-        self.assertEqual(proposals.allow_more(self.conn, self.helper.id, now=now), 600)
-        yesterday = now - timedelta(days=1)
-        proposals.allow_more(self.conn, self.helper.id, now=yesterday)
-        self.assertEqual(proposals.limit_today(self.conn, self.helper, now=now), 600)  # yesterday's press counts for nothing
-        self.assertEqual(proposals.limit_today(self.conn, self.helper, now=yesterday), 400)
-        tomorrow = now + timedelta(days=1)
-        self.assertEqual(proposals.limit_today(self.conn, self.helper, now=tomorrow), 200)
-        other, _key = helpers.issue(self.conn, self.data, "Other helper", "suggest", ["stock"])
-        self.assertEqual(proposals.limit_today(self.conn, other, now=now), 200)  # only that helper
+class NoDailyLimitTests(SpeedTestCase):
+    """A connection may send as many suggestions in a day as fit on Review (decision 0405, replacing 0101's 200)."""
 
-    def test_a_press_is_in_the_history_with_who_and_when(self):
-        proposals.allow_more(self.conn, self.helper.id)
-        row = self.conn.execute("SELECT * FROM core__audit WHERE action = 'helper_allow_more'").fetchone()
-        self.assertEqual((row["actor"], row["table_name"], row["record_id"]), ("person", "core__helpers", self.helper.id))
-        self.assertEqual(json.loads(row["after"])["extra"], 200)
-        self.assertEqual(json.loads(row["after"])["day"], proposals.today()[0])
-        kept = self.conn.execute("SELECT * FROM core__helper_allowances").fetchone()
-        self.assertEqual((kept["granted_by"], kept["extra"]), ("person", 200))
-        self.assertTrue(kept["granted_at"])
-
-    def test_more_allowed_lets_the_helper_send_more_today(self):
-        self.fill(200)
-        with self.assertRaises(ProposalError) as caught:
-            self.send([self.bought(self.beans)], key="one-more")
-        self.assertEqual(caught.exception.code, "daily_limit")
-        proposals.allow_more(self.conn, self.helper.id)
+    def test_more_than_two_hundred_a_day_are_taken(self):
+        self.fill(450)
         self.send([self.bought(self.beans)], key="one-more")
-        self.fill(199)
-        with self.assertRaises(ProposalError):
-            self.send([self.bought(self.beans)], key="past-400")
+        self.assertEqual(proposals.used_today(self.conn, self.helper), 451)
+        limits = self.client.get("/api/v1/me", base_url=BASE,
+                                 headers={"Authorization": f"Bearer {self.key}"}).get_json()["limits"]
+        self.assertNotIn("suggestions_per_day", limits)
+        self.assertNotIn("suggestions_left_today", limits)
 
-    def test_the_raised_limit_is_checked_again_inside_the_write_lock(self):
-        self.fill(200)
-        proposals.allow_more(self.conn, self.helper.id)
-        real, looks = proposals.limit_today, []
-
-        def racing(conn, helper, now=None):  # the first look sees the raised limit; by the write it is gone
-            looks.append(1)
-            return real(conn, helper, now) if len(looks) == 1 else proposals.MAX_PER_DAY
-        proposals.limit_today = racing
-        self.addCleanup(setattr, proposals, "limit_today", real)
-        with self.assertRaises(ProposalError) as caught:
-            self.send([self.bought(self.beans)], key="racing")
-        self.assertEqual(caught.exception.code, "daily_limit")
-        self.assertEqual(len(looks), 2)
+    def test_the_pages_say_how_many_were_sent_and_offer_no_limit(self):
+        self.fill(210)
+        self.assertIn("Sent today: 210 suggestions.", self.page("/settings/connections"))
+        for page in (self.page("/settings/connections"), self.page()):
+            self.assertNotIn("more today", page)
 
     def test_the_day_is_the_households_own_and_used_today_follows_it(self):
         before = datetime.now().astimezone().date().isoformat()
@@ -370,101 +337,7 @@ class AllowanceTests(SpeedTestCase):
         self.fill(2, at=(datetime.fromisoformat(began + "+00:00") + timedelta(seconds=1)).isoformat())
         self.assertEqual(proposals.used_today(self.conn, self.helper), 2)
 
-    def test_a_helper_off_or_look_only_cannot_be_given_more(self):
-        reader, _key = helpers.issue(self.conn, self.data, "Look helper", "read", ["stock"])
-        with self.assertRaises(proposals.AllowanceRefused):
-            proposals.allow_more(self.conn, reader.id)
-        helpers.turn_off(self.conn, self.data, self.helper.id)
-        with self.assertRaises(proposals.AllowanceRefused):
-            proposals.allow_more(self.conn, self.helper.id)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__helper_allowances").fetchone()[0], 0)
-
-    def test_the_429_tells_the_helper_to_stop_and_ask(self):
-        self.fill(200)
-        response = self.client.post("/api/v1/proposals", base_url=BASE, headers={"Authorization": f"Bearer {self.key}"},
-                                    json={"request_key": "over", "why": WHY, "entries": [self.bought(self.beans)]})
-        self.assertEqual(response.status_code, 429)
-        body = response.get_json()
-        self.assertEqual(body["error"], "daily_limit")
-        self.assertIn("Stop sending now and ask the household", body["message"])
-        self.assertIn("they can allow more on the Review page", body["message"])
-        partly = proposals.daily_limit_message(200, 10)
-        self.assertIn("has 10 of its 200 suggestions left for today, fewer than this request holds", partly)
-
-    def test_the_helper_sees_its_raised_limit_in_me(self):
-        proposals.allow_more(self.conn, self.helper.id)
-        self.fill(5)
-        limits = self.client.get("/api/v1/me", base_url=BASE,
-                                 headers={"Authorization": f"Bearer {self.key}"}).get_json()["limits"]
-        self.assertEqual((limits["suggestions_per_day"], limits["suggestions_left_today"]), (400, 395))
-
-    def test_a_helper_cannot_allow_itself_more(self):
-        self.fill(200)
-        auth = {"Authorization": f"Bearer {self.key}"}
-        for path in ("/api/v1/allow-more", f"/api/v1/helpers/{self.helper.id}/allow-more",
-                     f"/settings/connections/{self.helper.id}/allow-more"):
-            response = self.app.test_client().post(path, base_url=BASE, headers=auth, json={})
-            self.assertIn(response.status_code, (302, 400, 403, 404, 405), path)
-        self.assertEqual(proposals.limit_today(self.conn, self.helper), 200)
-
-    def allow_token(self, page):
-        return re.search(r'name="allow_token" value="([^"]+)"', page).group(1)
-
-    def test_review_offers_allow_more_only_when_the_helper_is_near_its_limit(self):
-        self.fill(150)
-        self.assertNotIn("Allow 200 more today", self.page())
-        self.fill(10)
-        page = self.page()
-        self.assertIn("Pantry helper has used 160 of its 200 suggestions for today, so it has 40 left.", page)
-        self.assertIn('aria-label="Allow 200 more suggestions today for Pantry helper"', page)
-        page = self.follow(f"/settings/connections/{self.helper.id}/allow-more",
-                           {"allow_token": self.allow_token(page), "back": "review"})
-        self.assertIn("Pantry helper may now send 200 more suggestions today: 400 in all for today. "
-                      "Tomorrow its limit is back to 200.", page)
-        self.assertNotIn('name="allow_token"', page)  # 240 left: no longer near
-
-    def test_the_same_button_twice_allows_more_once_and_a_new_press_again(self):
-        self.fill(200)
-        token = self.allow_token(self.page())
-        self.follow(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": token, "back": "review"})
-        again = self.follow(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": token, "back": "review"})
-        self.assertIn("That button was already pressed, so nothing more was allowed this time.", again)
-        self.assertEqual(proposals.limit_today(self.conn, self.helper), 400)
-        self.fill(200)
-        self.follow(f"/settings/connections/{self.helper.id}/allow-more",
-                    {"allow_token": self.allow_token(self.page()), "back": "review"})
-        self.assertEqual(proposals.limit_today(self.conn, self.helper), 600)
-
-    def test_allow_more_needs_the_pages_token_and_a_button_token_for_that_helper(self):
-        self.fill(200)
-        other, _key = helpers.issue(self.conn, self.data, "Other helper", "suggest", ["stock"])
-        token = self.allow_token(self.page())
-        self.assertEqual(self.post(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": token},
-                                   token=False).status_code, 400)
-        page = self.follow(f"/settings/connections/{other.id}/allow-more", {"allow_token": token})  # bound to the first
-        self.assertIn("This page was out of date, so nothing more was allowed.", page)
-        page = self.follow(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": "made-up"})
-        self.assertIn("This page was out of date", page)
-        self.assertEqual(proposals.limit_today(self.conn, self.helper), 200)
-        self.assertEqual(proposals.limit_today(self.conn, other), 200)
-
-    def test_settings_helpers_shows_today_and_offers_allow_more_beside_the_helper(self):
-        self.fill(30)
-        page = self.page("/settings/connections")
-        self.assertIn("Today: 30 of 200 suggestions used.</p>", page)
-        self.assertIn("Today: 30 of 200 suggestions used.", page)
-        self.assertNotIn("Allow 200 more today", page)
-        self.fill(140)
-        self.assertIn("Today: 170 of 200 suggestions used. It is near today's limit.", self.page("/settings/connections"))
-        self.fill(30)
-        page = self.page("/settings/connections")
-        self.assertIn("Today: 200 of 200 suggestions used. It has used all of today's.", page)
-        page = self.follow(f"/settings/connections/{self.helper.id}/allow-more", {"allow_token": self.allow_token(page)})
-        self.assertIn("Pantry helper may now send 200 more suggestions today: 400 in all for today.", page)
-        self.assertIn("Today: 200 of 400 suggestions used.", page)
-
     def test_the_review_queue_cap_is_unchanged(self):
-        proposals.allow_more(self.conn, self.helper.id)
         self.assertEqual(proposals.MAX_WAITING, 500)
         with self.assertRaises(ProposalError) as caught:
             proposals.submit(self.conn, self.registry, self.helper,

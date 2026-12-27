@@ -98,53 +98,6 @@ def _spend_new_key_token(token: str, helper_id: int) -> str | None:
         return ALREADY_CHANGED if token and forms["used"].get(token) == helper_id else NEW_KEY_OUT_OF_DATE
 
 
-ALLOW_FORMS_KEPT = 200  # open "Allow 200 more today" buttons remembered at once
-ALLOW_USED = ("That button was already pressed, so nothing more was allowed this time. If the connection needs still "
-              "more, press Allow 200 more today again.")
-ALLOW_OUT_OF_DATE = "This page was out of date, so nothing more was allowed. Press Allow 200 more today again."
-
-
-def _allow_forms() -> dict:
-    """One-use tokens for "Allow 200 more today" buttons, each bound to one helper (decision 0101, like 0093).
-
-    A button pressed twice (a double click, a resent form) allows 200 more once. A helper can never press it:
-    the API has no such route, and a page's form needs the browser's own cookie, page token and this token."""
-    return current_app.config.setdefault("HELPER_ALLOW_FORMS", {"open": {}, "used": {}})
-
-
-def allow_token(helper_id: int) -> str:
-    token = secrets.token_urlsafe(16)
-    with _forms_lock:
-        forms = _allow_forms()
-        forms["open"][token] = helper_id
-        while len(forms["open"]) > ALLOW_FORMS_KEPT:
-            forms["open"].pop(next(iter(forms["open"])))
-    return token
-
-
-def _spend_allow_token(token: str, helper_id: int) -> str | None:
-    """None if this button may allow more for this helper now (and it is spent); otherwise the reason."""
-    with _forms_lock:
-        forms = _allow_forms()
-        if token and forms["open"].get(token) == helper_id:
-            del forms["open"][token]
-            forms["used"][token] = helper_id
-            while len(forms["used"]) > ALLOW_FORMS_KEPT:
-                forms["used"].pop(next(iter(forms["used"])))
-            return None
-        return ALLOW_USED if token and forms["used"].get(token) == helper_id else ALLOW_OUT_OF_DATE
-
-
-def near_limits(conn) -> list[dict]:
-    """Helpers that have used (or nearly used) today's suggestions, each with a fresh Allow 200 more button."""
-    found = []
-    for helper in helpers.all_helpers(conn):
-        near = proposals.near_limit(conn, helper)
-        if near:
-            found.append(dict(near, id=helper.id, name=helper.name, allow_token=allow_token(helper.id)))
-    return found
-
-
 def _address() -> str:
     return f"http://127.0.0.1:{current_app.config['PORT']}/api/v1"
 
@@ -318,12 +271,8 @@ def _recent(text: str | None) -> bool:
 
 
 def _today(conn, helper: helpers.Helper) -> dict | None:
-    """What a helper that may suggest has used of today's limit, and an Allow 200 more button when it is near."""
-    if not helper.active or not helper.may_suggest:
-        return None
-    used, limit = proposals.used_today(conn, helper), proposals.limit_today(conn, helper)
-    near = limit - used < proposals.MAX_ENTRIES
-    return {"used": used, "limit": limit, "near": near, "allow_token": allow_token(helper.id) if near else None}
+    """How many suggestions a helper that may suggest has sent today. Nothing limits it (decision 0405)."""
+    return {"used": proposals.used_today(conn, helper)} if helper.active and helper.may_suggest else None
 
 
 # Each kind of line in a connection's history, in household words (decision 0368). A line of another kind, such as
@@ -432,15 +381,11 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
     changed = helpers.get(conn, request.args.get("changed", 0, type=int)) if request.args.get("changed") else None
     if changed is not None and (changed.rotated_at is None or changed.key_unfinished):
         changed = None
-    allowed = helpers.get(conn, request.args.get("allowed", 0, type=int)) if request.args.get("allowed") else None
-    allow_error = ALLOW_MESSAGES.get(request.args.get("allow", ""))
     saved = helpers.get(conn, request.args.get("saved", 0, type=int)) if request.args.get("saved") else None
     return render_template("helpers.html", rows=rows, parts=parts, values=values or {}, error=error,
                            health_boxes=any(box["health"] for p in parts for box in p["lists"]),
                            any_hints=any(p["hints"] for p in parts), saved=saved, health_needed=request.args.get("health") == "needed",
                            saved_words=_consent_words(saved, bool(set(saved.modules) & hint_parts)) if saved else None,
-                           allowed=allowed, allowed_limit=proposals.limit_today(conn, allowed) if allowed else None,
-                           allow_error=allow_error, allow_more=proposals.ALLOW_MORE,
                            earlier_off=connections_cleared.notice(conn),
                            key_error=key_error, turned_off=turned_off, form_token=_new_form_token(),
                            changed=changed, changed_on=_when(changed.rotated_at) if changed else None,
@@ -577,24 +522,3 @@ def consent(helper_id):
     skipped = request.form.get("health") != "yes" and any(  # nothing was given, so say why (decision 0368)
         n in registry and registry[n].table.health for n in request.form.getlist("sensitive"))
     return redirect(url_for("helper_settings.helpers_page", saved=helper_id, health="needed" if skipped else None))
-
-
-ALLOW_MESSAGES = {"used": ALLOW_USED, "stale": ALLOW_OUT_OF_DATE}  # fixed codes, never text from the address
-
-
-@helper_settings.post("/settings/connections/<int:helper_id>/allow-more")
-@helper_settings.post("/settings/helpers/<int:helper_id>/allow-more")
-def allow_more(helper_id):
-    """Allow a helper 200 more suggestions today, once per button (decision 0101). Pressing again adds 200 more."""
-    back = "review.review" if request.form.get("back") == "review" else "helper_settings.helpers_page"
-    helper = helpers.get(current_app.config["CONNECT"](), helper_id)
-    if helper is not None and not _mine(helper):  # somebody else's (decision 0375)
-        return redirect(url_for(back, allow="stale"))
-    refusal = _spend_allow_token(request.form.get("allow_token", ""), helper_id)
-    if refusal:
-        return redirect(url_for(back, allow="used" if refusal == ALLOW_USED else "stale"))
-    try:
-        proposals.allow_more(current_app.config["CONNECT"](), helper_id)
-    except PlainError:
-        return redirect(url_for(back, allow="stale"))
-    return redirect(url_for(back, allowed=helper_id))

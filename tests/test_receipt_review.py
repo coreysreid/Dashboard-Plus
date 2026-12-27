@@ -648,7 +648,6 @@ class RepeatReceiptTests(ReceiptTestCase):
     # check 14
     def test_many_earlier_receipts_and_a_long_candidate_stay_quick(self):
         entries = [self.bought(self.beans, n + 1) for n in range(50)]
-        proposals.allow_more(self.conn, self.helper.id)  # 301 suggestions today: the household allowed more
         for n in range(201):
             self.send([self.bought(self.tomatoes, n + 1)], key=f"old-{n}", context=CONTEXT)
         self.send(entries, key="long-1", context=CONTEXT)

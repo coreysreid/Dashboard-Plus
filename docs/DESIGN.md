@@ -1649,7 +1649,7 @@ a Stock in leaves its new item waiting. Imports never carry either.
 - Suggestions add new records, or change records already there (0173, below);
   a connection never deletes. `request_key` is required; the same key
   and body returns the original batch, a different body is refused (409).
-- At most **50 entries per call** and **200 suggested rows per connection per day** (the household can press "Allow 200 more today", decision 0101);
+- At most **50 entries per call**, with no limit on how many in a day (decision 0405, replacing the 200 of 0101);
   body at most 64 KB; JSON only.
 - Every suggestion is tried by a full dry run before it is stored; any problem
   refuses the whole call and names entry, table and field.
@@ -1704,15 +1704,15 @@ a Stock in leaves its new item waiting. Imports never carry either.
   shape in the code is missing from it, or the reverse (0084).
 - Deferred: suggested deletions (never planned), a connection amending or
   withdrawing its own waiting suggestion, a private-details grant, per-table
-  scope, a command-line tool, forgetting request keys, refs across requests, and
-  editing a suggestion on Review ("Change then accept").
+  scope, a command-line tool, forgetting request keys, refs across requests. A person can change a
+  waiting suggestion's amounts on Review (0333, 0405).
 
 ### Limits and refusals in one place (0191)
 
 | Limit | Value | Where in the code | Told to the connection by |
 |---|---|---|---|
 | Entries in one send | 50 | `proposals.MAX_ENTRIES` | `/me`, the guide, the description, both suggest tools |
-| Suggested rows a day | 200, plus 200 per "Allow 200 more today" | `proposals.MAX_PER_DAY`, `ALLOW_MORE` | `/me`, the guide |
+| Suggested rows a day | No limit (0405) | | the guide |
 | Waiting on Review at once | 500 (a setting) | `proposals.MAX_WAITING` | `/me`, the guide |
 | Requests a minute | 120 per connection; 600 hellos shared | `api.REQUESTS_PER_MINUTE`, `HELLOS_PER_MINUTE` | `/me`, the guide |
 | Body | 65,536 bytes (hello: 1,024) | `api.MAX_BODY`, `HELLO_MAX_BODY` | `/me`, the description |

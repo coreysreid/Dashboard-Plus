@@ -126,7 +126,7 @@ class ReviewWordsTests(StockCase):
     def test_review_says_what_accepting_will_say(self):
         _status, page = self.get("/review")
         self.assertIn("If you accept, it will say 6 tins", page)
-        self.assertIn("Change then accept", page)
+        self.assertIn("Change the amount", page)
         self.assertEqual(self.total(), 4)  # looking changes nothing
 
     def test_change_then_accept_uses_the_changed_amount_and_day(self):

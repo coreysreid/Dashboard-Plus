@@ -172,6 +172,7 @@ TOPICS = (
            "Which parts of your records?", "Let it use health lists", "Let it read access hints",
            "Save what it may read", "Make a key", "Connect an AI assistant",
            "Starting message for your assistant", "Make a new key", "Turn off access", "Accept", "Reject",
+           "Change the amount", "Save and keep waiting", "Change then accept",
            "Accept ticked", "Reject ticked", "Added together", "Undo", "Look again", "What crossed",
            "Include sensitive details?", "Yes, let it read this", "No, give nothing", "Give it everything",
            "Set a password", "Who gave it what, and when")),

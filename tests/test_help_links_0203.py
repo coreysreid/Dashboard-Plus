@@ -41,7 +41,7 @@ AFTER_AN_ACTION = {
     "restore.restored": "shown after Restore this backup",
     "receipt_line.choose": "opened from Review for a receipt line a helper sent",
     "review.earlier": "opened from Review for a receipt a helper sent earlier",
-    "review.change_form": "opened from Review's Change then accept for one waiting Stock in (decision 0333)",
+    "review.change_form": "opened from Review's Change the amount on one waiting suggestion (decisions 0333 and 0405)",
 }
 
 
