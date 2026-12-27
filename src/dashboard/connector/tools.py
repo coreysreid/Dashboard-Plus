@@ -116,7 +116,7 @@ TOOLS = [
          "how to add a new Stock item with its starting amount in one entry, one invented example for each list with "
          "its own ways of working (pet weigh-ins, feedings, vehicle odometer readings, a routine's done or skipped "
          "times, Garden jobs), what is never given to a connection (medicines, prices, money back, codes, Money) and that "
-         "the person types those in themselves, how units and the household's own day apply, how to send, and today's "
+         "the person types those in themselves, how units and the household's own day apply, how to send, and its "
          "limits. " + REVIEW_NOTE + " " + NEVER_STORE + " " + NO_MONEY + " " + SUGGEST_WHERE + " " + EMPTY_GUIDE +
          " It holds no records and never the key. Call again before each batch; its limits and "
          "grants may have changed since a copied guide.",
