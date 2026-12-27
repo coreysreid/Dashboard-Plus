@@ -1,6 +1,6 @@
 # What the live connector test found, checked against the code
 
-Status: **waiting for two answers from User 1**, 28 December 2026. From User 1's own test of 2.0.0 on Windows with an AI
+Status: **waiting for two answers from User 1**, 27 December 2026. From User 1's own test of 2.0.0 on Windows with an AI
 assistant. Numbers are the findings' own. Names of people, pets and clinics in the test are left out on purpose.
 
 ## Decided

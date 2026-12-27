@@ -1,8 +1,8 @@
 # 0406. The household chooses how food is categorised
 
 - **Status:** Accepted, not built yet
-- **Date:** 2026-12-28
-- **Decided by:** User 1 ("Let them choose those three seem like good recommendations", 28 December 2026); Claude for how it is done (delegated)
+- **Date:** 2026-12-27
+- **Decided by:** User 1 ("Let them choose those three seem like good recommendations", 27 December 2026); Claude for how it is done (delegated)
 - **Part of:** [the connector test plan](../plans/connector-test-recommendations.md), question A (finding 21)
 
 ## In plain words
