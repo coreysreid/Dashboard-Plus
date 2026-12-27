@@ -135,6 +135,7 @@ test_medicine_plan_missed_0329 = ["medicine_doses", "medicine_plan", "people"]
 test_migrations = "*"
 test_module_bills_insurance = "*"
 test_module_collections = "*"
+test_module_comms = "*"
 test_module_confinement = []
 test_module_documents = ["documents", "people", "stock"]
 test_module_garden = ["garden", "people", "stock"]
