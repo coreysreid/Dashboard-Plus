@@ -411,7 +411,8 @@ def op_used(store, info, op: str) -> int | None:
     return row[0] if row is not None else None
 
 
-def save(store, info, entry_id: int | None, values: dict, answer: str, op: str, actor: str = "person") -> tuple[int, bool]:
+def save(store, info, entry_id: int | None, values: dict, answer: str, op: str, actor: str = "person",
+         seen: dict | None = None) -> tuple[int, bool]:
     """Save an entry with the person's answer about Stock, all in one transaction: "take" takes the amount off the
     chosen Stock item (once per one-use number `op`), "skip" saves without taking (and puts back an earlier take).
     Returns (entry id, saved now); a second press of the same Save returns the first entry and saves nothing."""
@@ -423,6 +424,9 @@ def save(store, info, entry_id: int | None, values: dict, answer: str, op: str, 
         if entry_id is None:
             entry_id = store._create(info, values, actor)
         else:
+            if seen is not None and store._row(info, entry_id) != seen:  # before anything is put back (decision 0404)
+                from dashboard.core.records import RecordChanged
+                raise RecordChanged("This record was changed a moment ago. Nothing was saved.")
             if answer == "skip":
                 give_back(store, info, entry_id, actor, why=": you chose not to take it for this feeding")
             store._update(info, entry_id, values, actor)

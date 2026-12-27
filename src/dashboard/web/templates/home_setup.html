@@ -133,7 +133,7 @@ Come back any time: this page is on Home and in Settings.</p>
     <details>
       <summary>Rename, move or delete {{ p.name }}</summary>
       <form class="record" method="post" action="/set-up-home/places/{{ p.id }}">
-        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="_opened" value="{{ p.opened }}">
         {% if welcome %}<input type="hidden" name="welcome" value="1">{% endif %}
         <div><label for="name-{{ p.id }}">Name</label>
           <input type="text" id="name-{{ p.id }}" name="name" maxlength="80" value="{{ p.name }}"></div>

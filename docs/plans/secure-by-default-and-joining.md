@@ -96,11 +96,11 @@ seconds, one press in five a save. All on one machine, so home Wi-Fi and its enc
 - A slow USB stick or an old computer will manage fewer. Encrypted saves rewrite the whole file, so they slow as it
   grows; 0376 says to look again at 50 MB.
 
-**The fault: the second save wins silently.** Two people open the same record; the first saves a note; the second, whose
+**Fixed on 27 December 2026 (decision 0404).** The fault: the second save won silently. Two people open the same record; the first saves a note; the second, whose
 page still shows the old version, saves too. The first person's note is gone from the record with no warning. It can be
 found in History, but nobody is told. This was reproduced on 27 December 2026 and affects the ordinary edit page. Mark
-done and similar buttons already refuse in this case. **Fix this first, whatever else is decided:** the page remembers
-which version it opened, and a save on an older version shows both and asks.
+done and similar buttons already refuse in this case. Now the page remembers what it
+opened, and a save on an older version shows both and asks.
 
 ## First run
 
@@ -157,7 +157,7 @@ These do different jobs, and the pages must not blur them:
 
 | Stage | What changes | Size |
 |---|---|---|
-| 1. Fix the silent overwrite | Two editors are warned and nothing is lost | Small |
+| 1. Fix the silent overwrite: **done** (0404) | Two editors are warned and nothing is lost | Small |
 | 2. Its own window | Extensions kept out (option A) | Small to medium |
 | 3. Account first, always encrypted | New first run, own key per person, recovery sheet, moving 2.0 households | Large |
 | 4. App codes | Optional 2FA | Small, after 3 |

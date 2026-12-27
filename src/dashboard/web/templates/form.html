@@ -313,6 +313,15 @@
 {% endif %}
 {% else %}
 {% if record %}<p class="lead">Change what you need, then press Save changes. Nothing is saved until then.</p>{% endif %}
+{% if changed %}{# somebody else saved this record while the form was open (decision 0404) #}
+<div class="problem" role="alert" id="changed-box" tabindex="-1" data-changed-since>
+  <p class="m-0"><strong>Nothing is saved yet. {{ changed.who }} while you had it open.</strong></p>
+  {% if changed.both %}<p class="mt-15 mb-0 mx-0">You both changed the same thing. The form below has what you typed:</p>
+  <ul class="mt-15 mb-0 mx-0">{% for c in changed.both %}<li data-both="{{ c.name }}"><a href="#f-{{ c.name }}">{{ c.label }}</a>: {% if c.private %}a private detail. Open the record in another tab and press Show to read the saved one.{% else %}saved now is “{{ c.saved or "nothing" }}”; you typed “{{ c.typed or "nothing" }}”.{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if changed.theirs %}<p class="mt-15 mb-0 mx-0" data-theirs>Their change is kept in the form below for: {{ changed.theirs | join(", ") }}.</p>{% endif %}
+  <p class="mt-15 mb-0 mx-0">Check the form, change anything you need, then press Save changes. Or <a href="{{ read_href }}">keep the record as it is saved now</a>.</p>
+</div>
+{% endif %}
 {% if confirm %}{# a gentle check before saving, never a block (tables.toml `confirm`, decision 0111) #}
 <div class="problem" role="alert" id="confirm-box" tabindex="-1">
   <p class="m-0">Nothing is saved yet.</p>
@@ -338,6 +347,7 @@
 {% set expected = "" if confirm or stock_question else ' class="primary-expected"' | safe %}{# one expected action on a screen (decision 0374): a question asked before saving comes first #}
 <form class="record" id="record-form" method="post" action="{% if record %}/t/{{ info.name }}/{{ record.id }}{% else %}/t/{{ info.name }}/new{% endif %}">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if opened is not none %}<input type="hidden" name="_opened" value="{{ opened }}">{% endif %}
   {% if (confirm or stock_question) and then %}<input type="hidden" name="_then" value="{{ then }}">{% endif %}
   {% if record %}{% set no_secrets_for = (fields | selectattr("free_text") | map(attribute="name") | first) %}{% else %}{{ no_secrets() }}{% endif %}{# decision 0146: once per form #}
   {% set shown_fields = fields | rejectattr("more") | list %}{% set more_fields = fields | selectattr("more") | list %}

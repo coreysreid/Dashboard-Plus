@@ -47,6 +47,10 @@ class ActionStale(ActionNotAvailable):
     """The record changed while an action's form was open (or since the operation to undo); nothing changed."""
 
 
+class RecordChanged(PlainError):
+    """Somebody saved this record between the page's own check and this save (decision 0404); nothing changed."""
+
+
 class NeedsSplit(ValidationError):
     """A Stock out larger than the oldest batch but not than every batch it may use (decision 0370). It is refused
     exactly as before everywhere; the reviewed page reads `parts`, [(batch row, amount)] oldest use-by first."""
@@ -1305,12 +1309,13 @@ class Records:
             movement = self._create(movements, values, actor)
             return dict(plan, status="saved", movement=movement)
 
-    def update(self, name: str, record_id: int, values: dict, actor: str = "person") -> dict:
-        """Change some fields of a record; return what changed as {field: [before, after]}."""
+    def update(self, name: str, record_id: int, values: dict, actor: str = "person", seen: dict | None = None) -> dict:
+        """Change some fields of a record; return what changed as {field: [before, after]}. `seen` is the record the
+        caller checked: if one of these fields was saved since, RecordChanged is raised and nothing changes (0404)."""
         self._check_actor(actor)
         info = self.info(name)
         with db.transaction(self.conn):
-            return self._update(info, record_id, values, actor)
+            return self._update(info, record_id, values, actor, seen)
 
     def action(self, name: str, record_id: int, key: str, actor: str = "person", op: str | None = None,
                today: date | None = None) -> dict:
@@ -1352,9 +1357,11 @@ class Records:
                          "on": (today or date.today()).isoformat()})
             return changed
 
-    def _update(self, info: TableInfo, record_id: int, values: dict, actor: str) -> dict:
+    def _update(self, info: TableInfo, record_id: int, values: dict, actor: str, seen: dict | None = None) -> dict:
         """`update` inside a transaction the caller has already started."""
         current = self._row(info, record_id)
+        if seen is not None and any(current.get(k) != seen.get(k) for k in values if k in info.table.columns):
+            raise RecordChanged("This record was changed a moment ago. Nothing was saved.")
         values = self._keep_off_links(info, values, current)
         values = self._ledger_tags(info, values, actor)
         cleaned = self.clean(info, values, creating=False)

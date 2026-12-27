@@ -6,7 +6,7 @@ from flask import Blueprint, abort, current_app, jsonify, make_response, redirec
 from dashboard.core import actions, confirm, dates, calendars_corrections, evidence, fraud_guard, on_order, records, \
     schema, settings, suggest, takes_from, users
 from dashboard.core.units import unit_for
-from dashboard.web import cell_links, display, record_page
+from dashboard.web import cell_links, display, edit_conflict, record_page
 from dashboard.web.settings_detail_page import shows
 
 pages = Blueprint("pages", __name__)
@@ -424,10 +424,11 @@ def plan_change_link(store, info, record):
 
 def _render_form(info, store, values, errors, from_form, record=None, status=200, saved=None, back=None,
                  done=None, notice=None, confirm_warnings=None, then=None, editing=False, arranging=False,
-                 stock_question=None, showing_set_aside=False):
+                 stock_question=None, showing_set_aside=False, opened=None, changed=None):
     """A record's page. An existing record reads first (decision 0148): its summary and panels, with Edit opening
     the form (`editing`); a new record, a refused save and a private record after Show are always the form.
-    `arranging` adds Arrange this page's buttons to each card (decision 0149)."""
+    `arranging` adds Arrange this page's buttons to each card (decision 0149). `opened` is what the form said was saved
+    when it was first opened, kept while its mistakes are put right; `changed` is what somebody else saved since (0404)."""
     reading = record is not None and not editing
     arranging = arranging and reading
     fields = display.build_fields(store, info, values, errors, from_form, editing=record is not None, saved=record)
@@ -521,7 +522,9 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
                            moves=_moves(store, info, record),
                            clinic_link=clinic_visit_link(store, info, record),
                            plan_link=plan_change_link(store, info, record) if record else None,
-                           actions=display.actions_for(info, record), done=done, notice=notice, held_here=held_here,
+                           actions=display.actions_for(info, record), done=done, notice=notice, held_here=held_here, changed=changed,
+                           opened=(edit_conflict.opened(store, info, record) if opened is None else opened)
+                           if editing and record else None,
                            on_order_tools=on_order_pages.tools(store, info, record) if reading else None,
                            on_order_href=_on_order_href(store, info, values, errors),
                            erase_href=erase_page.href(store, info, record) if record else None,
@@ -897,6 +900,17 @@ def show_private_record(table, record_id):
                         notice=_reworded_notice(store, info, record))
 
 
+def _changed_question(info, store, record: dict, values: dict):
+    """The form again when somebody else saved this record after it was opened (decision 0404): nothing is saved, what
+    this person typed is still there, and Save changes then saves what the form shows. None when there is no clash."""
+    cleaned = store.clean(info, values, creating=False)
+    found = edit_conflict.changed_since(store, info, record, cleaned)
+    if found is None:
+        return None
+    raw, words = edit_conflict.merge(store, info, record, cleaned, _raw_form(info), found)
+    return _render_form(info, store, raw, {}, True, record=record, status=409, editing=True, changed=words)
+
+
 @pages.post("/t/<table>/<int:record_id>")
 def update_record(table, record_id):
     info, store = _info(table), _store()
@@ -907,29 +921,39 @@ def update_record(table, record_id):
     led = guided(store, info, record)
     if led:  # nothing is changed from the generic form for a guided list (decision 0162)
         return redirect(led["href"], 303)
+    opened = request.form.get(edit_conflict.FIELD)  # carried on until the save, so a fixed mistake is still checked
     try:
         values = _form_values(info, store, creating=False)
         confirm.apply_clears(store.conn, info, record, values, request.form.getlist("_clear"))  # decision 0174
+        if asked := _changed_question(info, store, record, values):
+            return asked
         held = _held(info, store, values, record)
         if held:
             return _render_form(info, store, _raw_form(info), {}, True, record=record, confirm_warnings=held,
-                                editing=True)
+                                editing=True, opened=opened)
         stock_before = takes_from.latest_words(store, info, record_id) if info.table.takes_from else None
         stock = takes_from_form.decide(store, info, values, record)  # taken from Stock (decision 0182)
         if stock and "question" in stock:
             return _render_form(info, store, _raw_form(info), {}, True, record=record, editing=True,
-                                stock_question=stock["question"])
+                                stock_question=stock["question"], opened=opened)
         if stock:
-            takes_from.save(store, info, record_id, values, stock["answer"], stock["op"])
+            takes_from.save(store, info, record_id, values, stock["answer"], stock["op"], seen=record)
         else:
-            store.update(table, record_id, values)
+            store.update(table, record_id, values, seen=record)
+    except records.RecordNotFound:
+        abort(404)
+    except records.RecordChanged:  # saved by somebody else in the moment since `record` was read
+        record = store.get(table, record_id)
+        return _changed_question(info, store, record, values) or _render_form(
+            info, store, record, {"_form": "This record was changed a moment ago. Nothing was saved. Look at it as it is "
+                                           "now, then make your change again."}, False, record=record, status=409, editing=True)
     except records.ValidationError as error:
         question = None
         if "_stock" in error.problems:  # Stock could not follow the change: offer to put it back instead
             question = takes_from_form.refused_question(store, info, record, values, error.problems["_stock"])
             error.problems.pop("_stock")
         return _render_form(info, store, fraud_guard.unechoed(_raw_form(info), error.problems), error.problems, True,
-                            record=record, status=422, editing=True, stock_question=question)
+                            record=record, status=422, editing=True, stock_question=question, opened=opened)
     if info.table.takes_from and takes_from.latest_words(store, info, record_id) != stock_before:
         return redirect(url_for("pages.edit_record", table=table, record_id=record_id, stock="1"))
     return redirect(url_for("pages.edit_record", table=table, record_id=record_id, saved="1"))

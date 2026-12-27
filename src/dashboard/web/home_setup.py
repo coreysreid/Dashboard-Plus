@@ -7,7 +7,7 @@ from flask import Blueprint, abort, current_app, redirect, render_template, requ
 
 from dashboard.core import records
 from dashboard.errors import with_label
-from dashboard.web import display
+from dashboard.web import display, edit_conflict
 
 home_setup = Blueprint("home_setup", __name__)
 PLACES = "stock__places"
@@ -19,6 +19,8 @@ NAME_LIMIT = 80
 # opened on its own (decision 0207): a Change link to its own page, opened in place where scripts run, so the page
 # holds one small link per place instead of a form with a list of places for each.
 MOVE_ALL_LIMIT = 150
+CHANGED = ("Nothing was changed. {name} was renamed or moved while you had this page open. This page now shows it as it is "
+           "saved; make your change again if you still need it.")  # decision 0404
 
 
 def _store() -> records.Records:
@@ -60,7 +62,8 @@ def _places(store: records.Records) -> tuple[list[dict], dict[int, dict]]:
     for place_id, row in rows.items():
         path = display.path_name(info, rows, row)
         places.append({"id": place_id, "name": row["name"], "path": path, "inside": row["inside"],
-                       "depth": path.count(display.PATH_SEPARATOR), "notes": row.get("notes")})
+                       "depth": path.count(display.PATH_SEPARATOR), "notes": row.get("notes"),
+                       "opened": edit_conflict.opened(store, info, row, only=("name", "inside"))})
     places.sort(key=lambda p: p["path"].lower())
     return places, {p["id"]: p for p in places}
 
@@ -219,13 +222,18 @@ def change_place(place_id):
     if not _ready(store):
         abort(404)
     try:
-        store.get(PLACES, place_id)
+        record = store.get(PLACES, place_id)
     except records.RecordNotFound:
         abort(404)
     values = {"name": request.form.get("name", "").strip()[:NAME_LIMIT],
               "inside": _place_id(request.form.get("inside"))}
     try:
-        store.update(PLACES, place_id, values)
+        info = store.registry[PLACES]
+        if edit_conflict.changed_since(store, info, record, store.clean(info, values, creating=False)):
+            return _page(store, CHANGED.format(name=record["name"]), status=409)
+        store.update(PLACES, place_id, values, seen=record)
+    except records.RecordChanged:
+        return _page(store, CHANGED.format(name=store.get(PLACES, place_id)["name"]), status=409)
     except records.ValidationError as error:
         return _page(store, f"Nothing was changed. {_problem_text(store.registry[PLACES], error.problems)}",
                      status=422)
