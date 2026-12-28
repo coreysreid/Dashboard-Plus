@@ -180,7 +180,7 @@ class PageTests(TempDirTestCase):
                  "/daily/pet_feeding__servings/sheet?subject=1", "/settings/export"]
         tables = 0
         for path in paths:
-            answer = self.client.get(path, base_url=BASE)
+            answer = self.post(path, version="redacted") if path == "/sheet/pets/pets" else self.client.get(path, base_url=BASE)
             if answer.status_code != 200:
                 continue
             page = Structure(answer.get_data(as_text=True))
@@ -260,7 +260,7 @@ class PageTests(TempDirTestCase):
                  "/daily/pet_feeding__servings/sheet?subject=1"]
         seen = 0
         for path in paths:
-            answer = self.client.get(path, base_url=BASE)
+            answer = self.post(path, version="redacted") if path == "/sheet/pets/pets" else self.client.get(path, base_url=BASE)
             if answer.status_code != 200:
                 continue
             seen += 1

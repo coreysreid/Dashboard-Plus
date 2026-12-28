@@ -380,7 +380,8 @@ def attention():
     found = {"running_low": _plain(watch.running_low(conn, allowed)),
              "expiring": _plain(watch.expiring(conn, allowed)),
              "supplies": _plain(watch.supplies(conn, allowed)),
-             "gaps": _plain(watch.gaps(conn, allowed))}
+             "gaps": _plain(watch.gaps(conn, allowed)),
+             "late_orders": _plain(watch.late_orders(conn, allowed))}
     _note_read(Counter(line["table"] for lines in found.values() for line in lines))
     return reply(found)
 

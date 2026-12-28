@@ -149,7 +149,7 @@ TOOLS = [
           "required": ["table", "record_id"], "additionalProperties": False},
          "GET", lambda a: f"/tables/{_seg(a['table'])}/records/{_seg(a['record_id'])}" + _query(a, "include")),
     Tool("dashboard_attention", "What needs attention",
-         "Read what Dashboard Plus shows under Needs attention, for the parts this connection may use: things running "
+         "Read what Dashboard Plus shows under Needs attention, for the parts this connection may use: orders that are late, things running "
          "low, expiring soon, days of supplies, and details worth filling in. These are the household's records, "
          "not a safety judgement.",
          NOTHING, "GET", lambda a: "/attention"),

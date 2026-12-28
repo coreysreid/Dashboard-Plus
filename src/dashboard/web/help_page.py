@@ -61,7 +61,7 @@ TOPICS = (
           "What shows there and why: running low, use-by and due dates, weights you asked about, Stop telling me "
           "with Undo, and This week at a glance.",
           ("Needs attention", "Days of cover", "See each item counted or left out", "Weights you asked about",
-           "Tell me if the weight goes below", "Tell me if the weight goes above", "Running low", "Keep at least",
+           "Tell me if the weight goes below", "Tell me if the weight goes above", "Orders not here yet", "Received", "Cancel this order", "Running low", "Keep at least",
            "Make a shopping list", "Use-by and due dates", "Worth filling in", "Fill this in",
            "Have you thought about…?", "Stop telling me about this one", "Undo", "Arrange Home",
            "See what needs attention", "This week at a glance", "This week in words")),

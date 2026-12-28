@@ -130,6 +130,44 @@ def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: da
     return sorted(items, key=lambda i: (i.sort_key, i.name))
 
 
+@dataclass
+class LateOrder(WatchItem):
+    """An order still on order after its expected day (decision 0410)."""
+    supplier: str | None = None
+    days_late: int = 0
+
+
+def late_orders(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date | None = None) -> list[LateOrder]:
+    """Orders past the day they were expected and not yet received or cancelled, latest first. It says how late, never
+    why. An order whose item is in a list not in `registry` is told without the item's name."""
+    from dashboard.core import on_order  # it reads records, which this file does not need to load
+    today, style, found = today or date.today(), None, []
+    for info in registry.values():
+        rule = on_order.rule_of(info)
+        if not rule:
+            continue
+        target = registry.get(schema.table_name(info.module.name, rule["target"]))
+        supplier = info.table.columns.get("supplier")
+        for row in db.kept_rows(conn, f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND {rule['status']} = 'ordered' "
+                                      f"AND {rule['expected']} < ?", [today.isoformat()]):
+            order = dict(row)
+            late, name = on_order.days_late(order, rule, today), "An order"
+            if not late:
+                continue
+            if target is not None:
+                item = conn.execute(f"SELECT * FROM {target.name} WHERE id = ? AND deleted_at IS NULL",
+                                    (order[rule["item"]],)).fetchone()
+                if item is None:
+                    continue
+                name = _name(target, item)
+            style = style or dates.household_style(conn)
+            who = order.get("supplier") if supplier is not None and not supplier.sensitive else None
+            words = on_order.amount_words(order[rule["amount"]], order.get(rule["unit"]))
+            found.append(LateOrder(info.name, order["id"], name, f"{words}{f' from {who}' if who else ''}, "
+                                   f"{on_order.when_words(order, rule, style, today)}", -late, who or None, late))
+    return sorted(found, key=lambda i: (i.sort_key, i.name))
+
+
 def other_tables(registry: dict[str, TableInfo]) -> list[TableInfo]:
     """The lists whose watched date is not a due date for Things to do: a use-by date (Household stock batches)."""
     return [info for info in registry.values() if isinstance(info.table.watch, dict)

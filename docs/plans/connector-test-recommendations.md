@@ -1,6 +1,6 @@
 # What the live connector test found, checked against the code
 
-Status: **waiting for one answer from User 1**, 27 December 2026. From User 1's own test of 2.0.0 on Windows with an AI
+Status: **all three questions answered; being built**, 27 December 2026. From User 1's own test of 2.0.0 on Windows with an AI
 assistant. Numbers are the findings' own. Names of people, pets and clinics in the test are left out on purpose.
 
 ## Decided
@@ -12,12 +12,8 @@ assistant. Numbers are the findings' own. Names of people, pets and clinics in t
   the medicines wording put right.
 - **Decision (User 1):** a person's own medicines and visits can be shared too, by choice, with an owner's password. **Done**
   (0408).
-
-## Questions, one at a time
-
-| | Question | Recommended |
-|---|---|---|
-| C (3) | Are microchip numbers private? | Yes, never given to a connection |
+- **Decision (User 1):** a microchip number is private, and given only with an owner's yes. **Done** (0409).
+- Late orders on Home, on Needs attention and for a connection (15). **Done** (0410).
 
 ## Each finding, checked
 
@@ -25,7 +21,7 @@ assistant. Numbers are the findings' own. Names of people, pets and clinics in t
 |---|---|---|
 | 1 Medicines rule | **Yes, the guide is wrong** | With the household's yes to health lists, pets' treatments are meant to be readable, and the tick box says so (0305). Only the guide's sentence says otherwise |
 | 2 Answers too large | **Yes** | JSON is indented, and newer assistants are sent the data twice, as text and as structured content. There is no filter by part or list |
-| 3 Microchip | **Yes, on purpose until now** | 0141 and 0146 looked at it and kept it as an ordinary detail. Neither asked about connections by itself. C decides |
+| 3 Microchip | **Yes, on purpose until now** | 0141 and 0146 looked at it and kept it as an ordinary detail. Neither asked about connections by itself. Private since 0409 |
 | 4 Version in the path | **Yes** | The settings to paste name the Python inside the versioned folder |
 | 5 Key in plain text | **Yes** | It sits in the assistant's own settings file. Turning a key off works on the very next request: it is checked each time |
 | 6 Web routes in messages | **Yes** | Several refusals name only the route |
@@ -50,8 +46,8 @@ from away, and a saved copy on a phone. These join [the security plan](secure-by
 
 ## Order of work
 
-1. Answer C.
-2. **Safety:** late orders on Needs attention (15), microchip (3), sample records that
+1. Answers A, B and C: done.
+2. **Safety:** late orders (15) and microchip (3) are done; next, sample records that
    never satisfy a safety prompt and go in one step (11).
 3. **Stock:** units (16), getting low (22), the choice of food categories (21, 0406), then the four views (20) and grouping (18).
 4. **Connector:** smaller answers (2), tool names and clearer messages (6, 7, 8), batch places (17), opening balance (9).

@@ -121,8 +121,8 @@ class SignedInHousehold(TempDirTestCase):
 
     # ----- the gate ------------------------------------------------------------------------------------------
     PAGES = [  # (label, path, ceiling for Rosa, ceiling for Leo): measured (decision 0392) plus 2
-        ("Home", "/", 111, 96),
-        ("Needs attention", "/attention", 46, 59),
+        ("Home", "/", 112, 97),  # and one for late orders, on this and the next (decision 0410)
+        ("Needs attention", "/attention", 47, 60),
         ("Settings tiles", "/settings", 19, 37),
         ("Shared with me", "/shared-with-me", 41, 66),
         ("Review", "/review", 21, 39),

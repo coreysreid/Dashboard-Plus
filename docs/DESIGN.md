@@ -145,7 +145,7 @@ of the same table (which always travels) holds one of those choices. A
 `sensitive` column that says none of these stays local and is reported as not
 yet reviewed. People's Important details travel for the medical kinds and stay
 local for access instructions and "other"; Home layout's retired access details and
-vehicle registration never travel; a pet's microchip does (decision 0089).
+vehicle registration never travel; a pet's microchip does (decision 0089), though it is private (0409).
 
 **The household's sharing choice** (decision 0140): these rules are the most a
 list or detail may ever share. Settings, *What your other computers get*

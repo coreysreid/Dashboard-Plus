@@ -49,7 +49,7 @@ class TagTests(TempDirTestCase):
         for key, wanted in {"home_inventory__belongings.serial": "number", "vehicles__vehicles.registration": "number",
                             "money__accounts.last_digits": "number", "money__transactions.payee": "money",
                             "stock__movements.price": "money", "wine__bottles.price": "money",
-                            "pets__vet_visits.cost": "money", "stock__movements.currency": "money",
+                            "pets__vet_visits.cost": "money", "pets__pets.microchip": "number", "stock__movements.currency": "money",
                             "people__important_info.detail": "medical", "medicine_doses__doses.amount": "medical",
                             "collections__items.notes": "personal"}.items():
             name, _, detail = key.partition(".")

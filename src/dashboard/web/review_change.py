@@ -203,13 +203,19 @@ def change_then_accept(proposal_id):
     return accept(proposal_id)
 
 
-def edited_words(conn, info, proposal_id: int, formatter) -> str | None:
-    """"You changed this while it waited. It was sent with Amount: 2." for a row changed on Review, else None."""
-    first: dict = {}
-    for row in conn.execute("SELECT after FROM core__audit WHERE action = 'edit' AND table_name = 'core__proposals' "
-                            "AND record_id = ? ORDER BY id", (proposal_id,)):
+def first_sent(conn) -> dict[int, dict]:
+    """What each waiting suggestion changed on Review was first sent with, {suggestion: {field: value}}, in one look."""
+    found: dict[int, dict] = {}
+    for row in conn.execute("SELECT a.record_id, a.after FROM core__proposals p JOIN core__audit a ON a.record_id = p.id "
+                            "WHERE p.status = 'pending' AND a.table_name = 'core__proposals' AND a.action = 'edit' "
+                            "ORDER BY a.id"):
         for name, value in (json.loads(row["after"]).get("before") or {}).items():
-            first.setdefault(name, value)
+            found.setdefault(row["record_id"], {}).setdefault(name, value)
+    return found
+
+
+def edited_words(info, first: dict, formatter) -> str | None:
+    """"Changed on Review while it waited. It was sent with Amount: 2.", or None for a row nobody changed."""
     said = [f"{display.column_label(info, info.table.columns[n])}: {formatter.text(info, info.table.columns[n], v) or 'nothing'}"
             for n, v in first.items() if n in info.table.columns and not info.table.columns[n].sensitive]
     return f"Changed on Review while it waited. It was sent with {', '.join(said)}." if said else None

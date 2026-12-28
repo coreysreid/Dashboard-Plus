@@ -1,6 +1,7 @@
 # 0141. No fraud-grade details: never ask for them, refuse them, tidy what was saved
 
 - **Status:** Accepted
+- **Changed by:** [0409](0409-microchip-numbers-are-private.md): a pet's microchip number is now private
 - **Date:** 2026-11-27
 - **Decided by:** Claude (technical decision delegated by User 1, following User 1's rule below)
 

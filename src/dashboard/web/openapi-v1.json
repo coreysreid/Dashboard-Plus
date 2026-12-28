@@ -761,7 +761,7 @@
         "tags": [
           "Looking"
         ],
-        "summary": "What is running low, expiring, short of supplies or missing a detail",
+        "summary": "What is running low, expiring, late to arrive, short of supplies or missing a detail",
         "description": "Only for the tables this helper may use.",
         "responses": {
           "200": {
@@ -813,6 +813,16 @@
                       "table": "pets__pets",
                       "record_id": 3,
                       "message": "Miso has no vet recorded."
+                    }
+                  ],
+                  "late_orders": [
+                    {
+                      "table": "stock__orders",
+                      "record_id": 4,
+                      "name": "Water filters",
+                      "detail": "2 boxes from Invented Supplies, expected 12 Mar, 9 days late",
+                      "supplier": "Invented Supplies",
+                      "days_late": 9
                     }
                   ]
                 }
@@ -2513,13 +2523,56 @@
             "items": {
               "$ref": "#/components/schemas/Gap"
             }
+          },
+          "late_orders": {
+            "description": "Orders past the day they were expected and not yet received or cancelled, latest first (decision 0410).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LateOrder"
+            }
           }
         },
         "required": [
           "running_low",
           "expiring",
           "supplies",
-          "gaps"
+          "gaps",
+          "late_orders"
+        ]
+      },
+      "LateOrder": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "record_id": {
+            "type": "integer"
+          },
+          "name": {
+            "description": "The item ordered, or \"An order\" when the helper was not given the list of items.",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "supplier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "days_late": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "table",
+          "record_id",
+          "name",
+          "detail",
+          "supplier",
+          "days_late"
         ]
       },
       "Entry": {

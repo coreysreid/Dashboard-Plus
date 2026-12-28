@@ -60,7 +60,8 @@ class PetsModuleTests(TempDirTestCase):
         app.config["PORT"] = PORT
         client = app.test_client()
         client.get("/?key=k", base_url=BASE)
-        self.assertIn("555 0197", client.get("/sheet/pets/pets", base_url=BASE).get_data(as_text=True))
+        self.assertIn("555 0197", client.post("/sheet/pets/pets", base_url=BASE, data={
+            "_csrf": app.config["CSRF_TOKEN"], "version": "redacted"}).get_data(as_text=True))
         self.records.update("people__people", vet, {"other_phone": None})
         self.assertTrue(any("Neither Phone nor Other phone" in gap.message
                             for gap in watch.gaps(self.conn, self.registry)))
@@ -80,7 +81,15 @@ class PetsModuleTests(TempDirTestCase):
         vet = self.records.create("people__people", {"name": "Riverside Vet Clinic", "phone": "555 0150"})
         self.records.create("pets__pets", {"name": "Rex", "species": "dog", "microchip": "900000000123456",
                                            "vet": vet})
-        page = self.client().get("/sheet/pets/pets", base_url=BASE).get_data(as_text=True)
+        client = self.client()
+        token = client.application.config["CSRF_TOKEN"]
+        choice = client.get("/sheet/pets/pets", base_url=BASE).get_data(as_text=True)
+        self.assertIn("Microchip number", choice)  # named, and only read when the detailed sheet is asked for (0409)
+        self.assertNotIn("900000000123456", choice)
+        page = client.post("/sheet/pets/pets", base_url=BASE, data={"_csrf": token, "version": "redacted"}).get_data(as_text=True)
+        self.assertNotIn("900000000123456", page)
+        self.assertIn("Riverside Vet Clinic", page)
+        page = client.post("/sheet/pets/pets", base_url=BASE, data={"_csrf": token, "version": "detailed", "confirm": "yes"}).get_data(as_text=True)
         self.assertIn("900000000123456", page)
         self.assertIn("Riverside Vet Clinic", page)
 

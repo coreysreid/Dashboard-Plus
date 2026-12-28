@@ -375,6 +375,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             attention = {"low": watch.running_low(conn, registry()), "expiring": watch.expiring(conn, registry()),
                          "supplies": watch.supplies(conn, registry()),
                          "gaps": watch.gaps(conn, registry()),
+                         "late": watch.late_orders(conn, registry(), app.config["TODAY"]()),
                          "weights": [w for w in weight_watch.lines(conn, registry()) if not w.stopped]}
             from dashboard.core.outcomes import keep_cover, keep_low  # kept for later months (decisions 0235, 0236)
             everything = not g.get("lists_hidden")  # kept counts are of everything, never of what one person sees (0375)
@@ -450,6 +451,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                                go_back_href=f"/t/{watch.GO_BACK_TABLE}", go_back_said=request.args.get("go_back"),
                                go_back_ids=",".join(i for i in request.args.get("ids", "").split(",") if i.isdigit()),
                                low=watch.running_low(conn, tables),
+                               late=watch.late_orders(conn, tables, app.config["TODAY"]()),
                                shopping=shopping_tables(tables)[1] is not None,
                                expiring=watch.expiring(conn, tables), supplies=watch.supplies(conn, tables),
                                gaps=watch.gaps(conn, tables), household=watch.household(conn, tables),

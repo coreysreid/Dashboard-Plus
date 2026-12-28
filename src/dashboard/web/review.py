@@ -545,13 +545,14 @@ def _so_far(conn, batch_id: int) -> str:
     return f"{_plural(added, 'row')} added already." if added else "Nothing has been added."
 
 
-def _amounts(store: records.Records, item: dict) -> tuple[bool, str | None]:
+def _amounts(store: records.Records, item: dict, sent: dict) -> tuple[bool, str | None]:
     """Whether a waiting suggestion has an amount to change, and what it was sent with if one was (decision 0405)."""
     info = store.registry.get(item["table_name"])
     if info is None:
         return False, None
-    return bool(review_change.amounts(store, item)), review_change.edited_words(store.conn, info, item["id"],
-                                                                               display.Formatter(store))
+    first = sent.get(item["id"])
+    return (bool(review_change.amounts(store, item)),
+            review_change.edited_words(info, first, display.Formatter(store)) if first else None)
 
 
 @review_pages.get("/review")
@@ -564,6 +565,7 @@ def review():
     today = daily.today(conn).isoformat()
     same = {}  # one look at each table's names, for imported rows that repeat one
     ordered = on_order.items_on_order(store) if batches else {}  # items with an order still on order (0345)
+    sent = review_change.first_sent(conn) if batches else {}  # what changed amounts were sent with (0405)
     number = 0  # each row's place on the page, for the keys (Up, Down, A, R, Space)
     on_review = {b["id"] for b in batches}
     _prime_links(store, [item for b in batches for item in b["proposals"]])
@@ -584,7 +586,7 @@ def review():
             item["repeat"] = review_note(store, item)  # a feeding that may be sent twice (decision 0110)
             item["future"] = future_words(store, item, today)
             item["will_say"] = review_change.will_say(store, item)  # "If you accept, it will say 6 tins" (0333)
-            item["amounts"], item["edited"] = _amounts(store, item)
+            item["amounts"], item["edited"] = _amounts(store, item, sent)
             item["order"] = None if item["refs"] or item["table_name"] not in store.registry else \
                 on_order.receipt_match(store, store.registry[item["table_name"]], item["values"], ordered)
             item["checks"] = gentle_checks(store, item)
@@ -594,7 +596,7 @@ def review():
         for item in batch["proposals"]:
             item["needs_nouns"] = [waiting[ref]["text"]["noun"] for ref in item["needs"]]
         batch["changes"] = [dict(change_view(store, item, batch["helper"] or "a connected program"),
-                                 **dict(zip(("amounts", "edited"), _amounts(store, item)))) for item in batch["changes"]]
+                                 **dict(zip(("amounts", "edited"), _amounts(store, item, sent)))) for item in batch["changes"]]
         for item in batch["changes"]:
             item["amounts"] = item["amounts"] and item["kind"] == "ready"
         batch["adds"] = _adds(batch["proposals"])

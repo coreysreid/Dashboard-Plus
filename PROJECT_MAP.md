@@ -438,6 +438,8 @@ One record per decision, from `TEMPLATE.md`. Never deleted; reversed ones are ma
 | [0406](0406-the-household-chooses-how-food-is-categorised.md) | The household chooses how food is categorised (User 1: "Let them choose"): one Food category, Fresh, Frozen and Dry, or types of food; one choice for the household, and changing it loses nothing. Not built yet | changing Stock's categories or their settings |
 | [0407](0407-sensitive-lists-say-so-where-you-tick.md) | Sharing is by consent, and whatever is sensitive says so where you tick (User 1: "label things as sensitive in the list so they know what they are ticking"); pets' treatments are health lists, and the guide says so | changing the ticks on Connections, or what is said about medicines |
 | [0408](0408-a-persons-medicines-can-be-shared-by-choice.md) | A person's own medicines and visits can be shared with a connection by choice (User 1: "it should be a choice"): each list by name, an owner's password, read only, only when asked for | changing private medical lists or what a connection may be given |
+| [0409](0409-microchip-numbers-are-private.md) | A pet's microchip number is private (User 1: "Only with an owner's yes, label it as sensitive"): behind Show, on detailed sheets only, and to a connection only with an owner's password | changing Pets' fields or what is sensitive |
+| [0410](0410-late-orders-need-attention.md) | Late orders show on Home and Needs attention, and to a connection as `late_orders`: the item, who from and how many days late, never why | changing Needs attention or On order |
 
 ## docs/plans/  (summary: build plans for larger pieces of work, written before building)
 | Entry | What it is | Open it when |

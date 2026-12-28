@@ -20,13 +20,16 @@ DAY = date(2026, 11, 20)
 # is given may record it again: python tests/test_connection_answers_0351.py --record
 RECORDED = ROOT / "tests" / "connection_answers.json"
 
-# The one difference meant since that recording: prices and costs are private by default (User 1, decision 0351).
+# The differences meant since that recording: prices and costs are private by default (User 1, decision 0351), and so
+# is a microchip number (User 1, decision 0409).
 # {list: (detail, its heading in the export)}. The recording itself is left as it was before.
-PRIVATE_SINCE = {"wine__bottles": ("price", "Price paid"), "pets__vet_visits": ("cost", "Cost")}
+PRIVATE_SINCE = {"wine__bottles": ("price", "Price paid"), "pets__vet_visits": ("cost", "Cost"),
+                 "pets__pets": ("microchip", "Microchip number")}
 
 # Since decision 0360 a sheet with private details opens redacted: the private details the recording shows on it
 # are left out until the detailed button is pressed (tests/test_export_sheet_choice_0360.py). Nothing else changes.
-SHEET_REDACTED_SINCE = {"people/emergency_medical": {"people__important_info.detail"}}
+SHEET_REDACTED_SINCE = {"people/emergency_medical": {"people__important_info.detail"},
+                        "pets/pets": {"pets__pets.microchip"}}  # private since decision 0409
 
 
 def since(listed: str) -> set:

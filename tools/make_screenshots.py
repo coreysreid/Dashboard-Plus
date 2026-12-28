@@ -82,7 +82,7 @@ STAGES = [
      "from a scale at zero.", {"goto": "/charts/pets__weigh_ins?subject={id:pets__pets:pet}&range=1y",
                                "module": "pets"}),
     ("18-pet-sheet", "Pet details sheet", "As it prints: for a sitter, a kennel or an evacuation centre.",
-     {"goto": "/sheet/pets/pets", "media": "print", "module": "pets"}),
+     {"goto": "/sheet/pets/pets", "submit": "text=Show redacted sheet", "media": "print", "module": "pets"}),
     ("18b-first-aid", "First aid kits", "Each kit, where it is kept and when it is next checked.",
      {"goto": "/t/medical__kits", "module": "medical"}),
     ("18c-first-aid-sheet", "First aid at home sheet", "As it prints: the kits, their places and who has trained.",

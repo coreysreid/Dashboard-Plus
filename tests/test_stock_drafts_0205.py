@@ -5,10 +5,11 @@ import shutil
 from datetime import date
 
 from support import ROOT, TempDirTestCase, freeze_today
-from dashboard.core import actions, db, records, settings, startup, unit_change
+from dashboard.core import actions, db, on_order, records, settings, startup, unit_change
 from dashboard.web.app import create_app
 
 PORT = 5205
+assert on_order  # loaded here, so freeze_today fixes its day too when this file runs alone
 BASE = f"http://127.0.0.1:{PORT}"
 TODAY = date(2027, 4, 20)  # the draft's fixed household day
 ITEMS, LOTS, MOVES = "stock__items", "stock__lots", "stock__movements"

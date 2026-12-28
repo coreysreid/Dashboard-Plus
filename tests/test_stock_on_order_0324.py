@@ -5,7 +5,7 @@ import json
 import re
 import shutil
 import zipfile
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from support import ROOT, TempDirTestCase, freeze_today, stock_before_on_order
 from dashboard import __version__
@@ -322,6 +322,24 @@ class PrivacyTests(OrderCase):
 
 
 class PageTests(OrderCase):
+    def test_a_late_order_is_on_home_and_needs_attention_and_told_to_a_connection(self):  # decision 0410
+        late = self.order(expected=(TODAY - timedelta(days=9)).isoformat(), supplier="Invented Supplies")
+        self.order(expected=TODAY.isoformat())  # due today is not late
+        self.order(expected=None)
+        found, = watch.late_orders(self.conn, self.registry, TODAY)
+        self.assertEqual((found.record_id, found.name, found.supplier, found.days_late),
+                         (late, "Kidney beans", "Invented Supplies", 9))
+        self.assertRegex(found.detail, r"^6 tins from Invented Supplies, expected .*, 9 days late$")
+        client = self.client()
+        page = client.get("/attention", base_url=BASE).get_data(as_text=True)
+        self.assertIn("Orders not here yet", page)
+        self.assertIn("6 tins from Invented Supplies", page)
+        self.assertIn("Order late: Kidney beans, 6 tins from Invented Supplies", client.get("/", base_url=BASE).get_data(as_text=True))
+        without_items = {n: i for n, i in self.registry.items() if n != ITEMS}
+        self.assertEqual(watch.late_orders(self.conn, without_items, TODAY)[0].name, "An order")
+        self.receive(late)
+        self.assertEqual(watch.late_orders(self.conn, self.registry, TODAY), [])
+
     def test_the_item_page_says_on_hand_and_on_order_in_words_with_an_equal_table(self):
         self.order(supplier="Example wholesaler", notes="Paid, not received")
         self.order(amount=2, expected="2027-03-30")

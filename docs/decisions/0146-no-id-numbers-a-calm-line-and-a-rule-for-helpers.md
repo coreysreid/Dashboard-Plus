@@ -1,6 +1,7 @@
 # 0146. No field asks for an ID number, one calm line on adding information, and the same rule for helpers
 
 - **Status:** Accepted
+- **Changed by:** [0409](0409-microchip-numbers-are-private.md): a pet's microchip number is now private
 - **Date:** 2026-11-28
 - **Decided by:** Claude (technical decision delegated by User 1, following User 1's answer below)
 - **Builds on:** 0141 (no fraud-grade details), 0138 (the helper guide), 0062 and 0090 (Documents)
