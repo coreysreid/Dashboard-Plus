@@ -149,7 +149,7 @@ class WhatToDoInsteadTests(GuideCase):
     def test_the_guide_says_what_is_never_for_helpers_and_what_the_household_does(self):
         text = self.guide()
         for words in ("NEVER GIVEN TO A CONNECTION (the household types these in Dashboard Plus on its own computer)",
-                      "Anything about medicines taken or given",
+                      "Anything about people's own medicines",
                       "Prices, what was paid, quotes and bill amounts, and money back (refunds)",
                       "refused with private_detail",
                       "the person types the price themselves when they accept",

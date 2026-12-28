@@ -252,7 +252,9 @@ HEALTH_NOT_GIVEN = ("- Anything about health: medical details, treatments, appoi
 HEALTH_GIVEN = ("- Health: the household has said yes to this connection reading the health lists in the parts it was given, "
                 "so those lists are shown above and you may read them and suggest records there. Use them only for "
                 "what the person asks, and never copy a health detail into another list's name, note or why. "
-                "Medicines taken or given, and anything marked Private, are still never given to a connection.")
+                "A pet's treatments and medicines, and when they were given, count as health lists, so use them if they "
+                "are shown above. People's own medicine plans and doses, and anything marked Private, are still never "
+                "given to a connection.")
 
 
 def _never_lines(helper: helpers.Helper | None = None) -> list[str]:
@@ -261,7 +263,7 @@ def _never_lines(helper: helpers.Helper | None = None) -> list[str]:
     Plain words only: it names no list that is private, so it tells a helper nothing about what a household keeps.
     The health line follows this helper's yes (decision 0305)."""
     return ["", "NEVER GIVEN TO A CONNECTION (the household types these in Dashboard Plus on its own computer)",
-            "- Anything about medicines taken or given, and private medical details. A list like that is not shown "
+            "- Anything about people's own medicines, and private medical details. A list like that is not shown "
             "to you at all, so do not look for it or put it in a note.",
             HEALTH_GIVEN if helper is not None and helper.reads_health else HEALTH_NOT_GIVEN,
             "- Prices, what was paid, quotes and bill amounts, and money back (refunds). A send that names one is "

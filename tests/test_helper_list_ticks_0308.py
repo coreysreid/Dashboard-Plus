@@ -254,10 +254,20 @@ class HelperListTickTests(TempDirTestCase):
         for words in (SHOW_LISTS, HEALTH_LIST_LINE, LEAVES):
             self.assertIn(words, page)
         pets = page.split('value="pets"')[1].split('class="part"')[0]
-        for title in ("Weigh-ins", "Vet visits (health list)"):
+        for title in ("Weigh-ins", 'Vet visits <strong class="sensitive-tag">Sensitive: medical</strong>'):
             self.assertIn(title, pets)
         self.assertRegex(pets, r'name="lists" value="pets__weigh_ins" checked')
         self.assertIn('input[name="modules"]:not(:checked)', page)  # shown only under a ticked part
+
+    def test_whatever_is_sensitive_says_so_beside_its_box_with_the_reason(self):
+        """Decision 0407: a person sees what they are ticking, before they tick it."""
+        page = self.page()
+        add = page.split("Which parts of your records?")[1]
+        pets = add.split('value="pets"')[1].split('class="part"')[0]
+        self.assertNotIn("Sensitive", pets.split('value="pets__weigh_ins"')[1].split("</label>")[0])
+        self.assertRegex(pets, r"Vet visits <strong[^>]*>Sensitive: medical</strong></label><p[^>]*>Does not include: Cost</p>")
+        self.assertIn('Let it use health lists <strong class="sensitive-tag">Sensitive: medical</strong>', page)
+        self.assertIn("Cost (money)", page.split("Include sensitive details?")[1].split("</fieldset>")[0])
 
     def test_making_a_helper_with_some_lists_unticked_gives_only_the_ticked_ones(self):
         text = self.page()

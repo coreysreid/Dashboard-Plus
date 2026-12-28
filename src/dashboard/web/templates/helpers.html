@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Connections · Dashboard Plus{% endblock %}
 {% block body %}
+{# Decision 0407: whatever is sensitive says so, and why, beside the box that gives it. #}
+{% macro tag(why) %}{% if why %} <strong class="sensitive-tag">Sensitive: {{ why }}</strong>{% endif %}{% endmacro %}
+{% macro kept(names) %}{% if names %}<p class="help kept-back">Does not include: {{ names | join(", ") }}</p>{% endif %}{% endmacro %}
 <style>
+  .sensitive-tag { display: inline-block; padding: 0 .5rem; border: 1px solid var(--fg); border-radius: 999px; font-size: .85em; }
+  .kept-back { margin: 0 0 .25rem 1.8rem; }
   /* Decision 0308: a part's own lists sit under it, and on Add a connection show only once the part is ticked. */
   .part-lists { margin: .15rem 0 .35rem 1.6rem; }
   .part:has(> label > input[name="modules"]:not(:checked)) > .part-lists { display: none; }
@@ -54,13 +59,13 @@
     {% if h.lists %}<input type="hidden" name="lists_shown" value="yes">
     <fieldset style="border:0;padding:0;margin:0 0 .5rem" data-list-ticks><legend class="strong">Which lists may {{ h.name }} use?</legend>
       {% for g in h.lists %}<div role="group" aria-label="{{ g.title }}"><p style="margin:.25rem 0 0">{{ g.title }}</p>
-        <div class="choices part-lists">{% for l in g.lists %}<label class="plain"><input type="checkbox" name="lists" value="{{ l.name }}" {% if l.given %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
+        <div class="choices part-lists">{% for l in g.lists %}<label class="plain"><input type="checkbox" name="lists" value="{{ l.name }}" {% if l.given %}checked{% endif %}> {{ l.title }}{{ tag(l.why) }}</label>
         {% endfor %}</div></div>
-      {% endfor %}<p class="help" style="margin:.25rem 0 0">Untick a list and save to take it back. It holds from its next request.</p>
+      {% endfor %}<p class="help" style="margin:.25rem 0 0">Untick a list and save to take it back. It holds from its next request.{% if not h.health %} A list marked Sensitive: medical is given only once Let it use health lists is ticked below too.{% endif %}</p>
     </fieldset>{% endif %}
     <fieldset class="bare-box"><legend class="strong">What else may {{ h.name }} read?</legend>
-      <div class="choices"><label class="plain"><input type="checkbox" name="health" value="yes" {% if h.health %}checked{% endif %}> Let it use health lists</label>
-      {% if h.hints_shown %}<label class="plain"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints</label>{% endif %}</div>
+      <div class="choices"><label class="plain"><input type="checkbox" name="health" value="yes" {% if h.health %}checked{% endif %}> Let it use health lists{{ tag("medical") }}</label>
+      {% if h.hints_shown %}<label class="plain"><input type="checkbox" name="access_hints" value="yes" {% if h.hints %}checked{% endif %}> Let it read access hints{{ tag("where codes are kept") }}</label>{% endif %}</div>
       <p class="help" style="margin:.25rem 0 0">Untick and save to take a yes back. It holds from its next request.</p>
     </fieldset>
     {% if h.sensitive %}<fieldset style="border:0;padding:0;margin:.5rem 0 0" data-sensitive-ticks><legend class="strong">Include sensitive details?</legend>
@@ -105,19 +110,19 @@
   <fieldset class="bare-box"><legend class="strong">Which parts of your records?</legend>
     <input type="hidden" name="lists_shown" value="yes">
     <div class="choices">{% for p in parts %}
-      <div class="part"><label class="plain"><input type="checkbox" name="modules" value="{{ p.name }}" {% if p.name in (values.modules or []) %}checked{% endif %}> {{ p.title }}</label>
+      <div class="part"><label class="plain"><input type="checkbox" name="modules" value="{{ p.name }}" {% if p.name in (values.modules or []) %}checked{% endif %}> {{ p.title }}{{ tag(p.only.why) }}</label>{{ kept(p.only.kept) }}
       {% if p.lists %}<div class="choices part-lists" role="group" aria-label="Lists in {{ p.title }}">{% for l in p.lists %}
-        <label class="plain"><input type="checkbox" name="lists" value="{{ l.name }}" {% if "lists" not in values or l.name in values.lists %}checked{% endif %}> {{ l.title }}{% if l.health %} (health list){% endif %}</label>
+        <label class="plain"><input type="checkbox" name="lists" value="{{ l.name }}" {% if "lists" not in values or l.name in values.lists %}checked{% endif %}> {{ l.title }}{{ tag(l.why) }}</label>{{ kept(l.kept) }}
       {% endfor %}</div>{% endif %}</div>
     {% endfor %}</div>
-    <p class="help">Nothing is ticked until you choose. When you tick a part, its lists show under it, all ticked. Untick any list it does not need.</p>
+    <p class="help">Nothing is ticked until you choose. When you tick a part, its lists show under it, all ticked. Untick any list it does not need. Anything sensitive says so beside its box, with the reason. Where a list says "Does not include", you can say yes to those details afterwards, on the connection's own card.</p>
     {% if health_boxes %}<p class="help">A health list is given only if you also tick Let it use health lists below.</p>{% endif %}
     <p class="help" data-leaves-computer>What you tick here can leave this computer: an AI assistant sends what it reads to the company that runs it, unless it runs entirely on this computer. Tick only what you are happy for that company to see.</p>
     {% for p in parts if p.money %}<p class="help">{{ p.title }}: a connection sees names, dates and categories only, never an amount, a balance, who was paid or a note, and it can never add anything to {{ p.title }}.</p>{% endfor %}</fieldset>
   <fieldset class="bare-box" data-consent><legend class="strong">{% if any_hints %}Health lists and access hints{% else %}Health lists{% endif %}</legend>
-    <label class="plain"><input type="checkbox" name="health" value="yes" aria-describedby="health-help" {% if values.health %}checked{% endif %}> Let it use health lists</label>
+    <label class="plain"><input type="checkbox" name="health" value="yes" aria-describedby="health-help" {% if values.health %}checked{% endif %}> Let it use health lists{{ tag("medical") }}</label>
     <p class="help" id="health-help">Off until you tick it. Ticked, this connection may read the health lists in the parts you tick, and suggest records there if it may suggest: pet treatments and when they were given, vet visits, food and weight notes, and which kinds of important details a person has. Private fields stay hidden, and medicine doses, medicine plans and doctor visits are never given. If it uses an online AI service, what it reads is sent there.</p>
-    {% if any_hints %}<label class="plain"><input type="checkbox" name="access_hints" value="yes" aria-describedby="hints-help" {% if values.access_hints %}checked{% endif %}> Let it read access hints</label>
+    {% if any_hints %}<label class="plain"><input type="checkbox" name="access_hints" value="yes" aria-describedby="hints-help" {% if values.access_hints %}checked{% endif %}> Let it read access hints{{ tag("where codes are kept") }}</label>
     <p class="help" id="hints-help">Off until you tick it. Ticked, a connection given Home layout may read “Who to ask, or where the code is kept” for ways out, shut-offs, alarms and meters, and suggest it if it may suggest. Dashboard Plus never keeps the codes themselves.</p>{% endif %}</fieldset>
   <div class="actions"><button type="submit" class="primary-expected">Make a key</button></div>
 </form>

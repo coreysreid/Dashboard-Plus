@@ -12,7 +12,7 @@ from flask import Blueprint, abort, current_app, g, redirect, render_template, r
 
 import dashboard
 from dashboard.connector.config import ADDRESS_FILE_VARIABLE, KEY_VARIABLE, URL_VARIABLE
-from dashboard.core import connections_approval, connections_cleared, connections_crossed, dates, helper_address, helpers, proposals, settings, users, users_owners
+from dashboard.core import connections_approval, connections_cleared, connections_crossed, dates, helper_address, helpers, proposals, sensitive, settings, users, users_owners
 from dashboard.errors import PlainError
 from dashboard.web import display, helper_guide, users_approval_page
 
@@ -175,11 +175,27 @@ def _whose(helper: helpers.Helper) -> str | None:
 
 def _list_boxes(registry: dict, part: str) -> list[dict]:
     """The lists of one part that get their own tick (decision 0308): only for a part with two lists or more, since a
-    part with one list gives that list by its own tick. Plain names; a health list says so."""
+    part with one list gives that list by its own tick. Each says whether it is sensitive (decision 0407)."""
     names = helpers.part_lists(registry).get(part, [])
     if len(names) < 2:
         return []
-    return [{"name": n, "title": display.table_title(registry[n]), "health": registry[n].table.health} for n in names]
+    marked = sensitive.marks(current_app.config["CONNECT"]())
+    return [dict(_tick_words(registry, marked, n), name=n, title=display.table_title(registry[n])) for n in names]
+
+
+def _tick_words(registry: dict, marked: frozenset, name: str) -> dict:
+    """What a tick on this list means (decision 0407): why the whole list is sensitive, and the sensitive details in it
+    that this tick does not give."""
+    info = registry[name]
+    return {"health": info.table.health, "why": sensitive.list_reason(info.table),
+            "kept": [display.column_label(info, info.table.columns[d])
+                     for d in connections_approval.details(registry, marked, name)]}
+
+
+def _only_list(registry: dict, marked: frozenset, part: str) -> dict:
+    """The same words for a part with one list, which is given by the part's own tick."""
+    names = helpers.part_lists(registry).get(part, [])
+    return _tick_words(registry, marked, names[0]) if len(names) == 1 else {}
 
 
 def _shown_lists(registry: dict, parts) -> set[str]:
@@ -200,7 +216,8 @@ def _parts() -> list[dict]:
     tables = {}
     for info in registry.values():
         tables.setdefault(info.module.name, []).append(info.table)
-    return [{"name": m.name, "title": m.title, "money": any(t.ledger for t in tables[m.name]),
+    marked = sensitive.marks(conn)
+    return [{"name": m.name, "title": m.title, "only": _only_list(registry, marked, m.name), "money": any(t.ledger for t in tables[m.name]),
              "hints": any(helpers.access_hints(t) for t in tables[m.name]), "lists": _list_boxes(registry, m.name)}
             for m in current_app.config["LOADED"] if m.name in on and not all(t.private for t in tables.get(m.name, []))]
 
@@ -248,7 +265,9 @@ def _card_sensitive(helper: helpers.Helper, registry: dict, on: set) -> list[dic
         have = [d for d in wanted if (name, d) in helper.sensitive_yes]
         found.append({"name": name, "title": display.table_title(registry[name]), "given": bool(have),
                       "health": registry[name].table.health,
-                      "details": [display.column_label(registry[name], registry[name].table.columns[d]) for d in wanted],
+                      "details": [f"{display.column_label(registry[name], registry[name].table.columns[d])} ("
+                                  f"{sensitive.reason(registry[name].table, registry[name].table.columns[d]) or sensitive.YOURS})"
+                                  for d in wanted],
                       "new": [display.column_label(registry[name], registry[name].table.columns[d]) for d in wanted
                               if d not in have]})
     return found
