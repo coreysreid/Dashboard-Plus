@@ -18,6 +18,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
     is safe to paste into a chat. The same words are shown on Settings, Connections and returned by /api/v1/guide."""
     store = records.Records(conn, full_registry)
     allowed = helpers.allowed_registry(full_registry, helper)
+    shown = connections.lists_crossing(helper, full_registry, True)  # with the private lists an owner said yes to (0408)
     limits = api.limits_for(conn, helper)
     lines = [
         "You are helping a household keep its records in Dashboard Plus, a record keeper that runs on their own "
@@ -40,7 +41,7 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
         "answer; do not keep retrying a refused send.",
         "",
     ]
-    if not allowed:
+    if not shown:
         lines.append(_nothing_to_use(full_registry, helper))
         lines += _never_lines(helper)
         return "\n".join(lines)
@@ -52,13 +53,13 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
         lines.append(f"- Look at the lists below. {tools.SUGGEST_WHERE}")
     else:
         lines.append(f"- Look at the lists below only. {tools.NONE_TAKE_SUGGESTIONS}")
-    if any(connections.sensitive_given(info, helper) for info in allowed.values()):
+    if any(connections.sensitive_given(info, helper) for info in shown.values()) or len(shown) > len(allowed):
         lines.append(SENSITIVE_GIVEN)
     lines.append("")
     lines.append("LISTS YOU MAY USE (send values by the field name before the colon)")
     links_to: dict[str, str] = {}
-    for info in allowed.values():
-        hidden = {c.name for c in helpers.hidden_links(info, helper, full_registry)}
+    for info in shown.values():
+        hidden = {c.name for c in connections.links_hidden(info, helper, full_registry, info.table.private)}
         private_names = helpers.private_columns(info, helper)  # access hints too, without this helper's yes (0305)
         spec = api.table_spec(info, store, helper.may_suggest, hidden, private_names)
         lines.append("")
@@ -68,6 +69,8 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
             lines.append(f"{spec['title']} ({info.name}): look only. {spec.get('reason', '')}".rstrip())
         else:
             lines.append(f"{spec['title']} ({info.name}): look only.")
+        if info.table.private:
+            lines.append("- This whole list is sensitive. It answers only with include=sensitive; without it, it is not found.")
         starts = api.starting_fields(store, info) if spec["can_suggest"] else {}
         for column in spec["columns"]:
             if column["name"] in starts:
@@ -253,8 +256,8 @@ HEALTH_GIVEN = ("- Health: the household has said yes to this connection reading
                 "so those lists are shown above and you may read them and suggest records there. Use them only for "
                 "what the person asks, and never copy a health detail into another list's name, note or why. "
                 "A pet's treatments and medicines, and when they were given, count as health lists, so use them if they "
-                "are shown above. People's own medicine plans and doses, and anything marked Private, are still never "
-                "given to a connection.")
+                "are shown above. People's own medicine plans and doses are given only if a "
+                "list of them is shown above, and then only to read. Anything marked Private is never given.")
 
 
 def _never_lines(helper: helpers.Helper | None = None) -> list[str]:
@@ -263,8 +266,9 @@ def _never_lines(helper: helpers.Helper | None = None) -> list[str]:
     Plain words only: it names no list that is private, so it tells a helper nothing about what a household keeps.
     The health line follows this helper's yes (decision 0305)."""
     return ["", "NEVER GIVEN TO A CONNECTION (the household types these in Dashboard Plus on its own computer)",
-            "- Anything about people's own medicines, and private medical details. A list like that is not shown "
-            "to you at all, so do not look for it or put it in a note.",
+            "- Anything about people's own medicines, and private medical details, unless an owner said yes to a list of "
+            "them, which is then named above as sensitive. Any other list like that is not shown to you at all, so do "
+            "not look for it, and never put one of these details in a note.",
             HEALTH_GIVEN if helper is not None and helper.reads_health else HEALTH_NOT_GIVEN,
             "- Prices, what was paid, quotes and bill amounts, and money back (refunds). A send that names one is "
             "refused with private_detail and nothing in it is kept. A price read from a receipt goes only in "

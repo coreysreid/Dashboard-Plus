@@ -115,7 +115,7 @@ TOOLS = [
          "use, each field and which are required, links to look up first, private fields only the person may type, "
          "how to add a new Stock item with its starting amount in one entry, one invented example for each list with "
          "its own ways of working (pet weigh-ins, feedings, vehicle odometer readings, a routine's done or skipped "
-         "times, Garden jobs), what is never given to a connection (people's medicines, prices, money back, codes, Money) and that "
+         "times, Garden jobs), what is never given to a connection (people's medicines unless an owner said yes to them, prices, money back, codes, Money) and that "
          "the person types those in themselves, how units and the household's own day apply, how to send, and its "
          "limits. " + REVIEW_NOTE + " " + NEVER_STORE + " " + NO_MONEY + " " + SUGGEST_WHERE + " " + EMPTY_GUIDE +
          " It holds no records and never the key. Call again before each batch; its limits and "
@@ -179,7 +179,7 @@ TOOLS = [
          "{\"kind\": \"unmatched_product_line\", \"source\": {\"line\": ...}} with optional receipt_date, "
          "quantity_hint and unit_hint: the person chooses the item and amount on Review. Never send totals, tax, "
          "discounts, payments or card numbers; say so in your conversation instead. Some things are never given to a connection: "
-         "anything about people's own medicines, health (a pet's treatments, appointments with a vet) unless the "
+         "anything about people's own medicines (an owner may let you read them, never suggest them), health (a pet's treatments, appointments with a vet) unless the "
          "household said yes to this connection using its health lists (then they are among the tables it may use), "
          "prices, what was paid, quotes and bill amounts, money back, "
          "access codes and account numbers. A send naming a price, money back or another private field is refused "

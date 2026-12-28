@@ -12,7 +12,7 @@ from flask import Blueprint, abort, current_app, g, redirect, render_template, r
 
 import dashboard
 from dashboard.connector.config import ADDRESS_FILE_VARIABLE, KEY_VARIABLE, URL_VARIABLE
-from dashboard.core import connections_approval, connections_cleared, connections_crossed, dates, helper_address, helpers, proposals, sensitive, settings, users, users_owners
+from dashboard.core import connections, connections_approval, connections_cleared, connections_crossed, dates, helper_address, helpers, proposals, schema, sensitive, settings, users, users_owners
 from dashboard.errors import PlainError
 from dashboard.web import display, helper_guide, users_approval_page
 
@@ -273,10 +273,35 @@ def _card_sensitive(helper: helpers.Helper, registry: dict, on: set) -> list[dic
     return found
 
 
+def _card_private(helper: helpers.Helper, registry: dict, on: set) -> list[dict]:
+    """The private medical lists, each with its own tick (decision 0408), and the lists its links lead to that the
+    connection does not have: without them it cannot tell whose dose it was, or of what."""
+    reads, found = helpers.allowed_registry(registry, helper), []
+    for name in connections_approval.private_lists(registry):
+        info = registry[name]
+        if info.module.name not in on:
+            continue
+        needs = {schema.target_table(info.module.name, c) for c in info.table.columns.values() if c.type == "link"}
+        given = (name, connections.WHOLE) in helper.sensitive_yes
+        have = {d for n, d in helper.sensitive_yes if n == name}
+        found.append({"name": name, "title": _full_title(info), "given": given, "why": sensitive.list_reason(info.table),
+                      "new": [display.column_label(info, info.table.columns[d]) for d in
+                              connections_approval.details(registry, helper.marked, name) if given and d not in have],
+                      "needs": sorted(display.table_title(registry[n]) for n in needs
+                                      if n in registry and n not in reads and not registry[n].table.private)})
+    return found
+
+
+def _full_title(info) -> str:
+    """A list's name with its part's where the name alone says too little: "Doctor and other visits: Visits"."""
+    title = display.table_title(info)
+    return title if title == info.module.title else f"{info.module.title}: {title}"
+
+
 def _sensitive_words(helper: helpers.Helper, registry: dict) -> str:
     """Which lists a helper reads sensitive details of, for its card."""
     names = sorted({n for n, _detail in helper.sensitive_yes if n in registry}
-                   & helpers.given_lists(registry, helper))
+                   & (helpers.given_lists(registry, helper) | set(connections_approval.private_lists(registry))))
     if not names:
         return "not given"
     return "given for " + ", ".join(display.table_title(registry[n]) for n in names)
@@ -388,6 +413,7 @@ def _render(values: dict | None = None, error: str | None = None, status: int = 
              "parts": _parts_words(h, every_list, titles), "made": _when(h.created_at),
              "lists": _card_lists(h, every_list, on, titles) if h.active else [],
              "sensitive": _card_sensitive(h, every_list, on) if h.active else [],
+             "private": _card_private(h, every_list, on) if h.active else [],
              "sensitive_words": _sensitive_words(h, every_list),
              "last_used": _when(h.last_used_at) or "not yet", "off_at": _when(h.revoked_at),
              "key_changed": _when(h.rotated_at), "unfinished": h.key_unfinished,

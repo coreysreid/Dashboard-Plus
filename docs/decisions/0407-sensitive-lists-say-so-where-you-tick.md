@@ -1,6 +1,6 @@
 # 0407. Sharing is by consent, and whatever is sensitive says so where you tick
 
-- **Status:** Accepted for the labels and the wording; whether a person's own medicines can be shared waits for User 1
+- **Status:** Accepted; a person's own medicines followed in [0408](0408-a-persons-medicines-can-be-shared-by-choice.md)
 - **Date:** 2026-12-28
 - **Decided by:** User 1 ("Again it's consent based maybe someone is comfortable sharing it, we just need to label things as sensitive in the list so they know what they are ticking", 28 December 2026); Claude for how it is done (delegated)
 - **Builds on:** 0305 and 0308 (the ticks), 0351 (what is sensitive, and why), 0368 (the second approval)
@@ -22,8 +22,7 @@ decides. So on Connections every sensitive list now carries a label with the rea
   details need an owner's password.
 
 ## Limits
-- A person's own medicine doses, medicine plans and doctor visits are still never given to a connection, whatever is
-  ticked (0120, 0368). User 1 is being asked whether consent should cover them too.
+- A person's own medicine doses, medicine plans and doctor visits needed a decision of their own: 0408.
 - Notes are not read, so something private typed in an ordinary note has no label.
 
 ## How hard it is to undo

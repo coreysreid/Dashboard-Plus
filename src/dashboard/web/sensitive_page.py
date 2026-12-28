@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import helpers, sensitive, users, users_password as passwords
+from dashboard.core import connections, helpers, sensitive, users, users_password as passwords
 from dashboard.web import display
 
 sensitive_pages = Blueprint("sensitive_pages", __name__)
@@ -30,7 +30,8 @@ def _groups(registry: dict, marked: frozenset) -> list[dict]:
         whole = sensitive.list_reason(info.table)
         hints = {c.name for c in helpers.access_hints(info.table)}
         entry = {"name": name, "title": display.table_title(info),
-                 "whole": sensitive.REASONS[whole] if whole else None, "never": info.table.private,
+                 "whole": sensitive.REASONS[whole] if whole else None, "never": info.table.private and not connections.by_name_only(info),
+                 "by_name": connections.by_name_only(info),
                  "details": [{"label": display.column_label(info, c),
                               "reason": sensitive.REASONS[sensitive.reason(info.table, c)]}
                              for c in columns if c.sensitive],

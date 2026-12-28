@@ -1768,7 +1768,8 @@ hidden-link field. Since 0116 that includes pet weigh-ins, feedings, odometer re
 was done or skipped, Garden jobs (a job already done takes `done` and `done_on`) and vehicle service estimates
 without their cost; `web/helper_examples.py` holds one invented example and warning for each, and a test sends
 them through the real checks. A list that needs a private detail (money back, important information) or that a
-person answers (readiness) is look only. A private list (medicine doses, 0120) is not visible. Prices, what was
+person answers (readiness) is look only. A private medical list (medicine doses, 0120) is
+not visible unless an owner said yes to it by name, and then only to a read that asks (0408). Prices, what was
 paid, quotes, bill amounts, money back, codes and account numbers are never for connections: a send naming one is
 refused with `private_detail`, and the household types it in on its own computer. Calendars, bars and timelines
 are views for a person and have no route. One rule, `connector/tools.py` `NEVER_STORE` (decision 0146), is

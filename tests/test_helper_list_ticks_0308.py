@@ -182,7 +182,9 @@ class HelperListTickTests(TempDirTestCase):
         self.assertEqual(self.get("/api/v1/tables/medicine_doses__doses/records", key).status_code, 404)
         helpers.set_lists(self.conn, helper.id, self.registry, {"medicine_doses__doses"}, {"medicine_doses__doses"})
         self.assertNotIn("medicine_doses__doses", self.given(key))
-        self.assertNotIn('value="medicine_doses__doses"', self.page())  # never offered a box
+        page = self.page()  # its only box is the one an owner says yes to by name, with a password (decision 0408)
+        self.assertIn('name="sensitive" value="medicine_doses__doses" >', page)
+        self.assertNotIn('name="lists" value="medicine_doses__doses"', page)
         self.assertNotIn('value="money__layouts"', self.page())
 
     def test_a_list_outside_its_parts_is_never_given(self):

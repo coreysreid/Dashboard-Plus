@@ -50,6 +50,17 @@ def details(registry: dict, marked: frozenset, name: str) -> tuple[str, ...]:
                  and not connections.never_leaves(c))
 
 
+def private_lists(registry: dict) -> list[str]:
+    """The private medical lists an owner may give a connection by name (decision 0408), whatever its parts are."""
+    return [name for name, info in registry.items() if connections.by_name_only(info)]
+
+
+def wanted_of(registry: dict, marked: frozenset, name: str) -> tuple[str, ...]:
+    """What a tick for a list's sensitive details asks for: its details, and for a private list the list itself."""
+    whole = (connections.WHOLE,) if name in registry and connections.by_name_only(registry[name]) else ()
+    return whole + details(registry, marked, name)
+
+
 def state(conn: sqlite3.Connection, registry: dict, link_id: int) -> str:
     """Everything a yes was shown against, as one text: if any of it is different when the password is typed, the
     household is asked again."""
@@ -58,8 +69,8 @@ def state(conn: sqlite3.Connection, registry: dict, link_id: int) -> str:
         return ""
     given = sorted(helpers.given_lists(registry, link))
     return json.dumps([link.id, link.name, link.access, link.modules, given, link.reads_health, link.reads_access_hints,
-                       sorted(link.sensitive_yes), {n: [registry[n].table.health, details(registry, link.marked, n)]
-                                                    for n in possible_lists(registry, link)}], sort_keys=True)
+                       sorted(link.sensitive_yes), {n: [registry[n].table.health, wanted_of(registry, link.marked, n)]
+                                                    for n in possible_lists(registry, link) + private_lists(registry)}], sort_keys=True)
 
 
 def possible_lists(registry: dict, link) -> list[str]:
@@ -86,11 +97,12 @@ def save(conn: sqlite3.Connection, registry: dict, link, offered: set, ticked: s
     for what, yes, had in (("health", health, link.reads_health), ("access_hints", hints, link.reads_access_hints)):
         if had or not yes or not asks:
             helpers.set_yes(conn, link.id, what, yes)
+    named = set(private_lists(registry))  # these have no list tick, only the yes itself (decision 0408)
     gone = {(n, d) for n, d in link.sensitive_yes if n in details_offered - details_ticked
-            or n not in after or (not health and n in registry and registry[n].table.health)}
+            or n not in after | named or (not health and n in registry and registry[n].table.health)}
     if gone:
         take_back(conn, link.id, gone)
-    wanted = {(n, d) for n in details_ticked & details_offered & after for d in details(registry, link.marked, n)
+    wanted = {(n, d) for n in details_ticked & details_offered & (after | named) for d in wanted_of(registry, link.marked, n)
               if health or not registry[n].table.health}
     waiting = Yes(frozenset(later), asks and health and not link.reads_health,
                   asks and hints and not link.reads_access_hints, frozenset(wanted - link.sensitive_yes))
@@ -119,8 +131,8 @@ def approvers(conn: sqlite3.Connection, registry: dict, link, yes: Yes) -> list[
 
 
 def everything(registry: dict, link) -> Yes:
-    """All a connection could be given in its parts that are switched on. Never a list no connection is given (medicine
-    doses, medicine plans, doctor visits) nor a detail that never leaves this computer."""
+    """All a connection could be given in its parts that are switched on. Never a private medical list
+    (medicine doses, medicine plans, doctor visits), which is given only by its own name (0408), nor a detail that never leaves this computer."""
     lists = possible_lists(registry, link)
     given = helpers.given_lists(registry, link)
     return Yes(frozenset(set(lists) - given), not link.reads_health and any(registry[n].table.health for n in lists),

@@ -131,7 +131,7 @@ def _full() -> dict:
 
 
 def _allowed() -> dict:
-    return helpers.allowed_registry(_full(), g.helper)
+    return connections.lists_crossing(g.helper, _full(), _asks_sensitive())
 
 
 def _store() -> records.Records:
@@ -140,7 +140,7 @@ def _store() -> records.Records:
 
 def _hidden(info) -> set[str]:
     """Columns this helper never sees in this table: links into parts it was not given."""
-    return {c.name for c in helpers.hidden_links(info, g.helper, _full())}
+    return {c.name for c in connections.links_hidden(info, g.helper, _full(), _asks_sensitive())}
 
 
 def _private(info) -> set[str]:
@@ -354,6 +354,8 @@ def _crossing(info, row: dict, revision: int) -> dict | None:
 
 def _with_sensitive(info, sent: list[dict]) -> int:
     """How many of these records hold something in a sensitive detail that is being sent (decision 0368)."""
+    if info.table.private:  # the whole list is sensitive (decision 0408)
+        return len(sent)
     names = _sensitive(info)
     return sum(any(r["values"].get(n) not in (None, "", []) for n in names) for r in sent)
 

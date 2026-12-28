@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import connections_approval as approval, helpers, sensitive, users_password as passwords
+from dashboard.core import connections, connections_approval as approval, helpers, sensitive, users_password as passwords
 from dashboard.web import display
 
 approval_pages = Blueprint("approval_pages", __name__)
@@ -64,6 +64,7 @@ def _groups(registry: dict, link, yes: approval.Yes) -> list[dict]:
     if yes.health:  # every health list it has, or is about to have, starts to be read
         health |= {n for n in helpers.given_lists(registry, link) if registry[n].table.health}
     names, found = {n for n, _detail in yes.details} | health, []
+    whole = {n for n, d in yes.details if d == connections.WHOLE}  # private medical lists, by name (decision 0408)
     for name, info in registry.items():
         if name not in names:
             continue
@@ -71,7 +72,7 @@ def _groups(registry: dict, link, yes: approval.Yes) -> list[dict]:
                   "reason": sensitive.REASONS.get(sensitive.reason(info.table, c), sensitive.YOURS)}
                  for c in info.table.columns.values() if (name, c.name) in yes.details]
         found.append({"title": display.table_title(info), "part": info.module.title, "details": given,
-                      "health": info.table.health and name in health, "new": name in yes.lists})
+                      "health": info.table.health and name in health | whole, "new": name in yes.lists})
     return found
 
 

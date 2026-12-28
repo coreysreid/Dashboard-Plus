@@ -379,3 +379,97 @@ class RecordedTests(ApprovalTestCase):
             self.assertIn(row["detail"], self.registry[MOVES].table.columns)
         users.rename(self.conn, self.rosa, "Rosa Invented")
         self.assertIn("Rosa Invented", self.get(f"/settings/connections/{self.helper.id}/crossed"))
+
+
+DOSES, PEOPLE = "medicine_doses__doses", "people__people"
+
+
+class PrivateMedicalListTests(ApprovalTestCase):
+    """A private medical list, such as medicine doses, can be read once an owner says yes to it by name (decision 0408)."""
+
+    def setUp(self):
+        super().setUp()
+        store = records.Records(self.conn, self.registry)
+        person = store.create(PEOPLE, {"name": "Invented Person"})
+        medicine = store.create(INFO, {"person": person, "kind": "medication", "detail": "Inventamol"})
+        self.dose = store.create(DOSES, {"recipient": person, "medication": medicine, "given_at": "2026-06-01T08:00",
+                                         "amount": 2, "unit": "tablet"})
+        self.reader, self.reader_key = helpers.issue(self.conn, self.data, "Care program", "suggest", ["people"])
+        passwords.set_first(self.conn, self.rosa, GOOD, GOOD)
+
+    def dose_answer(self, include="?include=sensitive"):
+        return self.api(f"tables/{DOSES}/records/{self.dose}{include}", self.reader_key)
+
+    def ask(self, **more):
+        link = self.link(self.reader)
+        return self.post(f"/settings/connections/{link.id}/consent", lists_shown="yes", lists=[PEOPLE, INFO],
+                         sensitive_shown=[DOSES], **more)
+
+    def give(self):
+        done = self.answer(self.ask(sensitive=[DOSES], health="yes").headers["Location"])
+        self.assertIn("saved=", done.headers["Location"])
+
+    def test_it_starts_off_labelled_and_needs_an_owners_password(self):
+        page = self.get("/settings/connections")
+        self.assertRegex(page, rf'value="{DOSES}" >[^<]*Medicine doses <strong[^>]*>Sensitive: medical</strong>')
+        address = self.ask(sensitive=[DOSES], health="yes").headers["Location"]
+        self.assertEqual(self.dose_answer().status_code, 404)  # waiting is not giving
+        self.assertIn("<strong>Medicine doses</strong> (Medicine doses): the whole list, a health list", self.get(address))
+        self.assertEqual(self.answer(address, OTHER).status_code, 422)
+        self.assertEqual(self.dose_answer().status_code, 404)
+        self.answer(address)
+        self.assertEqual(self.dose_answer().get_json()["record"]["values"]["amount"], 2)
+        self.assertIn("let it read the sensitive details of Medicine doses",
+                      self.get(f"/settings/connections/{self.reader.id}/crossed"))
+
+    def test_only_a_request_that_asks_is_answered_and_nothing_else_repeats_it(self):
+        self.give()
+        self.assertEqual(self.dose_answer("").status_code, 404)
+        tables = [t["table"] for t in self.api("tables", self.reader_key).get_json()["tables"]]
+        self.assertNotIn(DOSES, tables)
+        spec, = [t for t in self.api("tables?include=sensitive", self.reader_key).get_json()["tables"] if t["table"] == DOSES]
+        self.assertFalse(spec["can_suggest"] or spec["can_suggest_changes"])
+        for path in ("attention", "attention?include=sensitive", "guide?include=sensitive"):
+            self.assertNotIn("Inventamol", self.api(path, self.reader_key).get_data(as_text=True))
+        self.assertIn(f"Medicine doses ({DOSES}): look only.", self.api("guide", self.reader_key).get_json()["text"])
+        self.assertEqual(self.api(f"tables/{DOSES}/records?include=sensitive").status_code, 404)  # another connection
+
+    def test_nothing_can_be_suggested_into_it(self):
+        self.give()
+        for entry in ({"table": DOSES, "values": {"amount": 1}},
+                      {"kind": "change", "table": DOSES, "id": self.dose, "revision": 1, "set": {"amount": 1}}):
+            answer = self.client.post("/api/v1/proposals?include=sensitive", base_url=BASE,
+                                      headers={"Authorization": f"Bearer {self.reader_key}"},
+                                      json={"request_key": "k", "why": "x", "entries": [entry]})
+            self.assertGreaterEqual(answer.status_code, 400)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM core__proposals").fetchone()[0], 0)
+
+    def test_taking_back_the_list_or_health_lists_stops_it_at_once_and_ticking_health_again_does_not_return_it(self):
+        self.give()
+        self.ask(health="yes")  # the list's own box unticked, no password
+        self.assertEqual(self.dose_answer().status_code, 404)
+        self.give_again()
+        self.ask(sensitive=[DOSES])  # health lists unticked
+        self.assertEqual(self.dose_answer().status_code, 404)
+        self.answer(self.ask(health="yes").headers["Location"])
+        self.assertEqual(self.dose_answer().status_code, 404)
+
+    def give_again(self):
+        self.answer(self.ask(sensitive=[DOSES], health="yes").headers["Location"])
+        self.assertEqual(self.dose_answer().status_code, 200)
+
+    def test_saving_other_ticks_keeps_it_and_a_restore_takes_it_back(self):
+        self.give()
+        helpers.set_lists(self.conn, self.reader.id, self.registry, {INFO}, set())  # another list taken back
+        self.assertEqual(self.dose_answer().status_code, 200)
+        self.assertNotIn("medication", self.dose_answer().get_json()["record"]["values"])  # a link to a list it lost
+        approval.clear(self.conn)  # what a restore does
+        self.assertEqual(self.dose_answer().status_code, 404)
+
+    def test_give_it_everything_never_includes_it(self):
+        waiting = approval.everything(self.registry, self.link(self.reader))
+        self.assertNotIn(DOSES, set(waiting.lists) | {n for n, _d in waiting.details})
+
+    def test_a_bank_file_layout_can_never_be_named(self):
+        for info in self.registry.values():
+            self.assertEqual(connections.by_name_only(info), bool(info.table.private and info.table.health))

@@ -1,6 +1,7 @@
 # 0368. A second approval, with a password, for sensitive details
 
 - **Status:** Accepted for what User 1 decided; the parts marked "Proposed" are Claude's and wait for User 1
+- **Changed by:** [0408](0408-a-persons-medicines-can-be-shared-by-choice.md): medicine and visit lists can be given by name
 - **Date:** 2026-12-23
 - **Decided by:** User 1 for the second approval with a password and for "everything" for a local program; Claude for
   how it is built (delegated)

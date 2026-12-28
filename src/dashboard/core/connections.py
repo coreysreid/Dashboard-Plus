@@ -11,6 +11,7 @@ from dashboard.core import schema, sensitive, sync_sharing
 TABLE = "core__connections"
 LISTS = "core__connection_lists"
 SENSITIVE = "core__connection_sensitive"  # each sensitive detail an owner gave it with a password (decision 0368)
+WHOLE = "*"  # in SENSITIVE, in place of a detail: the yes for a whole private medical list (decision 0408)
 PROGRAM = "program"
 KINDS = (PROGRAM, "device", "person")  # only programs can be made today; the others are given nothing
 
@@ -96,7 +97,9 @@ def write_lists(conn: sqlite3.Connection, connection_id: int, lists: list[str] |
     conn.execute(f"UPDATE {TABLE} SET every_list = ? WHERE id = ?", (1 if lists is None else 0, connection_id))
     if lists is not None:  # a list taken back takes its sensitive details with it, so ticking it again gives none (0368)
         conn.execute(f"DELETE FROM {SENSITIVE} WHERE connection_id = ? AND list_name NOT IN "
-                     f"(SELECT list_name FROM {LISTS} WHERE connection_id = ?)", (connection_id, connection_id))
+                     f"(SELECT list_name FROM {LISTS} WHERE connection_id = ?) AND list_name NOT IN "
+                     f"(SELECT list_name FROM {SENSITIVE} WHERE connection_id = ? AND detail = '{WHOLE}')",
+                     (connection_id, connection_id, connection_id))  # a private list has no tick of its own but this yes
 
 
 # ----- what may cross ------------------------------------------------------------------------------------------
@@ -121,7 +124,8 @@ def may_cross(link: Connection, registry: dict, name: str, record: Mapping | Non
 
     Nothing crosses unless every answer is yes: the connection is a program (no other kind can be given anything
     yet); the list is in a part that is switched on and ticked for it, and is itself ticked (0308); it is not private
-    history (0120) nor a bank file layout (0158); if it is a health list, the connection has that yes (0301, 0305);
+    history (0120), unless it is medical, asked for, and an owner said yes to that list by name (0408), nor a bank file
+    layout (0158); if it is a health list, the connection has that yes (0301, 0305);
     and the record is not deleted. Of a list that may cross, the private details never do, nor access hints without
     their yes (0305), nor a detail the household marked sensitive (0351), nor a link into a list it was not given.
     With `include_sensitive`, which a program has to ask for, the details an owner said yes to with their password for
@@ -130,11 +134,12 @@ def may_cross(link: Connection, registry: dict, name: str, record: Mapping | Non
     records these are (decision 0375) is decided before this: `registry` holds only the lists its person may see, or
     for the household's own connection the household's lists (users_owners.hidden)."""
     info = registry.get(name)
-    if info is None or not _list_crosses(link, info, machinery(registry)):
+    if info is None or not _list_crosses(link, info, machinery(registry), include_sensitive):
         return NOTHING
     if record is not None and record["deleted_at"] is not None:
         return NOTHING
-    ordinary, hidden = kept_back(info, link), frozenset(c.name for c in links_hidden(info, link, registry))
+    ordinary, hidden = kept_back(info, link), frozenset(
+        c.name for c in links_hidden(info, link, registry, include_sensitive))
     kept = ordinary - sensitive_given(info, link) if include_sensitive else ordinary
     return Crossing(True, tuple(c for c in info.table.columns if c not in kept and c not in hidden),
                     frozenset(kept), hidden, frozenset(ordinary - kept - hidden))
@@ -153,14 +158,23 @@ def never_leaves(column) -> bool:
     return sync_sharing.fixed_reason(column) is not None
 
 
-def lists_crossing(link: Connection, registry: dict) -> dict:
+def lists_crossing(link: Connection, registry: dict, include_sensitive: bool = False) -> dict:
     """The lists of `registry` that may cross to `link`: may_cross asked of each, together."""
     never = machinery(registry)
-    return {name: info for name, info in registry.items() if _list_crosses(link, info, never)}
+    return {name: info for name, info in registry.items() if _list_crosses(link, info, never, include_sensitive)}
 
 
-def _list_crosses(link: Connection, info, never: set[str]) -> bool:
-    return (link.kind == PROGRAM and info.module.name in link.modules and not info.table.private
+def by_name_only(info) -> bool:
+    """Whether a list is private and medical, such as medicine doses: given only by an owner's yes to that list by name,
+    with their password, and only to a request that asks for what is sensitive (decision 0408)."""
+    return bool(info.table.private and info.table.health)
+
+
+def _list_crosses(link: Connection, info, never: set[str], include_sensitive: bool = False) -> bool:
+    if info.table.private:  # never with a part, never to suggest into, and gone when health lists are taken back
+        return (include_sensitive and by_name_only(info) and link.kind == PROGRAM and link.reads_health
+                and info.name not in never and (info.name, WHOLE) in link.sensitive_yes)
+    return (link.kind == PROGRAM and info.module.name in link.modules
             and (link.reads_health or not info.table.health) and info.name not in never
             and (link.lists is None or info.name in link.lists))
 
@@ -175,13 +189,13 @@ def kept_back(info, link: Connection | None) -> set[str]:
     return kept
 
 
-def links_hidden(info, link: Connection, registry: dict) -> list:
+def links_hidden(info, link: Connection, registry: dict, include_sensitive: bool = False) -> list:
     """The link columns of a list that point into a list `link` was not given, or one switched off."""
     never, found = machinery(registry), []
     for column in info.table.columns.values():
         if column.type in ("link", "links"):
             target = registry.get(schema.target_table(info.module.name, column))
-            if target is None or not _list_crosses(link, target, never):
+            if target is None or not _list_crosses(link, target, never, include_sensitive):
                 found.append(column)
     return found
 

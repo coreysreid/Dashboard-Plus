@@ -557,7 +557,7 @@ what goes wrong on the
   connection may use, their fields, what is private, how stock amounts work and
   today's limits. It gives one invented example for each list with its own ways
   of working (pet weigh-ins, feedings, odometer readings, a routine's times, Garden
-  jobs) and says what is never given to a connection (medicines, health unless you said yes, prices, money back, codes:
+  jobs) and says what is never given to a connection (medicines and health unless you said yes, prices, money back, codes:
   you type those in yourself), and that units and times follow your own day. It
   holds no records, private details or key. The assistant
   can read the same guide itself (the `dashboard_how_to_help` tool). While

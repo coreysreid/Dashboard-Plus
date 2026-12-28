@@ -24,7 +24,7 @@ HEALTH_LABEL = "Let it use health lists"
 HEALTH_HELP = ("Off until you tick it. Ticked, this connection may read the health lists in the parts you tick, and suggest "
                "records there if it may suggest: pet treatments and when they were given, vet visits, food and weight "
                "notes, and which kinds of important details a person has. Private fields stay hidden, and medicine "
-               "doses, medicine plans and doctor visits are never given. If it uses an online AI service, "
+               "doses, medicine plans and doctor visits are not given by this tick: each has its own, on the connection's card. If it uses an online AI service, "
                "what it reads is sent there.")
 HINTS_LABEL = "Let it read access hints"
 HINTS_HELP = ("Off until you tick it. Ticked, a connection given Home layout may read “Who to ask, or where the code is "

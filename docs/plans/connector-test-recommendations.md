@@ -1,6 +1,6 @@
 # What the live connector test found, checked against the code
 
-Status: **waiting for two answers from User 1**, 27 December 2026. From User 1's own test of 2.0.0 on Windows with an AI
+Status: **waiting for one answer from User 1**, 27 December 2026. From User 1's own test of 2.0.0 on Windows with an AI
 assistant. Numbers are the findings' own. Names of people, pets and clinics in the test are left out on purpose.
 
 ## Decided
@@ -10,12 +10,13 @@ assistant. Numbers are the findings' own. Names of people, pets and clinics in t
 - **Decision (User 1):** the household chooses how food is categorised, from three ways (0406). Not built yet.
 - **Decision (User 1):** sharing is by consent, and sensitive lists are labelled where they are ticked. **Done** (0407), with
   the medicines wording put right.
+- **Decision (User 1):** a person's own medicines and visits can be shared too, by choice, with an owner's password. **Done**
+  (0408).
 
 ## Questions, one at a time
 
 | | Question | Recommended |
 |---|---|---|
-| B (1) | Can a household also choose to share a person's own medicines, with the owner's password? | Yes, off until ticked, read only |
 | C (3) | Are microchip numbers private? | Yes, never given to a connection |
 
 ## Each finding, checked
@@ -49,7 +50,7 @@ from away, and a saved copy on a phone. These join [the security plan](secure-by
 
 ## Order of work
 
-1. Answers B and C.
+1. Answer C.
 2. **Safety:** late orders on Needs attention (15), microchip (3), sample records that
    never satisfy a safety prompt and go in one step (11).
 3. **Stock:** units (16), getting low (22), the choice of food categories (21, 0406), then the four views (20) and grouping (18).
