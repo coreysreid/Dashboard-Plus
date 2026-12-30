@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, g, render_template
 
 from dashboard.web.home import home_groups
+from dashboard.web.side_menu import opens_on
 from dashboard.web.settings_detail_page import shows
 
 all_modules_pages = Blueprint("all_modules", __name__)
@@ -27,7 +28,7 @@ def modules() -> list[dict]:
     for group in home_groups(registry, lambda _table: 0, []):
         lists = group["main"] + group["more"]
         if lists:
-            found.append({"title": group["title"], "href": f"/t/{lists[0]['name']}",
+            found.append({"title": group["title"], "href": opens_on(lists[0]["name"]),
                           "others": [{"title": entry["title"], "href": f"/t/{entry['name']}"} for entry in lists[1:]]})
     return found
 

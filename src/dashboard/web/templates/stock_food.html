@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}How food is sorted · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/settings">Settings</a> · <a href="/stock">Stock</a></p>
+<h1>How food is sorted</h1>
+<p class="lead">One choice for everyone here. Changing it never changes an item's place, amounts or history, and you can go back at any time.</p>
+{% if saved %}<p class="notice" role="status">Saved.{% if not_sorted %} {{ not_sorted }} food item{{ " is" if not_sorted == 1 else "s are" }} not sorted yet. <a href="/stock/sort-food">Sort food</a>{% endif %}</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<form method="post" action="/settings/food">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <fieldset class="card"><legend>Sort food by</legend>
+  {% for w in ways %}<p><input type="radio" id="way-{{ w.key }}" name="way" value="{{ w.key }}" aria-describedby="way-{{ w.key }}-help"{% if w.key == chosen %} checked{% endif %}> <label for="way-{{ w.key }}">{{ w.words }}</label><br>
+    <span class="muted" id="way-{{ w.key }}-help">{{ w.help }}</span></p>
+  {% endfor %}</fieldset>
+  <button type="submit" class="primary-expected">Save</button>
+</form>
+{% if not_sorted and not saved %}<p><a href="/stock/sort-food">Sort food</a> <span class="muted">{{ not_sorted }} not sorted yet.</span></p>{% endif %}
+<p class="muted">Water, First aid, Cleaning and the other categories stay as they are. This choice is kept on this computer; if you sync with another one, choose the same there.</p>
+{% endblock %}

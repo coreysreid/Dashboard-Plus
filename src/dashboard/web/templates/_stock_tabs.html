@@ -1,0 +1,13 @@
+{# The Stock page's views, category filter and search, the same above every view (decision 0412). Needs stock: tabs, chips, words, search_to and hidden. #}
+<nav aria-label="Stock views" class="stock-tabs" data-stock-tabs><ul class="view-chips">
+  {% for t in stock.tabs %}<li><a class="chip" href="{{ t.href }}"{% if t.on %} aria-current="page"{% endif %}>{{ t.words }}{% if t.count is not none %} ({{ t.count }}){% endif %}</a></li>{% endfor %}
+</ul></nav>
+<form method="get" action="{{ stock.search_to }}" role="search" class="stock-search">
+  {% for k, v in stock.hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <label for="stock-q">Search by name</label>
+  <input type="search" id="stock-q" name="q" value="{{ stock.words }}" maxlength="80" autocomplete="off">
+  <button type="submit" class="quiet">Search</button>
+</form>
+<nav aria-label="Categories" data-stock-categories><ul class="view-chips">
+  {% for c in stock.chips %}<li><a class="chip" href="{{ c.href }}"{% if c.on %} aria-current="true"{% endif %}>{{ c.words }} ({{ c.count }})</a></li>{% endfor %}
+</ul></nav>

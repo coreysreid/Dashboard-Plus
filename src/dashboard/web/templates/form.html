@@ -9,8 +9,9 @@
     <form method="post" action="{{ h.put_back.href }}" style="display:inline;margin-left:.5rem"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="op" value="{{ h.put_back.op }}"><input type="hidden" name="back" value="record"><button type="submit" class="quiet">Put back on the calendar</button></form>{% endif %}</li>
   {% endfor %}
 </ul>{% endmacro %}
+{% set q_came = ("?" ~ came) if came else "" %}{% set and_came = ("&" ~ came) if came else "" %}
 {% set read_href = "/t/" ~ info.name ~ "/" ~ (record.id if record else "") %}
-<p class="muted"><a href="/">Home</a> · <a href="/t/{{ info.name }}">{{ title }}</a>{% if record and not reading %} · <a href="{{ read_href }}">{{ record_name }}</a>{% endif %}</p>
+<p class="muted"><a href="/">Home</a> · <a href="{{ list_href }}">{{ "Back to Stock" if came else title }}</a>{% if record and not reading %} · <a href="{{ read_href }}{{ q_came }}">{{ record_name }}</a>{% endif %}</p>
 {% if record %}
 <h1>{% if not reading and not record.deleted_at %}<span class="muted card-name">Edit<span class="vh">: </span></span>{% endif %}{{ record_name }}{% if record.deleted_at %} <span class="muted">(deleted)</span>{% endif %}</h1>
 {% else %}
@@ -88,7 +89,7 @@
   </form>{% endif %}
 </div>{% endif %}
 <div class="actions record-tools">
-  <a class="button" href="{{ read_href }}?mode=edit" id="edit-record" aria-label="Edit {{ record_name }}">Edit</a>
+  <a class="button" href="{{ read_href }}?mode=edit{{ and_came }}" id="edit-record" aria-label="Edit {{ record_name }}">Edit</a>
   {% for a in actions %}{# one-step buttons declared in tables.toml, such as Mark returned (decision 0075) #}
   {% if a.form %}{# opens a small form; nothing is saved until it is sent (decision 0091) #}
   <a class="button" href="/t/{{ info.name }}/{{ record.id }}/do/{{ a.key }}" data-action="{{ a.key }}">{{ a.label }}</a>
@@ -296,7 +297,7 @@
     {% endfor %}
   </dl>
   {% endif %}
-  {% if summary.missing %}<p class="muted">Not filled in yet: {{ summary.missing | join(", ") }}. <a href="{{ read_href }}?mode=edit" aria-label="Edit {{ record_name }} to fill these in">Edit to fill these in</a></p>{% endif %}
+  {% if summary.missing %}<p class="muted">Not filled in yet: {{ summary.missing | join(", ") }}. <a href="{{ read_href }}?mode=edit{{ and_came }}" aria-label="Edit {{ record_name }} to fill these in">Edit to fill these in</a></p>{% endif %}
 {% elif card.kind == "history" %}
 {{ history_list() }}
 {% endif %}
@@ -304,7 +305,7 @@
 {% endfor %}
 </div>
 {% if layout.details_hidden and not arranging %}{# a hidden Details card keeps what is not filled in yet within reach (decision 0149) #}
-<p class="muted" id="details-hidden">Details is hidden on these pages.{% if summary.missing %} Not filled in yet: {{ summary.missing | join(", ") }}.{% endif %} <a href="{{ read_href }}?mode=edit" aria-label="Edit {{ record_name }} to see every detail">Edit to see every detail</a> · <a href="{{ read_href }}?mode=arrange">Arrange this page</a> to show it again.</p>
+<p class="muted" id="details-hidden">Details is hidden on these pages.{% if summary.missing %} Not filled in yet: {{ summary.missing | join(", ") }}.{% endif %} <a href="{{ read_href }}?mode=edit{{ and_came }}" aria-label="Edit {{ record_name }} to see every detail">Edit to see every detail</a> · <a href="{{ read_href }}?mode=arrange">Arrange this page</a> to show it again.</p>
 {% endif %}
 {% if arranging %}
 <section class="card" id="arrange-hidden" tabindex="-1" aria-labelledby="arrange-hidden-heading">
@@ -314,7 +315,7 @@
     {{ arrange.show_button(c, "/t/" ~ info.name ~ "/arrange", record.id) }}{% endfor %}
   </ul>
   {% else %}<p class="muted">Nothing is hidden. Hide a card above to take it off these pages; it is listed here to show again.</p>{% endif %}
-  <div class="actions"><a class="button" href="{{ read_href }}">Done</a></div>
+  <div class="actions"><a class="button" href="{{ read_href }}{{ q_came }}">Done</a></div>
 </section>
 <script src="/static/arrange-drag.js" defer></script>
 {% endif %}
@@ -326,7 +327,7 @@
   {% if changed.both %}<p class="mt-15 mb-0 mx-0">You both changed the same thing. The form below has what you typed:</p>
   <ul class="mt-15 mb-0 mx-0">{% for c in changed.both %}<li data-both="{{ c.name }}"><a href="#f-{{ c.name }}">{{ c.label }}</a>: {% if c.private %}a private detail. Open the record in another tab and press Show to read the saved one.{% else %}saved now is “{{ c.saved or "nothing" }}”; you typed “{{ c.typed or "nothing" }}”.{% endif %}</li>{% endfor %}</ul>{% endif %}
   {% if changed.theirs %}<p class="mt-15 mb-0 mx-0" data-theirs>Their change is kept in the form below for: {{ changed.theirs | join(", ") }}.</p>{% endif %}
-  <p class="mt-15 mb-0 mx-0">Check the form, change anything you need, then press Save changes. Or <a href="{{ read_href }}">keep the record as it is saved now</a>.</p>
+  <p class="mt-15 mb-0 mx-0">Check the form, change anything you need, then press Save changes. Or <a href="{{ read_href }}{{ q_came }}">keep the record as it is saved now</a>.</p>
 </div>
 {% endif %}
 {% if confirm %}{# a gentle check before saving, never a block (tables.toml `confirm`, decision 0111) #}
@@ -354,6 +355,7 @@
 {% set expected = "" if confirm or stock_question else ' class="primary-expected"' | safe %}{# one expected action on a screen (decision 0374): a question asked before saving comes first #}
 <form class="record" id="record-form" method="post" action="{% if record %}/t/{{ info.name }}/{{ record.id }}{% else %}/t/{{ info.name }}/new{% endif %}">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if came and record %}<input type="hidden" name="from" value="{{ came_raw }}">{% endif %}
   {% if opened is not none %}<input type="hidden" name="_opened" value="{{ opened }}">{% endif %}
   {% if (confirm or stock_question) and then %}<input type="hidden" name="_then" value="{{ then }}">{% endif %}
   {% if record %}{% set no_secrets_for = (fields | selectattr("free_text") | map(attribute="name") | first) %}{% else %}{{ no_secrets() }}{% endif %}{# decision 0146: once per form #}
@@ -372,7 +374,7 @@
   <div class="actions">
     {% if record %}
       <button type="submit"{{ expected }}>Save changes</button>
-      <a href="{{ read_href }}">Cancel</a>
+      <a href="{{ read_href }}{{ q_came }}">Cancel</a>
     {% else %}
       {% if back %}<input type="hidden" name="back" value="{{ back }}">
       <button type="submit"{{ expected }} name="then" value="back">Save</button>

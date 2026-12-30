@@ -105,7 +105,7 @@ class FilterTests(FilterCase):
         self.assertEqual(self.names(query + "&sort=quantity"), ["banana flakes", "apricot jam", "Apple sauce"])
         page = self.page(self.client_, f"/t/{ITEMS}?{query}&sort=name")
         self.assertIn("Showing 3 of 5", words(page))
-        self.assertIn("Category is Pantry", words(page))
+        self.assertIn("Category is Food", words(page))
         self.assertNotIn("data-showing", self.page(self.client_, f"/t/{ITEMS}"))
         self.assertIn("No rows match", words(self.page(self.client_, f"/t/{ITEMS}?{asked(**{'1': ('name', 'is', 'zzz')})}")))
 

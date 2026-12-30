@@ -26,11 +26,12 @@
     {% endif %}
     <a href="/attention">See how this is worked out</a>{% if s.rows %} · <a href="/supplies/{{ s.table }}">What is counted</a>{% endif %}
 {% elif card.kind == "attention" %}{% set attention = item %}
-    <h2 id="{{ name_id }}"><span class="card-name">Needs attention<span class="vh">: </span></span><a href="/attention">{{ attention.low | length }} running low · {{ attention.expiring | length }} expiring{% if attention.late %} · {{ attention.late | length }} order{{ "" if attention.late | length == 1 else "s" }} late{% endif %}{% if attention.weights %} · {{ attention.weights | length }} weight{{ "" if attention.weights | length == 1 else "s" }} to look at{% endif %}{% if attention.gaps %} · {{ attention.gaps | length }} to fill in{% endif %}</a></h2>
-    {% set kinds = [attention.late, attention.low, attention.expiring, attention.gaps, attention.weights] | select | list | length %}
+    <h2 id="{{ name_id }}"><span class="card-name">Needs attention<span class="vh">: </span></span><a href="/attention">{{ attention.low | length }} running low{% if attention.getting_low %} · {{ attention.getting_low | length }} getting low{% endif %} · {{ attention.expiring | length }} expiring{% if attention.late %} · {{ attention.late | length }} order{{ "" if attention.late | length == 1 else "s" }} late{% endif %}{% if attention.weights %} · {{ attention.weights | length }} weight{{ "" if attention.weights | length == 1 else "s" }} to look at{% endif %}{% if attention.gaps %} · {{ attention.gaps | length }} to fill in{% endif %}</a></h2>
+    {% set kinds = [attention.late, attention.low, attention.getting_low, attention.expiring, attention.gaps, attention.weights] | select | list | length %}
     {% set each = [1, (5 // kinds) if kinds else 0] | max %}
     {% for item in attention.late[:each] %}<p class="attention-line status status-warning">Order late: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
     {% for item in attention.low[:each] %}<p class="attention-line status status-warning">Running low: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
+    {% for item in (attention.getting_low or [])[:each] %}<p class="attention-line status status-warning">Getting low: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
     {% for item in attention.expiring[:each] %}<p class="attention-line status status-{{ item | urgency }}">Coming up: {{ item.name }}, {{ item.detail }}</p>{% endfor %}
     {% for w in attention.weights[:each] %}<p class="muted attention-line" data-weight-line>{{ w.words }}</p>{% endfor %}
     {% for gap in attention.gaps[:each] %}<p class="muted attention-line">{{ gap.message }}</p>{% endfor %}
@@ -72,7 +73,7 @@
     <ul class="main-lists">
       {% for t in g.main %}
       <li>
-        <span><a class="list-name" href="/t/{{ t.name }}">{{ t.title }}</a>
+        <span><a class="list-name" href="{{ t.href }}">{{ t.title }}</a>
         <span class="muted">{{ t.count }} record{{ "" if t.count == 1 else "s" }}</span></span>
         <a class="button quiet" href="/t/{{ t.name }}/new" aria-label="{{ t.add }}">Add</a>
       </li>
@@ -101,7 +102,7 @@
     {% endif %}
     {% if g.more %}
     <ul class="more-lists" aria-label="More lists in {{ g.title }}">
-      {% for t in g.more %}<li><a href="/t/{{ t.name }}">{{ t.title }}</a> <span class="muted">{{ t.count }}</span></li>
+      {% for t in g.more %}<li><a href="{{ t.href }}">{{ t.title }}</a> <span class="muted">{{ t.count }}</span></li>
       {% endfor %}
     </ul>
     {% endif %}

@@ -106,6 +106,14 @@ def form_columns(info: TableInfo, hide=()) -> list[Column]:
     return [c for c in chosen if c.name not in hide and not c.unseen]  # `unseen`: decision 0375
 
 
+def used_note(info: TableInfo, column: Column) -> str:
+    """What a connection is told about a column that only some households use (decision 0406)."""
+    shown = _labels(info).get("columns", {}).get(column.name, {}).get("show_when") or {}
+    where = " and ".join(f"{name} is {value}" for name, value in shown.items())
+    return ("This household chose to sort this way" + (f": send one of the choices whenever {where}" if where else "") +
+            ", and leave it out when you are not sure.")
+
+
 def batch_columns(records: Records, info: TableInfo) -> set[str]:
     """Columns an item's form shows only when it is first added: its amount, use-by date and place
     start its first batch; afterwards they belong to its batches (DESIGN.md 5.7)."""

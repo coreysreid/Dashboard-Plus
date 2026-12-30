@@ -7,7 +7,7 @@ assistant. Numbers are the findings' own. Names of people, pets and clinics in t
 
 - **Decision (User 1):** Household stock opens on **Needs action** every time, and does not remember the last view.
 - **Decision (User 1):** no daily limit, and amounts can be changed while a suggestion waits. **Done** (0405).
-- **Decision (User 1):** the household chooses how food is categorised, from three ways (0406). Not built yet.
+- **Decision (User 1):** the household chooses how food is categorised, from three ways (0406). **Done.**
 - **Decision (User 1):** sharing is by consent, and sensitive lists are labelled where they are ticked. **Done** (0407), with
   the medicines wording put right.
 - **Decision (User 1):** a person's own medicines and visits can be shared too, by choice, with an owner's password. **Done**
@@ -49,7 +49,8 @@ from away, and a saved copy on a phone. These join [the security plan](secure-by
 
 1. Answers A, B and C: done.
 2. **Safety:** late orders (15), microchip (3) and sample records (11): done.
-3. **Stock:** units (16), getting low (22), the choice of food categories (21, 0406), then the four views (20) and grouping (18).
+3. **Stock:** units (16), getting low (22), the choice of food categories (21, 0406) and the four views (20, 0412): done.
+   Next, grouping Needs attention (18).
 4. **Connector:** smaller answers (2), tool names and clearer messages (6, 7, 8), batch places (17), opening balance (9).
 5. **Installing:** a path without the version (4), and the key in the system's own store (5).
 

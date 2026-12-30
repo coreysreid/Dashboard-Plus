@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from flask import Request
 
 # Each choice in Settings (core.settings.LANDING_PAGES) and the address it opens. Stock is a list, so it needs its module.
-ADDRESSES = {"to_do": "/to-do", "attention": "/attention", "stock": "/t/stock__items", "views": "/views",
+ADDRESSES = {"to_do": "/to-do", "attention": "/attention", "stock": "/stock", "views": "/views",
              "month": "/outcomes/month"}
 NEEDS_TABLE = {"stock": "stock__items"}
 

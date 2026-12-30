@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 
 from dashboard.core import dates, db, naming, reminder_moves, samples, schema, settings, units_custom
 from dashboard.core.records import TableInfo
+from dashboard.core.units import unit_for
 
 PEOPLE_TABLE = "people__people"
 
@@ -80,24 +81,34 @@ def _number(value) -> str:
     return text or "0"
 
 
-def running_low(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[WatchItem]:
-    """Records whose quantity is below their minimum, biggest shortfall first."""
-    items = []
+def _with_unit(value, unit: str) -> str:
+    return f"{_number(value)} {unit_for(value, unit)}" if unit else _number(value)
+
+
+def low_and_getting_low(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> tuple[list[WatchItem], list[WatchItem]]:
+    """(records below their minimum, biggest shortfall first; records exactly at it, A to Z), from one read. At the
+    minimum is said before it runs out, never counted as running low (decision 0412)."""
+    items, at_limit = [], []
     for info in registry.values():
         rule = info.table.watch.get("running_low")
         if not rule:
             continue
         q, m = rule["quantity"], rule["minimum"]
-        unit = info.table.columns[q].unit or ""
         rows = conn.execute(
-            f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND {m} IS NOT NULL "
-            f"AND COALESCE({q}, 0) < {m}")
+            f"SELECT * FROM {info.name} WHERE deleted_at IS NULL AND {m} IS NOT NULL AND {m} > 0 "
+            f"AND COALESCE({q}, 0) <= {m}")
         for row in rows:
             have, want = row[q] or 0, row[m]
-            items.append(WatchItem(info.name, row["id"], _name(info, row),
-                                   f"{_number(have)} left, keep at least {_number(want)}{' ' + unit if unit else ''}",
-                                   -(want - have)))
-    return sorted(items, key=lambda i: (i.sort_key, i.name))
+            unit = ((row[rule["unit_from"]] if rule.get("unit_from") else "") or info.table.columns[q].unit or "").strip()
+            (at_limit if have == want else items).append(WatchItem(
+                info.name, row["id"], _name(info, row),
+                f"{_with_unit(have, unit)} left, keep at least {_with_unit(want, unit)}", -(want - have)))
+    return tuple(sorted(found, key=lambda i: (i.sort_key, i.name)) for found in (items, at_limit))
+
+
+def running_low(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[WatchItem]:
+    """Records whose quantity is below their minimum, biggest shortfall first."""
+    return low_and_getting_low(conn, registry)[0]
 
 
 def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date | None = None,

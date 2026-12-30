@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Sort food · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/stock">Stock</a> · <a href="/settings/food">How food is sorted</a></p>
+<h1>Sort food</h1>
+{% if done is not none %}<p class="notice" role="status">{{ done }} item{{ "" if done == 1 else "s" }} sorted.</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if rows %}
+<p class="lead">Choose a kind for each item, then save. Leave any you are not sure of: they stay under “Food, not sorted yet”.</p>
+<form method="post" action="/stock/sort-food">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <ul class="stock-rows">{% for r in rows %}
+    <li><label for="kind-{{ r.id }}" class="stock-name">{{ r.name }}</label>
+      <select id="kind-{{ r.id }}" name="kind_{{ r.id }}"><option value="">Not sorted yet</option>{% for c in choices %}<option value="{{ c.key }}">{{ c.label }}</option>{% endfor %}</select></li>{% endfor %}
+  </ul>
+  {% if more %}<p class="muted">{{ more }} more after these.</p>{% endif %}
+  <button type="submit" class="primary-expected">Save these</button>
+</form>
+{% else %}<div class="card"><p>All your food is sorted. <a href="/stock?view=category">See it by category</a></p></div>{% endif %}
+{% endblock %}

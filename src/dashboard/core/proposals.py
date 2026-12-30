@@ -309,6 +309,9 @@ def refs_in(values: dict) -> dict[str, int]:
     return {field: ref for field, value in values.items() if (ref := ref_of(value)) is not None}
 
 
+NOT_USED = "is a way of sorting that this household does not use. Leave it out."  # decision 0406
+
+
 def _ref_problem(registry: dict, entries: list[tuple[str, dict]], position: int, info, column, value) -> str | None:
     """Why a value that points at an earlier entry cannot be used, or None if it can."""
     if column.type != "link":
@@ -389,6 +392,8 @@ def _shape_problems(helper: helpers.Helper, registry: dict, entries: list[tuple[
             if column is None:
                 problems.append({"entry": position, "table": name, "field": field[:60],
                                  "message": "is not a field of this table."})
+            elif column.used_when and column.unseen:
+                problems.append({"entry": position, "table": name, "field": field, "message": NOT_USED})
             elif isinstance(value, dict):
                 wrong = _ref_problem(registry, entries, position, info, column, value)
                 if wrong:

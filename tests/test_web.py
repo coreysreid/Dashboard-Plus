@@ -162,7 +162,7 @@ class WebTests(TempDirTestCase):
         home = self.get("/").get_data(as_text=True)
         self.assertIn("1 running low", home)
         page = self.get("/attention").get_data(as_text=True)
-        self.assertIn("Batteries</a>: 1 left, keep at least 4 each", page)
+        self.assertIn("Batteries</a>: 1 each left, keep at least 4 each", page)
 
     def test_unknown_table_and_record_are_friendly(self):
         self.sign_in()

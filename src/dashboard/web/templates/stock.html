@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Stock: {{ view_words }} · Dashboard Plus{% endblock %}
+{% block body_class %} class="wide"{% endblock %}
+{% block body %}
+<p class="muted"><a href="/">Home</a> · {{ info.module.title }}</p>
+<h1>Stock</h1>
+<div class="actions">
+  <a class="button primary-expected" href="/t/{{ info.name }}/new">{{ add }}</a>
+  {% if receipt_link %}<a class="button quiet" href="/receipt" data-receipt-link>Bring in a receipt</a>
+  <a class="button quiet" href="/shopping" data-shopping-link>Shopping list</a>{% endif %}
+</div>
+{% if not total %}
+<div class="card" data-empty-list><p>Nothing in Stock yet. Add a few things from the pantry.</p></div>
+{% else %}
+{% with stock = {"tabs": tabs, "chips": chips, "words": words, "search_to": search_to, "hidden": hidden} %}{% include "_stock_tabs.html" %}{% endwith %}
+<h2 class="vh">{{ view_words }}</h2>
+{% if narrowed %}<p data-narrowed><strong>Showing {{ shown }}</strong>{% if category_words %} in {{ category_words }}{% endif %}{% if words %} with “{{ words }}” in the name{% endif %}. <a href="{{ clear }}">Show all</a></p>{% endif %}
+{% if not_sorted %}<p class="muted" data-not-sorted>{{ not_sorted }} food item{{ " is" if not_sorted == 1 else "s are" }} not sorted yet. <a href="/stock/sort-food">Sort food</a></p>{% endif %}
+{% if not groups %}
+<div class="card" data-nothing>
+  {% if view == "needs" and not narrowed %}<p>Nothing to buy or use up. <a href="{{ by_place }}">See what you have, by place</a></p>
+  {% else %}<p>Nothing here matches. <a href="{{ clear }}">Show all</a></p>{% endif %}
+</div>
+{% endif %}
+{% for g in groups %}
+<section aria-labelledby="group-{{ g.key }}" data-stock-group="{{ g.key }}">
+<h3 id="group-{{ g.key }}">{% if g.href %}<a href="{{ g.href }}">{{ g.title }}</a>{% else %}{{ g.title }}{% endif %} <span class="muted">({{ g.count }})</span></h3>
+{% if g.rows %}
+<ul class="stock-rows">{% for r in g.rows %}
+  <li data-stock-row>
+    <div class="stock-name"><a href="{{ r.href }}">{{ r.name }}</a>{% for l in r.labels %} <span class="stock-label">{{ l }}</span>{% endfor %}
+      {% if r.due %}<span class="stock-more">{{ r.due[0] | upper }}{{ r.due[1:] }}</span>{% endif %}
+      {% if r.on_order %}<span class="stock-more">On order: {{ r.on_order }}</span>{% endif %}</div>
+    <div class="stock-place">{% if view == "place" %}{% if r.there %}{{ r.there }} here{% endif %}{% else %}{{ r.place or "No place recorded" }}{% endif %}</div>
+    <div class="stock-amount"><strong>{{ r.amount }}</strong>{% if r.limit %} <span class="muted">keep at least {{ r.limit }}</span>
+      <svg class="stock-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="stock-bar-track" x="0" y="2" width="100" height="6"/><rect class="stock-bar-fill" x="0" y="2" width="{{ r.bar.fill }}" height="6"/><line class="stock-bar-mark" x1="{{ r.bar.mark }}" x2="{{ r.bar.mark }}" y1="0" y2="10"/></svg>{% endif %}</div>
+  </li>{% endfor %}
+</ul>
+{% if g.key == "buy" and below and receipt_link %}<p><a href="/shopping" data-shopping-attention>Make a shopping list</a> <span class="muted">from what is below its limit.</span></p>{% endif %}
+{% endif %}
+</section>
+{% endfor %}
+{% endif %}
+<p class="muted"><a href="/settings/food">How food is sorted</a></p>
+{% endblock %}

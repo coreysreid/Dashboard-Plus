@@ -1,6 +1,6 @@
 # 0406. The household chooses how food is categorised
 
-- **Status:** Accepted, not built yet
+- **Status:** Accepted, built 30 December 2026
 - **Date:** 2026-12-27
 - **Decided by:** User 1 ("Let them choose those three seem like good recommendations", 27 December 2026); Claude for how it is done (delegated)
 - **Part of:** [the connector test plan](../plans/connector-test-recommendations.md), question A (finding 21)
@@ -23,7 +23,16 @@ food: one Food category, three (Fresh, Frozen and Dry), or by type of food.
 
 ## Limits
 - A household cannot make up its own food categories in this version.
-- The list of food types is settled when this is built.
+- The choice is kept on each computer. A household that syncs chooses the same on each; the finer categories themselves sync.
+
+## How it was built
+- Food keeps its old key (`pantry`), so nothing saved, imported or sent by a connection had to change.
+- The two finer ways are two columns of Stock items, `food_group` and `food_type`. `used_when` in `tables.toml` ties each to
+  the household's choice: the one not chosen is not asked, shown or offered, and keeps what was saved in it.
+- The types are: fruit and vegetables; meat and fish; dairy and eggs; bread and bakery; grains, pasta and cereal; tins and
+  jars; baking, herbs and spices; sauces, oils and spreads; snacks and sweets; drinks; ready meals; baby food; other food.
+- Settings, How food is sorted, holds the choice. Sort food lists what is not sorted yet, to do many at once; each is an
+  ordinary change with its line in History.
 
 ## How hard it is to undo
 Easy before it is built. Afterwards, the finer categories stay in the data, so the choice could be taken away safely.

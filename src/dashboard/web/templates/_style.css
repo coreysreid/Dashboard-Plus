@@ -432,6 +432,18 @@
     .view-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .6rem; padding: 0; }
     .chip { display: inline-block; padding: .3rem .8rem; border: 1px solid var(--edge); border-radius: 999px; color: var(--fg); text-decoration: none; background: var(--bg); }
     .chip:hover { background: var(--hover); } .chip[aria-current] { background: var(--soft); border-color: var(--accent); font-weight: 700; }
+    /* The Stock page (decision 0412): one line for each item, stacked on a phone. The words say all that the bar shows. */
+    .stock-search { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: .6rem 0; }
+    .stock-search label { flex-basis: 100%; } .stock-search input[type=search] { width: 20rem; max-width: 100%; }
+    .stock-rows { list-style: none; margin: .4rem 0 1.4rem; padding: 0; }
+    .stock-rows > li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 3fr); gap: .3rem 1.2rem; align-items: center; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+    .stock-more { display: block; color: var(--muted); }
+    .stock-label { display: inline-block; border: 1px solid var(--edge); border-radius: 4px; padding: 0 .4rem; margin-left: .3rem; font-size: .85rem; font-weight: 600; }
+    .stock-bar { display: block; width: 100%; max-width: 12rem; height: .9rem; margin-top: .2rem; }
+    .stock-bar-track { fill: var(--soft); stroke: var(--edge); stroke-width: .5; vector-effect: non-scaling-stroke; } .stock-bar-fill { fill: var(--accent); }
+    .stock-bar-mark { stroke: var(--fg); stroke-width: 3; vector-effect: non-scaling-stroke; }
+    @media (max-width: 40rem) { .stock-rows > li { grid-template-columns: minmax(0, 1fr); } }
+    @media print { .stock-search, .stock-tabs, [data-stock-categories] { display: none; } }
     .sort-levels { margin: .2rem 0 .6rem 1.4rem; padding: 0; }
     .sort-box > summary, .manage-views > summary { cursor: pointer; color: var(--accent); margin: .4rem 0; padding: .35rem .2rem; }
     .settings-search, .save-view { margin: .6rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; } .settings-search label { flex-basis: 100%; } .settings-search input, .save-view input[type=text] { width: 20rem; max-width: 100%; } .save-view .muted { flex-basis: 100%; } .manage-row { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .4rem 0; }

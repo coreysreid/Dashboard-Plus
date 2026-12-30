@@ -23,7 +23,7 @@ title = "Stock items"
 description = "Everything worth keeping track of, with how many you have and how many to keep."
 columns.name = { type = "text", required = true }
 columns.category = { type = "choice", required = true, default = "pantry", choices = [
-  "pantry",
+  { key = "pantry", label = "Food" },  # its key from before decision 0406, so nothing saved or sent has to change
   "water",
   { key = "first_aid", label = "First aid and medical" },
   "toiletries",
@@ -35,6 +35,28 @@ columns.category = { type = "choice", required = true, default = "pantry", choic
   { key = "pet", label = "Pet supplies" },
   "garden",
   "other",
+] }
+# How food is sorted (decision 0406): the household chooses one Food category, or one of these two finer ways. Only the
+# chosen one is asked and shown; the other keeps what was saved, so going back brings it back.
+columns.food_group = { type = "choice", used_when = { choice = "food_sorting", is = "group" }, choices = [
+  { key = "fresh", label = "Fresh food" },
+  { key = "frozen", label = "Frozen food" },
+  { key = "dry", label = "Dry food" },
+] }
+columns.food_type = { type = "choice", used_when = { choice = "food_sorting", is = "type" }, choices = [
+  { key = "fruit_vegetables", label = "Fruit and vegetables" },
+  { key = "meat_fish", label = "Meat and fish" },
+  { key = "dairy_eggs", label = "Dairy and eggs" },
+  { key = "bread", label = "Bread and bakery" },
+  { key = "grains", label = "Grains, pasta and cereal" },
+  { key = "tins", label = "Tins and jars" },
+  { key = "baking", label = "Baking, herbs and spices" },
+  { key = "sauces", label = "Sauces, oils and spreads" },
+  { key = "snacks", label = "Snacks and sweets" },
+  { key = "drinks", label = "Drinks" },
+  { key = "meals", label = "Ready meals" },
+  { key = "baby", label = "Baby food" },
+  { key = "other_food", label = "Other food" },
 ] }
 columns.quantity = { type = "decimal", min = 0 }
 columns.drinking = { type = "boolean", required_when = { category = "water" } }
@@ -63,7 +85,7 @@ keep_at_least = "minimum"
 [tables.items.watch]
 # "How many" and "Use by" on an item are worked out from its batches (see tables.lots.total).
 # Use-by warnings come from each batch, so 3 tins next month and 10 in six months are told apart.
-running_low = { quantity = "quantity", minimum = "minimum" }
+running_low = { quantity = "quantity", minimum = "minimum", unit_from = "unit" }
 # Water: a commonly used starting figure is about 3 litres per person per day.
 # The page always says local advice comes first. Home says where the counted water is kept (kept_at, decision 0213).
 # Bottles with their size in the unit, like "bottles of 1.5 L" or "600 ml bottles", count in litres (decision 0271).

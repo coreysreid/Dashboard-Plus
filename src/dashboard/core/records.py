@@ -6,12 +6,12 @@ import json
 import re
 import secrets
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Callable
 
-from dashboard.core import dates, db, fraud_guard, sync
+from dashboard.core import dates, db, fraud_guard, settings, sync
 from dashboard.core.modules import Column, Module, Table
 from dashboard.core.schema import join_table_name, table_name, target_table
 from dashboard.errors import PlainError
@@ -100,6 +100,20 @@ def switched_on(modules: list[Module], on: set[str]) -> list[Module]:
 def build_registry(modules: list[Module]) -> dict[str, TableInfo]:
     """Map every real table name (e.g. pets__weights) to its declaration."""
     return {table_name(m.name, t.name): TableInfo(m, t) for m in modules for t in m.tables.values()}
+
+
+def as_household_uses(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> dict[str, TableInfo]:
+    """`registry` with the columns this household has not chosen to use (`used_when`, decision 0406) marked `unseen`:
+    never asked, shown or offered, and what was saved in them is kept."""
+    found = registry
+    for name, info in registry.items():
+        unused = {c.name for c in info.table.columns.values() if c.used_when
+                  and settings.household_choice(conn, c.used_when["choice"]) != c.used_when["is"]}
+        if unused:
+            found = dict(found) if found is registry else found
+            found[name] = replace(info, table=replace(info.table, columns={
+                n: replace(c, unseen=True) if n in unused else c for n, c in info.table.columns.items()}))
+    return found
 
 
 def resolve_default(column: Column):

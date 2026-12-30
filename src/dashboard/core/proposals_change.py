@@ -169,6 +169,8 @@ def _field_problems(store: Records, helper, position: int, change: dict, seen: d
             say(field, RETIRED)
         elif column is None:
             say(field, "is not a field of this table.")
+        elif column.used_when and column.unseen:
+            say(field, proposals.NOT_USED)
         elif field in worked_out:
             say(field, WORKED_OUT)
         elif column.type == "file":

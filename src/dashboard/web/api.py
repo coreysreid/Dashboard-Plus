@@ -193,7 +193,7 @@ def record_out(info: records.TableInfo, row: dict, hidden: set[str], revision: i
     private = helpers.private_columns(info, None) if private is None else private
     found = {"id": row["id"], "created_at": row["created_at"], "updated_at": row["updated_at"], "source": row["source"],
              "values": {c.name: _out(c, row.get(c.name)) for c in info.table.columns.values()
-                        if c.name not in private and c.name not in hidden}}
+                        if c.name not in private and c.name not in hidden and not c.unseen}}
     if revision is not None:
         found["revision"] = revision
     if samples.is_sample(row):  # invented, so never something to rely on (decision 0411)
@@ -215,7 +215,7 @@ def table_spec(info: records.TableInfo, store: records.Records, may_suggest: boo
         if column.name in private and column.name not in readable:
             left_out += 1
             continue
-        if column.name in hidden:
+        if column.name in hidden or column.unseen:  # `unseen` too: a way of sorting this household does not use (0406)
             continue
         item = {"name": column.name, "label": display.column_label(info, column), "type": column.type,
                 "required": column.required, "help": display.column_help(info, column), "unit": column.unit,
@@ -226,6 +226,8 @@ def table_spec(info: records.TableInfo, store: records.Records, may_suggest: boo
             item["to"] = schema.target_table(info.module.name, column)
         if column.type == "choice":
             item["choices"] = [{"key": c.key, "label": c.label} for c in column.choices]
+        if column.used_when:
+            item["note"] = display.used_note(info, column)
         if column.type == "money":
             item["note"] = "Send and read in whole units, like 12.50. It is stored in cents."
         if column.name in starts:
@@ -380,7 +382,8 @@ def _plain(items) -> list[dict]:
 def attention():
     # These lines repeat names, amounts and days, so a list with a detail marked sensitive has none here (0351).
     conn, allowed = current_app.config["CONNECT"](), helpers.without_marked(_allowed(), g.helper)
-    found = {"running_low": _plain(watch.running_low(conn, allowed)),
+    low, getting_low = watch.low_and_getting_low(conn, allowed)
+    found = {"running_low": _plain(low), "getting_low": _plain(getting_low),
              "expiring": _plain(watch.expiring(conn, allowed)),
              "supplies": _plain(watch.supplies(conn, allowed)),
              "gaps": _plain(watch.gaps(conn, allowed)),

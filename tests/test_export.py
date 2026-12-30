@@ -79,7 +79,7 @@ class ExportTests(TempDirTestCase):
         header, rows = self.table(self.export(), "stock__items")
         self.assertEqual(header[0], "ID")
         beans = next(r for r in rows if r["Name"] == "Kidney beans")
-        self.assertEqual(beans["Category"], "Pantry")  # a choice shows its words, not its key
+        self.assertEqual(beans["Category"], "Food")  # a choice shows its words, not its key
         self.assertRegex(beans["Created"], r"^\d{4}-\d{2}-\d{2}T")
         manifest = json.loads(self.export()["manifest.json"])
         columns = next(t for t in manifest["tables"] if t["table"] == "items")["columns"]

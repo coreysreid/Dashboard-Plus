@@ -51,6 +51,7 @@ def enabled_modules(conn: sqlite3.Connection) -> set[str]:
 # The unit fuel is put in (decision 0197): US gallons in the United States, litres elsewhere, until Settings says.
 # Review's one-letter keys (decision 0325): on until Settings says off; the buttons always work.
 # How fuel economy is said (decision 0322): miles per US gallon in the United States, L per 100 km elsewhere.
+# How food is sorted in Household stock (decision 0406): one Food category until the household chooses a finer way.
 # Whether a deleted record may be erased for good (decision 0335): off until someone in the household switches it on.
 HOUSEHOLD_CHOICES = {"distance_unit": {"km": "Kilometres (km)", "mi": "Miles (mi)"},
                      "weight_unit": {"kg": "Kilograms (kg)", "lb": "Pounds (lb)"},
@@ -63,6 +64,8 @@ HOUSEHOLD_CHOICES = {"distance_unit": {"km": "Kilometres (km)", "mi": "Miles (mi
                      "fuel_economy": {"l_per_100km": "Litres per 100 km (L/100 km)",
                                       "km_per_l": "Kilometres per litre (km/L)",
                                       "mpg_us": "Miles per US gallon", "mpg_uk": "Miles per UK gallon"},
+                     "food_sorting": {"one": "One Food category", "group": "Fresh, Frozen and Dry food",
+                                      "type": "Types of food, such as meat, vegetables, grains and tins"},
                      "erase_for_good": {"off": "Off: keep every deleted record", "on": "On: offer Erase for good"},
                      "currency": {"AUD": "Australian dollars (AUD)", "CAD": "Canadian dollars (CAD)",
                                   "EUR": "Euros (EUR)", "GBP": "Pounds sterling (GBP)",
@@ -100,6 +103,8 @@ def household_choice(conn: sqlite3.Connection, name: str) -> str:
         return COUNTRY_CURRENCY.get(get(conn, "household.country"), "")
     if name == "erase_for_good":
         return "off"
+    if name == "food_sorting":
+        return "one"  # what every household had before it could choose (decision 0406)
     if name == "weight_unit":
         return "lb" if get(conn, "household.country") in POUNDS_COUNTRIES else "kg"
     if name == "review_keys":

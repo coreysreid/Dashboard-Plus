@@ -85,12 +85,16 @@ def _items(conn: sqlite3.Connection, owner, rule) -> dict[int, dict]:
     have = rule["quantity"] if rule else "NULL"
     keep = rule["minimum"] if rule else "NULL"
     category = "category" if "category" in columns and columns["category"].choices else "NULL"
+    kind = next((c for c in columns.values() if c.used_when and not c.unseen), None)  # the finer food category in use (0406)
+    finer = kind.name if kind is not None and category != "NULL" else "NULL"
     labels = {c.key: c.label for c in columns["category"].choices} if category != "NULL" else {}
+    kinds = {c.key: c.label for c in kind.choices} if kind is not None else {}
     found = {}
-    for r in conn.execute(f"SELECT id, name, {unit} AS unit, {have} AS have, {keep} AS keep, {category} AS category "
+    for r in conn.execute(f"SELECT id, name, {unit} AS unit, {have} AS have, {keep} AS keep, {category} AS category, {finer} AS finer "
                           f"FROM {owner.name} WHERE deleted_at IS NULL AND name IS NOT NULL"):
         found[r["id"]] = {"name": r["name"], "unit": r["unit"] or None, "have": _number(r["have"]) or Decimal(0),
-                          "keep": _number(r["keep"]), "category": labels.get(r["category"], r["category"] or "")}
+                          "keep": _number(r["keep"]), "category": (kinds.get(r["finer"]) if r["category"] == "pantry" else None)
+                          or labels.get(r["category"], r["category"] or "")}
     return found
 
 

@@ -88,7 +88,7 @@ class WatchResultsTests(TempDirTestCase):
         self.records.delete("demo__items", gone)
         items = watch.running_low(self.conn, self.registry)
         self.assertEqual([i.name for i in items], ["Beans", "Rice"])
-        self.assertIn("0 left, keep at least 4 litres", items[0].detail)
+        self.assertIn("0 litres left, keep at least 4 litres", items[0].detail)
 
     def test_expiring_includes_expired_and_window_only(self):
         self.open()

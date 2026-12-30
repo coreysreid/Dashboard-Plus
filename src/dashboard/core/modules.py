@@ -239,7 +239,7 @@ WATCH_KEYS = ("running_low", "expiring", "supply", "gaps")
 GAP_KEYS = ("missing", "missing_all", "none", "where", "message")
 COLUMN_KEYS = ("type", "required", "required_when", "default", "min", "max", "unit", "choices", "help", "sensitive",
                "to", "on_delete", "not_before", "travels", "travels_when", "travels_fixed", "with_place",
-               "default_from", "link_rule", "guard", "guard_when", "retired", "goes_with", "tag")
+               "default_from", "used_when", "link_rule", "guard", "guard_when", "retired", "goes_with", "tag")
 TAGS = ("medical", "money", "number", "personal")  # why a private detail is sensitive (decision 0351)
 RETIRED_KEYS = ("replaced_by", "note_to", "label")  # decision 0141: where a retired value may go; its old name
 LABEL_TABLE_KEYS = ("title", "columns", "form", "list", "empty", "home", "actions", "add_button", "under",
@@ -304,6 +304,9 @@ class Column:
     # into: the field is left out of their pages, and its saved value is kept as it is.
     unseen: bool = False
     default_from: str | None = None  # a household choice (HOUSEHOLD_CHOICES) that fills an empty form (0111)
+    # Decision 0406: {"choice": household choice, "is": value}. The column is asked, shown and offered only while the
+    # household chose that; otherwise it is `unseen`, and what was saved in it is kept.
+    used_when: dict = field(default_factory=dict)
     # Decision 0120: which linked records may be chosen, checked on every save, like a medicine dose's medication,
     # which must be a `kind = medication` detail of the same person: {"where": {...}, "same": {...}, "shows": ...}.
     link_rule: dict = field(default_factory=dict)
@@ -660,6 +663,14 @@ def _parse_column(file: str, table: str, name: str, raw, problems: list[str]) ->
             problems.append(f"{where}: 'default_from' names a household choice ({', '.join(HOUSEHOLD_CHOICES)}) "
                             f"for a choice column that offers all of its choices.")
             column.default_from = None
+    if "used_when" in raw:
+        rule = raw["used_when"]
+        if not isinstance(rule, dict) or set(rule) != {"choice", "is"} or not isinstance(rule["choice"], str) \
+                or rule["is"] not in HOUSEHOLD_CHOICES.get(rule["choice"], {}) or column.required:
+            problems.append(f"{where}: used_when names a household choice and one of its values, like {{ choice = "
+                            f"\"food_sorting\", is = \"type\" }}, for a column that is not required.")
+        else:
+            column.used_when = dict(rule)
     if kind in ("link", "links"):
         if not column.to:
             problems.append(f"{where}: a {kind} column needs 'to', naming the table it points at.")
@@ -771,10 +782,12 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
         if not isinstance(low, dict):
             problems.append(f"{where}, running_low: write it like {{ quantity = \"quantity\", minimum = \"minimum\" }}.")
         else:
-            problems.extend(_unknown_keys(f"{where}, running_low", low, ("quantity", "minimum")))
+            problems.extend(_unknown_keys(f"{where}, running_low", low, ("quantity", "minimum", "unit_from")))
             ok = all(column("running_low", k, low.get(k), numbers) for k in ("quantity", "minimum"))
+            if "unit_from" in low:  # each record's own unit, said beside its amounts (decision 0412)
+                ok = column("running_low", "unit_from", low["unit_from"], ("text",)) and ok
             if ok:
-                watch["running_low"] = {"quantity": low["quantity"], "minimum": low["minimum"]}
+                watch["running_low"] = {k: low[k] for k in ("quantity", "minimum", "unit_from") if k in low}
 
     expiring = raw.get("expiring")
     if expiring is not None:

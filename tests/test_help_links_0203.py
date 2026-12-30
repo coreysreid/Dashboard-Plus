@@ -202,6 +202,8 @@ class HelpLinksTest(TempDirTestCase):
             "approval_pages.page": ("/settings/connections/approve/none", 409),  # decision 0368
             "sign_in_pages.page": ("/sign-in", ok), "sign_in_pages.forgotten": ("/sign-in/forgotten", ok),  # 0369
             "sign_in_pages.settings_page": ("/settings/sign-in", ok),
+            "stock_pages.page": ("/stock", ok), "stock_pages.food_setting": ("/settings/food", ok),  # decisions 0412 and 0406
+            "stock_pages.sort_food": ("/stock/sort-food", 302),  # one Food category here, so there is nothing to sort
             "samples.page": ("/settings/samples", ok), "samples.confirm": ("/settings/samples/remove", 302),  # none yet (0411)
             "tls_pages.page": ("/settings/devices", ok),  # decision 0377
             "sync_pages.page": ("/settings/sync", ok),  # decision 0381

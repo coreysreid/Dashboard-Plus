@@ -83,6 +83,8 @@ TILES = (
          "family kids"),
     Tile("set_up_home", HOUSEHOLD, "Set up my home", "Rooms and areas, the storage spots inside them, and which rooms connect.",
          "/set-up-home", "rooms storage", when=lambda c: c["home_setup"]),
+    Tile("food", HOUSEHOLD, "How food is sorted", "One Food category, Fresh, Frozen and Dry, or types of food.",
+         "/settings/food", "stock pantry categories kinds frozen fresh dry", when=lambda c: c["stock"]),
     Tile("country", HOUSEHOLD, "Your country pack", "National emergency numbers and bodies, each with its source.",
          "/country-pack", "emergency numbers", when=lambda c: c["country"]),
 
@@ -153,7 +155,7 @@ def _context() -> dict:
     return {"conn": conn, "data": data, "me": signing.me(), "owner": signing.owner_or_off(), "home_setup": setup._home_setup_on(),
             "country": bool(settings.get(conn, "household.country")), "backup": setup.backup_report(data),
             "unanswered": setup._sharing_questions(conn), "helpers": helpers,
-            "read_edit": _may_read()}
+            "read_edit": _may_read(), "stock": "stock__items" in current_app.config["REGISTRY_FOR_REQUEST"]()}
 
 
 def visible(c: dict) -> list[Tile]:

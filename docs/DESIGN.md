@@ -264,7 +264,7 @@ not alarms: nothing is sent anywhere.
 ```toml
 [tables.items.watch]
 # Running low: rows where quantity < minimum (both columns of this table).
-running_low = { quantity = "quantity", minimum = "minimum" }
+running_low = { quantity = "quantity", minimum = "minimum", unit_from = "unit" }
 # Expiring soon: rows whose date falls within warn_days (default 30); past dates show as expired.
 expiring = { date = "expires", warn_days = 30 }
 # Days of cover for the household, for rows matching `where`.
@@ -284,6 +284,9 @@ supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 0,
   or a yes/no written as anything but `true` or `false` is a plain error
   (decision 0072). There is no "only while blank" filter yet; a module that
   needs one uses a choice or yes/no column instead.
+- `running_low` may add `unit_from`, the text column with each row's unit ("0.5 kg
+  left, keep at least 1 kg"). A row exactly at its minimum is "getting low",
+  said apart from running low (decision 0412).
 - `running_low` and `expiring` name columns of the same table; `quantity` and
   `minimum` must be number columns, `date` a date column. Checked when the
   module loads, with plain-language errors like everything else.
@@ -726,6 +729,9 @@ under = { link = "service", title = "Cost estimates", intro = "…", columns = [
   changed value is asked about again. Connections, Review and imports are not asked.
 - `default_from` starts an empty form from a household choice in Settings
   (`distance_unit`: km or mi; unset, miles in the US and UK). Nothing converts.
+- `used_when = { choice = "food_sorting", is = "type" }` ties an optional column
+  to a household choice (decision 0406): until the household chooses it, the
+  column is not asked, shown or offered, and keeps what was saved in it.
 - A chart's `unit` draws only readings in the latest reading's unit and lists
   the others as "Not drawn: recorded in km, not mi"; on a record's own page only
   the latest 50 are read. `under` lists the latest 50, then links to the list;

@@ -37,6 +37,7 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
     """
     from dashboard.web.bar_pages import whole_list_links  # charts of a whole list, like Spent per month (0128)
     from dashboard.web.ledger_pages import links as ledger_links
+    from dashboard.web.side_menu import opens_on
     from dashboard.core import drills, questions  # only where their page opens: not when the answers are another person's list (0387)
     asks, practices = questions.prompt_sets(registry), drills.drill_sets(registry)
     groups: dict[str, dict] = {}
@@ -54,7 +55,7 @@ def home_groups(registry: dict, count, sheets: list[dict]) -> list[dict]:
                 "drills": f"/drills/{module.name}" if module.name in practices else None,
                 "charts": [c for c in charts if registry[c["table"]].module.name == module.name],
                 "ledger": ledger_links(registry, module.name)}  # Money's own pages (decision 0147)
-        entry = {"name": name, "title": table_title(info), "module": module.title, "count": count(name),
+        entry = {"name": name, "href": opens_on(name), "title": table_title(info), "module": module.title, "count": count(name),
                  "empty": empty_hint(info), "add": add_words(info)}
         group[group["places"][info.table.name]].append(entry)
 
@@ -115,7 +116,7 @@ def home_cards(*, tables: list[dict], suggestions: int, asked: list, to_do, dail
         found.append(card("my-home", "my_home", "my-home", "Your home", my_home))
     # Each view pinned on Home (decision 0155), keyed by its number, never its name, so a rename keeps its place.
     found += [card(f"view:{v['id']}", "my_view", f"my-view-{v['id']}", v["name"], v) for v in my_views]
-    if attention and (attention["low"] or attention["expiring"] or attention["supplies"] or attention["gaps"]
+    if attention and (attention["low"] or attention.get("getting_low") or attention["expiring"] or attention["supplies"] or attention["gaps"]
                       or attention.get("weights")):
         for s in attention["supplies"]:
             found.append(card(f"supplies:{s.table}", "supplies", f"supplies-{s.table}", f"Days of {s.label}", s))

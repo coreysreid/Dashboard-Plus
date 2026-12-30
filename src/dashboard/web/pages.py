@@ -1,6 +1,8 @@
 """Pages built from module declarations: the record grid, add and edit forms, and history."""
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 from flask import Blueprint, abort, current_app, jsonify, make_response, redirect, render_template, request, url_for
 
 from dashboard.core import actions, confirm, dates, calendars_corrections, evidence, fraud_guard, on_order, records, \
@@ -160,7 +162,9 @@ def _grid(info, store, problem: str | None = None):
                        {"name": "on_order", "label": on_order_pages.COLUMN, "sortable": False})
     from dashboard.web import moves_pages  # one reminder per policy: the household's choice (decision 0117)
     from dashboard.web.receipt_pages import offered as receipt_offered  # Bring in a receipt (decision 0170)
+    from dashboard.web import stock_pages  # the Stock page's views above its table (decision 0412)
     return render_template("grid.html", info=info, title=display.table_title(info), columns=columns, rows=rows,
+                           stock=stock_pages.on_table(store, info, conditions), row_query=_row_query(info),
                            total=total, next_offset=len(rows) if len(rows) < shown else None,
                            receipt_link=receipt_offered(store.registry, info),
                            sorting=list_sort_pages.panel(info, store, found, problem, conditions,
@@ -169,6 +173,15 @@ def _grid(info, store, problem: str | None = None):
                            moves_choice=moves_pages.choice_box(store, info),
                            moves_review=moves_pages.review_link(store, info), see_also=_see_also(store, info),
                            guided=guided(store, info), empty=_empty(info))
+
+
+def _row_query(info) -> str:
+    """What a Stock item's link carries so its page leads back to this table, filters and sort included (decision 0412)."""
+    from dashboard.web import stock_pages
+    if f"/t/{info.name}" != stock_pages.TABLE:
+        return ""
+    asked = urlencode([(k, v) for k, v in request.args.items(multi=True) if k not in ("offset", "added")])
+    return "?" + urlencode({"from": stock_pages.TABLE + (f"?{asked}" if asked else "")})
 
 
 def _see_also(store, info) -> list[dict]:
@@ -253,7 +266,7 @@ def more_rows(table):
     rows = _rows(store, info, offset, list_sort_pages.levels(info, store), kept)
     total = store.count(table) if kept is None else len(kept)
     next_offset = offset + len(rows) if offset + len(rows) < total else None
-    return render_template("rows.html", info=info, rows=rows, next_offset=next_offset)
+    return render_template("rows.html", info=info, rows=rows, next_offset=next_offset, row_query=_row_query(info))
 
 
 @pages.get("/t/<table>/suggest")
@@ -511,7 +524,11 @@ def _render_form(info, store, values, errors, from_form, record=None, status=200
     summary = None
     if reading and not record.get("deleted_at"):
         summary = record_page.summary(store, info, record, current_app.config["TODAY"](), every_chart)
+    from dashboard.web import stock_pages  # an item's page leads back to the Stock view it came from (decision 0412)
+    came = stock_pages.came_from(request.values.get("from")) if info.name == stock_pages.views.ITEMS else None
     return render_template("form.html", info=info, title=display.table_title(info), fields=fields, record=record,
+                           list_href=came or stock_pages.back_to_stock(info) or f"/t/{info.name}",
+                           came=urlencode({"from": came}) if came else "", came_raw=came,
                            add_heading=display.add_words(info),
                            reading=reading, summary=summary,
                            line_total=line_total,
@@ -956,7 +973,9 @@ def update_record(table, record_id):
                             record=record, status=422, editing=True, stock_question=question, opened=opened)
     if info.table.takes_from and takes_from.latest_words(store, info, record_id) != stock_before:
         return redirect(url_for("pages.edit_record", table=table, record_id=record_id, stock="1"))
-    return redirect(url_for("pages.edit_record", table=table, record_id=record_id, saved="1"))
+    from dashboard.web.stock_pages import came_from
+    came = came_from(request.form.get("from"))  # the Stock view it was opened from is kept through a save (0412)
+    return redirect(url_for("pages.edit_record", table=table, record_id=record_id, saved="1", **({"from": came} if came else {})))
 
 
 @pages.post("/t/<table>/<int:record_id>/delete")

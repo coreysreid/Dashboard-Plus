@@ -43,9 +43,11 @@ TOPICS = (
           "Passwords, codes, full card and account numbers and ID are never kept, and what to write instead.",
           ("Tidy sensitive details", "Show what is saved")),
     Topic("stock-and-batches", "Stock and batches",
-          "Stock in and out, batches and use-by dates, using more than one batch at once, On order, Count this batch, Change unit, My own conversions, running low, the "
+          "The Stock page and how food is sorted, Stock in and out, batches and use-by dates, using more than one batch at once, On order, Count this batch, Change unit, My own conversions, running low, the "
           "Shopping list and bringing in a receipt.",
-          ("Stock items", "Amount on hand", "Keep at least", "Where it is", "Batches", "Amount in this batch", "Use by",
+          ("Stock items", "Needs action", "By place", "By category", "Table", "Use soon", "Buy more", "Getting low",
+           "How food is sorted", "Sort food", "One Food category", "Fresh, Frozen and Dry food", "Types of food",
+           "Amount on hand", "Keep at least", "Where it is", "Batches", "Amount in this batch", "Use by",
            "Stock in and out", "Bought or added", "Thrown away", "Returned to the shop", "Amount to add or use",
            "Which batch", "Where you put it", "Save and add another", "Confirm and record", "Go back", "Count this batch", "You counted",
            "Review count", "Save correction", "Change unit", "New unit", "Change the unit", "Undo this unit change",
@@ -381,6 +383,8 @@ PAGE_HELP: dict[str, str | None] = {
     "password_pages.page": "sharing#your-password",  # decision 0367
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",
+    "stock_pages.page": "stock-and-batches#the-stock-page", "stock_pages.food_setting": "stock-and-batches#how-food-is-sorted",
+    "stock_pages.sort_food": "stock-and-batches#how-food-is-sorted",  # decisions 0412 and 0406
     "samples.page": "records#sample-records", "samples.confirm": "records#sample-records",  # decision 0411
     "erase.confirm": "records#deleting-a-record",  # decision 0335
     "export_pages.export_page": "printing-and-health-download#downloading-your-records",

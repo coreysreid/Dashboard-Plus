@@ -318,6 +318,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                 from dashboard.core import settings
                 loaded = records.switched_on(loaded, settings.enabled_modules(connection()))
             g.registry = records.build_registry(loaded)
+            if loaded and app.config["DATA_DIR"] is not None:  # columns only some households use (decision 0406)
+                g.registry = records.as_household_uses(connection(), g.registry)
             g.registry = users_owners.without(g.registry, g.get("lists_hidden", set()))
         return g.registry
 
@@ -372,7 +374,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             from dashboard.web.sheets import available_sheets
             conn = connection()
             groups = home_groups(registry(), records.Records(conn, registry()).count, available_sheets(registry()))
-            attention = {"low": watch.running_low(conn, registry()), "expiring": watch.expiring(conn, registry()),
+            low, getting_low = watch.low_and_getting_low(conn, registry())
+            attention = {"low": low, "getting_low": getting_low, "expiring": watch.expiring(conn, registry()),
                          "supplies": watch.supplies(conn, registry()),
                          "gaps": watch.gaps(conn, registry()),
                          "late": watch.late_orders(conn, registry(), app.config["TODAY"]()),
@@ -446,11 +449,12 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         from dashboard.core import settings as household_settings
         days = household_settings.household_choice(conn, "go_back_days")  # the optional nudge, off until chosen (0350)
         visits = watch.go_back_open(conn, tables, app.config["TODAY"](), int(days)) if days != "off" else []
+        low, getting_low = watch.low_and_getting_low(conn, tables)
         return render_template("attention.html", go_back_words=watch.go_back_words(watch.go_back_counts(visits)),
                                go_back_lines=watch.go_back_lines(visits),  # each with its own Dismiss (0385)
                                go_back_href=f"/t/{watch.GO_BACK_TABLE}", go_back_said=request.args.get("go_back"),
                                go_back_ids=",".join(i for i in request.args.get("ids", "").split(",") if i.isdigit()),
-                               low=watch.running_low(conn, tables),
+                               low=low, getting_low=getting_low,
                                late=watch.late_orders(conn, tables, app.config["TODAY"]()),
                                shopping=shopping_tables(tables)[1] is not None,
                                expiring=watch.expiring(conn, tables), supplies=watch.supplies(conn, tables),
@@ -626,6 +630,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(exit_pages)
     from dashboard.web.all_modules_pages import all_modules_pages  # All modules, the header's grid button (decision 0337)
     app.register_blueprint(all_modules_pages)
+    from dashboard.web.stock_pages import stock_pages  # Stock: Needs action, By place, By category, Table (decision 0412)
+    app.register_blueprint(stock_pages)
     from dashboard.web.samples_page import sample_pages  # Sample records (decision 0411)
     app.register_blueprint(sample_pages)
     from dashboard.web.tidy_pages import tidy_pages  # Tidy sensitive details (decision 0141)

@@ -777,7 +777,15 @@
                       "table": "stock__items",
                       "record_id": 2,
                       "name": "Torch batteries",
-                      "detail": "2 of 6 each"
+                      "detail": "2 packs left, keep at least 6 packs"
+                    }
+                  ],
+                  "getting_low": [
+                    {
+                      "table": "stock__items",
+                      "record_id": 7,
+                      "name": "Rice",
+                      "detail": "1 kg left, keep at least 1 kg"
                     }
                   ],
                   "expiring": [
@@ -2510,6 +2518,13 @@
               "$ref": "#/components/schemas/WatchItem"
             }
           },
+          "getting_low": {
+            "description": "Items exactly at their Keep at least: not low yet, but one more use makes them so (decision 0412).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatchItem"
+            }
+          },
           "expiring": {
             "type": "array",
             "items": {
@@ -2538,6 +2553,7 @@
         },
         "required": [
           "running_low",
+          "getting_low",
           "expiring",
           "supplies",
           "gaps",
