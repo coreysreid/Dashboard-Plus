@@ -31,6 +31,7 @@ date = "next_due"
 warn_days = 30
 wording = "due"
 what = "bill or policy check"
+important = true
 
 # "Due" means check the date the household entered, never that insurance is still in force.
 [[tables.commitments.watch.expiring.what_when]]

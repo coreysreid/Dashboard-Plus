@@ -53,7 +53,7 @@ messages = { stale = "This task changed while you were looking at it. Check the 
 
 [tables.routines.watch]
 # Only routines that are not paused remind; a paused routine keeps its dates and history.
-expiring = { date = "next_due", warn_days = 7, wording = "due", what = "routine", where = { paused = false } }
+expiring = { date = "next_due", warn_days = 7, wording = "due", what = "routine", where = { paused = false }, chore = true }
 
 [tables.times]
 title = "Done or skipped"

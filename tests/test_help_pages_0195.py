@@ -70,7 +70,7 @@ class HelpIndexPageTest(TempDirTestCase):
         """Found while checking the Needs attention help: the page's title held its Worth filling in list as text."""
         body = self.client.get("/attention", base_url=BASE).get_data(as_text=True)
         self.assertIn("<title>Needs attention · Dashboard Plus</title>", body)
-        self.assertEqual(body.count("<h2>Worth filling in</h2>"), 1)
+        self.assertEqual(body.count('<h2 id="worth-filling-in">Worth filling in</h2>'), 1)
 
     def test_the_new_pages_link_only_to_topics_that_exist(self):
         for slug in ("stock-and-batches", "needs-attention", "records", "emergencies"):

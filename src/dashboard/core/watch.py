@@ -85,6 +85,18 @@ def _with_unit(value, unit: str) -> str:
     return f"{_number(value)} {unit_for(value, unit)}" if unit else _number(value)
 
 
+@dataclass
+class DatedItem(WatchItem):
+    """A record whose date is past or coming up; `sort_key` is the days left (decision 0413)."""
+    when: str = "later"  # "overdue", "this_week" (today and the six days after) or "later"
+    chore: bool = False  # a routine job, listed apart
+    important: bool = False  # comes first among those as late: a safety check, a treatment, insurance or a bill
+
+
+def _when(days: float) -> str:
+    return "overdue" if days < 0 else "this_week" if days < 7 else "later"
+
+
 def low_and_getting_low(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> tuple[list[WatchItem], list[WatchItem]]:
     """(records below their minimum, biggest shortfall first; records exactly at it, A to Z), from one read. At the
     minimum is said before it runs out, never counted as running low (decision 0412)."""
@@ -112,7 +124,7 @@ def running_low(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> lis
 
 
 def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: date | None = None,
-             until: date | None = None, only: set[str] | None = None) -> list[WatchItem]:
+             until: date | None = None, only: set[str] | None = None) -> list[DatedItem]:
     """Records whose date is past or within the warning window, soonest first. `until` ends the window on that day
     instead of the list's own warning days (My views' due table reads a whole calendar month, decision 0187).
     `only` reads just those lists, so a caller that keeps a few never asks the others (decision 0199)."""
@@ -138,7 +150,8 @@ def expiring(conn: sqlite3.Connection, registry: dict[str, TableInfo], today: da
             if (when > until) if until is not None else (days > warn):
                 continue
             detail = _due_words(rule.get("wording", "expires"), what_for(rule, row), when, days, style)
-            items.append(WatchItem(info.name, row["id"], _name(info, row, conn, registry, (col,)), detail, days))
+            items.append(DatedItem(info.name, row["id"], _name(info, row, conn, registry, (col,)), detail, days, _when(days),
+                                   bool(rule.get("chore")), bool(rule.get("important"))))
     return sorted(items, key=lambda i: (i.sort_key, i.name))
 
 
@@ -178,6 +191,43 @@ def late_orders(conn: sqlite3.Connection, registry: dict[str, TableInfo], today:
             found.append(LateOrder(info.name, order["id"], name, f"{words}{f' from {who}' if who else ''}, "
                                    f"{on_order.when_words(order, rule, style, today)}", -late, who or None, late))
     return sorted(found, key=lambda i: (i.sort_key, i.name))
+
+
+@dataclass
+class First:
+    """The one thing to look at first on Needs attention (decision 0413)."""
+    href: str
+    name: str
+    detail: str
+    kind: str  # "late", "expiring", "low" or "supply"
+    item: object
+
+
+def by_urgency(dated: list[DatedItem]) -> dict[str, list[DatedItem]]:
+    """`dated` as overdue, this_week and later, soonest first, with the routine chores of every date apart."""
+    found = {"overdue": [], "this_week": [], "later": [], "chores": []}
+    for item in dated:
+        found["chores" if item.chore else item.when].append(item)
+    return found
+
+
+def look_first(dated: list[DatedItem], late: list[LateOrder], supplies: list[Supply], low: list[WatchItem]) -> First | None:
+    """What to look at first, by a rule the page states and never a guess: an important thing overdue, anything else
+    overdue, supplies below their aim, an important thing due this week, anything else due this week, what is running
+    low, then an overdue chore. Within each, the longest overdue or soonest due. None when nothing presses."""
+    ranked = [((0 if i.important else 1) if i.when == "overdue" else 3 if i.important else 4, i.sort_key, "expiring", i)
+              for i in dated if i.when != "later" and not i.chore]
+    ranked += [(6, i.sort_key, "expiring", i) for i in dated if i.when == "overdue" and i.chore]
+    ranked += [(1, i.sort_key, "late", i) for i in late]
+    ranked += [(2, s.days, "supply", s) for s in supplies if s.days is not None and s.shortfall > 0]
+    ranked += [(5, n, "low", i) for n, i in enumerate(low)]  # in its own order, biggest shortfall first
+    if not ranked:
+        return None
+    _rank, _key, kind, item = min(ranked, key=lambda r: r[:2])
+    if kind == "supply":
+        return First(f"/supplies/{item.table}", item.label[:1].upper() + item.label[1:],
+                     f"about {_number(round(item.days, 1))} days of cover, your aim is {_number(item.target_days)}", kind, item)
+    return First(f"/t/{item.table}/{item.record_id}", item.name, item.detail, kind, item)
 
 
 def other_tables(registry: dict[str, TableInfo]) -> list[TableInfo]:

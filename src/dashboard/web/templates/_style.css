@@ -431,6 +431,7 @@
     .list-sort { margin: .6rem 0 1rem; }
     .view-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .6rem; padding: 0; }
     .chip { display: inline-block; padding: .3rem .8rem; border: 1px solid var(--edge); border-radius: 999px; color: var(--fg); text-decoration: none; background: var(--bg); }
+    .chip-lines { display: flex; flex-wrap: wrap; gap: .4rem; }
     .chip:hover { background: var(--hover); } .chip[aria-current] { background: var(--soft); border-color: var(--accent); font-weight: 700; }
     /* The Stock page (decision 0412): one line for each item, stacked on a phone. The words say all that the bar shows. */
     .stock-search { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: .6rem 0; }

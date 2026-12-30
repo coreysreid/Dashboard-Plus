@@ -373,7 +373,7 @@ def _note_read(counts: dict[str, int], sensitive: dict[str, int] | None = None) 
 def _plain(items) -> list[dict]:
     # A supply's per-record working (`items`, `household`) is for the screen's breakdown only (decision 0109), and so
     # are Home's words on who it is for and where it is kept (decision 0213): the helper API's answer is unchanged.
-    hidden = ("sort_key", "fix", "items", "household", "who", "kept_at", "kept_unknown")
+    hidden = ("sort_key", "fix", "items", "household", "who", "kept_at", "kept_unknown", "important")
     return [{k: v for k, v in asdict(item).items() if k not in hidden}
             for item in items]
 

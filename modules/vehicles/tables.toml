@@ -14,7 +14,7 @@ columns.emergency_kit = { type = "link", to = "stock.items", on_delete = "clear"
 columns.notes = { type = "longtext" }
 
 [tables.vehicles.watch]
-expiring = { date = "registration_due", warn_days = 30, wording = "due", what = "registration or vehicle tax" }
+expiring = { date = "registration_due", warn_days = 30, wording = "due", what = "registration or vehicle tax", important = true }
 
 # Asked for each vehicle written down, never "do you have a vehicle?": many households have none.
 [[tables.vehicles.watch.gaps]]
@@ -35,7 +35,7 @@ columns.renew_by = { type = "date" }
 columns.notes = { type = "text" }
 
 [tables.insurance.watch]
-expiring = { date = "renew_by", warn_days = 30, wording = "due", what = "insurance" }
+expiring = { date = "renew_by", warn_days = 30, wording = "due", what = "insurance", important = true }
 
 [tables.services]
 title = "Vehicle services and checks"

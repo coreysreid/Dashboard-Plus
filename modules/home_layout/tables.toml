@@ -77,7 +77,7 @@ columns.access_hint = { type = "text", guard = "where_kept", travels = "never", 
 columns.access_details = { type = "text", sensitive = true, travels = "never", travels_fixed = "Codes and access details work like passwords, so they never leave the computer where they were typed.", retired = { replaced_by = "access_hint", label = "Codes or access details" } }
 
 [tables.equipment.watch]
-expiring = { date = "next_check", warn_days = 30, wording = "due", what = "check" }
+expiring = { date = "next_check", warn_days = 30, wording = "due", what = "check", important = true }
 
 [[tables.equipment.watch.gaps]]
 none = { kind = "smoke_alarm" }

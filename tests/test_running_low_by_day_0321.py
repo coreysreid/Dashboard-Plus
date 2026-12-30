@@ -131,8 +131,8 @@ class RunningLowByDayTests(TempDirTestCase):
     def test_link_on_needs_attention_and_the_chart_in_words(self):
         self.three_days()
         page = self.client.get("/attention", base_url=BASE).get_data(as_text=True)
-        self.assertLess(page.index("<h2>Running low</h2>"), page.index(f'href="{PAGE}"'))
-        self.assertLess(page.index(f'href="{PAGE}"'), page.index("<h2>Use-by and due dates</h2>"))
+        self.assertLess(page.index('<h2 id="running-low">Running low</h2>'), page.index(f'href="{PAGE}"'))
+        self.assertLess(page.index(f'href="{PAGE}"'), page.index('<h2 id="worth-filling-in">'))
         page, text = self.text(PAGE)
         self.assertIn("skip", page.lower())  # the chart's skip link to its table
         self.assertIn("Dots for the number of Stock items below their Keep at least on each day the list was saved, "

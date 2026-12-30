@@ -48,7 +48,7 @@ match = ["below", "street", "up1", "up2", "up3"]
 message = "This place is a room on your home's way-out sketch. Is this kit really kept in a vehicle or somewhere else? Choose where it is usually kept, or save as entered."
 
 [tables.kits.watch]
-expiring = { date = "next_check", warn_days = 30, wording = "due", what = "kit check" }
+expiring = { date = "next_check", warn_days = 30, wording = "due", what = "kit check", important = true }
 
 [[tables.kits.watch.gaps]]
 none = { kept = "home" }

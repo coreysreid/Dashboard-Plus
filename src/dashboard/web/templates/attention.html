@@ -3,7 +3,7 @@
 {% block body %}
 <p class="muted"><a href="/">Home</a></p>
 <h1>Needs attention</h1>
-<p class="lead">What is running low, which orders are not here yet, what expires or falls due soon, how long your supplies would last, and details worth filling in.</p>
+<p class="lead">What to look at first, what is due this week, what is running low, and what can wait.</p>
 {% if shows("my_views") %}<p class="pin-tools my-2"><a href="{{ pin_href('card:needs-attention') }}" aria-label="Pin Needs attention to a view">Pin to a view</a></p>{% endif %}
 
 {% if go_back_words or go_back_said %}
@@ -19,8 +19,63 @@
 </div>
 {% endif %}
 
+{% macro line(item) %}<li class="status status-{{ item | urgency }}"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endmacro %}
+{% set overdue = dated.overdue | length + late | length %}
+{% set late_chores = dated.chores | selectattr("when", "equalto", "overdue") | list | length %}
+{% if first %}
+<div class="card" data-look-first>
+  <h2 class="mt-1">Look at this first</h2>
+  <p><strong><a href="{{ first.href }}">{{ first.name }}</a></strong>: {{ first.detail }}</p>
+  <p class="muted">Safety checks, treatments, insurance and bills that are overdue come first, then anything else overdue, then water below your aim, then what is due this week.</p>
+</div>
+{% endif %}
+{% if overdue or dated.this_week or low or getting_low or dated.later or dated.chores or gaps %}<nav aria-label="On this page"><p class="chip-lines" data-attention-counts>
+{% if overdue %}<a class="chip" href="#overdue">Overdue ({{ overdue }})</a>{% endif %}
+{% if dated.this_week %}<a class="chip" href="#this-week">This week ({{ dated.this_week | length }})</a>{% endif %}
+{% if low or getting_low %}<a class="chip" href="#running-low">Running low ({{ low | length + getting_low | length }})</a>{% endif %}
+{% if dated.later %}<a class="chip" href="#later">Later ({{ dated.later | length }})</a>{% endif %}
+{% if dated.chores %}<a class="chip" href="#routine-chores">Routine chores ({{ dated.chores | length }}{% if late_chores %}, {{ late_chores }} overdue{% endif %})</a>{% endif %}
+{% if gaps %}<a class="chip" href="#worth-filling-in">Worth filling in ({{ gaps | length }})</a>{% endif %}
+</p></nav>{% endif %}
+
+{% if overdue %}
+<h2 id="overdue">Overdue</h2>
+{% if dated.overdue %}<ul class="status-list">{% for item in dated.overdue %}{{ line(item) }}{% endfor %}</ul>{% endif %}
+{% if late %}<h3 id="late-orders">Orders not here yet</h3>
+<ul class="status-list">{% for item in late %}<li class="status status-warning"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>{% endif %}
+{% endif %}
+
+{% if dated.this_week %}
+<h2 id="this-week">This week</h2>
+<ul class="status-list">{% for item in dated.this_week %}{{ line(item) }}{% endfor %}</ul>
+{% endif %}
+{% if not expiring %}<p class="muted">{{ nothing_due("or expiring in the coming weeks") }}</p>
+{% elif not overdue and not dated.this_week %}<p class="muted">Nothing is due now or this week, apart from any routine chores below.</p>{% endif %}
+
+{% if weights or weight_said %}
+<h2 id="weights">Weights you asked about</h2>
+{% if weight_said == "stopped" %}<div class="notice" role="status" data-weight-said><p>You will not hear about this one again unless the weight goes back inside your limits and crosses later.</p>
+<form method="post" action="/weight-watch/{{ weight_pet }}/undo" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ weight_key }}"><button type="submit" data-weight-undo>Undo</button></form></div>
+{% elif weight_said == "undone" %}<div class="notice" role="status" data-weight-said><p>Undone. The line is back.</p></div>
+{% elif weight_said == "stale" %}<div class="notice" role="status" data-weight-said><p>Nothing was changed: the weigh-ins have changed since that page was shown.</p></div>{% endif %}
+<ul>{% for w in weights %}<li data-weight-line><a href="/t/pets__pets/{{ w.pet_id }}">{{ w.words }}</a>
+{% if w.key %}<form method="post" action="/weight-watch/{{ w.pet_id }}/stop" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ w.key }}"><button type="submit" data-weight-stop aria-label="Stop telling me about this one: {{ w.words }}">Stop telling me about this one</button></form>{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+
+<h2 id="running-low">Running low</h2>
+{% if low %}
+<ul class="status-list">{% for item in low %}<li class="status status-warning"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
+{% if shopping %}<p><a href="/shopping" data-shopping-attention>Make a shopping list</a> <span class="muted">from what is running low.</span></p>{% endif %}
+{% else %}<p class="muted">Nothing is below its minimum.</p>{% endif %}
+{% if getting_low %}
+<h3 id="getting-low">Getting low</h3>
+<p class="muted">At your Keep at least now, so the next use takes them below it.</p>
+<ul class="status-list">{% for item in getting_low %}<li class="status status-warning"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
+{% endif %}
+{% if low_by_day_link and shows("charts") %}<p><a href="/attention/running-low-by-day">Running low by day</a> <span class="muted">for the last 90 days.</span></p>{% endif %}
+
 {% if supplies %}
-<h2>Days of cover</h2>
+<h2 id="days-of-cover">Days of cover</h2>
 {% for s in supplies %}
 <div class="card">
   <strong>Days of {{ s.label }}</strong>
@@ -35,39 +90,19 @@
 <p class="muted">Household: {% if household.people %}{{ household.people }} {{ "person" if household.people == 1 else "people" }} ({{ household.source }}){% else %}not set yet{% endif %}{% if household.pets %}, {{ household.pets }} pet{{ "" if household.pets == 1 else "s" }}{% endif %}.</p>
 {% endif %}
 
-{% if weights or weight_said %}
-<h2 id="weights">Weights you asked about</h2>
-{% if weight_said == "stopped" %}<div class="notice" role="status" data-weight-said><p>You will not hear about this one again unless the weight goes back inside your limits and crosses later.</p>
-<form method="post" action="/weight-watch/{{ weight_pet }}/undo" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ weight_key }}"><button type="submit" data-weight-undo>Undo</button></form></div>
-{% elif weight_said == "undone" %}<div class="notice" role="status" data-weight-said><p>Undone. The line is back.</p></div>
-{% elif weight_said == "stale" %}<div class="notice" role="status" data-weight-said><p>Nothing was changed: the weigh-ins have changed since that page was shown.</p></div>{% endif %}
-<ul>{% for w in weights %}<li data-weight-line><a href="/t/pets__pets/{{ w.pet_id }}">{{ w.words }}</a>
-{% if w.key %}<form method="post" action="/weight-watch/{{ w.pet_id }}/stop" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="key" value="{{ w.key }}"><button type="submit" data-weight-stop aria-label="Stop telling me about this one: {{ w.words }}">Stop telling me about this one</button></form>{% endif %}</li>{% endfor %}</ul>
+{% if dated.later %}
+<h2 id="later">Later</h2>
+<details><summary>{{ dated.later | length }} due or expiring after this week</summary>
+<ul class="status-list">{% for item in dated.later %}{{ line(item) }}{% endfor %}</ul></details>
 {% endif %}
 
-{% if late %}
-<h2 id="late-orders">Orders not here yet</h2>
-<ul class="status-list">{% for item in late %}<li class="status status-warning"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
+{% if dated.chores %}
+<h2 id="routine-chores">Routine chores</h2>
+<p class="muted">Routines, home care and garden jobs, soonest first.</p>
+<ul class="status-list">{% for item in dated.chores %}{{ line(item) }}{% endfor %}</ul>
 {% endif %}
 
-<h2>Running low</h2>
-{% if low %}
-<ul class="status-list">{% for item in low %}<li class="status status-warning"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
-{% if shopping %}<p><a href="/shopping" data-shopping-attention>Make a shopping list</a> <span class="muted">from what is running low.</span></p>{% endif %}
-{% else %}<p class="muted">Nothing is below its minimum.</p>{% endif %}
-{% if getting_low %}
-<h3 id="getting-low">Getting low</h3>
-<p class="muted">At your Keep at least now, so the next use takes them below it.</p>
-<ul class="status-list">{% for item in getting_low %}<li class="status status-warning"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
-{% endif %}
-{% if low_by_day_link and shows("charts") %}<p><a href="/attention/running-low-by-day">Running low by day</a> <span class="muted">for the last 90 days.</span></p>{% endif %}
-
-<h2>Use-by and due dates</h2>
-{% if expiring %}
-<ul class="status-list">{% for item in expiring %}<li class="status status-{{ item | urgency }}"><a href="/t/{{ item.table }}/{{ item.record_id }}">{{ item.name }}</a>: {{ item.detail }}</li>{% endfor %}</ul>
-{% else %}<p class="muted">{{ nothing_due("or expiring in the coming weeks") }}</p>{% endif %}
-
-<h2>Worth filling in</h2>
+<h2 id="worth-filling-in">Worth filling in</h2>
 {% if gaps %}
 <ul>{% for gap in gaps %}<li>{{ gap.message }} <a href="{{ gap.fix }}" aria-label="Fill this in: {{ gap.message }}">Fill this in</a></li>{% endfor %}</ul>
 {% else %}<p class="muted">Nothing obvious is missing.</p>{% endif %}

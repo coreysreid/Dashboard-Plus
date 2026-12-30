@@ -796,7 +796,7 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
         else:
             problems.extend(_unknown_keys(f"{where}, expiring", expiring,
                                           ("date", "warn_days", "wording", "what", "only_positive", "where",
-                                           "what_when")))
+                                           "what_when", "chore", "important")))
             days = expiring.get("warn_days", 30)
             wording = expiring.get("wording", "expires")
             what = expiring.get("what", "")
@@ -818,6 +818,11 @@ def _check_watch(file: str, table: str, raw, columns: dict[str, Column], problem
                     watch["expiring"]["only_positive"] = expiring["only_positive"]
                 if "where" in expiring:
                     watch["expiring"]["where"] = dict(expiring["where"])
+                for flag in ("chore", "important"):  # how Needs attention groups and ranks it (decision 0413)
+                    if flag in expiring and not isinstance(expiring[flag], bool):
+                        problems.append(f"{where}, expiring: {flag} must be true or false.")
+                    elif expiring.get(flag):
+                        watch["expiring"][flag] = True
                 if "what_when" in expiring:  # words for some rows, like "bill check" (decision 0117)
                     found = _check_what_when(f"{where}, expiring, what_when", expiring["what_when"], columns,
                                              problems)

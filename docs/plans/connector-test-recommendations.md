@@ -33,7 +33,7 @@ assistant. Numbers are the findings' own. Names of people, pets and clinics in t
 | 15 Late orders | **Yes, on both** | How late an order is shows on the item and the list. Needs attention never reads orders, on Home or for a connection |
 | 16 No unit | **Yes** | It uses the list's fixed unit and Stock's unit is on each item |
 | 17 Place is empty | **Yes** | The place is kept on each batch, and the item is sent without them |
-| 18 Needs attention is long | Design | To be grouped |
+| 18 Needs attention is long | Design | **Done (0413)** |
 | 20 Stock page | Design | The four views |
 | 22 Getting low | **Yes** | Only below the limit counts |
 
@@ -50,7 +50,7 @@ from away, and a saved copy on a phone. These join [the security plan](secure-by
 1. Answers A, B and C: done.
 2. **Safety:** late orders (15), microchip (3) and sample records (11): done.
 3. **Stock:** units (16), getting low (22), the choice of food categories (21, 0406) and the four views (20, 0412): done.
-   Next, grouping Needs attention (18).
+   Grouping Needs attention (18, 0413): done.
 4. **Connector:** smaller answers (2), tool names and clearer messages (6, 7, 8), batch places (17), opening balance (9).
 5. **Installing:** a path without the version (4), and the key in the system's own store (5).
 

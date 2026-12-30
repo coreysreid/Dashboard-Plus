@@ -43,7 +43,7 @@ help = { done_on = "The day the work was finished.", done_by = "Choose one of yo
 messages = { stale = "This job changed while you were marking it done. Check its dates and try again. Nothing was saved.", same_day = "Work done is already recorded for this job on {date}. Add another entry if you need another note.", undo_refused = "This job has changed since that completion. Nothing was undone. Check the job dates and Work done history before changing them." }
 
 [tables.jobs.watch]
-expiring = { date = "next_due", warn_days = 30, wording = "due", what = "job" }
+expiring = { date = "next_due", warn_days = 30, wording = "due", what = "job", chore = true }
 
 # Asked for each job written down, never "do you have any jobs?".
 [[tables.jobs.watch.gaps]]

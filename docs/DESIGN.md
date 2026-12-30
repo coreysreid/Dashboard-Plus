@@ -284,6 +284,9 @@ supply = { quantity = "quantity", per_person_per_day = 3, per_pet_per_day = 0,
   or a yes/no written as anything but `true` or `false` is a plain error
   (decision 0072). There is no "only while blank" filter yet; a module that
   needs one uses a choice or yes/no column instead.
+- `expiring` may add `chore = true` for routine jobs, which Needs attention lists
+  apart, and `important = true` for a safety check, treatment, insurance or bill,
+  which comes first among things as late (decision 0413).
 - `running_low` may add `unit_from`, the text column with each row's unit ("0.5 kg
   left, keep at least 1 kg"). A row exactly at its minimum is "getting low",
   said apart from running low (decision 0412).

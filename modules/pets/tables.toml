@@ -103,7 +103,7 @@ help = { given_on = "The day it was given.", dose = "Leave blank to copy the pla
 messages = { stale = "This treatment changed while you were recording it. Check its dates and try again. Nothing was saved.", undo_refused = "This treatment has changed since that entry. Nothing was undone. Check Give again by and Treatments given before changing them." }
 
 [tables.treatments.watch]
-expiring = { date = "next_due", warn_days = 7, wording = "due" }
+expiring = { date = "next_due", warn_days = 7, wording = "due", important = true }
 
 [tables.given]
 title = "Treatments given"

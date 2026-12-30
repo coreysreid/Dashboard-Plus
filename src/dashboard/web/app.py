@@ -381,6 +381,7 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
                          "gaps": watch.gaps(conn, registry()),
                          "late": watch.late_orders(conn, registry(), app.config["TODAY"]()),
                          "weights": [w for w in weight_watch.lines(conn, registry()) if not w.stopped]}
+            attention["first"] = watch.look_first(attention["expiring"], attention["late"], attention["supplies"], low)
             from dashboard.core.outcomes import keep_cover, keep_low  # kept for later months (decisions 0235, 0236)
             everything = not g.get("lists_hidden")  # kept counts are of everything, never of what one person sees (0375)
             if everything:
@@ -451,14 +452,17 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
         days = household_settings.household_choice(conn, "go_back_days")  # the optional nudge, off until chosen (0350)
         visits = watch.go_back_open(conn, tables, app.config["TODAY"](), int(days)) if days != "off" else []
         low, getting_low = watch.low_and_getting_low(conn, tables)
-        return render_template("attention.html", go_back_words=watch.go_back_words(watch.go_back_counts(visits)),
+        expiring, supplies = watch.expiring(conn, tables), watch.supplies(conn, tables)
+        late = watch.late_orders(conn, tables, app.config["TODAY"]())
+        return render_template("attention.html", dated=watch.by_urgency(expiring),  # grouped by when (decision 0413)
+                               first=watch.look_first(expiring, late, supplies, low), go_back_words=watch.go_back_words(watch.go_back_counts(visits)),
                                go_back_lines=watch.go_back_lines(visits),  # each with its own Dismiss (0385)
                                go_back_href=f"/t/{watch.GO_BACK_TABLE}", go_back_said=request.args.get("go_back"),
                                go_back_ids=",".join(i for i in request.args.get("ids", "").split(",") if i.isdigit()),
                                low=low, getting_low=getting_low,
-                               late=watch.late_orders(conn, tables, app.config["TODAY"]()),
+                               late=late,
                                shopping=shopping_tables(tables)[1] is not None,
-                               expiring=watch.expiring(conn, tables), supplies=watch.supplies(conn, tables),
+                               expiring=expiring, supplies=supplies,
                                gaps=watch.gaps(conn, tables), household=watch.household(conn, tables),
                                weights=[w for w in weight_watch.lines(conn, tables) if not w.stopped],
                                weight_said=request.args.get("weight"),

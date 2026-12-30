@@ -793,7 +793,9 @@
                       "table": "stock__batches",
                       "record_id": 5,
                       "name": "Tinned tomatoes",
-                      "detail": "use by 2026-12-01"
+                      "detail": "use by 2026-12-01",
+                      "when": "this_week",
+                      "chore": false
                     }
                   ],
                   "supplies": [
@@ -2407,6 +2409,45 @@
           "detail"
         ]
       },
+      "DatedItem": {
+        "description": "A record whose date is past or coming up (decision 0413).",
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "record_id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "when": {
+            "description": "this_week is today and the six days after.",
+            "type": "string",
+            "enum": [
+              "overdue",
+              "this_week",
+              "later"
+            ]
+          },
+          "chore": {
+            "description": "A routine job, such as home care or a garden job.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "table",
+          "record_id",
+          "name",
+          "detail",
+          "when",
+          "chore"
+        ]
+      },
       "Supply": {
         "type": "object",
         "properties": {
@@ -2528,7 +2569,7 @@
           "expiring": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/WatchItem"
+              "$ref": "#/components/schemas/DatedItem"
             }
           },
           "supplies": {
