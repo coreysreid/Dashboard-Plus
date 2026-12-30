@@ -13,7 +13,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import date
 
-from dashboard.core import country_packs, dates, questions, watch
+from dashboard.core import country_packs, dates, questions, samples, watch
 from dashboard.core.prompts import STEP_CHOICES, Prompt, PromptSet, Scenario
 from dashboard.core.records import Records, RecordNotFound, TableInfo, ValidationError
 from dashboard.core.schema import table_name
@@ -82,7 +82,7 @@ def scenario_fits(conn: sqlite3.Connection, registry: dict[str, TableInfo], scen
         info = registry.get(table_name(module, name))
         if info is None:
             reasons.append("The list it needs is switched off in Settings.")
-        elif not conn.execute(f"SELECT 1 FROM {info.name} WHERE deleted_at IS NULL LIMIT 1").fetchone():
+        elif not conn.execute(f"SELECT 1 FROM {info.name} WHERE deleted_at IS NULL{samples.REAL} LIMIT 1").fetchone():
             reasons.append(f"Nothing is recorded in {info.table.title} yet.")
     return reasons
 

@@ -86,6 +86,7 @@
     <blockquote style="margin:.2rem 0;padding:.3rem .8rem;border-left:3px solid var(--line);white-space:pre-line"><bdi>{{ b.why }}</bdi></blockquote>
   </figure>
   {% endif %}
+  {% if b.sample %}<p class="notice" data-sample-send><strong>Sample records.</strong> {{ b.helper }} says these are invented, for trying things out. If you accept them they are marked as samples, and never count as a real way out, contact or supply.</p>{% endif %}
   {% if b.private %}<p class="problem" role="status" data-private-copy style="margin:.4rem 0">The reason above: {{ b.private }}</p>{% endif %}
   {% if b.helper_off %}<p class="muted">This connection's access is off. Its earlier suggestions still need your decision.</p>{% endif %}
   {% set r = b.repeat %}

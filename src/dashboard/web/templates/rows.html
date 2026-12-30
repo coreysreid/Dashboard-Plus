@@ -4,7 +4,7 @@
   {% for cell in r.cells %}
   <td>{% if cell.sensitive %}{% if cell.saved %}{{ reveal_button("/t/"~info.name~"/"~r.id~"/reveal", cell.column, "Show "~(cell.label|lower)~" for "~r.label) }}{% endif %}{% else %}{% if cell.href %}<a href="{{ cell.href }}">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}{% if cell.note %} <span class="muted" data-unconfirmed>({{ cell.note }})</span>{% endif %}{% endif %}</td>
   {% endfor %}
-  <td><a href="/t/{{ info.name }}/{{ r.id }}" aria-label="Open {{ r.label }}">Open</a>{% if r.review == "needs_review" %} <span class="muted">(needs review)</span>{% endif %}</td>
+  <td><a href="/t/{{ info.name }}/{{ r.id }}" aria-label="Open {{ r.label }}">Open</a>{% if r.review == "needs_review" %} <span class="muted">(needs review)</span>{% elif r.review == "sample" %} <span class="muted" data-sample>(sample)</span>{% endif %}</td>
 </tr>
 {% endfor %}
 {% if next_offset is not none %}<tr data-next="{{ next_offset }}" hidden></tr>{% endif %}

@@ -14,7 +14,8 @@ from collections import Counter
 from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 
-from dashboard.core import confirm, connections_crossed, db, fraud_guard, helpers, move_in, proposals_change, proposals_undo, receipts, sensitive
+from dashboard.core import (confirm, connections_crossed, db, fraud_guard, helpers,
+                            move_in, proposals_change, proposals_undo, receipts, samples, sensitive)
 from dashboard.core.records import Records, ValidationError
 from dashboard.core.schema import target_table
 from dashboard.errors import PlainError, with_label
@@ -241,7 +242,7 @@ def _read_body(body) -> tuple[str, str, list[tuple[str | None, dict]], list[dict
 
     A receipt line the helper could not match (decision 0105) is (None, its hints) in the list of entries."""
     _screen(body)
-    if not isinstance(body, dict) or set(body) - {"request_key", "why", "entries", "receipt_context"}:
+    if not isinstance(body, dict) or set(body) - {"request_key", "why", "entries", "receipt_context", "sample"}:
         raise _bad()
     key = body.get("request_key")
     if not isinstance(key, str) or not 1 <= len(key) <= MAX_KEY or not REQUEST_KEY.match(key):
@@ -255,6 +256,10 @@ def _read_body(body) -> tuple[str, str, list[tuple[str | None, dict]], list[dict
     if len(entries) > MAX_ENTRIES:
         raise _bad(f"Send {MAX_ENTRIES} suggestions or fewer at a time.")
     context = _read_context(body["receipt_context"]) if "receipt_context" in body else None
+    if not isinstance(body.get("sample", False), bool):
+        raise _bad("sample must be true or false.")
+    if body.get("sample") and (context or any(isinstance(e, dict) and "kind" in e for e in entries)):
+        raise _bad("A receipt is never a sample. Send sample records in a request of their own.")
     found, sources = [], []
     for position, entry in enumerate(entries):
         if isinstance(entry, dict) and "kind" in entry:
@@ -271,7 +276,7 @@ def _read_body(body) -> tuple[str, str, list[tuple[str | None, dict]], list[dict
 
 
 def _body_hash(why: str, entries: list[tuple[str | None, dict]], sources: list[dict | None] | None = None,
-               context: dict | None = None) -> str:
+               context: dict | None = None, sample: bool = False) -> str:
     """A fingerprint of a request. An entry without a source hashes exactly as it did before decision 0097, and a
     request with no receipt lines and no receipt context exactly as before decision 0105."""
     sources = sources or [None] * len(entries)
@@ -284,6 +289,8 @@ def _body_hash(why: str, entries: list[tuple[str | None, dict]], sources: list[d
     body = {"why": why, "entries": shown}
     if context is not None:
         body["receipt_context"] = context
+    if sample:
+        body["sample"] = True
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode("utf-8")).hexdigest()
 
 
@@ -447,7 +454,8 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
     if proposals_change.is_change_request(body):  # a change to a record already there (decision 0173)
         return proposals_change.submit_changes(conn, registry, helper, body, queue_limit)
     key, why, entries, sources, context = _read_body(body)
-    digest = _body_hash(why, entries, sources, context)
+    sample = body.get("sample") is True  # everything in it is invented, for trying things out (decision 0411)
+    digest = _body_hash(why, entries, sources, context, sample)
     stored = conn.execute("SELECT id, body_hash FROM core__helper_batches WHERE helper_id = ? AND request_key = ?",
                           (helper.id, key)).fetchone()
     if stored:
@@ -470,7 +478,8 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
         dry = [(entries[p][0], {f: ({"ref": index[ref_of(v)]} if ref_of(v) in index else v)
                                 for f, v in entries[p][1].items()}) for p in kept]
         wrong = Records(conn, registry).check_create(dry, helper.actor, starting_amounts=True,
-                                                     resolve=_resolve_refs) if dry else {}
+                                                     resolve=_resolve_refs,
+                                                     review_status=samples.SAMPLE if sample else samples.CONFIRMED) if dry else {}
         problems = [{"entry": kept[number], "table": entries[kept[number]][0], "field": field[:60],
                      "message": told(registry, helper, entries[kept[number]][0], _with_link_hint(
                          registry, entries[kept[number]][0], field, _renumbered(message, kept), conn,
@@ -491,6 +500,8 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
                 "INSERT INTO main.core__helper_batches (helper_id, request_key, body_hash, why, created_at, receipt_json) "
                 "VALUES (?, ?, ?, ?, ?, ?)", (helper.id, key, digest, why, now,
                                               json.dumps(context, sort_keys=True) if context else None)).lastrowid
+            if sample:
+                conn.execute("INSERT INTO main.core__sample_sends (batch_id) VALUES (?)", (batch_id,))
             for position, ((name, values), source) in enumerate(zip(entries, sources)):
                 kind = "record" if name is not None else "receipt_line"
                 name = name or line_table
@@ -795,6 +806,7 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
         "(SELECT 1 FROM core__proposals p WHERE p.batch_id = b.id AND (p.status = 'pending' "
         "OR (p.entry_kind = 'receipt_line' AND b.finished_at IS NULL))) "
         "ORDER BY b.id DESC").fetchall()
+    sample_sends = {r[0] for r in conn.execute("SELECT batch_id FROM core__sample_sends")} if batches else set()
     found = []
     for b in batches:
         every = conn.execute("SELECT * FROM core__proposals WHERE batch_id = ? ORDER BY position", (b["id"],)).fetchall()
@@ -805,6 +817,7 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
                       "typed": typed_receipt(b["kind"], b["source_name"]),
                       "from_list": from_list(b["kind"], b["source_name"]),
                       "helper_off": not imported and b["helper_revoked_at"] is not None,
+                      "sample": b["id"] in sample_sends,
                       "why": b["why"], "created_at": b["created_at"], "total": len(every),
                       "proposals": rows, "groups": _groups(rows),
                       "changes": [_row_dict(r) for r in every if r["status"] == "pending" and r["entry_kind"] == "change"],
@@ -816,6 +829,12 @@ def pending(conn: sqlite3.Connection) -> list[dict]:
                       "made": {r["position"]: r["record_id"] for r in every if r["status"] == "accepted"},
                       "records": [_row_dict(r) for r in every if r["entry_kind"] == "record"]})
     return found
+
+
+def _status_of(conn, batch_id: int) -> str:
+    """A record accepted from a send that said it holds samples is one (decision 0411)."""
+    sample = conn.execute("SELECT 1 FROM core__sample_sends WHERE batch_id = ?", (batch_id,)).fetchone()
+    return samples.SAMPLE if sample else samples.CONFIRMED
 
 
 def _row_dict(row) -> dict:
@@ -1041,7 +1060,7 @@ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
                 if typed and needed["id"] == row["id"]:
                     values = dict(values, **typed)
                 record_id = store.create_in(needed["table_name"], values, actor=actor,
-                                            review_status="confirmed", batch_id=needed["batch_id"])
+                                            review_status=_status_of(conn, needed["batch_id"]), batch_id=needed["batch_id"])
                 conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
                 conn.execute("UPDATE main.core__proposals SET record_id = ?, reason = NULL WHERE id = ?",
                              (record_id, needed["id"]))
@@ -1205,7 +1224,7 @@ def accept_group(conn: sqlite3.Connection, registry: dict, positions: set[int], 
                 _claim(conn, row["id"], "accepted")  # first, so a second click or window cannot add it again
                 values = dict(values, **{field: made[ref] for field, ref in refs_in(values).items()})
                 record_id = store.create_in(row["table_name"], values, actor=actor,
-                                            review_status="confirmed", batch_id=row["batch_id"])
+                                            review_status=_status_of(conn, row["batch_id"]), batch_id=row["batch_id"])
                 conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))
                 conn.execute("UPDATE main.core__proposals SET record_id = ?, reason = NULL WHERE id = ?",
                              (record_id, row["id"]))

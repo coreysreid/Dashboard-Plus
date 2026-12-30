@@ -810,7 +810,8 @@ class Records:
         return self._create(self.info(name), values, actor, review_status, batch_id)
 
     def check_create(self, entries: list[tuple[str, dict]], actor: str,
-                     starting_amounts: bool = False, resolve=None) -> dict[int, dict[str, str]]:
+                     starting_amounts: bool = False, resolve=None,
+                     review_status: str = "confirmed") -> dict[int, dict[str, str]]:
         """Try creating each (table, values) in order without keeping anything; return what is wrong.
 
         A full dry run: the real create path runs for every entry (so stock that would go below zero, links
@@ -832,13 +833,15 @@ class Records:
         try:
             with db.operation(self.conn):  # a dry run is one operation too; all of it is rolled back below
                 for position, (name, values) in enumerate(entries):
-                    self._check_one(position, name, values, actor, starting_amounts, resolve, made, problems)
+                    self._check_one(position, name, values, actor, starting_amounts, resolve, made, problems,
+                                    review_status)
         finally:
             self.dry_run = False
             self.conn.execute("ROLLBACK")
         return problems
 
-    def _check_one(self, position, name, values, actor, starting_amounts, resolve, made, problems) -> None:
+    def _check_one(self, position, name, values, actor, starting_amounts, resolve, made, problems,
+                   review_status) -> None:
         """One entry of `check_create`, inside its own savepoint."""
         self.conn.execute("SAVEPOINT check_entry")
         try:
@@ -854,7 +857,7 @@ class Records:
             else:
                 if resolve is not None:
                     values = resolve(values, made)
-                made[position] = self._create(info, values, actor, "confirmed", None)
+                made[position] = self._create(info, values, actor, review_status, None)
         except ValidationError as error:
             problems[position] = dict(error.problems)
             self.conn.execute("ROLLBACK TO check_entry")
@@ -911,6 +914,8 @@ class Records:
         self._check_link_rules(info, cleaned)
         self._check_moves(info, None, None, cleaned)
         self._check_takes_from(info, cleaned, None, None)
+        from dashboard.core import samples  # a record about a sample is one too (decision 0411)
+        review_status = samples.status_for(self, info, cleaned, review_status)
         self._choose_batch(info, cleaned, None, actor, review_status, batch_id)
         kept = self._unit_owner(info)
         if kept is not None:  # the unit it is saved in is the item's unit now, never typed (decision 0163)
@@ -1418,6 +1423,8 @@ class Records:
             list(assignments.values()) + [record_id])
         self._write_links(info, record_id, changed)
         self._audit(actor, "update", info, record_id, {k: current.get(k) for k in changed}, changed)
+        from dashboard.core import samples
+        samples.follow(self, info, record_id, changed, actor)
         rule = info.table.adjusts
         if rule and any(k in changed for k in (rule["link"], rule["amount"], rule["direction"])):
             problem = self._unit_kept_problem(info, current)  # saved in an earlier unit (decision 0163)
@@ -1535,51 +1542,55 @@ class Records:
         self._check_actor(actor)
         info = self.info(name)
         with db.transaction(self.conn):
-            row = self._row(info, record_id, include_deleted=True)
-            if not row["deleted_at"]:
-                return
-            from dashboard.core import erase  # erased for good: nothing is left to bring back (decision 0335)
-            if problem := erase.restore_problem(self, info, row):
-                raise ValidationError({"restore": problem})
-            from dashboard.core import takes_from  # a Stock out taken for food put out comes back with it (0182)
-            if info.table.adjusts and takes_from.ever_owned(self, info, record_id):
-                raise ValidationError({"restore": takes_from.OWNED_RESTORE})
-            for column in info.table.columns.values():  # it can't come back pointing at something deleted
-                if column.type == "link" and row.get(column.name) is not None:
-                    target = self.registry.get(target_table(info.module.name, column))
-                    linked = self.conn.execute(f"SELECT deleted_at FROM {target.name} WHERE id = ?",
-                                               (row[column.name],)).fetchone() if target else None
-                    if linked is not None and linked["deleted_at"]:
-                        raise ValidationError({"restore": f"needs its “{self._label(info, column.name)}” back "
-                                               f"first: restore that record in {target.table.title}, and this "
-                                               f"one comes back with it."})
-            if info.table.total and (problem := self._unit_kept_problem(info, row)):  # decision 0163
-                raise ValidationError({"restore": f"can't be done: this batch {problem}"})
-            self._check_ledger_restore(info, row, record_id)
-            self._check_restored_out_had_stock(info, row)
-            if self.link_rule_problems(info, row):  # its linked record changed since (decision 0120)
-                raise ValidationError({"restore": "can't be done: a record it links to has changed so that this "
-                                                  "entry no longer fits it. Add a new entry instead."})
-            clash = self.pair_problems(info, record_id, row)
-            if clash:  # the same two places were joined again since: keep that one (decision 0103)
-                raise ValidationError({"restore": "can't be done: these two are joined again already, by another "
-                                                  "record. Change that one instead."})
-            self._restore_one(info, record_id, actor)
-            key = f"{info.name}:{record_id}"
-            for other, other_id in self._coming_back(info, record_id, key):
-                self._restore_one(other, other_id, actor)
-            for entry in self.conn.execute(
-                    "SELECT table_name, record_id, before FROM core__audit WHERE action = 'update' "
-                    "AND json_extract(after, '$._cleared_with') = ?", (key,)).fetchall():
-                other = self._every.get(entry["table_name"])
-                if other is None:
+            self._restore(info, record_id, actor)
+
+    def _restore(self, info: TableInfo, record_id: int, actor: str) -> None:
+        """`restore` inside a transaction the caller has already started."""
+        row = self._row(info, record_id, include_deleted=True)
+        if not row["deleted_at"]:
+            return
+        from dashboard.core import erase  # erased for good: nothing is left to bring back (decision 0335)
+        if problem := erase.restore_problem(self, info, row):
+            raise ValidationError({"restore": problem})
+        from dashboard.core import takes_from  # a Stock out taken for food put out comes back with it (0182)
+        if info.table.adjusts and takes_from.ever_owned(self, info, record_id):
+            raise ValidationError({"restore": takes_from.OWNED_RESTORE})
+        for column in info.table.columns.values():  # it can't come back pointing at something deleted
+            if column.type == "link" and row.get(column.name) is not None:
+                target = self.registry.get(target_table(info.module.name, column))
+                linked = self.conn.execute(f"SELECT deleted_at FROM {target.name} WHERE id = ?",
+                                           (row[column.name],)).fetchone() if target else None
+                if linked is not None and linked["deleted_at"]:
+                    raise ValidationError({"restore": f"needs its “{self._label(info, column.name)}” back "
+                                           f"first: restore that record in {target.table.title}, and this "
+                                           f"one comes back with it."})
+        if info.table.total and (problem := self._unit_kept_problem(info, row)):  # decision 0163
+            raise ValidationError({"restore": f"can't be done: this batch {problem}"})
+        self._check_ledger_restore(info, row, record_id)
+        self._check_restored_out_had_stock(info, row)
+        if self.link_rule_problems(info, row):  # its linked record changed since (decision 0120)
+            raise ValidationError({"restore": "can't be done: a record it links to has changed so that this "
+                                              "entry no longer fits it. Add a new entry instead."})
+        clash = self.pair_problems(info, record_id, row)
+        if clash:  # the same two places were joined again since: keep that one (decision 0103)
+            raise ValidationError({"restore": "can't be done: these two are joined again already, by another "
+                                              "record. Change that one instead."})
+        self._restore_one(info, record_id, actor)
+        key = f"{info.name}:{record_id}"
+        for other, other_id in self._coming_back(info, record_id, key):
+            self._restore_one(other, other_id, actor)
+        for entry in self.conn.execute(
+                "SELECT table_name, record_id, before FROM core__audit WHERE action = 'update' "
+                "AND json_extract(after, '$._cleared_with') = ?", (key,)).fetchall():
+            other = self._every.get(entry["table_name"])
+            if other is None:
+                continue
+            for column, value in json.loads(entry["before"]).items():
+                if self._link_gone(other, column, value):  # what it linked to did not come back (0335)
                     continue
-                for column, value in json.loads(entry["before"]).items():
-                    if self._link_gone(other, column, value):  # what it linked to did not come back (0335)
-                        continue
-                    self.conn.execute(f"UPDATE {other.name} SET {column} = ?, updated_at = ? "
-                                      f"WHERE id = ? AND {column} IS NULL", (value, self.clock(), entry["record_id"]))
-                    self._audit(actor, "update", other, entry["record_id"], {column: None}, {column: value})
+                self.conn.execute(f"UPDATE {other.name} SET {column} = ?, updated_at = ? "
+                                  f"WHERE id = ? AND {column} IS NULL", (value, self.clock(), entry["record_id"]))
+                self._audit(actor, "update", other, entry["record_id"], {column: None}, {column: value})
 
     def _coming_back(self, info: TableInfo, record_id: int, root: str) -> list[tuple[TableInfo, int]]:
         """The records deleted along with `root` (just restored) that come back with it.

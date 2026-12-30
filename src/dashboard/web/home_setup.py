@@ -5,7 +5,7 @@ import csv
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
-from dashboard.core import records
+from dashboard.core import records, samples
 from dashboard.errors import with_label
 from dashboard.web import display, edit_conflict
 
@@ -37,8 +37,8 @@ def summary(conn, registry: dict) -> dict | None:
     if PLACES not in registry or CONNECTIONS not in registry:
         return None
     rooms, spots = conn.execute(f"SELECT COALESCE(SUM(inside IS NULL), 0), COALESCE(SUM(inside IS NOT NULL), 0) "
-                                f"FROM {PLACES} WHERE deleted_at IS NULL").fetchone()
-    joined = conn.execute(f"SELECT COUNT(*) FROM {CONNECTIONS} WHERE deleted_at IS NULL").fetchone()[0]
+                                f"FROM {PLACES} WHERE deleted_at IS NULL{samples.REAL}").fetchone()
+    joined = conn.execute(f"SELECT COUNT(*) FROM {CONNECTIONS} WHERE deleted_at IS NULL{samples.REAL}").fetchone()[0]
     return {"rooms": rooms, "spots": spots, "connections": joined}
 
 

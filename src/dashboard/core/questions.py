@@ -18,7 +18,7 @@ import sqlite3
 from dataclasses import dataclass, field, replace
 from datetime import date
 
-from dashboard.core import dates, db, settings, watch
+from dashboard.core import dates, db, samples, settings, watch
 from dashboard.core.prompts import ANSWERS, AskAgain, Prompt, PromptSet
 from dashboard.core.records import Records, TableInfo, ValidationError
 from dashboard.core.schema import table_name, target_table
@@ -138,7 +138,8 @@ class _Reader:
         key = (table, int(record_id))
         if key not in self._rows:
             found = self.conn.execute(f"SELECT * FROM {table} WHERE id = ?", key[1:]).fetchone()
-            self._rows[key] = dict(found) if found is not None and not found["deleted_at"] else None
+            self._rows[key] = dict(found) if found is not None and not found["deleted_at"] \
+                and not samples.is_sample(found) else None  # a sample answers nothing (decision 0411)
         return self._rows[key]
 
     def live_link(self, info: TableInfo, column, value, touched: set) -> tuple[TableInfo, dict] | None:
@@ -322,7 +323,7 @@ def candidates(conn: sqlite3.Connection, registry: dict[str, TableInfo], prompt:
         if column is None or (rest and target_table(info.module.name, column) not in registry):
             return []
     reader, found = _Reader(conn, registry), []
-    for raw in conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL ORDER BY id"):
+    for raw in conn.execute(f"SELECT * FROM {info.name} WHERE deleted_at IS NULL{samples.REAL} ORDER BY id"):
         row, touched, private, ok = dict(raw), set(), info.table.private, True  # a private list: only that one exists (0121)
         touched.add(_stamp(info.name, row))
         for path, wanted in match.where.items():

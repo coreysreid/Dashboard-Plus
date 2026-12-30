@@ -127,7 +127,7 @@ class ToolListTests(LiveDashboard):
         self.assertEqual([t["name"] for t in listing], EXPECTED_TOOLS)
         samples = {"table": "demo__items", "record_id": 1, "batch_id": 1, "request_key": "k", "why": "w",
                    "entries": [], "after": 0, "limit": 5, "receipt_context": {}, "state": "waiting",
-                   "include": "sensitive"}
+                   "include": "sensitive", "sample": True}
         adapter = self.app.url_map.bind("127.0.0.1")
         reached = set()
         for tool in tools.TOOLS:

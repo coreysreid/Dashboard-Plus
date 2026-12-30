@@ -63,6 +63,7 @@
 {% else %}
 <p>Nothing in rooms on the sketch yet. Add rooms and connections in Set up my home.</p>
 {% endfor %}
+{% if sketch.samples %}<p data-samples-left>{{ sketch.samples }} sample record{{ "" if sketch.samples == 1 else "s" }} left out: a sample is not a way out.</p>{% endif %}
 {% if sketch.left_off %}<p>Left off the sketch by the household: {% for p in sketch.left_off %}{{ p.name }}{{ ", " if not loop.last else "." }}{% endfor %}</p>{% endif %}
 <p>Outside meeting place: {{ sketch.meeting or "Not recorded" }}. Help to leave: {{ f.HELP.get(sketch.help, "Needs discussion") }}.</p>
 {% endmacro %}

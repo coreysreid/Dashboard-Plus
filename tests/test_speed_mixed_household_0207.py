@@ -305,7 +305,7 @@ class MixedHouseholdTests(TempDirTestCase):
             # Each of the file's 28 rows is checked for real before it is shown (decision 0150): this grows with
             # the file, never with the household.
             ("Bank file preview, 28 rows", "POST", f"/ledger/money/account/{everyday}/bring-in/read",
-             {"shown": "1", "file": bank_file()}, 420),
+             {"shown": "1", "file": bank_file()}, 425),  # 420 to 425: whether what a new row links to is a sample (0411)
             ("Spent per month", "GET", "/bars/stock__movements/spending?by=month", {}, 15),
             ("Spent per month, shown", "POST", "/bars/stock__movements/spending?by=month", {}, 60),
             ("Dose calendar", "GET", "/calendar/medicine_doses__doses?month=2026-11", {}, 25),

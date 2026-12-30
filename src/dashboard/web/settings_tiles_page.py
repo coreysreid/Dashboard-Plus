@@ -109,6 +109,8 @@ TILES = (
     Tile("export", DATA, "Export my records", "A copy for spreadsheets (not a backup).", "/settings/export", "csv download zip"),
     Tile("import", DATA, "Import from a spreadsheet", "Bring rows from a CSV file into a list.", "/settings/import",
          "csv bring in"),
+    Tile("samples", DATA, "Sample records", "Mark invented records as samples, and remove them all in one step.",
+         "/settings/samples", "demo test example dummy made up"),
     Tile("erase", DATA, "Erase for good", "Whether a deleted record can be wiped for good. Off keeps everything.",
          HOME + "#erase-for-good", "delete wipe", owner=True),
     Tile("health", DATA, "Is my data healthy?", "A plain check of your data file, links and backups.", "/settings/health",

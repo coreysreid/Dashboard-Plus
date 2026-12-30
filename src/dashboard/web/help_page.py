@@ -78,7 +78,7 @@ TOPICS = (
     Topic("records", "Records for people, pets and vehicles",
           "A person's, pet's or car's own page: Edit, what is coming up, the timeline, Food and weight, visits, a "
           "medicine plan, deleting and restoring, and private parts behind Show.",
-          ("People", "Pets", "Vehicles", "Summary", "Coming up", "Details", "History", "Edit", "Save changes",
+          ("People", "Pets", "Vehicles", "Summary", "Coming up", "Details", "History", "This is a sample", "Not a sample", "Sample records", "Remove all samples…", "Put the samples back", "Edit", "Save changes",
            "Arrange this page", "What happened, newest first", "Tell me if the weight goes below",
            "Tell me if the weight goes above", "Food and weight", "Check as complete", "Add a visit",
            "Who they saw", "Why, in your words", "Go back by", "Remind me before Go back by", "Dismiss", "Plan from", "Record it given", "Save the plan", "Go back", "Show", "Important details", "Medicine plans",
@@ -381,6 +381,7 @@ PAGE_HELP: dict[str, str | None] = {
     "password_pages.page": "sharing#your-password",  # decision 0367
     "pages.replace_detail_form": "sharing",  # Replace this detail is explained with sharing (decision 0303)
     "tidy.page": "never-kept",
+    "samples.page": "records#sample-records", "samples.confirm": "records#sample-records",  # decision 0411
     "erase.confirm": "records#deleting-a-record",  # decision 0335
     "export_pages.export_page": "printing-and-health-download#downloading-your-records",
     "usefulness_pages.usefulness_page": "backups#where-the-copies-are",

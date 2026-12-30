@@ -682,6 +682,7 @@ ACTION_TEXT = {"create": "added this", "update": "changed", "delete": "deleted t
                "action": "used a button", "undo": "undid a button",
                # one reminder per policy (decision 0117)
                "reminder_moved": "moved this reminder between lists", "reminder_returned": "moved this reminder back",
+               "sample": "marked this as a sample", "not_sample": "said this is not a sample",  # decision 0411
                naming.ERASED_ACTION: "erased this for good",  # decision 0335
                "reminder_kept": "chose to keep this reminder here", "reminder_later": "chose to decide later"}
 

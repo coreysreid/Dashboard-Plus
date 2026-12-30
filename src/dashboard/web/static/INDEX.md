@@ -14,3 +14,4 @@
 | received-ticks.js | Received: a field behind a tick box is greyed out until ticked (decision 0380) | changing the Received form |
 | list-sort.js | Shift-click a list heading to add it as the next sort level (decision 0380) | changing how a list is sorted |
 | settings-tiles.js | The Settings overview: filter the tiles as you type, and send an old /settings#anchor to /settings/home (decision 0389) | changing the Settings search or old anchors |
+| tick-all.js | The Tick all button on Sample records (decision 0411) | changing that button |

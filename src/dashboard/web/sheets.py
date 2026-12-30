@@ -5,7 +5,7 @@ from datetime import date
 
 from flask import Blueprint, abort, current_app, render_template, request
 
-from dashboard.core import dates, db, records, reminder_moves
+from dashboard.core import dates, db, records, reminder_moves, samples
 from dashboard.core.schema import join_table_name, table_name, target_table
 from dashboard.web import display
 from dashboard.web.country_pack_pages import sheet_numbers
@@ -87,7 +87,7 @@ def show_sheet(module, name):
         abort(404)
     conn = current_app.config["CONNECT"]()
     formatter = display.Formatter(records.Records(conn, registry))
-    sections, private = [], False
+    sections, private, sample_rows = [], False, 0
     # Its own sections, then those other switched-on modules add to it, like each service's fault line (0252).
     parts = [(module, section) for section in sheet["sections"]] + [
         (other.name, section) for other in sorted(modules.values(), key=lambda m: m.name)
@@ -146,7 +146,11 @@ def show_sheet(module, name):
             clause += f" AND {info.table.total['amount']} > 0"
         clause += reminder_moves.silent_clause(info.name)  # one date per reminder: never its earlier record (0117)
         params = [_where_value(v) for v in section["where"].values()]
-        total = conn.execute(f"SELECT COUNT(*) FROM {info.name} WHERE deleted_at IS NULL{clause}", params).fetchone()[0]
+        # A sheet is what somebody acts on, so a sample is never printed on one, only counted (decision 0411).
+        total, left_out = conn.execute(f"SELECT COUNT(*), COALESCE(SUM(review_status = 'sample'), 0) FROM {info.name} "
+                                       f"WHERE deleted_at IS NULL{clause}", params).fetchone()
+        total, sample_rows = total - left_out, sample_rows + left_out
+        clause += samples.REAL
         if adder != module and not total:
             continue  # an added section with nothing in it is left off, so the sheet stays as it was (0252)
         # A complete section prints every row (decision 0175); any other stops at ROW_LIMIT and says so.
@@ -162,7 +166,13 @@ def show_sheet(module, name):
             if field_name is None and column.type == "links":  # several records, kept in a join table
                 join = join_table_name(adder, info.table.name, name)
                 ids = [r[0] for r in conn.execute(f"SELECT to_id FROM {join} WHERE from_id = ? ORDER BY to_id", (row["id"],))]
+                into = target_table(adder, column)
+                ids = [i for i in ids if not samples.is_sample(db.row_by_id(conn, into, i))] if into in registry else ids
                 return formatter.text(owner, column, ids)
+            if field_name is None and column.type == "link" and row.get(name) is not None:
+                into = target_table(adder, column)
+                if into in registry and samples.is_sample(db.row_by_id(conn, into, row[name])):
+                    return ""
             if field_name is None:
                 return formatter.text(owner, column, row.get(name))
             record_id = row.get(name)
@@ -172,7 +182,7 @@ def show_sheet(module, name):
             if key not in linked:
                 linked[key] = db.row_by_id(conn, owner.name, record_id)  # read ahead by formatter.prime
             target_row = linked[key]
-            if target_row is None or target_row["deleted_at"]:
+            if target_row is None or target_row["deleted_at"] or samples.is_sample(target_row):
                 return ""
             return formatter.text(owner, column, dict(target_row).get(field_name))
 
@@ -208,4 +218,4 @@ def show_sheet(module, name):
     pack = sheet_numbers(conn, registry, current_app.config["TODAY"]()) if sheet.get("country_pack") else None
     return render_template("sheet.html", sheet=sheet, sections=sections, private=private or with_notes, redacted=bool(held) and not detailed,
                            pack=pack, module=module, notes=[] if held else notes, with_notes=with_notes,
-                           printed=dates.long(date.today(), dates.household_style(conn)))
+                           sample_rows=sample_rows, printed=dates.long(date.today(), dates.household_style(conn)))

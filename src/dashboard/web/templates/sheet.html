@@ -86,5 +86,6 @@
   <p class="empty" data-empty-list>{{ empty_words(section.title) }}</p>
   {% endif %}
   {% endfor %}
+  {% if sample_rows %}<p data-samples-left>{{ sample_rows }} sample record{{ " is" if sample_rows == 1 else "s are" }} left off this sheet.</p>{% endif %}
 </div>
 {% endblock %}

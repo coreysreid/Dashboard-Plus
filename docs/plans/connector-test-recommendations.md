@@ -14,6 +14,7 @@ assistant. Numbers are the findings' own. Names of people, pets and clinics in t
   (0408).
 - **Decision (User 1):** a microchip number is private, and given only with an owner's yes. **Done** (0409).
 - Late orders on Home, on Needs attention and for a connection (15). **Done** (0410).
+- Sample records that never answer a safety check and go in one step (11). **Done** (0411).
 
 ## Each finding, checked
 
@@ -47,8 +48,7 @@ from away, and a saved copy on a phone. These join [the security plan](secure-by
 ## Order of work
 
 1. Answers A, B and C: done.
-2. **Safety:** late orders (15) and microchip (3) are done; next, sample records that
-   never satisfy a safety prompt and go in one step (11).
+2. **Safety:** late orders (15), microchip (3) and sample records (11): done.
 3. **Stock:** units (16), getting low (22), the choice of food categories (21, 0406), then the four views (20) and grouping (18).
 4. **Connector:** smaller answers (2), tool names and clearer messages (6, 7, 8), batch places (17), opening balance (9).
 5. **Installing:** a path without the version (4), and the key in the system's own store (5).

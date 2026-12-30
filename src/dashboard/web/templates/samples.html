@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Sample records · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/settings">Settings</a></p>
+<h1>Sample records</h1>
+<p class="lead">Invented records, for trying things out. A sample stays in its list, marked (sample), but it never counts as a real way out, contact or supply, and it is not printed on sheets.</p>
+{% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+{% if can_put_back %}<form method="post" action="/settings/samples/put-back">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <button type="submit" class="quiet">Put the samples back</button> <span class="muted">Brings back what the last removal took.</span>
+</form>{% endif %}
+
+<div class="card" id="samples-now">
+  <h2 class="mt-0">{{ total }} sample record{{ "" if total == 1 else "s" }} now</h2>
+  {% if lists %}
+  <p><a class="button" href="/settings/samples/remove">Remove all samples…</a> <span class="muted">You see what goes first.</span></p>
+  {% for group in lists %}<details><summary>{{ group.title }}: {{ group.rows | length }}</summary>
+    <ul>{% for r in group.rows %}<li><a href="{{ r.href }}">{{ r.name }}</a></li>{% endfor %}</ul></details>{% endfor %}
+  {% else %}
+  <p class="empty">No samples. To mark one record, open it, press Edit, then This is a sample.</p>
+  {% endif %}
+</div>
+
+{% if named or sends %}
+<h2>Are any of these samples?</h2>
+<p>Dashboard Plus can't tell a real record from an invented one, so nothing here is marked until you tick it. What belongs to a sample, like a sample pet's weigh-ins, is marked with it.</p>
+<form method="post" action="/settings/samples/mark">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if sends %}<fieldset class="card"><legend><strong>Sent by a connection</strong></legend>
+    {% for s in sends %}<p><label><input type="checkbox" name="send" value="{{ s.id }}"> <bdi>{{ s.who }}</bdi>, {{ s.when }}: {{ s.count }} record{{ "" if s.count == 1 else "s" }}</label><br>
+      <span class="muted">“<bdi>{{ s.why }}</bdi>” {{ s.names | join(", ") }}{% if s.more %} and {{ s.more }} more{% endif %}</span></p>{% endfor %}
+  </fieldset>{% endif %}
+  {% if named %}<fieldset class="card"><legend><strong>With “sample”, “demo” or “dummy” in the words</strong></legend>
+    {% for r in named %}<p class="my-1"><label><input type="checkbox" name="record" value="{{ r.table }}:{{ r.id }}"> {{ r.name }}</label> <span class="muted">{{ r.list }} · <a href="{{ r.href }}" aria-label="Open {{ r.name }}">Open</a></span></p>{% endfor %}
+  </fieldset>{% endif %}
+  <p><button type="button" class="quiet" data-tick-all hidden>Tick all</button> <button type="submit">Mark the ticked ones as samples</button></p>
+</form>
+<script src="/static/tick-all.js" defer></script>
+{% endif %}
+<p class="muted">A mark stays on this computer. A record that was already synced must be marked on the other computer too.</p>
+{% endblock %}

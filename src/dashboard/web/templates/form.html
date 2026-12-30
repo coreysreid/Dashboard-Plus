@@ -80,6 +80,13 @@
   </div>
 </div>
 {% else %}
+{% if record.review_status == "sample" %}<div class="notice" data-sample>
+  <p class="m-0"><strong>This is a sample.</strong> It is not printed on sheets and never counts as a real way out, contact or supply. <a href="/settings/samples">See every sample record</a></p>
+  {% if not record.deleted_at %}<form method="post" action="/settings/samples/record">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="table" value="{{ info.name }}"><input type="hidden" name="record" value="{{ record.id }}">
+    <button type="submit" class="quiet" name="sample" value="no">Not a sample</button>
+  </form>{% endif %}
+</div>{% endif %}
 <div class="actions record-tools">
   <a class="button" href="{{ read_href }}?mode=edit" id="edit-record" aria-label="Edit {{ record_name }}">Edit</a>
   {% for a in actions %}{# one-step buttons declared in tables.toml, such as Mark returned (decision 0075) #}
@@ -383,6 +390,10 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <button type="submit" class="danger">Delete</button>
 </form>
+{% if record.review_status != "sample" and not record.deleted_at %}<form method="post" action="/settings/samples/record">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="table" value="{{ info.name }}"><input type="hidden" name="record" value="{{ record.id }}">
+  <button type="submit" class="quiet" name="sample" value="yes">This is a sample</button> <span class="muted">Invented, for trying things out. It stops counting in safety checks.</span>
+</form>{% endif %}
 {% endif %}
 {% if history and info.table.private %}{# a private record after Show: its form and its history, this time only (0121) #}
 <h2>History</h2>

@@ -113,6 +113,8 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
                   "problem by entry number and field.",
                   "- Give every send a new request_key and a short why the person will read. If a send times out, "
                   "retry with the same request_key and the same entries; it can never be added twice.",
+                  "- If the person asks for example or test records, send them on their own with \"sample\": true. A record "
+                  "that reads \"sample\": true is invented: never rely on it or repeat it as a fact about the household.",
                   "- Dates are written 2027-05-20. Money is in whole units, like 12.50. Yes or no is true or false. "
                   "A choice takes its key (or its label).",
                   _date_order_line(conn),

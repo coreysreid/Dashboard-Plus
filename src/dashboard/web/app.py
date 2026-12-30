@@ -626,6 +626,8 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
     app.register_blueprint(exit_pages)
     from dashboard.web.all_modules_pages import all_modules_pages  # All modules, the header's grid button (decision 0337)
     app.register_blueprint(all_modules_pages)
+    from dashboard.web.samples_page import sample_pages  # Sample records (decision 0411)
+    app.register_blueprint(sample_pages)
     from dashboard.web.tidy_pages import tidy_pages  # Tidy sensitive details (decision 0141)
     app.register_blueprint(tidy_pages)
     from dashboard.web.erase_page import erase_pages  # Erase for good, one deleted record at a time (decision 0335)

@@ -78,7 +78,7 @@ audit and undo work for every module without module code:
 |---|---|
 | `id` | Integer primary key |
 | `created_at`, `updated_at` | Timestamps (UTC, ISO 8601 text) |
-| `review_status` | `confirmed`, `needs_review` or `rejected` |
+| `review_status` | `confirmed`, `needs_review`, `rejected` or `sample` (invented, never counted: decision 0411) |
 | `source` | `person`, `agent:<name>`, `import:<source>` or `module:<name>` |
 | `batch_id` | The batch that created it, if any (for undo) |
 | `edited_by_person` | 1 once a person has edited it (locks out agents) |
@@ -1515,7 +1515,8 @@ suggestion in plain words. The person can accept or reject each one, or a whole
 batch. Accepting creates the record by the normal path in one transaction,
 credited to `agent:<helper>`, marked `edited_by_person`; if it can no longer be
 added it stays waiting with the reason. Rejected rows stay in history. The
-`review_status` column is not used by connections.
+`review_status` column is not used by connections, except that a send that says
+`sample: true` makes sample records (decision 0411).
 
 ### Importing from a spreadsheet
 

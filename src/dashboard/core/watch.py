@@ -10,7 +10,7 @@ from typing import NamedTuple
 from datetime import date
 from urllib.parse import urlencode
 
-from dashboard.core import dates, db, naming, reminder_moves, schema, settings, units_custom
+from dashboard.core import dates, db, naming, reminder_moves, samples, schema, settings, units_custom
 from dashboard.core.records import TableInfo
 
 PEOPLE_TABLE = "people__people"
@@ -67,11 +67,12 @@ def _name_column(info: TableInfo) -> str | None:
 
 
 def _name(info: TableInfo, row, conn=None, registry=None, leave_out=()) -> str:
+    mark = " (sample)" if samples.is_sample(row) else ""  # never taken for a real one (decision 0411)
     if conn is not None and info.table.record_name:
-        return naming.record_name(conn, registry, info, row, leave_out=leave_out)  # "Kidney beans, 3 tins"
+        return naming.record_name(conn, registry, info, row, leave_out=leave_out) + mark  # "Kidney beans, 3 tins"
     column = _name_column(info)
     value = row[column] if column else None
-    return str(value) if value not in (None, "") else f"{info.table.title} #{row['id']}"
+    return (str(value) if value not in (None, "") else f"{info.table.title} #{row['id']}") + mark
 
 
 def _number(value) -> str:
@@ -268,10 +269,10 @@ def household(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> House
     """How many people and pets the household has, for days-of-cover sums."""
     pets = int(settings.get(conn, "household.pets", 0) or 0)
     if "pets__pets" in registry:  # the Pets module is switched on: count the pets recorded there
-        pets = db.kept_rows(conn, "SELECT COUNT(*) FROM pets__pets WHERE deleted_at IS NULL")[0][0]
+        pets = db.kept_rows(conn, f"SELECT COUNT(*) FROM pets__pets WHERE deleted_at IS NULL{samples.REAL}")[0][0]
     info = registry.get(PEOPLE_TABLE)
     if info and "lives_here" in info.table.columns:
-        count = db.kept_rows(conn, f"SELECT COUNT(*) FROM {PEOPLE_TABLE} WHERE deleted_at IS NULL AND lives_here = 1"
+        count = db.kept_rows(conn, f"SELECT COUNT(*) FROM {PEOPLE_TABLE} WHERE deleted_at IS NULL AND lives_here = 1{samples.REAL}"
                              )[0][0]
         if count:
             return Household(count, pets, "people marked as living here")
@@ -336,7 +337,7 @@ def supply_rows(conn: sqlite3.Connection, info: TableInfo, rule: dict) -> list[S
         picked.append(f"{rule['unit_from']} AS _unit")
     picked += [f"{name} AS _only_{i}" for i, name in enumerate(only)]
     rows = []
-    for row in conn.execute(f"SELECT {', '.join(picked)} FROM {info.name} WHERE deleted_at IS NULL{clause} "
+    for row in conn.execute(f"SELECT {', '.join(picked)} FROM {info.name} WHERE deleted_at IS NULL{samples.REAL}{clause} "
                             f"ORDER BY id", list(filters.values())):
         amount = None if row["_amount"] is None else float(row["_amount"])
         unit = row["_unit"] if rule.get("unit_from") else rule["unit"]
@@ -500,11 +501,18 @@ def gaps(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[Gap]:
     """Details worth filling in, from every table's `gaps` rules, in the order they are declared."""
     found = []
     for info in registry.values():
+        # A link to a sample is as good as blank: a sample clinic is nobody to call (decision 0411). Every rule of a
+        # list asks for the same columns, so they share one read.
+        asked = [info.table.columns.get(rule.get("missing", "")) for rule in info.table.watch.get("gaps", [])]
+        into = {c.name: schema.target_table(info.module.name, c) for c in asked if c is not None and c.type == "link"}
+        into = {name: target for name, target in into.items() if target in registry}
+        also = "".join(f", (SELECT l.review_status FROM {target} l WHERE l.id = {info.name}.{name}) AS _linked_{name}"
+                       for name, target in into.items())
         for rule in info.table.watch.get("gaps", []):
             if "none" in rule:
                 filters = rule["none"]
                 clause = "".join(f" AND {name} = ?" for name in filters)
-                exists = conn.execute(f"SELECT 1 FROM {info.name} WHERE deleted_at IS NULL{clause} LIMIT 1",
+                exists = conn.execute(f"SELECT 1 FROM {info.name} WHERE deleted_at IS NULL{samples.REAL}{clause} LIMIT 1",
                                       [_filter_value(v) for v in filters.values()]).fetchone()
                 if not exists:
                     prefill = urlencode({k: ("yes" if v is True else "" if v is False else v) for k, v in filters.items()})
@@ -513,8 +521,8 @@ def gaps(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[Gap]:
                 continue
             filters = rule["where"]
             clause = "".join(f" AND {name} = ?" for name in filters)
-            rows = db.kept_rows(conn, f"SELECT * FROM {info.name} WHERE deleted_at IS NULL{clause} ORDER BY id",
-                                [_filter_value(v) for v in filters.values()])
+            rows = [r for r in db.kept_rows(conn, f"SELECT *{also} FROM {info.name} WHERE deleted_at IS NULL{clause} ORDER BY id",
+                                            [_filter_value(v) for v in filters.values()]) if not samples.is_sample(r)]
             if "missing_all" in rule:
                 paths = rule["missing_all"]
                 link, _, first_field = paths[0].partition(".")
@@ -545,8 +553,10 @@ def gaps(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> list[Gap]:
             seen: set[str] = set()
             for row in rows:
                 if target is None:
-                    if _blank(row[field_name]):
-                        found.append(Gap(info.name, row["id"], _message(info, registry, conn, rule, row),
+                    sample = field_name in into and row[f"_linked_{field_name}"] == samples.SAMPLE
+                    if _blank(row[field_name]) or sample:
+                        found.append(Gap(info.name, row["id"], _message(info, registry, conn, rule, row)
+                                         + (" The one linked is a sample." if sample else ""),
                                          f"/t/{info.name}/{row['id']}?mode=edit#f-{field_name}"))
                     continue
                 if row[link] is None:

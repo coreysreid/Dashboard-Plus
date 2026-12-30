@@ -202,6 +202,7 @@ class HelpLinksTest(TempDirTestCase):
             "approval_pages.page": ("/settings/connections/approve/none", 409),  # decision 0368
             "sign_in_pages.page": ("/sign-in", ok), "sign_in_pages.forgotten": ("/sign-in/forgotten", ok),  # 0369
             "sign_in_pages.settings_page": ("/settings/sign-in", ok),
+            "samples.page": ("/settings/samples", ok), "samples.confirm": ("/settings/samples/remove", 302),  # none yet (0411)
             "tls_pages.page": ("/settings/devices", ok),  # decision 0377
             "sync_pages.page": ("/settings/sync", ok),  # decision 0381
             "owner_pages.lists_page": ("/settings/lists", ok), "owner_pages.groups_page": ("/settings/groups", ok),  # 0375

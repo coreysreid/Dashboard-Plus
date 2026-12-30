@@ -15,7 +15,8 @@ from pathlib import Path
 from flask import Blueprint, Response, current_app, g, request
 
 from dashboard import __version__
-from dashboard.core import connections, connections_crossed, fraud_guard, hello, helpers, proposals, proposals_change, records, schema, watch
+from dashboard.core import (connections, connections_crossed, fraud_guard, hello, helpers,
+                            proposals, proposals_change, records, samples, schema, watch)
 from dashboard.core.proposals import MAX_ENTRIES, MAX_WAITING, ProposalError
 from dashboard.web import display
 
@@ -195,6 +196,8 @@ def record_out(info: records.TableInfo, row: dict, hidden: set[str], revision: i
                         if c.name not in private and c.name not in hidden}}
     if revision is not None:
         found["revision"] = revision
+    if samples.is_sample(row):  # invented, so never something to rely on (decision 0411)
+        found["sample"] = True
     return found
 
 

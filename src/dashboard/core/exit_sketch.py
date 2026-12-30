@@ -13,7 +13,7 @@ import json
 import sqlite3
 from dataclasses import dataclass, field
 
-from dashboard.core import settings
+from dashboard.core import samples, settings
 
 PLACES, CONNECTIONS = "stock__places", "stock__connections"
 FLOORS = [("below", "Below street level"), ("street", "Street level"), ("up1", "One floor up"),
@@ -103,6 +103,7 @@ class Sketch:
     stamp: str
     number: str | None                   # the checked emergency number for the household's country
     reviewed_stamp: str | None = None    # the fingerprint saved with the household's last review
+    samples: int = 0                     # sample rooms, spots and connections, never drawn (decision 0411)
 
     @property
     def shared_building(self) -> bool:
@@ -300,7 +301,7 @@ def _checks(rooms: list[Room], facts: dict, home_type: str) -> list[dict]:
 def read(conn: sqlite3.Connection, registry: dict, number: str | None = None) -> Sketch:
     """Read the sketch's facts fresh from the household's places, connections and answers."""
     rows = {r["id"]: dict(r) for r in conn.execute(
-        f"SELECT id, name, inside, floor, sleeping, window_exit FROM {PLACES} WHERE deleted_at IS NULL")}
+        f"SELECT id, name, inside, floor, sleeping, window_exit FROM {PLACES} WHERE deleted_at IS NULL{samples.REAL}")}
     tops = {i: r for i, r in rows.items() if r["inside"] is None}
     rooms = {i: Room(i, r["name"], r["floor"] if r["floor"] in FLOOR_WORDS else None, bool(r["sleeping"]),
                      bool(r["window_exit"])) for i, r in tops.items() if r["floor"] != LEFT_OFF}
@@ -308,7 +309,7 @@ def read(conn: sqlite3.Connection, registry: dict, number: str | None = None) ->
                       key=lambda p: (p["name"].lower(), p["id"]))
     shown = set()
     for c in conn.execute(f"SELECT id, place, connects_to, kind, destination FROM {CONNECTIONS} "
-                          f"WHERE deleted_at IS NULL ORDER BY id"):
+                          f"WHERE deleted_at IS NULL{samples.REAL} ORDER BY id"):
         a, b = _top(rows, c["place"]), _top(rows, c["connects_to"])
         kind = c["kind"] if c["kind"] in KIND_WORDS else "other"
         if a is None or a == b:
@@ -358,6 +359,8 @@ def read(conn: sqlite3.Connection, registry: dict, number: str | None = None) ->
             floors.append((key, words, on_floor))
     ordered = [r for _, _, listed in floors for r in listed]
     reviewed = facts["reviewed"] or {}
+    left_samples = sum(conn.execute(f"SELECT COUNT(*) FROM {name} WHERE deleted_at IS NULL AND review_status = 'sample'"
+                                    ).fetchone()[0] for name in (PLACES, CONNECTIONS))
     return Sketch(ordered, floors, left_off, sorted(shown), facts["meeting"], facts["help"], facts["building"],
                   home_type, _checks(ordered, facts, home_type), reviewed.get("on"), _stamp(ordered, facts), number,
-                  reviewed.get("stamp"))
+                  reviewed.get("stamp"), left_samples)

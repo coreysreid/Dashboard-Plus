@@ -196,6 +196,8 @@ TOOLS = [
              "why": {"type": "string", "minLength": 1, "maxLength": 300},
              "entries": {"type": "array", "minItems": 1, "maxItems": 50,
                          "items": {"anyOf": [RECORD_ENTRY, UNMATCHED_LINE]}},
+             "sample": {"type": "boolean", "description": "true when everything in this send is invented, for a test or a demo. "
+                        "Always say so: a sample never counts as a real exit, contact or supply."},
              "receipt_context": RECEIPT_CONTEXT},
           "required": ["request_key", "why", "entries"], "additionalProperties": False},
          "POST", lambda a: "/proposals", send_body=True),

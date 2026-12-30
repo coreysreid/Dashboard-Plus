@@ -2311,6 +2311,10 @@
             "type": "string",
             "description": "Who added it: a person, `import:<file>` or `agent:<helper>`."
           },
+          "sample": {
+            "type": "boolean",
+            "description": "Only there, and true, on a sample: an invented record, never something to rely on (decision 0411)."
+          },
           "values": {
             "type": "object",
             "additionalProperties": {
@@ -2674,6 +2678,10 @@
           },
           "receipt_context": {
             "$ref": "#/components/schemas/ReceiptContext"
+          },
+          "sample": {
+            "type": "boolean",
+            "description": "True when everything in the request is invented, for a test or a demo (decision 0411). What is accepted is marked as a sample, which never answers a safety check. Never with a receipt."
           }
         },
         "required": [

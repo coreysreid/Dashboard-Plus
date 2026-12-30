@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Remove all samples · Dashboard Plus{% endblock %}
+{% block body %}
+<p class="muted"><a href="/settings/samples">Sample records</a></p>
+<h1>Remove all samples</h1>
+<p class="lead">{{ going }} sample record{{ "" if going == 1 else "s" }} will be removed. A backup is made first, and you can put them back.</p>
+{% if emptied %}<div class="card"><h2 class="mt-0">Your own records that point at a sample</h2>
+<p>These stay. Only the link is emptied, so you can fill in the real one.</p>
+<ul>{% for r in emptied %}<li><a href="{{ r.href }}">{{ r.name }}</a> ({{ r.list }}): {{ r.field }}</li>{% endfor %}</ul></div>{% endif %}
+{% if kept %}<div class="card"><h2 class="mt-0">Samples that can't go yet</h2>
+<ul>{% for r in kept %}<li><a href="{{ r.href }}">{{ r.name }}</a> ({{ r.list }}): {{ r.why }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="/settings/samples/remove">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if going %}<button type="submit" class="danger">Remove {{ going }} sample record{{ "" if going == 1 else "s" }}</button>{% endif %} <a href="/settings/samples">Cancel</a>
+</form>
+{% endblock %}
