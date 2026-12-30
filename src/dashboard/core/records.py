@@ -102,13 +102,13 @@ def build_registry(modules: list[Module]) -> dict[str, TableInfo]:
     return {table_name(m.name, t.name): TableInfo(m, t) for m in modules for t in m.tables.values()}
 
 
-def as_household_uses(conn: sqlite3.Connection, registry: dict[str, TableInfo]) -> dict[str, TableInfo]:
+def as_household_uses(registry: dict[str, TableInfo], chosen: dict[str, str]) -> dict[str, TableInfo]:
     """`registry` with the columns this household has not chosen to use (`used_when`, decision 0406) marked `unseen`:
-    never asked, shown or offered, and what was saved in them is kept."""
+    never asked, shown or offered, and what was saved in them is kept. `chosen` is the household's choices by name."""
     found = registry
     for name, info in registry.items():
         unused = {c.name for c in info.table.columns.values() if c.used_when
-                  and settings.household_choice(conn, c.used_when["choice"]) != c.used_when["is"]}
+                  and chosen.get(c.used_when["choice"]) != c.used_when["is"]}
         if unused:
             found = dict(found) if found is registry else found
             found[name] = replace(info, table=replace(info.table, columns={
@@ -302,7 +302,7 @@ class Records:
                 raise ValueError("must be a date and time like 2026-06-03T18:30.") from None
         if kind == "choice":
             keys = {c.key: c.key for c in column.choices}
-            labels = {c.label.lower(): c.key for c in column.choices}
+            labels = {**{c.key: c.key for c in column.choices}, **{c.label.lower(): c.key for c in column.choices}}
             text = str(value)
             if text in keys:
                 return text

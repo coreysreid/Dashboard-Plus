@@ -197,6 +197,10 @@ class ViewTests(StockCase):
 
 
 class FoodTests(StockCase):
+    def test_the_old_name_pantry_is_still_taken_so_an_older_export_comes_in(self):
+        for typed in ("Pantry", "pantry", "Food"):
+            self.assertEqual(self.store.get(ITEMS, self.item(f"Rice {typed}", category=typed))["category"], "pantry")
+
     def test_a_household_starts_with_one_food_category_and_chooses_its_way(self):
         self.item("Rice", 2, "kg")
         self.assertEqual(settings.household_choice(self.conn, "food_sorting"), "one")

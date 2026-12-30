@@ -48,9 +48,9 @@ class SortingTests(SortCase):
 
     def test_a_second_and_third_level_sort_inside_the_first(self):
         self.assertEqual(self.names("?sort=category,name:desc"),
-                         ["Candles", "banana flakes", "apricot jam", "Apple sauce", "Dog biscuits"])
+                         ["banana flakes", "apricot jam", "Apple sauce", "Candles", "Dog biscuits"])
         self.assertEqual(self.names("?sort=category,quantity:desc,name"),
-                         ["Candles", "Apple sauce", "apricot jam", "banana flakes", "Dog biscuits"])
+                         ["Apple sauce", "apricot jam", "banana flakes", "Candles", "Dog biscuits"])
         said = words(self.page(self.client_, f"/t/{ITEMS}?sort=category,quantity:desc,name"))
         self.assertIn("Sorted by: Category, A to Z Amount on hand, High to low Name, A to Z", said)
 

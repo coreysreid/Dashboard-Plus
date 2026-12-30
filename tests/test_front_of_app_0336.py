@@ -54,7 +54,7 @@ class LandingTests(SpeedTestCase):
 
     def test_stock_falls_back_to_home_when_stock_is_not_there(self):
         self.assertIsNone(landing.address("stock", {}))
-        self.assertEqual(landing.address("stock", {"stock__items": object()}), "/t/stock__items")
+        self.assertEqual(landing.address("stock", {"stock__items": object()}), "/stock")  # its Needs action view (0412)
         self.assertIsNone(landing.address("home", {"stock__items": object()}))
 
     def test_settings_saves_the_choice_and_refuses_a_bad_one(self):
@@ -88,10 +88,10 @@ class AllModulesTests(SpeedTestCase):
     def test_it_lists_what_is_switched_on_with_connections_high_up(self):
         page = self.client.get("/all-modules", base_url=BASE).get_data(as_text=True)
         self.assertEqual(self.client.get("/all-modules", base_url=BASE).status_code, 200)
-        self.assertIn('<a href="/t/stock__items">Household stock</a>', page)
+        self.assertIn('<a href="/stock">Household stock</a>', page)
         links = re.findall(r'<li><a href="([^"]+)">', main_part(page))
         self.assertEqual(links[:4], ["/", "/to-do", "/settings/connections", "/attention"])
-        self.assertLess(links.index("/settings/connections"), links.index("/t/stock__items"))
+        self.assertLess(links.index("/settings/connections"), links.index("/stock"))
         self.assertIn(">Connections</a>", page)
         self.assertIn('href="/settings"', page)
 
@@ -100,6 +100,7 @@ class AllModulesTests(SpeedTestCase):
         self.conn.commit()
         page = self.client.get("/all-modules", base_url=BASE).get_data(as_text=True)
         self.assertNotIn("/t/stock__items", page)
+        self.assertNotIn('"/stock"', page)
         self.assertNotIn('href="/shopping"', page)
         self.assertIn("Nothing is switched on yet.", page)
 

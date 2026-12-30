@@ -103,14 +103,14 @@ class MenuTests(SpeedTestCase):
         self.assertTrue(areas)
         side = self.side("/to-do")
         for name, title in areas:
-            self.assertRegex(side, rf'<a href="/t/{name}__\w+">.*?<span>{re.escape(title)}</span></a>')
+            self.assertRegex(side, rf'<a href="(?:/t/{name}__\w+|/{name})">.*?<span>{re.escape(title)}</span></a>')
         for href in ("/", "/to-do", "/attention", "/views", "/review", "/all-modules", "/settings", "/help", "/close"):
             self.assertIn(f'href="{href}"', side)
 
     def test_the_menu_marks_where_you_are(self):
         self.assertIn('<a href="/to-do" aria-current="page">', self.side("/to-do"))
-        self.assertIn('<a href="/t/stock__items" aria-current="page">', self.side("/t/stock__items"))
-        self.assertIn('<a href="/t/stock__items" aria-current="true">', self.side("/t/stock__items/new"))
+        self.assertIn('<a href="/stock" aria-current="page">', self.side("/stock"))
+        self.assertIn('<a href="/stock" aria-current="true">', self.side("/t/stock__items/new"))
         self.assertNotIn("aria-current", self.side("/close").replace('href="/close"', ""))
 
     def test_an_address_belongs_to_its_area(self):

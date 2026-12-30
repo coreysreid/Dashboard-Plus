@@ -139,9 +139,9 @@ class LargeHouseholdTests(TempDirTestCase):
         return [
             ("Home", "/", 78),  # 77 with 0392 plus one for the text size read once a page (0391); 78 to 77 with 0392 (nothing rewritten when a kept figure is the same); 66 to 78: Read or Edit, and the data health check once a day (0382); # 61 since On order is one more Stock list on Home (decision 0324); 62 to 64: the menu lists views on every page (0340) and Home reads the planned-dose choice (0348); 64 to 65: which lists are not everyone's (0375); 65 to 66: how much this person sees (0379)
             ("Needs attention", "/attention", 30),
-            ("Stock list", "/t/stock__items", 13),  # 12 to 13: the text size (0391)
-            ("Stock list sorted by name, last first", "/t/stock__items?sort=name&desc=1", 13),  # 12 to 13: the text size (0391)
-            ("Stock list sorted by amount", "/t/stock__items?sort=quantity", 13),  # 12 to 13: the text size (0391)
+            ("Stock list", "/t/stock__items", 16),  # 13 to 16: the counts on the Stock views above it (0412); 12 to 13: the text size (0391)
+            ("Stock list sorted by name, last first", "/t/stock__items?sort=name&desc=1", 16),  # 13 to 16: the counts on the Stock views above it (0412); 12 to 13: the text size (0391)
+            ("Stock list sorted by amount", "/t/stock__items?sort=quantity", 16),  # 13 to 16: the counts on the Stock views above it (0412); 12 to 13: the text size (0391)
             ("Stock list, last rows", "/t/stock__items/rows?offset=1950", 12),
             ("Stock search", "/t/stock__items/suggest?column=name&q=supply 1234", 10),
             ("Place search by a middle name", "/t/stock__places/suggest?column=name&q=Level 3 place 040", 10),

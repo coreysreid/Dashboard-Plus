@@ -100,8 +100,9 @@ class HomePageTests(TempDirTestCase):
     def test_every_switched_on_table_is_reachable_from_home(self):
         page = main_part(self.page())  # the menu on the left links each area's main list too (decision 0374)
         for name in self.registry:
-            self.assertIn(f'href="/t/{name}"', page, f"{name} has no link on the home page")
-        self.assertEqual(len(re.findall(r'href="/t/[a-z_]+"', page)), len(self.registry), "each list is linked once")
+            link = "/stock" if name == "stock__items" else f"/t/{name}"  # Stock opens on Needs action (decision 0412)
+            self.assertIn(f'href="{link}"', page, f"{name} has no link on the home page")
+        self.assertEqual(len(re.findall(r'href="/(?:t/[a-z_]+|stock)"', page)), len(self.registry), "each list is linked once")
 
     def test_only_main_lists_get_an_add_button(self):
         page = self.page()

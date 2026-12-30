@@ -482,7 +482,7 @@ class BigHouseholdTests(TempDirTestCase):
         return [r[0] for r in self.sql(f"SELECT id FROM {table} WHERE deleted_at IS NULL AND {where} ORDER BY id", *args)]
 
     def ids_on(self, page: str) -> list[int]:
-        return [int(i) for i in re.findall(r'href="/t/[a-z_]+/(\d+)"', page)]
+        return [int(i) for i in re.findall(r'href="/t/[a-z_]+/(\d+)(?:\?[^"]*)?"', page)]
 
     def test_a_filter_gives_the_rows_a_plain_reading_gives_and_does_so_in_time(self):
         from urllib.parse import urlencode

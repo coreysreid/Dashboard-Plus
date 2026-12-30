@@ -251,7 +251,7 @@ class OrderTests(OrderCase):
     def test_needs_attention_and_the_shopping_list_are_unchanged(self):
         self.order()
         low = [i for i in watch.running_low(self.conn, self.registry) if i.record_id == self.beans]
-        self.assertEqual([i.detail for i in low], ["4 left, keep at least 6"], "an order never hides running low")
+        self.assertEqual([i.detail for i in low], ["4 tins left, keep at least 6 tins"], "an order never hides running low")
         from dashboard.core import shopping
         added, _ = shopping.fill_from_minimums(self.store)
         self.assertEqual([(line.item, line.amount) for line in shopping.lines(self.store)], [(self.beans, "2")],

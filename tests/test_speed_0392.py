@@ -129,7 +129,7 @@ class SignedInHousehold(TempDirTestCase):
         ("Data health", "/settings/health", 67, 73),
         ("Analysis", "/analysis", 17, 34),
         ("Noticed in your records", "/analysis/noticed", 26, 41),
-        ("Stock list", "/t/stock__items", 20, 38),
+        ("Stock list", "/t/stock__items", 23, 41),  # three for the counts on the Stock views above it (0412)
         ("Stock list, last rows", "/t/stock__items/rows?offset=1950", 18, 36),
         ("Batches", "/t/stock__lots", 25, 43),
         ("People list", "/t/people__people", 18, 36),

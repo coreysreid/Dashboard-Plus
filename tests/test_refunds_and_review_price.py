@@ -244,7 +244,7 @@ class MoneyBackInSpentTests(RefundTestCase):
         self.assertIn("Also refunded in another currency, not taken off and never converted: 2.00 NZD.", text)
         self.assertIn("Toiletries", text)
         self.assertIn("less 1.00 refunded", text)
-        self.assertIn("Pantry", text)
+        self.assertIn("Food", text)
         self.assertIn("less 3.00 refunded", text)
 
     def test_a_deleted_refund_or_stock_in_stops_showing(self):

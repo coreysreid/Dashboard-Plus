@@ -84,9 +84,22 @@ def before_connections(conn) -> None:
     conn.execute("DELETE FROM core__settings WHERE key = 'connections.earlier_ticks'")  # a start-up step (decision 0372)
 
 
+def stock_before_food_kinds(folder: Path) -> None:
+    """Make a copy of the Stock module as it was before decision 0406: no finer food categories, no migration 0012."""
+    (folder / "migrations" / "0012_food_kinds.sql").unlink()
+    text = (folder / "tables.toml").read_text(encoding="utf-8")
+    text = re.sub(r"(?ms)^columns\.food_(group|type) = .*?\] \}\n", "", text)
+    (folder / "tables.toml").write_text(text, encoding="utf-8")
+    labels = (folder / "labels.toml").read_text(encoding="utf-8")
+    labels = re.sub(r"(?m)^columns\.food_(group|type) = .*\n", "", labels)
+    labels = labels.replace('"food_group", "food_type", ', "")
+    (folder / "labels.toml").write_text(labels, encoding="utf-8")
+
+
 def stock_before_on_order(folder: Path) -> None:
     """Make a copy of the Stock module as it was before decision 0324: no On order list and no migration 0011. For
     tests that start a household on an older Stock."""
+    stock_before_food_kinds(folder)  # the finer food categories (0406) came after On order
     (folder / "migrations" / "0011_on_order.sql").unlink()
     text = (folder / "tables.toml").read_text(encoding="utf-8")
     text = text[:text.index("[tables.orders]")] + text[text.index("[tables.connections]"):]

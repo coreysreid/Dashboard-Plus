@@ -316,10 +316,11 @@ def create_app(shutdown_token: str, on_shutdown: Callable[[], None], report=None
             loaded = app.config["LOADED"]
             if loaded and app.config["DATA_DIR"] is not None:
                 from dashboard.core import settings
-                loaded = records.switched_on(loaded, settings.enabled_modules(connection()))
+                on, sorting = settings.enabled_and_food_sorting(connection())
+                loaded = records.switched_on(loaded, on)
             g.registry = records.build_registry(loaded)
             if loaded and app.config["DATA_DIR"] is not None:  # columns only some households use (decision 0406)
-                g.registry = records.as_household_uses(connection(), g.registry)
+                g.registry = records.as_household_uses(g.registry, {"food_sorting": sorting})
             g.registry = users_owners.without(g.registry, g.get("lists_hidden", set()))
         return g.registry
 

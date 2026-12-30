@@ -43,6 +43,14 @@ def enabled_modules(conn: sqlite3.Connection) -> set[str]:
     return {r["name"] for r in conn.execute("SELECT name FROM core__modules WHERE enabled = 1")}
 
 
+def enabled_and_food_sorting(conn: sqlite3.Connection) -> tuple[set[str], str]:
+    """The modules switched on and how the household sorts its food (decision 0406), in one question, as every page asks."""
+    rows = conn.execute("SELECT 1 AS module, name AS found FROM core__modules WHERE enabled = 1 UNION ALL "
+                        "SELECT 0, value FROM core__settings WHERE key = 'household.food_sorting'").fetchall()
+    way = next((json.loads(r["found"]) for r in rows if not r["module"]), None)
+    return {r["found"] for r in rows if r["module"]}, way if way in HOUSEHOLD_CHOICES["food_sorting"] else "one"
+
+
 # A household's usual choice that a module's choice column may take as its default (decision 0111): the unit an
 # odometer shows. Until Settings says, it follows the country: miles in the United States and the United Kingdom.
 # The household's currency (decision 0128) is the one a typed purchase price is saved in when none is typed. Until
