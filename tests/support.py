@@ -1,4 +1,5 @@
 """Shared helpers for tests: temporary folders and made-up (synthetic) modules."""
+import json
 import re
 import sys
 import tempfile
@@ -82,6 +83,11 @@ def before_connections(conn) -> None:
         conn.execute(f"ALTER TABLE core__connections DROP COLUMN {column}")
     conn.execute("ALTER TABLE core__connections RENAME TO core__helpers")
     conn.execute("DELETE FROM core__settings WHERE key = 'connections.earlier_ticks'")  # a start-up step (decision 0372)
+
+
+def tool_data(result: dict) -> dict:
+    """The data in a connector tool's result: the JSON after its plain words, sent once as text (decision 0414)."""
+    return json.loads(result["content"][0]["text"].partition("\n\n")[2] or "{}")
 
 
 def stock_before_food_kinds(folder: Path) -> None:

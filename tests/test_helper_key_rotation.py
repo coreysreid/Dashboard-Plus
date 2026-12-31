@@ -5,6 +5,7 @@ import shutil
 import sqlite3
 from unittest import mock
 
+from support import tool_data
 from test_mcp_connector import SECRET, LiveDashboard
 from dashboard.connector import config, mcp_server
 from dashboard.core import db, helpers, proposals, records
@@ -63,12 +64,12 @@ class RotationTests(LiveDashboard):
         _changed, new = helpers.rotate(self.conn, self.data, self.helper.id)
         refused = self.me(self.key)
         self.assertTrue(refused["isError"])
-        self.assertEqual(refused["structuredContent"]["data"]["error"], "not_dashboard")
+        self.assertEqual(tool_data(refused)["error"], "not_dashboard")
         now = self.me(new)
         self.assertFalse(now["isError"])
-        self.assertEqual(now["structuredContent"]["data"]["modules"], old_me["structuredContent"]["data"]["modules"])
-        self.assertEqual(now["structuredContent"]["data"]["access"], "suggest")
-        self.assertEqual(now["structuredContent"]["data"]["limits"]["suggestions_waiting"], 1)
+        self.assertEqual(tool_data(now)["modules"], tool_data(old_me)["modules"])
+        self.assertEqual(tool_data(now)["access"], "suggest")
+        self.assertEqual(tool_data(now)["limits"]["suggestions_waiting"], 1)
 
     def test_the_new_key_is_kept_nowhere(self):
         _changed, new = helpers.rotate(self.conn, self.data, self.helper.id)

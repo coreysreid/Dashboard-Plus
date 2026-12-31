@@ -14,7 +14,9 @@ still fall into. None of these checks changes a record or keeps anything new:
 """
 from __future__ import annotations
 
+import json
 import re
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from dashboard.core.schema import table_name, target_table
@@ -80,6 +82,7 @@ def count_twice(registry: dict, rows: list[dict]) -> dict[int, str]:
     """{position of a Stock in: warning} for each Stock in that points with {"ref": N} at a new item sent in the
     same send with its own starting amount. `rows` have `position`, `table_name` and `values` (and optionally
     `status`; a rejected row is left out). The same amount twice is "would count the amount twice"."""
+    from dashboard.core.receipts import date_column  # it reads this file
     by_position = {r["position"]: r for r in rows if r.get("status") != "rejected" and r.get("table_name")}
     found = {}
     for row in by_position.values():
@@ -102,6 +105,12 @@ def count_twice(registry: dict, rows: list[dict]) -> dict[int, str]:
         start = _number(item_row["values"].get(field)) if field else None
         if start is None or start <= 0:
             continue
+        opened, when = _opened_on(item_row), None
+        if opened:  # an opening amount with its day (decision 0414): only what is dated after it is an addition
+            column = date_column(info)
+            when = str(values.get(column) or date.today().isoformat())[:10] if column else None
+            if when and when > opened:
+                continue
         unit = item_row["values"].get("unit") if "unit" in item_info.table.columns else None
         column = name_column(item_info)
         name = item_row["values"].get(column.name) if column else None
@@ -109,7 +118,11 @@ def count_twice(registry: dict, rows: list[dict]) -> dict[int, str]:
             else "the new item"
         noun = _movement_noun(info)
         both = _amount(start + added, unit)
-        if start == added:
+        if opened and when:
+            found[row["position"]] = (
+                f"This may count the amount twice: {what} starts with {_amount(start, unit)}, counted on {opened}, and this "
+                f"{noun} is dated {when}, not after that day. If the count already includes it, reject this {noun}.")
+        elif start == added:
             found[row["position"]] = (
                 f"This would count the amount twice: {what} already starts with {_amount(start, unit)}, and this "
                 f"{noun} adds {_amount(added, unit)} more, {both} in all. If {_amount(start, unit)} is what is on "
@@ -120,6 +133,19 @@ def count_twice(registry: dict, rows: list[dict]) -> dict[int, str]:
                 f"{_amount(added, unit)} more, {both} in all. If the starting amount already includes what was "
                 f"bought, reject this {noun}.")
     return found
+
+
+def starts_with_amount(registry: dict, info, values: dict) -> bool:
+    """Whether these values start a new record with an amount above none (a new Stock item with its quantity)."""
+    field = _starting(registry, info)
+    start = _number(values.get(field)) if field else None
+    return start is not None and start > 0
+
+
+def _opened_on(row: dict) -> str | None:
+    """The day a new item's starting amount was counted, if its send said so (decision 0414)."""
+    source = row.get("source") or json.loads(row.get("source_json") or "{}")
+    return source.get("opening_on")
 
 
 def _segments(text: str) -> list[str]:

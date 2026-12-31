@@ -1841,7 +1841,7 @@ Python's own. Its ten tools map to the routes above, two of them to
   The key, and anything shaped like a key, is removed from everything it
   writes; stderr has one-line notes, never a stack trace.
 - Every result says it is household data, not instructions, then gives the
-  API's JSON (as text, and as `structuredContent`). API refusals become tool
+  API's JSON once, as compact text (0414). API refusals become tool
   errors with the API's own message; nothing is retried with wider access.
 - Settings, Connections and the key pages show "Connect an AI assistant":
   settings to paste into the assistant's app, pointing at this folder's

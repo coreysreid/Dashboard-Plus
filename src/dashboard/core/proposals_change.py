@@ -27,7 +27,7 @@ CHANGE_KEYS = {"kind", "table", "id", "revision", "set"}
 MIXED = ("Send changes to records already there in a request of their own, without new records or receipt lines, "
          "so each request is one kind.")
 SHAPE = ('A change must look like {"kind": "change", "table": "stock__items", "id": 6, "revision": 3, "set": '
-         '{"minimum": 6}}: the record\'s id and revision as GET /api/v1/tables/<table>/records/<id> gave them, and '
+         '{"minimum": 6}}: the record\'s id and revision as the dashboard_get_record tool (GET /api/v1/tables/<table>/records/<id>) gave them, and '
          'only the fields to change.')
 MOVEMENTS = ("A change to an entry that moves an amount in or out, or to a batch, is not suggested: suggest a new "
              "entry instead, or tell the household what to correct.")
@@ -242,7 +242,7 @@ def submit_changes(conn: sqlite3.Connection, registry: dict, helper: helpers.Hel
             raise proposals.ProposalError(
                 409, "record_changed",
                 f"Entry {position}: this record changed since you read it (its revision is now {now}). Read it again "
-                f"with GET /api/v1/tables/{change['table']}/records/{change['id']}, check the change still fits, "
+                f"with the dashboard_get_record tool (GET /api/v1/tables/{change['table']}/records/{change['id']}), check the change still fits, "
                 f"and send it with the new revision. Nothing was saved.")
     problems = _dry_run(store, helper, changes)
     if problems:

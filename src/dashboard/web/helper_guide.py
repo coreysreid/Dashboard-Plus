@@ -5,17 +5,17 @@ import json
 
 from dashboard.connector import tools
 from dashboard.connector.tools import NEVER_STORE
-from dashboard.core import connections, dates, helpers, receipts, records, schema
+from dashboard.core import connections, dates, helpers, receipts, records, reminder_moves, schema
 from dashboard.web import api, display, helper_examples
 
-GUIDE_ROUTE = "GET /api/v1/guide (the dashboard_how_to_help tool)"
+GUIDE_ROUTE = "the dashboard_how_to_help tool (GET /api/v1/guide)"
 
 
-def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
+def guide_text(conn, full_registry: dict, helper: helpers.Helper, short: bool = False) -> str:
     """The plain-text guide for one helper (decision 0102), built from its grant and the household's lists.
 
     It names lists, fields, choices and limits only. It never holds a record, a private value or the key, so it
-    is safe to paste into a chat. The same words are shown on Settings, Connections and returned by /api/v1/guide."""
+    is safe to paste into a chat. `short` names the lists without their fields, which `lists_text` gives (0414). The same words are shown on Settings, Connections and returned by /api/v1/guide."""
     store = records.Records(conn, full_registry)
     allowed = helpers.allowed_registry(full_registry, helper)
     shown = connections.lists_crossing(helper, full_registry, True)  # with the private lists an owner said yes to (0408)
@@ -56,53 +56,27 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
     if any(connections.sensitive_given(info, helper) for info in shown.values()) or len(shown) > len(allowed):
         lines.append(SENSITIVE_GIVEN)
     lines.append("")
-    lines.append("LISTS YOU MAY USE (send values by the field name before the colon)")
-    links_to: dict[str, str] = {}
-    for info in shown.values():
-        hidden = {c.name for c in connections.links_hidden(info, helper, full_registry, info.table.private)}
-        private_names = helpers.private_columns(info, helper)  # access hints too, without this helper's yes (0305)
-        spec = api.table_spec(info, store, helper.may_suggest, hidden, private_names)
-        lines.append("")
-        if spec["can_suggest"]:
-            lines.append(f"{spec['title']} ({info.name}): you may suggest new records here.")
-        elif helper.may_suggest:
-            lines.append(f"{spec['title']} ({info.name}): look only. {spec.get('reason', '')}".rstrip())
-        else:
-            lines.append(f"{spec['title']} ({info.name}): look only.")
-        if info.table.private:
-            lines.append("- This whole list is sensitive. It answers only with include=sensitive; without it, it is not found.")
-        starts = api.starting_fields(store, info) if spec["can_suggest"] else {}
-        for column in spec["columns"]:
-            if column["name"] in starts:
-                column = dict(column, starts=display.table_title(starts[column["name"]]))
-            lines.append("- " + _field_line(column, spec["worked_out"]))
-            if column["type"] in ("link", "links") and column.get("to") in allowed:
-                links_to[column["to"]] = display.table_title(allowed[column["to"]])
-        readable = connections.sensitive_given(info, helper)
-        if readable:
-            lines.append(f"- Sensitive, to read only when asked for: "
-                         f"{', '.join(f'{display.column_label(info, info.table.columns[c])} ({c})' for c in sorted(readable))}.")
-        private = [display.column_label(info, c) for c in info.table.columns.values()
-                   if c.name in private_names and c.name not in readable]
-        if private and spec["can_suggest"]:
-            lines.append(f"- Private, never given to a connection: {', '.join(private)}. Leave it out; the person types it in "
-                         f"after accepting. Tell them which records still need it.")
-        elif private:
-            lines.append(f"- Private, never given to a connection: {', '.join(private)}.")
+    if short:
+        lines += _short_lines(store, shown, helper)
+        links_to = {c.name: "" for info in allowed.values() for c in info.table.columns.values() if c.type in ("link", "links")}
+    else:
+        found, links_to = _list_lines(store, full_registry, shown, allowed, helper)
+        lines += found
     if links_to and helper.may_suggest:
         lines += ["", "LINKS TO OTHER LISTS",
                   "- A link field takes the id of a record already in the linked list. Before suggesting, read "
-                  f"{', '.join(sorted(links_to.values()))} and use the records that are already there.",
+                  f"{'that list' if short else ', '.join(sorted(links_to.values()))} and use the records that are already there.",
                   "- Match by the full path and details (Kitchen › Pantry › Shelf 3, an item's unit), never by a "
                   "name alone: two records can share a name. A name sent instead of an id is refused with the exact "
                   "matches; if more than one matches, ask the household which one is meant.",
                   "- Only if one is truly missing, suggest it first in the same send and point at it with "
-                  "{\"ref\": N}, where N is that earlier entry's position, counting from 0.",
+                  "{\"ref\": N}, where N is that earlier entry's position, counting from 0. A field that holds several links "
+                  "takes a list, like [{\"ref\": 0}, 12].",
                   "- If the list a link needs is not shown here, stop and ask the household. Never put the name in "
                   "a note instead of the link."]
     lines += _home_lines(allowed, helper)
     lines += _batch_lines(store, allowed, helper)
-    lines += _fill_lines(store, allowed, helper)
+    lines += [] if short else _fill_lines(store, allowed, helper)
     lines += _money_lines(full_registry, allowed)
     lines += _never_lines(helper)
     if helper.may_suggest:
@@ -154,13 +128,99 @@ def guide_text(conn, full_registry: dict, helper: helpers.Helper) -> str:
               "- Tell the person plainly what you could not fit: private details for them to type, things that have "
               "no list here, and anything refused, with the reason Dashboard Plus gave."]
     if helper.may_suggest:
-        lines.append("- Before you finish, read GET /api/v1/batches and the rows in each batch, not your memory. Tell "
+        lines.append("- Before you finish, read dashboard_list_suggestion_batches (GET /api/v1/batches) and the rows in each batch, "
+                     "not your memory. Tell "
                      "the person how many were sent, accepted, still waiting and refused; name each unresolved source "
                      "row and why. If you cannot verify a status, say it is unknown. Sent does not mean accepted or "
                      "complete; never say the move is complete for them. A person can undo an acceptance or a "
                      "rejection on Review: the suggestion is then waiting again, and an undone acceptance's record is "
                      "deleted, so read the status again before you report.")
     return "\n".join(lines)
+
+
+def _list_lines(store: records.Records, full_registry: dict, shown: dict, allowed: dict,
+                helper: helpers.Helper) -> tuple[list[str], dict[str, str]]:
+    """Each list in `shown` with its fields, and {linked list: its title} for the ones they link to."""
+    lines = ["LISTS YOU MAY USE (send values by the field name before the colon)"]
+    links_to: dict[str, str] = {}
+    for info in shown.values():
+        hidden = {c.name for c in connections.links_hidden(info, helper, full_registry, info.table.private)}
+        private_names = helpers.private_columns(info, helper)  # access hints too, without this helper's yes (0305)
+        spec = api.table_spec(info, store, helper.may_suggest, hidden, private_names)
+        lines.append("")
+        if spec["can_suggest"]:
+            lines.append(f"{spec['title']} ({info.name}): you may suggest new records here.")
+        elif helper.may_suggest:
+            lines.append(f"{spec['title']} ({info.name}): look only. {spec.get('reason', '')}".rstrip())
+        else:
+            lines.append(f"{spec['title']} ({info.name}): look only.")
+        if info.table.private:
+            lines.append("- This whole list is sensitive. It answers only with include=sensitive; without it, it is not found.")
+        lines += _reminder_lines(store, info, spec["can_suggest"])
+        starts = api.starting_fields(store, info) if spec["can_suggest"] else {}
+        for column in spec["columns"]:
+            if column["name"] in starts:
+                column = dict(column, starts=display.table_title(starts[column["name"]]))
+            lines.append("- " + _field_line(column, spec["worked_out"]))
+            if column["type"] in ("link", "links") and column.get("to") in allowed:
+                links_to[column["to"]] = display.table_title(allowed[column["to"]])
+        readable = connections.sensitive_given(info, helper)
+        if readable:
+            lines.append(f"- Sensitive, to read only when asked for: "
+                         f"{', '.join(f'{display.column_label(info, info.table.columns[c])} ({c})' for c in sorted(readable))}.")
+        private = [display.column_label(info, c) for c in info.table.columns.values()
+                   if c.name in private_names and c.name not in readable]
+        if private and spec["can_suggest"]:
+            lines.append(f"- Private, never given to a connection: {', '.join(private)}. Leave it out; the person types it in "
+                         f"after accepting. Tell them which records still need it.")
+        elif private:
+            lines.append(f"- Private, never given to a connection: {', '.join(private)}.")
+    return lines, links_to
+
+
+def _short_lines(store: records.Records, shown: dict, helper: helpers.Helper) -> list[str]:
+    """The lists by part, without their fields (decision 0414)."""
+    parts: dict[str, dict] = {}
+    for info in shown.values():
+        part = parts.setdefault(info.module.name, {"title": info.module.title, True: [], False: []})
+        can = helper.may_suggest and _takes(info, store, helper)
+        part[can].append(f"{display.table_title(info)} ({info.name}{', sensitive' if info.table.private else ''})")
+    lines = ["LISTS YOU MAY USE, BY PART",
+             "- Before you read or suggest, ask dashboard_how_to_help again with `table` (such as "
+             f"{next(iter(shown))}) or `module` (the word in brackets after each part) for the fields, an example and what "
+             "to watch for."]
+    for name, part in parts.items():
+        said = [f"you may suggest new records here: {', '.join(part[True])}"] if part[True] else []
+        said += [f"look only: {', '.join(part[False])}"] if part[False] else []
+        lines.append(f"- {part['title']} ({name}): {'. '.join(w[0].upper() + w[1:] if n else w for n, w in enumerate(said))}.")
+    if any(info.table.private for info in shown.values()):
+        lines.append("- A list marked sensitive answers only with include=sensitive; without it, it is not found.")
+    return lines
+
+
+def lists_text(conn, full_registry: dict, helper: helpers.Helper, only: dict) -> str:
+    """The part of the guide about the lists in `only`: their fields, amounts, examples and warnings (decision 0414)."""
+    store = records.Records(conn, full_registry)
+    allowed = helpers.allowed_registry(full_registry, helper)
+    here = {n: i for n, i in allowed.items() if n in only}
+    lines, _links = _list_lines(store, full_registry, only, allowed, helper)
+    lines += _home_lines(here, helper)
+    lines += _batch_lines(store, allowed, helper, only)
+    lines += _fill_lines(store, here, helper)
+    lines += _money_lines(full_registry, here)
+    return "\n".join(["This is the guide for these lists only. The rules in the whole guide still hold: read it once first, with "
+                      "dashboard_how_to_help and nothing named.", "", *lines])
+
+
+def _reminder_lines(store: records.Records, info, can_suggest: bool) -> list[str]:
+    """A list that may take over another's reminders (vehicle insurance in Bills and policies, decision 0117) refuses
+    such a record until the household has chosen where they are kept. Said before a send is refused (0414)."""
+    rule = reminder_moves.rule_for(store.registry, info.name) if can_suggest else None
+    if rule is None or not reminder_moves.needs_choice(store.conn, rule):
+        return []
+    which = ", ".join(f"{field} {value}" for field, value in rule.where.items())
+    return [f"- Ask the household before suggesting one with {which}: it is refused for now. "
+            f"{reminder_moves.words(rule, 'needs_choice')} Only a person can choose."]
 
 
 # What a connection reads once an owner has said yes to some sensitive details with their password (decision 0368).
@@ -233,7 +293,7 @@ def _change_lines(store: records.Records, allowed: dict, helper: helpers.Helper)
         return []
     return ["", "CHANGES TO RECORDS ALREADY THERE",
             f"- Lists that take changes: {', '.join(lists)}.",
-            "- Read the record first (GET /api/v1/tables/<table>/records/<id>, or the dashboard_get_record tool). Send "
+            "- Read the record first with the dashboard_get_record tool (GET /api/v1/tables/<table>/records/<id>). Send "
             "{\"kind\": \"change\", \"table\": ..., \"id\": ..., \"revision\": ..., \"set\": {...}} with the id and "
             "revision exactly as you read them and only the fields to change (the dashboard_suggest_changes tool). A "
             "field left out stays as it is; null clears an optional field.",
@@ -361,12 +421,17 @@ def _field_line(column: dict, worked_out: list[str]) -> str:
     return text + "."
 
 
-def _batch_lines(store: records.Records, allowed: dict, helper: helpers.Helper) -> list[str]:
-    """How amounts that are worked out from batches are set: for a new record in one entry, later by a movement."""
+def _batch_lines(store: records.Records, allowed: dict, helper: helpers.Helper, only: dict | None = None) -> list[str]:
+    """How amounts that are worked out from batches are set: for a new record in one entry, later by a movement. With
+    `only`, just for those lists, the batches or the movements among them included."""
     lines = []
     for info in allowed.values():
         for batch in store._totals_into(info):
             if batch.name not in allowed:
+                continue
+            movers = [m for m in allowed.values() if m.table.adjusts and m.table.adjusts.get("belongs_to")
+                      and schema.table_name(m.module.name, m.table.adjusts["target"]) == batch.name]
+            if only is not None and not {info.name, batch.name, *(m.name for m in movers)} & only.keys():
                 continue
             rule, title = batch.table.total, display.table_title(info)
             amount = display.column_label(info, info.table.columns[rule["into"]])
@@ -374,8 +439,6 @@ def _batch_lines(store: records.Records, allowed: dict, helper: helpers.Helper) 
             lines += ["", f"AMOUNTS IN {title.upper()}",
                       f"- {title} have no amount of their own: \"{amount}\" is worked out from "
                       f"{display.table_title(batch)}."]
-            movers = [m for m in allowed.values() if m.table.adjusts and m.table.adjusts.get("belongs_to")
-                      and schema.table_name(m.module.name, m.table.adjusts["target"]) == batch.name]
             if not helper.may_suggest:
                 continue
             twice = f" Do not also send a {display.table_title(movers[0])} entry for it: that would count the " \
@@ -385,6 +448,9 @@ def _batch_lines(store: records.Records, allowed: dict, helper: helpers.Helper) 
                              f"{', '.join(starts)} as you know them, beside its other fields. When the person "
                              f"accepts it, the record and its first batch are added together, as their own add form "
                              f"does. It counts as one suggestion.{twice}")
+                lines.append("- If that starting amount is an older count and there were purchases since, add "
+                             "\"opening_on\": \"2026-12-01\" beside \"values\", the day it was counted. Entries dated after that "
+                             "day are then real additions, and Review says when the amount was counted.")
             for mover in movers:
                 adjusts = mover.table.adjusts
                 adds = adjusts["adds"][0]

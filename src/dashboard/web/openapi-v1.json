@@ -267,8 +267,97 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "The body could not be read (`bad_request`), or contains something that looks like a helper key (`looks_like_a_key`) or hidden characters (`hidden_characters`), or a number shaped like a payment card (`payment_detail`), or a code or password after its word, a full bank account or an ID number (`never_kept`). The message names the entry and field, never the value. None of it is kept or repeated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "bad_request": {
+                    "value": {
+                      "error": "bad_request",
+                      "message": "Give this request a key so a retry cannot add the same rows twice."
+                    }
+                  },
+                  "looks_like_a_key": {
+                    "value": {
+                      "error": "looks_like_a_key",
+                      "message": "That looks like a helper key. Keys belong only in the Authorization header."
+                    }
+                  },
+                  "hidden_characters": {
+                    "value": {
+                      "error": "hidden_characters",
+                      "message": "This request contains hidden control characters, such as marks that turn text around on screen. Remove them and send it again. Line breaks are fine."
+                    }
+                  },
+                  "payment_detail": {
+                    "value": {
+                      "error": "payment_detail",
+                      "message": "Entry 0, notes: this looks like a full card number. Dashboard Plus never keeps card numbers. Write only the last 4 digits, e.g. ••••1234, or leave it out."
+                    }
+                  },
+                  "never_kept": {
+                    "value": {
+                      "error": "never_kept",
+                      "message": "Entry 0, notes: this looks like it holds a code, PIN or password. Dashboard Plus never keeps codes or passwords. Write who to ask or where it is kept, and leave the code itself out."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such table, record or batch for this helper. A table in a part this helper was not given answers exactly like a table that does not exist (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "not_found",
+                  "message": "That table or record could not be found. GET /api/v1/tables lists what this helper may use."
+                }
+              }
+            }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "table",
+            "in": "query",
+            "required": false,
+            "description": "Only this list (decision 0414).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "module",
+            "in": "query",
+            "required": false,
+            "description": "Only the lists of this part, such as stock (decision 0414).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "detail",
+            "in": "query",
+            "required": false,
+            "description": "`summary` leaves out the fields; `full`, also when left out, gives them (decision 0414).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "full"
+              ]
+            }
+          }
+        ]
       }
     },
     "/api/v1/tables": {
@@ -278,7 +367,7 @@
           "Looking"
         ],
         "summary": "The tables this helper may use, with their columns",
-        "description": "Private columns are left out and only counted. Links into parts the helper was not given are left out without saying where they lead. A private medical list (such as medicine doses) is listed only with `include=sensitive`, and only if an owner said yes to that list for this helper with their password (decision 0408); it is never suggested into. A money ledger's bank file layouts are never listed (decision 0158). A health list (such as a pet's treatments or vet visits) is listed only for a helper the household has said yes to, and Home layout's access hints (who to ask, or where a code is kept) are left out like private columns unless the household has said yes to that too (decisions 0301 and 0305). Only the lists the household left ticked for this helper inside its parts are listed; a list it unticked answers like one that does not exist (decision 0308). Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Private columns an owner said yes to are sent only when the request asks with `include=sensitive` (decision 0368).",
+        "description": "Private columns are left out and only counted. Links into parts the helper was not given are left out without saying where they lead. A private medical list (such as medicine doses) is listed only with `include=sensitive`, and only if an owner said yes to that list for this helper with their password (decision 0408); it is never suggested into. A money ledger's bank file layouts are never listed (decision 0158). A health list (such as a pet's treatments or vet visits) is listed only for a helper the household has said yes to, and Home layout's access hints (who to ask, or where a code is kept) are left out like private columns unless the household has said yes to that too (decisions 0301 and 0305). Only the lists the household left ticked for this helper inside its parts are listed; a list it unticked answers like one that does not exist (decision 0308). Connections cannot add to Money; ask the household. A connection given Money reads its lists without amounts, balances, who was paid, notes, bank file layouts or Money plan amounts. Private columns an owner said yes to are sent only when the request asks with `include=sensitive` (decision 0368). With `detail=summary` each list has only its names, whether it takes suggestions and how many `fields` it has.",
         "responses": {
           "200": {
             "description": "Success.",
@@ -415,9 +504,96 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "The body could not be read (`bad_request`), or contains something that looks like a helper key (`looks_like_a_key`) or hidden characters (`hidden_characters`), or a number shaped like a payment card (`payment_detail`), or a code or password after its word, a full bank account or an ID number (`never_kept`). The message names the entry and field, never the value. None of it is kept or repeated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "bad_request": {
+                    "value": {
+                      "error": "bad_request",
+                      "message": "Give this request a key so a retry cannot add the same rows twice."
+                    }
+                  },
+                  "looks_like_a_key": {
+                    "value": {
+                      "error": "looks_like_a_key",
+                      "message": "That looks like a helper key. Keys belong only in the Authorization header."
+                    }
+                  },
+                  "hidden_characters": {
+                    "value": {
+                      "error": "hidden_characters",
+                      "message": "This request contains hidden control characters, such as marks that turn text around on screen. Remove them and send it again. Line breaks are fine."
+                    }
+                  },
+                  "payment_detail": {
+                    "value": {
+                      "error": "payment_detail",
+                      "message": "Entry 0, notes: this looks like a full card number. Dashboard Plus never keeps card numbers. Write only the last 4 digits, e.g. ••••1234, or leave it out."
+                    }
+                  },
+                  "never_kept": {
+                    "value": {
+                      "error": "never_kept",
+                      "message": "Entry 0, notes: this looks like it holds a code, PIN or password. Dashboard Plus never keeps codes or passwords. Write who to ask or where it is kept, and leave the code itself out."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such table, record or batch for this helper. A table in a part this helper was not given answers exactly like a table that does not exist (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "not_found",
+                  "message": "That table or record could not be found. GET /api/v1/tables lists what this helper may use."
+                }
+              }
+            }
           }
         },
         "parameters": [
+          {
+            "name": "table",
+            "in": "query",
+            "required": false,
+            "description": "Only this list (decision 0414).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "module",
+            "in": "query",
+            "required": false,
+            "description": "Only the lists of this part, such as stock (decision 0414).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "detail",
+            "in": "query",
+            "required": false,
+            "description": "`summary` leaves out the fields; `full`, also when left out, gives them (decision 0414).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "full"
+              ]
+            }
+          },
           {
             "name": "include",
             "in": "query",
@@ -2276,8 +2452,19 @@
           "tables": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TableSpec"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TableSpec"
+                },
+                {
+                  "$ref": "#/components/schemas/TableSummary"
+                }
+              ]
             }
+          },
+          "message": {
+            "type": "string",
+            "description": "Only with `detail=summary`: how to ask for the fields."
           }
         },
         "required": [
@@ -2335,6 +2522,35 @@
           "revision": {
             "type": "integer",
             "description": "How many history lines this record has; it goes up with every change. Send it back with a suggested change (decision 0173) so a record changed since is refused."
+          },
+          "kept_at": {
+            "type": "array",
+            "description": "Only on a record whose amount is held in batches, such as a Stock item: how much is in each place. `place` is null where none is recorded, and `path` is null too where the name of the place may not be read (decision 0414).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "place": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "amount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "place",
+                "path",
+                "amount"
+              ]
+            }
           }
         },
         "required": [
@@ -2666,6 +2882,10 @@
           },
           "source": {
             "$ref": "#/components/schemas/Source"
+          },
+          "opening_on": {
+            "type": "string",
+            "description": "Only for a new record with a starting amount: the day that amount was counted, like 2026-12-01. An entry that adds to it and is dated after that day is then a real addition, and gives no `may_count_twice` warning (decision 0414)."
           }
         },
         "required": [
@@ -3167,6 +3387,38 @@
           "set"
         ],
         "additionalProperties": false
+      },
+      "TableSummary": {
+        "description": "One list without its fields (decision 0414).",
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "can_suggest": {
+            "type": "boolean"
+          },
+          "can_suggest_changes": {
+            "type": "boolean"
+          },
+          "fields": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "table",
+          "module",
+          "title",
+          "can_suggest",
+          "can_suggest_changes",
+          "fields"
+        ]
       }
     }
   }

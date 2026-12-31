@@ -357,14 +357,14 @@ class GuideAdditionTests(MoveInCase):
                       "a date whose day and month could be either way round (1/2/27)",  # trap 5, check 4
                       "whether water is safe to drink now",
                       "Its warnings (such as may_count_twice) need the person's attention",  # trap 1
-                      "Before you finish, read GET /api/v1/batches and the rows in each batch",  # trap 4
+                      "Before you finish, read dashboard_list_suggestion_batches (GET /api/v1/batches) and the rows in each batch",  # trap 4
                       "THE HOME'S LAYOUT", "Never invent a way between rooms or a door to outside"):  # trap 6, check 8
             self.assertIn(words, text)
 
     def test_a_look_only_helper_gets_no_sending_or_layout_words(self):
         reader, _key = helpers.issue(self.conn, self.data, "Look helper", "read", ["stock"])
         text = self.text(reader)
-        for words in ("THE HOME'S LAYOUT", "Before you finish, read GET /api/v1/batches", "Its warnings"):
+        for words in ("THE HOME'S LAYOUT", "Before you finish, read dashboard_list_suggestion_batches (GET /api/v1/batches)", "Its warnings"):
             self.assertNotIn(words, text)
 
     def test_the_connector_says_the_same_in_its_tool_descriptions(self):

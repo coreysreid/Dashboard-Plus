@@ -34,7 +34,8 @@ HELLO_MAX_BODY = 1024
 HELLOS_PER_MINUTE = 600  # for everyone together; app.config["HELLOS_PER_MINUTE"] can change it (decision 0086)
 _UNKNOWN_NAME_SECRET = secrets.token_bytes(32)  # new each time Dashboard starts; signs answers for unknown keys
 QUEUE_LIMIT_KEY = "HELPER_REVIEW_QUEUE_LIMIT"  # app.config can change MAX_WAITING (decision 0085)
-NOT_FOUND = "That table or record could not be found. GET /api/v1/tables lists what this helper may use."
+NOT_FOUND = ("That table or record could not be found. The dashboard_tables tool (GET /api/v1/tables) lists what this "
+             "connection may use.")
 _recent_lock = threading.Lock()
 
 
@@ -288,13 +289,34 @@ def me():
                   "api_version": "1", "program_version": __version__})
 
 
+def _asked_for(table: str | None, module: str | None) -> dict | Response | None:
+    """The lists named with ?table= or ?module= (decision 0414), or None for every one. A part or list this connection
+    was not given is answered exactly like one that does not exist."""
+    if table is None and module is None:
+        return None
+    found = {n: i for n, i in connections.lists_crossing(g.helper, _full(), True).items()
+             if table in (None, n) and module in (None, i.module.name)}
+    return found or api_error(404, "not_found", NOT_FOUND)
+
+
+def _bad_detail(detail: str | None) -> Response | None:
+    if detail not in (None, "summary", "full"):
+        return api_error(400, "bad_request", "detail must be summary or full, or left out for full.")
+    return None
+
+
 @helper_api.get("/guide")
 def guide():
     """How to help this household well, written for the assistant (decision 0102): the same words as the
     starting message on Settings, Helpers. Built from list and field names only; no records, no key."""
     from dashboard.web import helper_guide  # it reads table_spec from this file
-    conn = current_app.config["CONNECT"]()
-    return reply({"text": helper_guide.guide_text(conn, _full(), g.helper),
+    conn, only = current_app.config["CONNECT"](), _asked_for(request.args.get("table"), request.args.get("module"))
+    refusal = _bad_detail(request.args.get("detail")) or (only if isinstance(only, Response) else None)
+    if refusal:
+        return refusal
+    text = helper_guide.lists_text(conn, _full(), g.helper, only) if only is not None else \
+        helper_guide.guide_text(conn, _full(), g.helper, short=request.args.get("detail") == "summary")
+    return reply({"text": text,
                   "limits": limits_for(conn, g.helper),
                   "message": "Read this before you start. It holds no household records and never the key."})
 
@@ -302,9 +324,19 @@ def guide():
 @helper_api.get("/tables")
 def tables():
     g.include = request.args.get("include")
-    store = _store()
-    return reply({"tables": [table_spec(info, store, g.helper.may_suggest, _hidden(info), _private(info), _sensitive(info))
-                             for info in _allowed().values()]})
+    store, only = _store(), _asked_for(request.args.get("table"), request.args.get("module"))
+    refusal = _bad_detail(request.args.get("detail")) or (only if isinstance(only, Response) else None)
+    if refusal:
+        return refusal
+    found = [table_spec(info, store, g.helper.may_suggest, _hidden(info), _private(info), _sensitive(info))
+             for name, info in _allowed().items() if only is None or name in only]
+    if only is not None and not found:  # a whole sensitive list, not asked for with include=sensitive
+        return api_error(404, "not_found", NOT_FOUND)
+    if request.args.get("detail") == "summary":  # the names, short; the fields of one part or list are asked for (0414)
+        return reply({"tables": [{k: t[k] for k in ("table", "module", "title", "can_suggest", "can_suggest_changes")}
+                                 | {"fields": len(t["columns"])} for t in found],
+                      "message": "Ask again with a table or a module for the fields."})
+    return reply({"tables": found})
 
 
 def _int_arg(name: str, default: int, low: int, high: int) -> int:
@@ -327,7 +359,7 @@ def table_records(table):
     revisions = proposals_change.revisions(store.conn, table, [r["id"] for r in rows])
     sent = [_crossing(info, r, revisions[r["id"]]) for r in rows]
     sent = [r for r in sent if r is not None]
-    _note_read({table: len(sent)}, {table: _with_sensitive(info, sent)})
+    _note_read({table: len(sent)} | _add_places(store, info, sent), {table: _with_sensitive(info, sent)})
     return reply({"table": table, "records": sent,
                   "next_after": rows[-1]["id"] if len(rows) == limit else None})
 
@@ -347,7 +379,7 @@ def one_record(table, record_id):
     record = _crossing(info, row, proposals_change.revision(store.conn, table, record_id))
     if record is None:
         return api_error(404, "not_found", NOT_FOUND)
-    _note_read({table: 1}, {table: _with_sensitive(info, [record])})
+    _note_read({table: 1} | _add_places(store, info, [record]), {table: _with_sensitive(info, [record])})
     return reply({"table": table, "record": record})
 
 
@@ -355,6 +387,41 @@ def _crossing(info, row: dict, revision: int) -> dict | None:
     """One record as it may cross to this helper, decided for this record (decision 0352), or None if it may not."""
     crossing = connections.may_cross(g.helper, _full(), info.name, row, include_sensitive=_asks_sensitive())
     return record_out(info, row, set(crossing.hidden), revision, set(crossing.kept)) if crossing.yes else None
+
+
+def _open(info, *names: str) -> bool:
+    """Whether every one of these details of a list is an ordinary one for this connection: never one that is private,
+    marked sensitive by the household, or a link into a list it was not given."""
+    crossing = connections.may_cross(g.helper, _full(), info.name)
+    return crossing.yes and not set(names) & (crossing.hidden | crossing.kept)
+
+
+def _add_places(store, info, sent: list[dict]) -> dict[str, int]:
+    """Give each record its `kept_at`, where its batches are and how much is in each place, since an item's own place is
+    blank once a batch holds it (decision 0414). Only where this connection may read the batches and the places; gives
+    {batch list: batches read}, which are kept as read like any other."""
+    from dashboard.core import move_in
+    ids, counts = {r["id"]: r for r in sent}, {}
+    for batch in store._totals_into(info):
+        rule, column = batch.table.total, batch.table.columns.get("place")
+        if column is None or not ids or not _open(batch, "place", rule["amount"], rule["link"]) \
+                or not _open(info, *{"place", rule["into"]} & info.table.columns.keys()):  # marked on either, it is kept back
+            continue
+        rows = store.conn.execute(
+            f"SELECT {rule['link']} AS item, place, {rule['amount']} AS amount FROM {batch.name} WHERE deleted_at IS NULL "
+            f"AND {rule['amount']} > 0 AND {rule['link']} IN (SELECT value FROM json_each(?)) ORDER BY id",
+            (json.dumps(list(ids)),)).fetchall()
+        places = _full()[schema.target_table(batch.module.name, column)]
+        named = move_in.name_column(places)
+        paths = move_in.link_matches(store.conn, places) if rows and named is not None and _open(places, named.name) else {}
+        for record in sent:
+            held = {}
+            for row in (r for r in rows if r["item"] == record["id"]):
+                held[row["place"]] = round(held.get(row["place"], 0) + float(row["amount"]), 6)
+            record["kept_at"] = [{"place": p, "path": fraud_guard.mask_cards(paths.get(p)), "amount": a} for p, a in held.items()]
+        if rows:
+            counts[batch.name] = len(rows)
+    return counts
 
 
 def _with_sensitive(info, sent: list[dict]) -> int:

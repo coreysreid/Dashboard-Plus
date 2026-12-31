@@ -11,6 +11,7 @@ from dashboard.web.app import create_app
 PORT = 5353
 BASE = f"http://127.0.0.1:{PORT}"
 ITEMS, PLACES, WEIGHTS, PETS = "stock__items", "stock__places", "pets__weigh_ins", "pets__pets"
+LOTS = "stock__lots"  # an item is sent with where its batches are, so those are read too (decision 0414)
 DAY = date(2026, 11, 20)
 
 
@@ -58,10 +59,10 @@ class CrossedTests(TempDirTestCase):
 
     def test_reads_are_counted_by_list_and_day(self):
         self.assertEqual(self.get(f"tables/{ITEMS}/records?limit=2").status_code, 200)
-        self.assertEqual(self.today(), {ITEMS: (2, None)})
+        self.assertEqual(self.today(), {ITEMS: (2, None), LOTS: (2, None)})
         self.get(f"tables/{ITEMS}/records/{self.items[0]}")
         self.get(f"tables/{PLACES}/records")
-        self.assertEqual(self.today(), {ITEMS: (3, None), PLACES: (1, None)})
+        self.assertEqual(self.today(), {ITEMS: (3, None), LOTS: (3, None), PLACES: (1, None)})
 
     def test_what_needs_attention_is_counted_as_the_lines_it_sends(self):
         sent = self.get("attention").get_json()
@@ -160,7 +161,7 @@ class CrossedTests(TempDirTestCase):
         self.assertEqual((months[0], months[-1]), ("2025-10", "2021-11"))
         self.assertEqual(spans[-1], crossed.EARLIER)
         self.assertLess(len(self.rows()), 450)
-        self.assertEqual(sum(r[4] for r in self.rows()), total + 3)
+        self.assertEqual(sum(r[4] for r in self.rows()), total + 6)  # three items and their three batches
 
     def test_ten_years_of_use_stay_small(self):
         with db.transaction(self.conn):
@@ -183,7 +184,7 @@ class CrossedTests(TempDirTestCase):
         self.get(f"tables/{ITEMS}/records")
         self.send("r1", {"table": ITEMS, "values": {"name": "QZNEW"}})
         card = self.page("/settings/connections")
-        self.assertIn("Crossed today: 3 records read, 1 suggested.", card)
+        self.assertIn("Crossed today: 6 records read, 1 suggested.", card)
         self.assertIn(f'href="/settings/connections/{self.helper.id}/crossed"', card)
         first = self.page(f"/settings/connections/{self.helper.id}/crossed")
         self.assertIn("20 November 2026", first)
@@ -200,7 +201,7 @@ class CrossedTests(TempDirTestCase):
         self.get(f"tables/{ITEMS}/records")
         helpers.turn_off(self.conn, self.data, self.helper.id)
         self.assertEqual(self.get(f"tables/{ITEMS}/records").status_code, 401)
-        self.assertEqual(self.today(), {ITEMS: (3, None)})
+        self.assertEqual(self.today(), {ITEMS: (3, None), LOTS: (3, None)})
         self.assertEqual(self.today(other), {})
         self.assertIn("off. This record is kept.", self.page(f"/settings/connections/{self.helper.id}/crossed"))
 
@@ -211,7 +212,7 @@ class CrossedTests(TempDirTestCase):
         backups.daily(self.data, today=date(2026, 6, 1))
         self.get(f"tables/{ITEMS}/records")
         self.get(f"tables/{PLACES}/records")
-        wanted = {ITEMS: (6, None), PLACES: (1, None)}
+        wanted = {ITEMS: (6, None), LOTS: (6, None), PLACES: (1, None)}
         self.assertEqual(self.today(), wanted)
         self.conn.close()
         restore.restore(self.data, restore.get({"data": self.data / "backups"}, "data", "daily-2026-06-01.db"),

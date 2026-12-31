@@ -1,6 +1,6 @@
 # 0083. A local connector for AI assistants (MCP)
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0414](0414-shorter-clearer-connector-answers.md): the data is sent once, as text, with no `structuredContent`
 - **Date:** 2026-11-19
 - **Decided by:** Claude (technical decision delegated by User 1), from Lane B's design in `workbench/drafts/agent_api/MCP_CONNECTOR.md`
 

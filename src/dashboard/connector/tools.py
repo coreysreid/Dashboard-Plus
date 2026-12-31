@@ -39,13 +39,23 @@ INCLUDE = {"type": "string", "enum": ["sensitive"],
            "description": "Leave out unless the person's question needs a sensitive detail (a price, an amount, a serial "
                           "number, a medical detail). \"sensitive\" also asks for those an owner said yes to for this "
                           "connection; the rest stay left out. Never suggest, copy or repeat them more than needed."}
+# One part or one list, so an answer holds only what is needed (decision 0414). Without either the tools ask for the short form.
+MODULE = {"type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Only this part, by the `module` name the short list gives, such as stock."}
+DETAIL = {"type": "string", "enum": ["summary", "full"],
+          "description": "Leave out: you get a short summary, or every field once you name a `table` or `module`. "
+                         "\"full\" with neither gives every field of every list, which is long."}
 NOTHING = {"type": "object", "properties": {}, "additionalProperties": False}
 SOURCE = {"type": "object", "additionalProperties": False,
           "description": "Optional: the line this entry was read from and its price, shown on Review only and never "
                          "saved in the records (decision 0097).",
           "properties": {"line": {"type": "string", "minLength": 1, "maxLength": 200},
                          "price": {"type": "string", "minLength": 1, "maxLength": 20}}}
-RECORD_ENTRY = {"type": "object", "properties": {"table": TABLE, "values": {"type": "object"}, "source": SOURCE},
+OPENING = {"type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+           "description": "Only for a new item with a starting amount: the day that amount was counted, like 2026-12-01. "
+                          "A Stock in dated after it is then a real addition, and raises no may_count_twice warning."}
+RECORD_ENTRY = {"type": "object", "properties": {"table": TABLE, "values": {"type": "object"}, "source": SOURCE,
+                                                 "opening_on": OPENING},
                 "required": ["table", "values"], "additionalProperties": False}
 # A receipt line the helper read but could not match to a Stock item (decision 0105): it waits on Review for the
 # person to choose the item and confirm the amount, or skip it. Hints only; nothing in it is saved in the records.
@@ -105,13 +115,19 @@ def _query(args: dict, *names: str) -> str:
     return "?" + urlencode(present) if present else ""
 
 
+def _part(args: dict, *more: str) -> str:
+    """The query for one part or list, asking for the short form when neither is named (decision 0414)."""
+    asked = dict(args) if args.keys() & {"detail", "module", "table"} else dict(args, detail="summary")
+    return _query(asked, "detail", "module", "table", *more)
+
+
 def _seg(value) -> str:
     return quote(str(value), safe="")
 
 
 TOOLS = [
     Tool("dashboard_how_to_help", "How to help",
-         "Read this first. A plain guide written for you from this household's lists: which lists this connection may "
+         "Read this first. With nothing named it gives the rules and the names of the lists; call it again with `table` or `module` for the fields, examples and warnings of the lists you will use. A plain guide written for you from this household's lists: which lists this connection may "
          "use, each field and which are required, links to look up first, private fields only the person may type, "
          "how to add a new Stock item with its starting amount in one entry, one invented example for each list with "
          "its own ways of working (pet weigh-ins, feedings, vehicle odometer readings, a routine's done or skipped "
@@ -120,20 +136,23 @@ TOOLS = [
          "limits. " + REVIEW_NOTE + " " + NEVER_STORE + " " + NO_MONEY + " " + SUGGEST_WHERE + " " + EMPTY_GUIDE +
          " It holds no records and never the key. Call again before each batch; its limits and "
          "grants may have changed since a copied guide.",
-         NOTHING, "GET", lambda a: "/guide", about=GUIDE_NOTE),
+         {"type": "object", "properties": {"table": TABLE, "module": MODULE, "detail": DETAIL}, "additionalProperties": False},
+         "GET", lambda a: "/guide" + _part(a), about=GUIDE_NOTE),
     Tool("dashboard_me", "Who am I",
          "Show this connection's name, whether it may only look or may also suggest, which parts of the household's "
          "records it may use, and its limits. " + REVIEW_NOTE + " Never shows the key.",
          NOTHING, "GET", lambda a: "/me"),
     Tool("dashboard_tables", "List tables",
-         "List the tables this connection may use, with each field's name, type, unit and choices, and whether new "
-         "records may be suggested there. Only the lists the household ticked for this connection are listed. Private "
+         "List the tables this connection may use and whether new records may be suggested there. Name a `table` or a "
+         "`module` for each field's name, type, unit and choices too. Only the lists the household ticked for this connection are listed. Private "
          "details are left out unless an owner said yes to them for this connection and `include` asks for them.",
-         {"type": "object", "properties": {"include": INCLUDE}, "additionalProperties": False},
-         "GET", lambda a: "/tables" + _query(a, "include")),
+         {"type": "object", "properties": {"table": TABLE, "module": MODULE, "detail": DETAIL, "include": INCLUDE},
+          "additionalProperties": False},
+         "GET", lambda a: "/tables" + _part(a, "include")),
     Tool("dashboard_list_records", "List records",
          "Read a page of current records from one table this connection may use, oldest first. Private details are "
-         "left out, except those an owner said yes to, when `include` asks for them. To read the next page, pass the next_after value from this answer as `after`. " + NO_MONEY,
+         "left out, except those an owner said yes to, when `include` asks for them. A Stock item's `kept_at` says where its "
+         "batches are and how much is in each place. To read the next page, pass the next_after value from this answer as `after`. " + NO_MONEY,
          {"type": "object", "properties": {
              "table": TABLE,
              "after": {"type": "integer", "minimum": 0, "description": "Start after this record id."},
@@ -162,14 +181,15 @@ TOOLS = [
          "money is in whole units like 12.50. A new Stock item may carry its starting amount (quantity), unit, "
          "use-by date (expires) and place in the same one entry; accepting it adds the item and its first batch "
          "together; do not also send a Stock in for that amount, or it counts twice (the answer then carries a "
-         "may_count_twice warning: tell the person). A tracker balance is not a purchase. Do not send `bought` for "
+         "may_count_twice warning: tell the person). When an old count is followed by later purchases, add `opening_on`, the day of the count, beside `values`: Stock ins dated after it are then real additions. A tracker balance is not a purchase. Do not send `bought` for "
          "it; ask whether the number is stock already on hand, a new purchase or an amount used, and let the "
          "person count a batch when the difference is unknown. A link takes a record id, never a name: look the record up "
          "and compare its full place path; a name is refused with the exact matches, and if more than one "
          "matches, ask the household. Never copy codes, account, card or registration numbers or private "
          "medical details into names, notes, why or source. To add a new record and one that links to it together (a new "
          "Place and a Stock item kept there), put the new record first and set the link to {\"ref\": N}, N being "
-         "that earlier entry's position from 0; the household sees them as one group. An entry may carry a "
+         "that earlier entry's position from 0 (in a field that holds several links, a list like [{\"ref\": 0}, 12]); the "
+         "household sees them as one group. An entry may carry a "
          "`source`, the line it was read from and its price, like {\"line\": \"KIDNEY BEANS 400G x2\", "
          "\"price\": \"3.80\"}: it is shown on Review only, not saved as a Stock price or spending total. Do not claim a cost history "
          "was recorded or put the price in Stock notes. When reading one "

@@ -31,14 +31,15 @@ MAX_UNIT_HINT = 30
 MAX_SHOP_LABEL = 80
 UNMATCHED_LINE = receipts.UNMATCHED_LINE
 LINE_KEYS = {"kind", "source", "receipt_date", "quantity_hint", "unit_hint"}
-ENTRY_PARTS = {"table", "source"} | LINE_KEYS  # the parts of an entry a refusal may name (decision 0143)
+ENTRY_PARTS = {"table", "source", "opening_on"} | LINE_KEYS  # the parts of an entry a refusal may name (decision 0143)
 REQUEST_KEY = re.compile(r"^[A-Za-z0-9._:-]+$")
 # Something shaped like a helper key (decision 0066). Keys belong only in the Authorization header.
 KEY_LIKE = re.compile(re.escape(helpers.KEY_PREFIX) + r"[A-Za-z0-9_-]{8,}")
 # Characters that are invisible or turn text around on screen: C0 controls except the newline, DEL, C1 controls,
 # and the bidirectional embeddings, overrides and isolates (U+202A to U+202E, U+2066 to U+2069). Decision 0074.
 HIDDEN_CHARACTERS = re.compile(r"[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
-NOT_FOUND = "That table or record could not be found. GET /api/v1/tables lists what this helper may use."
+NOT_FOUND = ("That table or record could not be found. The dashboard_tables tool (GET /api/v1/tables) lists what this "
+             "connection may use.")
 SCALARS = (str, int, float, bool, type(None))
 
 
@@ -267,11 +268,18 @@ def _read_body(body) -> tuple[str, str, list[tuple[str | None, dict]], list[dict
             found.append((None, hints))
             sources.append(source)
             continue
-        if not isinstance(entry, dict) or not {"table", "values"} <= set(entry) <= {"table", "values", "source"} \
+        if not isinstance(entry, dict) \
+                or not {"table", "values"} <= set(entry) <= {"table", "values", "source", "opening_on"} \
                 or not isinstance(entry["table"], str) or not isinstance(entry["values"], dict):
             raise _bad()
         found.append((entry["table"], entry["values"]))
-        sources.append(_read_source(entry["source"]) if "source" in entry else None)
+        source = _read_source(entry["source"]) if "source" in entry else None
+        if "opening_on" in entry:  # kept beside the source: shown on Review, never a value of the record (0414)
+            if not _real_date(entry["opening_on"]) or entry["opening_on"] > today()[0]:
+                raise _bad(f"Entry {position}: opening_on must be the day the starting amount was counted, written "
+                           f"2026-11-20, and not after today.")
+            source = {**(source or {}), "opening_on": entry["opening_on"]}
+        sources.append(source)
     return key, why.strip(), found, sources, context
 
 
@@ -304,9 +312,26 @@ def ref_of(value) -> int | None:
     return None
 
 
-def refs_in(values: dict) -> dict[str, int]:
-    """{field: earlier position} for every value of a suggestion that points at an earlier entry."""
-    return {field: ref for field, value in values.items() if (ref := ref_of(value)) is not None}
+def refs_in(values: dict) -> dict[str, list[int]]:
+    """{field: earlier positions} for every value of a suggestion that points at earlier entries: one for a link, and
+    any number in a field that holds several links (decision 0414)."""
+    found = {}
+    for field, value in values.items():
+        refs = [r for v in (value if isinstance(value, list) else [value]) if (r := ref_of(v)) is not None]
+        if refs:
+            found[field] = refs
+    return found
+
+
+def positions_in(values: dict) -> set[int]:
+    """Every earlier entry these values point at."""
+    return {ref for refs in refs_in(values).values() for ref in refs}
+
+
+def with_refs(values: dict, made: dict[int, object]) -> dict:
+    """`values` with each {"ref": N} swapped for made[N]; one that is not in `made` stays as it is."""
+    swap = lambda v: made[ref] if (ref := ref_of(v)) is not None and ref in made else v  # noqa: E731
+    return {field: [swap(v) for v in value] if isinstance(value, list) else swap(value) for field, value in values.items()}
 
 
 NOT_USED = "is a way of sorting that this household does not use. Leave it out."  # decision 0406
@@ -314,8 +339,17 @@ NOT_USED = "is a way of sorting that this household does not use. Leave it out."
 
 def _ref_problem(registry: dict, entries: list[tuple[str, dict]], position: int, info, column, value) -> str | None:
     """Why a value that points at an earlier entry cannot be used, or None if it can."""
-    if column.type != "link":
-        return "can point at an earlier entry only when it links to one record."
+    if column.type == "links" and isinstance(value, dict):
+        return 'holds several links, so send a list, like [{"ref": 0}] or [{"ref": 0}, 12].'
+    if column.type not in ("link", "links"):
+        return "is not a link, so it cannot point at an earlier entry."
+    if isinstance(value, list):
+        return next((wrong for v in value if isinstance(v, dict)
+                     and (wrong := _one_ref_problem(registry, entries, position, info, column, v))), None)
+    return _one_ref_problem(registry, entries, position, info, column, value)
+
+
+def _one_ref_problem(registry: dict, entries: list, position: int, info, column, value) -> str | None:
     ref = ref_of(value)
     if ref is None:
         return 'must be a record id, or {"ref": N} where N is the position of an earlier entry in this request.'
@@ -335,12 +369,11 @@ def _ref_problem(registry: dict, entries: list[tuple[str, dict]], position: int,
 
 def _resolve_refs(values: dict, made: dict[int, int]) -> dict:
     """For the dry run (Records.check_create): swap each {"ref": N} for the record entry N made there."""
-    found = refs_in(values)
     missing = {field: f"points at entry {ref}, which could not be added, so this cannot be either."
-               for field, ref in found.items() if ref not in made}
+               for field, refs in refs_in(values).items() for ref in refs if ref not in made}
     if missing:
         raise ValidationError(missing)
-    return dict(values, **{field: made[ref] for field, ref in found.items()})
+    return with_refs(values, made)
 
 
 def _renumbered(message: str, kept: list[int]) -> str:
@@ -394,7 +427,8 @@ def _shape_problems(helper: helpers.Helper, registry: dict, entries: list[tuple[
                                  "message": "is not a field of this table."})
             elif column.used_when and column.unseen:
                 problems.append({"entry": position, "table": name, "field": field, "message": NOT_USED})
-            elif isinstance(value, dict):
+            elif isinstance(value, dict) or (column.type == "links" and isinstance(value, list)
+                                             and any(isinstance(v, dict) for v in value)):
                 wrong = _ref_problem(registry, entries, position, info, column, value)
                 if wrong:
                     problems.append({"entry": position, "table": name, "field": field, "message": wrong})
@@ -423,11 +457,11 @@ def _with_link_hint(registry: dict, name: str, field: str, message: str, conn=No
     title = _title(registry[target]) if target in registry else "the linked list"
     named = move_in.name_hint(conn, registry, target, value) if conn is not None else None
     if named:
-        return (f"{message} {named} Look up {title} first (GET /api/v1/tables/{target}/records, or the "
-                f"dashboard_list_records tool) and compare the full path, never only the last name. If it is not "
+        return (f"{message} {named} Look up {title} first with the dashboard_list_records "
+                f"tool (GET /api/v1/tables/{target}/records) and compare the full path, never only the last name. If it is not "
                 f'there, suggest it earlier in this request and point at it with {{"ref": N}}.')
-    return (f"{message} Look up {title} first (GET /api/v1/tables/{target}/records, or the dashboard_list_records "
-            f"tool) and send the id of the one that matches. If it is not there, suggest it earlier in this request "
+    return (f"{message} Look up {title} first with the dashboard_list_records tool "
+            f"(GET /api/v1/tables/{target}/records) and send the id of the one that matches. If it is not there, suggest it earlier in this request "
             f'and point at it with {{"ref": N}}.')
 
 
@@ -470,18 +504,22 @@ def submit(conn: sqlite3.Connection, registry: dict, helper: helpers.Helper, bod
     if any(name is None for name, _values in entries):  # receipt lines wait for a Stock in the person chooses
         line_table = receipts.line_table(helpers.allowed_registry(registry, helper))  # its own lists only (0308)
         if line_table is None:
-            raise ProposalError(404, "not_found", "This helper has no list a receipt line could be added to. "
-                                                  "GET /api/v1/tables lists what this helper may use.")
+            raise ProposalError(404, "not_found", "This connection has no list a receipt line could be added to. The "
+                                                  "dashboard_tables tool (GET /api/v1/tables) lists what it may use.")
     _check_tables(helper, registry, [(n, v) for n, v in entries if n is not None])
     problems = _shape_problems(helper, registry, entries)
+    problems += [{"entry": position, "table": name, "field": "opening_on",
+                  "message": "is only for a new record that carries its starting amount. Leave it out here."}
+                 for position, ((name, values), source) in enumerate(zip(entries, sources))
+                 if name is not None and source and "opening_on" in source
+                 and not move_in.starts_with_amount(registry, registry[name], values)]
     if not problems:
         # A new item may carry its starting amount, use-by date and place, as the person's own add form does:
         # accepting it adds the item and its first batch together (decision 0102). Receipt lines are left out
         # of the dry run, and refs are counted among the records only.
         kept = [position for position, (name, _values) in enumerate(entries) if name is not None]
         index = {position: number for number, position in enumerate(kept)}
-        dry = [(entries[p][0], {f: ({"ref": index[ref_of(v)]} if ref_of(v) in index else v)
-                                for f, v in entries[p][1].items()}) for p in kept]
+        dry = [(entries[p][0], with_refs(entries[p][1], {n: {"ref": i} for n, i in index.items()})) for p in kept]
         wrong = Records(conn, registry).check_create(dry, helper.actor, starting_amounts=True,
                                                      resolve=_resolve_refs,
                                                      review_status=samples.SAMPLE if sample else samples.CONFIRMED) if dry else {}
@@ -602,7 +640,7 @@ def batch_result(conn: sqlite3.Connection, batch_id: int, detail: bool = False, 
             item["kind"] = UNMATCHED_LINE
         elif r["entry_kind"] == "change":  # decision 0173: a change to the record named here
             item.update(kind="change", record=r["record_id"])
-        depends = sorted(set(refs_in(json.loads(r["values_json"])).values()))
+        depends = sorted(positions_in(json.loads(r["values_json"])))
         if depends:
             item["depends_on"] = depends
         if detail:
@@ -858,7 +896,7 @@ def _groups(rows: list[dict]) -> list[list[dict]]:
         return position
 
     for r in rows:
-        for ref in r["refs"].values():
+        for ref in positions_in(r["values"]):
             if ref in leader:
                 leader[top(r["position"])] = top(ref)
     grouped: dict[int, list[dict]] = {}
@@ -925,7 +963,7 @@ def _needed_first(conn, registry: dict, row) -> tuple[list, dict[int, int]]:
             made[position] = needed["record_id"]
             continue
         chain.append(needed)
-        waiting.extend(refs_in(json.loads(needed["values_json"])).values())
+        waiting.extend(positions_in(json.loads(needed["values_json"])))
     return sorted(chain, key=lambda r: r["position"]), made
 
 
@@ -1005,7 +1043,7 @@ def _unanswered(store: Records, plan: list, made: dict, confirmed=None) -> list:
     for needed, info, values, _actor in plan:
         if info is None:
             continue
-        resolved = dict(values, **{f: made[ref] for f, ref in refs_in(values).items() if ref in made})
+        resolved = with_refs(values, made)
         if info.table.confirm and confirm.unconfirmed(confirm.for_suggestion(store, info, resolved), confirmed):
             held.append(needed)
         elif not refs_in(values):  # a bought Stock in for goods still on order waits for the person (0345)
@@ -1061,7 +1099,7 @@ def accept_counted(conn: sqlite3.Connection, registry: dict, proposal_id: int,
             for needed, info, values, actor in plan:
                 failing, failing_info = needed, info
                 _claim(conn, needed["id"], "accepted")  # first, so a second click or window cannot add it again
-                values = dict(values, **{field: made[ref] for field, ref in refs_in(values).items()})
+                values = with_refs(values, made)
                 if typed and needed["id"] == row["id"]:
                     values = dict(values, **typed)
                 record_id = store.create_in(needed["table_name"], values, actor=actor,
@@ -1118,7 +1156,7 @@ def reject_counted(conn: sqlite3.Connection, proposal_id: int, decided: list | N
     row = _load(conn, proposal_id)
     hit, needing = {row["position"]}, []
     for other in sorted(_batch_rows(conn, row["batch_id"]).values(), key=lambda r: r["position"]):
-        if other["status"] == "pending" and set(refs_in(json.loads(other["values_json"])).values()) & hit:
+        if other["status"] == "pending" and positions_in(json.loads(other["values_json"])) & hit:
             hit.add(other["position"])
             needing.append(other)
     also, ids = 0, [proposal_id]
@@ -1187,14 +1225,14 @@ def accept_group(conn: sqlite3.Connection, registry: dict, positions: set[int], 
 
     def needs(row, failing: int) -> bool:
         """True if `row` points at `failing`, directly or through another row of the group."""
-        seen, todo = set(), list(refs_in(json.loads(row["values_json"])).values())
+        seen, todo = set(), list(positions_in(json.loads(row["values_json"])))
         while todo:
             ref = todo.pop()
             if ref == failing:
                 return True
             if ref in mine and ref not in seen:
                 seen.add(ref)
-                todo.extend(refs_in(json.loads(rows[ref]["values_json"])).values())
+                todo.extend(positions_in(json.loads(rows[ref]["values_json"])))
         return False
 
     def fail(failing, reason: str) -> tuple[int, list[str]]:
@@ -1205,7 +1243,7 @@ def accept_group(conn: sqlite3.Connection, registry: dict, positions: set[int], 
 
     plan = []
     for row in waiting:
-        for ref in refs_in(json.loads(row["values_json"])).values():
+        for ref in sorted(positions_in(json.loads(row["values_json"]))):
             if ref not in made and ref not in mine:  # the row it needs was rejected (or never existed)
                 needed = rows.get(ref)
                 title = _table_title(registry, needed["table_name"]) if needed else "record"
@@ -1227,7 +1265,7 @@ def accept_group(conn: sqlite3.Connection, registry: dict, positions: set[int], 
             for row, info, values, actor in plan:
                 failing, failing_info = row, info
                 _claim(conn, row["id"], "accepted")  # first, so a second click or window cannot add it again
-                values = dict(values, **{field: made[ref] for field, ref in refs_in(values).items()})
+                values = with_refs(values, made)
                 record_id = store.create_in(row["table_name"], values, actor=actor,
                                             review_status=_status_of(conn, row["batch_id"]), batch_id=row["batch_id"])
                 conn.execute(f"UPDATE {info.name} SET edited_by_person = 1 WHERE id = ?", (record_id,))

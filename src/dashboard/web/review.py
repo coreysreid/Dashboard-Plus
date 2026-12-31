@@ -121,12 +121,13 @@ def describe(store: records.Records, proposal: dict, made: dict | None = None, w
     formatter = display.Formatter(store)
     values, pointed = dict(proposal["values"]), {}
     lead, said = movement_words(store, info, values, made, waiting)
-    for field, ref in proposal.get("refs", {}).items():
-        if made and ref in made:
-            values[field] = made[ref]
-        else:
-            values.pop(field)
-            pointed[field] = _new_above(store, info, field, (waiting or {}).get(ref))
+    for field, refs in proposal.get("refs", {}).items():
+        unmade = [ref for ref in refs if not (made and ref in made)]
+        values[field] = proposals.with_refs({field: values[field]}, made or {})[field]
+        if unmade:  # a field that holds several links may name records already there beside new ones (0414)
+            ready = [v for v in values.pop(field) if proposals.ref_of(v) is None] if isinstance(values[field], list) else []
+            pointed[field] = ", ".join([formatter.text(info, info.table.columns[field], ready)] * bool(ready)
+                                       + [_new_above(store, info, field, (waiting or {}).get(ref)) for ref in unmade])
     try:
         shown = store.clean(info, values, creating=False)  # read only: nothing is saved
     except records.ValidationError:
@@ -391,7 +392,7 @@ def _needing(waiting: list[dict], position: int) -> int:
     """How many waiting rows need the one at `position`, directly or through another: rejecting it rejects them."""
     hit = {position}
     for other in waiting:  # in position order, and a row only ever points at an earlier one
-        if hit & set(other["refs"].values()):
+        if hit & proposals.positions_in(other["values"]):
             hit.add(other["position"])
     return len(hit) - 1
 
@@ -591,7 +592,9 @@ def review():
                 on_order.receipt_match(store, store.registry[item["table_name"]], item["values"], ordered)
             item["checks"] = gentle_checks(store, item)
             item["source"] = {k: visible(v) for k, v in item["source"].items()} if item["source"] else None
-            item["needs"] = sorted({ref for ref in item["refs"].values() if ref in waiting})
+            opened = (item["source"] or {}).get("opening_on")  # the day a starting amount was counted (0414)
+            item["opening"] = dates.show(opened, dates.household_style(store.conn)) if opened else None
+            item["needs"] = sorted({ref for ref in proposals.positions_in(item["values"]) if ref in waiting})
             item["needed_by"] = _needing(batch["proposals"], item["position"])
         for item in batch["proposals"]:
             item["needs_nouns"] = [waiting[ref]["text"]["noun"] for ref in item["needs"]]

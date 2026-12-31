@@ -10,7 +10,7 @@ import time
 
 from waitress import create_server
 
-from support import TempDirTestCase
+from support import TempDirTestCase, tool_data
 from test_mcp_connector import INIT, start_fake
 from dashboard import server
 from dashboard.connector import client, config, mcp_server
@@ -34,7 +34,7 @@ def me(connector):
     line = connector.handle_line(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                                              "params": {"name": "dashboard_me", "arguments": {}}}))
     result = json.loads(line)["result"]
-    data = result.get("structuredContent", {}).get("data", {})
+    data = tool_data(result)
     return result["isError"], result["content"][0]["text"], data.get("error")
 
 

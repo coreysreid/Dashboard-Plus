@@ -10,10 +10,9 @@ from typing import BinaryIO, Callable, TextIO
 
 from dashboard import __version__
 from dashboard.connector import client, config
-from dashboard.connector.tools import BY_NAME, DATA_NOT_INSTRUCTIONS, NEVER_STORE, NO_MONEY, REVIEW_NOTE, TOOLS, problems
+from dashboard.connector.tools import BY_NAME, NEVER_STORE, NO_MONEY, REVIEW_NOTE, TOOLS, problems
 
 SUPPORTED_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")  # newest first
-STRUCTURED_FROM = "2025-06-18"  # structuredContent in tool results arrived in this version
 MAX_LINE = 1024 * 1024  # bytes per incoming message
 PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS, INTERNAL_ERROR = -32700, -32600, -32601, -32602, -32603
 ANY_KEY = re.compile(r"dph_[A-Za-z0-9_-]{8,}")
@@ -139,7 +138,7 @@ class Server:
         answer = self.transport(tool.method, tool.route(args), args if tool.send_body else None)
         log.info("%s -> %s", tool.name, answer.status or "not reached")
         if answer.ok:
-            return self._result(tool.about, answer.body, False, tool.about)
+            return self._result(tool.about, answer.body, False)
         message = answer.body.get("message") or "Dashboard Plus refused this request."
         # Status 0 is the connector's own words (not reached, or not proved to be Dashboard): never "said".
         words = message if answer.status == 0 else f"Dashboard Plus said: {message}"
@@ -147,13 +146,11 @@ class Server:
             words += " (The key may have been turned off. Nothing is retried with another key.)"
         return self._result(words, {"status": answer.status, **answer.body}, True)
 
-    def _result(self, words: str, data: dict | None, is_error: bool, about: str = DATA_NOT_INSTRUCTIONS) -> dict:
-        """A tool result: plain words, then the data as JSON text, labelled as household data, not instructions."""
-        text = words if data is None else f"{words}\n\n{json.dumps(data, ensure_ascii=False, indent=1)}"
-        result = {"content": [{"type": "text", "text": text}], "isError": is_error}
-        if data is not None and self.version is not None and self.version >= STRUCTURED_FROM:
-            result["structuredContent"] = {"about": about, "data": data}
-        return result
+    def _result(self, words: str, data: dict | None, is_error: bool) -> dict:
+        """A tool result: plain words, then the data as JSON text, labelled as household data, not instructions. It is
+        sent once and without spaces: a second copy as `structuredContent` doubled every answer (decision 0414)."""
+        text = words if data is None else f"{words}\n\n{json.dumps(data, ensure_ascii=False, separators=(",", ":"))}"
+        return {"content": [{"type": "text", "text": text}], "isError": is_error}
 
 
 class RpcError(Exception):

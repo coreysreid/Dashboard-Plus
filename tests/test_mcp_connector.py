@@ -12,7 +12,7 @@ import time
 
 from waitress import create_server
 
-from support import ROOT, TempDirTestCase
+from support import ROOT, TempDirTestCase, tool_data
 from dashboard.connector import client, config, mcp_server, tools
 from dashboard.core import db, hello, helpers, records, settings, startup
 from dashboard.web.app import create_app
@@ -92,6 +92,7 @@ class LiveDashboard(TempDirTestCase):
         reply = self.send(server, "tools/call", {"name": name, "arguments": arguments})
         result = reply["result"]
         self.assertTrue(result["content"][0]["text"])
+        self.assertNotIn("structuredContent", result)  # one copy of the data, never two (decision 0414)
         return result
 
 
@@ -127,7 +128,7 @@ class ToolListTests(LiveDashboard):
         self.assertEqual([t["name"] for t in listing], EXPECTED_TOOLS)
         samples = {"table": "demo__items", "record_id": 1, "batch_id": 1, "request_key": "k", "why": "w",
                    "entries": [], "after": 0, "limit": 5, "receipt_context": {}, "state": "waiting",
-                   "include": "sensitive", "sample": True}
+                   "include": "sensitive", "sample": True, "module": "demo", "detail": "full"}
         adapter = self.app.url_map.bind("127.0.0.1")
         reached = set()
         for tool in tools.TOOLS:
@@ -159,19 +160,18 @@ class RoundTripTests(LiveDashboard):
         server = self.connector()
         me = self.tool(server, "dashboard_me")
         self.assertFalse(me["isError"])
-        self.assertEqual(me["structuredContent"]["data"]["name"], "Shelf helper")
+        self.assertEqual(tool_data(me)["name"], "Shelf helper")
         self.assertTrue(me["content"][0]["text"].startswith(tools.DATA_NOT_INSTRUCTIONS))
-        self.assertIn("not instructions", me["structuredContent"]["about"])
-        tables = self.tool(server, "dashboard_tables")["structuredContent"]["data"]["tables"]
+        tables = tool_data(self.tool(server, "dashboard_tables"))["tables"]
         self.assertEqual({t["table"] for t in tables}, {"demo__items", "demo__places"})
-        page = self.tool(server, "dashboard_list_records", table="demo__items", limit=2)["structuredContent"]["data"]
+        page = tool_data(self.tool(server, "dashboard_list_records", table="demo__items", limit=2))
         self.assertEqual([r["values"]["name"] for r in page["records"]], ["Torch", "Spare bulbs"])
         rest = self.tool(server, "dashboard_list_records", table="demo__items", after=page["next_after"])
-        self.assertEqual(len(rest["structuredContent"]["data"]["records"]), 1)
+        self.assertEqual(len(tool_data(rest)["records"]), 1)
         one = self.tool(server, "dashboard_get_record", table="demo__items", record_id=self.item)
-        self.assertEqual(one["structuredContent"]["data"]["record"]["values"]["quantity"], 1)
-        self.assertNotIn("secret", one["structuredContent"]["data"]["record"]["values"])
-        attention = self.tool(server, "dashboard_attention")["structuredContent"]["data"]
+        self.assertEqual(tool_data(one)["record"]["values"]["quantity"], 1)
+        self.assertNotIn("secret", tool_data(one)["record"]["values"])
+        attention = tool_data(self.tool(server, "dashboard_attention"))
         self.assertIn("Torch", [i["name"] for i in attention["running_low"]])
 
     def test_a_suggestion_stays_waiting_until_a_person_decides(self):
@@ -181,31 +181,31 @@ class RoundTripTests(LiveDashboard):
                 "entries": [{"table": "demo__items", "values": {"name": "Batteries", "quantity": 6}}]}
         made = self.tool(server, "dashboard_suggest_new_records", **args)
         self.assertFalse(made["isError"])
-        data = made["structuredContent"]["data"]
+        data = tool_data(made)
         self.assertEqual(data["state"], "waiting")
         self.assertIn("waiting for the household to review", made["content"][0]["text"])
         self.assertEqual(self.store.count("demo__items"), before)
-        again = self.tool(server, "dashboard_suggest_new_records", **args)["structuredContent"]["data"]
+        again = tool_data(self.tool(server, "dashboard_suggest_new_records", **args))
         self.assertEqual(again["batch_id"], data["batch_id"])
-        listed = self.tool(server, "dashboard_list_suggestion_batches")["structuredContent"]["data"]["batches"]
+        listed = tool_data(self.tool(server, "dashboard_list_suggestion_batches"))["batches"]
         self.assertEqual((listed[0]["id"], listed[0]["pending"]), (data["batch_id"], 1))
         batch = self.tool(server, "dashboard_get_suggestion_batch", batch_id=data["batch_id"])
-        self.assertEqual(batch["structuredContent"]["data"]["proposals"][0]["status"], "pending")
+        self.assertEqual(tool_data(batch)["proposals"][0]["status"], "pending")
         self.assertEqual(self.store.count("demo__items"), before)
 
     def test_a_suggested_change_round_trips_and_waits_until_a_person_decides(self):
         server = self.connector()
         record = self.tool(server, "dashboard_get_record", table="demo__items", record_id=self.item)
-        revision = record["structuredContent"]["data"]["record"]["revision"]
+        revision = tool_data(record)["record"]["revision"]
         args = {"request_key": "change-1", "why": "The invented shelf label says keep five",
                 "entries": [{"kind": "change", "table": "demo__items", "id": self.item, "revision": revision,
                              "set": {"minimum": 5}}]}
         made = self.tool(server, "dashboard_suggest_changes", **args)
         self.assertFalse(made["isError"], made)
-        data = made["structuredContent"]["data"]
+        data = tool_data(made)
         self.assertEqual((data["state"], data["proposals"][0]["kind"]), ("waiting", "change"))
         self.assertEqual(self.store.get("demo__items", self.item)["minimum"], 3)  # nothing changed yet
-        again = self.tool(server, "dashboard_suggest_changes", **args)["structuredContent"]["data"]
+        again = tool_data(self.tool(server, "dashboard_suggest_changes", **args))
         self.assertEqual(again["batch_id"], data["batch_id"])
         stale = self.tool(server, "dashboard_suggest_changes", request_key="change-2", why="Again",
                           entries=[dict(args["entries"][0], revision=revision - 1)])
@@ -216,20 +216,19 @@ class RoundTripTests(LiveDashboard):
         self.assertTrue(secret["isError"])
 
     def test_how_to_help_returns_the_guide_for_this_key_and_no_records(self):
-        guide = self.tool(self.connector(), "dashboard_how_to_help")
+        guide = self.tool(self.connector(), "dashboard_how_to_help", detail="full")
         self.assertFalse(guide["isError"])
         self.assertTrue(guide["content"][0]["text"].startswith(tools.GUIDE_NOTE))
-        self.assertEqual(guide["structuredContent"]["about"], tools.GUIDE_NOTE)
-        text = guide["structuredContent"]["data"]["text"]
+        text = tool_data(guide)["text"]
         self.assertIn("(demo__items)", text)
         self.assertIn("Private, never given to a connection: Secret", text)
         for record_text in ("Torch", "Spare bulbs", "Garage shelf", TRAP, SECRET, self.key):
             self.assertNotIn(record_text, text)
-        look = self.tool(self.connector(key=self.reader_key), "dashboard_how_to_help")["structuredContent"]["data"]
+        look = tool_data(self.tool(self.connector(key=self.reader_key), "dashboard_how_to_help", detail="full"))
         self.assertIn("Look at the lists below only", look["text"])
         self.assertNotIn("HOW TO SEND", look["text"])
 
-    def test_older_protocol_gets_text_only(self):
+    def test_an_older_protocol_gets_the_same_text(self):
         server = mcp_server.Server(config.load(environ={config.URL_VARIABLE: self.url, config.KEY_VARIABLE: self.key}))
         server.handle_line(json.dumps(dict(INIT, params={"protocolVersion": "2025-03-26"})))
         result = self.tool(server, "dashboard_me")
@@ -255,7 +254,7 @@ class RoundTripTests(LiveDashboard):
 class ErrorTests(LiveDashboard):
     def assert_refused(self, result, status, code):
         self.assertTrue(result["isError"])
-        data = result["structuredContent"]["data"]
+        data = tool_data(result)
         self.assertEqual((data["status"], data["error"]), (status, code))
         self.assertTrue(result["content"][0]["text"].startswith("Dashboard Plus said: "))
         self.assertNotIn("Traceback", result["content"][0]["text"])
@@ -269,7 +268,7 @@ class ErrorTests(LiveDashboard):
         bad = self.tool(server, "dashboard_suggest_new_records", request_key="bad-1", why="Testing",
                         entries=[{"table": "demo__items", "values": {"quantity": -1}}])
         self.assert_refused(bad, 422, "invalid")
-        self.assertIn("problems", bad["structuredContent"]["data"])
+        self.assertIn("problems", tool_data(bad))
 
     def test_a_look_only_key_cannot_suggest(self):
         result = self.tool(self.connector(key=self.reader_key), "dashboard_suggest_new_records", request_key="r-1",
@@ -289,7 +288,7 @@ class ErrorTests(LiveDashboard):
         helpers.turn_off(self.conn, self.data, self.helper.id)
         result = self.tool(server, "dashboard_me")  # Dashboard can no longer prove it made this key (decision 0086)
         self.assertTrue(result["isError"])
-        self.assertEqual(result["structuredContent"]["data"]["error"], "not_dashboard")
+        self.assertEqual(tool_data(result)["error"], "not_dashboard")
         self.assertIn("key may have been turned off", result["content"][0]["text"])
         self.assertIn("Settings → Connections", result["content"][0]["text"])
 
@@ -398,7 +397,7 @@ class KeySafetyTests(LiveDashboard):
             self.assertNotIn(SECRET, text)
         self.assertIn("ready for", err)
         refused = next(r for r in replies if r["id"] == 12)["result"]
-        self.assertEqual(refused["structuredContent"]["data"]["error"], "looks_like_a_key")
+        self.assertEqual(tool_data(refused)["error"], "looks_like_a_key")
 
     def test_the_key_is_read_from_a_settings_file_and_the_environment_wins(self):
         path = self.write("connector.toml", f'url = "{self.url}"\nkey = "{self.reader_key}"\n')
@@ -406,7 +405,7 @@ class KeySafetyTests(LiveDashboard):
         replies, out, err = self.run_session([INIT, {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                                                      "params": {"name": "dashboard_me"}}],
                                              environ={}, argv=["--config", str(path)])
-        self.assertEqual(replies[1]["result"]["structuredContent"]["data"]["name"], "Look helper")
+        self.assertEqual(tool_data(replies[1]["result"])["name"], "Look helper")
         self.assertNotIn(self.reader_key, out + err)
         loaded = config.load(str(path), {config.KEY_VARIABLE: self.key})
         self.assertEqual(loaded.key, self.key)
@@ -454,7 +453,7 @@ class KeySafetyTests(LiveDashboard):
                               text=True, env=env, timeout=60)
         self.assertEqual(done.returncode, 0)
         replies = [json.loads(line) for line in done.stdout.splitlines()]
-        self.assertEqual(replies[1]["result"]["structuredContent"]["data"]["name"], "Shelf helper")
+        self.assertEqual(tool_data(replies[1]["result"])["name"], "Shelf helper")
         self.assertNotIn(self.key, done.stdout + done.stderr)
 
 
@@ -475,7 +474,7 @@ class RealDashboardCheckTests(LiveDashboard):
 
     def assert_not_dashboard(self, result):
         self.assertTrue(result["isError"])
-        self.assertEqual(result["structuredContent"]["data"]["error"], "not_dashboard")
+        self.assertEqual(tool_data(result)["error"], "not_dashboard")
         text = result["content"][0]["text"]
         self.assertTrue(text.startswith("This address is not Dashboard Plus, or it is an old address. Open Dashboard "
                                         "Plus and copy the address again from Settings → Connections."))
